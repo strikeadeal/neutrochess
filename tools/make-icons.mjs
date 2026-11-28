@@ -10,8 +10,8 @@ export function iconSvg(pad = 0) {
 <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34322e"/><stop offset="1" stop-color="#1c1b19"/></linearGradient></defs>
 <rect width="512" height="512" fill="url(#bg)"/>
 <g transform="translate(${o} ${o}) scale(${s})">
-<rect x="0" y="392" width="128" height="120" fill="#e9e6d2"/><rect x="128" y="392" width="128" height="120" fill="#6e9c6b"/>
-<rect x="256" y="392" width="128" height="120" fill="#e9e6d2"/><rect x="384" y="392" width="128" height="120" fill="#6e9c6b"/>
+<rect x="0" y="392" width="128" height="120" fill="#e9e6d2"/><rect x="128" y="392" width="128" height="120" fill="#5a8a57"/>
+<rect x="256" y="392" width="128" height="120" fill="#e9e6d2"/><rect x="384" y="392" width="128" height="120" fill="#5a8a57"/>
 <circle cx="256" cy="236" r="168" fill="#f2b84b" opacity=".15"/></g>${knight}</svg>`;
 }
 

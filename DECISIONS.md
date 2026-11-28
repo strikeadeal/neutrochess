@@ -30,11 +30,12 @@ Short entries: what was decided, what else was considered, why. Written before t
 ## 4. Computer opponents and levels
 
 - **Eight opponents**, each an original character drawn in SVG for this app, from a beginner who hangs pieces to the full-strength house engine.
-- **Weakening model:** the root moves are scored, then one is picked with a softmax over the scores at a per-level "temperature" (in centipawns). On top of that, the lower levels have:
-  - a shallow depth limit;
-  - a per-move chance of "tunnel vision": choosing from a 1-ply, no-quiescence view, so they don't see the recapture.
+- **Weakening model:** the root moves are scored, then one is picked with a softmax over the scores at a per-level "temperature" (in centipawns). On top of that:
+  - the pick is limited to the level's **top-K** moves, so middle levels play plausible second-best moves rather than random ones;
+  - the lower levels have a shallow depth limit;
+  - they also have a per-move chance of "tunnel vision": choosing from a 1-ply, no-quiescence view, so they don't see the recapture.
   
-  This produces human-looking mistakes (plausible moves that drop material) rather than random ones.
+  This produces human-looking mistakes (plausible moves that drop material) rather than random ones. A first version without top-K made each level beat the one below ~98% of the time: monotonic, but far too steep to climb. Top-K and retuning brought the steps down to 70–90%. See section 12.
 - **Strength is set by node budget, not wall-clock time,** so a level plays the same on an iPhone 8 and a 16 Pro. A hard time cap protects old phones. Low levels get a short artificial "thinking" pause so replies don't feel robotic.
 - **Calibration:** see section 12 (filled in from measured results).
 
@@ -104,6 +105,10 @@ Short entries: what was decided, what else was considered, why. Written before t
 2. **Buttons dead after a screen change.**
    - Nothing heavy runs on the main thread: no search, start-up work is small, and the worker is created after first paint.
    - Screens and sheets are always in the DOM and switched with classes. A closing sheet drops `pointer-events` the moment it starts to close, so an invisible overlay can never swallow taps during a fade.
+   - Launch order is deliberate. First paint comes first; 250 ms later the engine worker and any pending computer move start; the service worker registers 2.5 s after launch. Measured in real WebKit on one starved core, the offline install cost ~0.8 s of *main-thread* time, because WebKit routes worker loads through the page's main thread. It now never overlaps the first taps.
+   - The test suite found two "dead button" bugs, both now fixed:
+     - On first install, `clients.claim()` fired `controllerchange` and the app reloaded itself while the user was tapping.
+     - The move list read layout (`scrollLeft = scrollWidth`) inside tap handlers, costing ~75 ms on a throttled CPU. It now runs in the next frame.
    - `touch-action: manipulation` removes the tap delay.
    - An end-to-end test taps each button immediately after every screen change and during engine search, and fails if the handler runs late or the tap lands on the wrong element.
 3. **Smooth animation on older iPhones.**
@@ -123,14 +128,24 @@ Short entries: what was decided, what else was considered, why. Written before t
 
 _Filled in after the calibration runs; see the end of this file._
 
+**A known limit: audio start-up.** iOS only allows Web Audio to start inside a tap, so the first tap of a session calls `AudioContext.resume()`.
+
+- **On WebKitGTK** (Linux), that call stalls the main thread for ~0.5 s while GStreamer starts, with or without a sound server.
+- **On iOS** it goes to CoreAudio, which I couldn't measure.
+- **Not deferred:** moving the call to a timer risks a silent app on iOS.
+- **Turning Sound off** skips audio entirely.
+- **It's the first item** in the on-device checks (VERIFICATION.md).
+
 ## 13. Updates and offline
 
 - **Offline:** the service worker precaches every file under a hash-named cache. Requests bypass the HTTP cache (`cache: 'reload'`), because GitHub Pages' 10-minute `max-age` could otherwise stitch two versions together.
 - **Update checks** run at launch and on every return to the foreground, because iOS resumes rather than relaunches installed apps.
 - **Applying an update:**
-  - If there's no game in progress, a waiting update is applied straight away.
-  - Mid-game, it waits until the game ends or the player taps "Update ready".
-  - Because the game is saved every move, even a forced reload resumes in the same position.
+  - A waiting update is applied only between games: when the opponent list is open, or when a new game starts (including Rematch).
+  - Mid-game it waits, and Options shows "Update ready" for players who want it now.
+  - Because the game is saved every move, even that forced reload resumes in the same position.
+- **Reloads:** the page reloads on `controllerchange` only when replacing a version it was already running, never on first install.
+- **Precache:** only what the offline app needs. Manifest-only icons are left out, which keeps the install light.
 
 ## 14. Licence
 

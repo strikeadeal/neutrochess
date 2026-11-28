@@ -1,0 +1,158 @@
+# NeutroChess
+
+A chess game for iPhone that you install from Safari. Play eight computer opponents, from a beginner who still hangs pieces to a full-strength engine. Everything runs on the phone: there's no account, no server and no network needed after the first launch.
+
+<p>
+<img src="docs/game.png" width="250" alt="A game in progress against Priya, with legal moves shown for the selected queen">
+<img src="docs/home.png" width="250" alt="Choosing an opponent">
+<img src="docs/over.png" width="250" alt="The game-over card after a checkmate">
+</p>
+
+## How to play
+
+- **Moving:** tap a piece, then tap where it should go, or drag it. Dots show legal moves and rings show captures (you can turn these off in Options). When you drag, the piece lifts above your finger and the target square is outlined.
+- **Promotion:** when a pawn reaches the last rank, choose a queen, knight, rook or bishop.
+- **Hint:** an arrow shows the engine's best move for you. Hints are unlimited and counted on the result card and in the PGN.
+- **Undo:** takes back your last move and the computer's reply. It works while the computer is thinking, and after the game ends (the result is then removed from your record). Undos are also unlimited and counted.
+- **Resign:** asks for confirmation first, and counts as a loss.
+- **Move list:** tap any move to see that position. Use ‹ › to step through the game, and **Back to game** to return. You can do this mid-game or after it ends.
+- **Options:**
+  - new game;
+  - flip the board;
+  - share the game as PGN;
+  - sound;
+  - legal-move hints;
+  - three board themes (Sage, Walnut, Slate);
+  - about and licences.
+- **Game rules:** the full rules, including castling, en passant and every promotion. Draws are applied automatically: stalemate, threefold repetition, the fifty-move rule and insufficient material.
+
+### Opponents
+
+| | Opponent | Rating* | Style |
+|---|---|---|---|
+| 1 | Pip | ~250 | Just learned the moves; hangs pieces often |
+| 2 | Rosa | ~500 | Plays for fun, loves trades |
+| 3 | Marco | ~750 | Attacks early, forgets to defend |
+| 4 | Priya | ~1000 | Punishes loose pieces |
+| 5 | Tomasz | ~1300 | Patient, positional |
+| 6 | Aiko | ~1600 | Sharp tactician |
+| 7 | Dr. Ofori | ~1900 | Converts small edges |
+| 8 | Neutro | ~2200+ | The engine at full strength |
+
+\*These are approximate. See [DECISIONS.md §12](DECISIONS.md#12-calibration-measured) for how they were measured and how reliable they are. Your win/draw/loss record against each opponent is shown on the opponent list.
+
+## Install it on an iPhone
+
+1. Open **https://strikeadeal.github.io/neutrochess/** in **Safari**.
+2. Tap the **Share** button, then **Add to Home Screen**, then **Add**.
+3. Launch **NeutroChess** from the home screen icon. It opens full-screen, and works offline from then on.
+
+It also runs in a normal Safari tab.
+
+**Storage is separate:** iOS keeps a Safari tab's storage and the installed app's storage apart, so games and records don't move between them. Use **Share game (PGN)** to take a game elsewhere.
+
+**Updates:** after a new version is deployed, the installed app downloads it in the background the next time it's opened or brought to the front. It switches over between games and never interrupts a game in progress. If you want it straight away, tap **Options → Update ready**.
+
+## Run it locally
+
+You need Node 20 or later.
+
+```sh
+npm ci                      # installs the test tooling only; the game itself has no dependencies
+npm run build               # src/ -> dist/, stamps a content-hash version into the service worker
+npm run serve               # http://localhost:4173/neutrochess/ (same subpath as GitHub Pages)
+```
+
+To try it on your phone over Wi-Fi, run `npm run serve` and open `http://<your-computer's-LAN-IP>:4173/neutrochess/`. Note that service workers (offline mode) need HTTPS or localhost, so the offline features only work on the real site.
+
+### Tests
+
+```sh
+npm test                    # rules + perft, engine (mates, a full game at every level), storage guards
+npx playwright test         # end-to-end in Chromium (builds and serves dist/ itself)
+CI=1 npx playwright test    # also Playwright WebKit (needs: npx playwright install --with-deps webkit)
+```
+
+**What the end-to-end tests cover:**
+- tap and drag moves, promotion, hint and undo (including undo mid-search);
+- checkmate and resignation, and records;
+- resuming after a reload, including one in the middle of the computer's search;
+- two-tab safety, and refusing to overwrite a newer save;
+- moving by keyboard and VoiceOver-style activation;
+- a complete game in which the top level checkmates;
+- an offline relaunch;
+- the update flow;
+- responsiveness checks that **fail if engine search, launch or a screen change blocks input** (Chromium with 4× CPU throttling).
+
+**Dev-only tools:**
+
+- **`tools/webkit-check.mjs`:** repeats the responsiveness and offline checks in real WebKit (WebKitGTK), pinned to one CPU core shared with a busy loop.
+- **`tools/screenshots.mjs`:** iPhone SE, 15 and 15 Pro Max screenshots with simulated safe areas.
+- **`tools/calibrate.mjs`:** level matches, and Stockfish-anchored strength measurement.
+
+You can preview the notch and home-indicator insets on any browser with `?debugsafe=59,34`.
+
+## Deployment
+
+Pushing to `main` is all you need to do. GitHub Actions (`.github/workflows/deploy.yml`) runs every test and builds `dist/`. If everything passes, it publishes to GitHub Pages. Pushes to other branches and pull requests run the tests only.
+
+**One-time GitHub setup:**
+
+1. **Create the `main` branch.** The repository currently only has the feature branch, so merge it (or create `main` from it).
+2. **Settings → Pages → Build and deployment → Source:** choose **GitHub Actions**.
+3. **Settings → Environments → github-pages:** if a deployment-branch rule exists, it must allow `main`. GitHub creates this environment automatically on the first deploy.
+
+The site is served from `https://strikeadeal.github.io/neutrochess/`. Every path, the manifest scope and start URL, and the service-worker scope are relative, so the subpath just works.
+
+## Project layout
+
+```
+src/            the app as deployed (plain ES modules, no framework)
+  chess.js        rules: move generation, make/unmake, SAN/FEN, draws (shared by UI, engine, tests)
+  engine.js       search + evaluation + level definitions (runs only in the worker)
+  engine-worker.js
+  app.js          UI, input, persistence, updates
+  store.js        versioned, tab-safe localStorage
+  pieces.js       original piece artwork (SVG)
+  opponents.js    characters, avatars (SVG), lines
+  sound.js        synthesised sounds (Web Audio)
+  sw.js           offline cache; version stamped by the build
+tools/          build, local server, screenshots, icon rendering, calibration, WebKit check
+test/           unit tests (node --test) and e2e/ (Playwright)
+```
+
+## Licences
+
+**The project is released under the MIT licence** (see `LICENSE`). Everything that ships is original to this project and covered by that licence: the code, the chess engine and its evaluation tables, the piece set, the character avatars, the app icon, the UI icons and the synthesised sounds.
+
+- **Nothing third-party is bundled or served.** There are no fonts (it uses the iPhone's system font), no audio files and no CDNs.
+- **The MIT licence requires** keeping the copyright and licence notice with copies of the code. Nothing else is required of this repository.
+
+**Development-only tools (not distributed with the app):**
+
+| Tool | Licence | Use |
+|---|---|---|
+| Playwright (`@playwright/test`, npm) | Apache-2.0 | test runner; installed as a devDependency |
+| Stockfish 16 (Ubuntu package) | GPL-3.0 | used locally as an external measuring stick for level calibration; never bundled, linked or committed |
+| WebKitGTK + WebKitWebDriver (Ubuntu packages) | LGPL-2.1 / BSD | local real-WebKit testing; not committed |
+
+The design follows the familiar layout of mobile chess apps, but it doesn't use any other app's name, logo, pieces, characters, sounds or screens.
+
+## What's next, and what was left out
+
+**Next, in order:**
+
+1. Pass-and-play on one phone.
+2. Optional time controls against the computer.
+3. Post-game review with the engine (accuracy and blunder marks, using the existing worker).
+4. PGN/FEN import, and play from any position.
+5. Puzzles drawn from your own blunders.
+6. Haptics, if iOS ever exposes them to the web.
+
+**Deliberately left out:**
+
+- **Online play and accounts:** these need a server, which is outside the brief.
+- **Premoves:** the games are untimed and the computer replies in about a second.
+- **A Stockfish-class engine:** GPL, multi-megabyte, and it can't play like a beginner.
+- **Many board and piece themes:** three boards and one well-made piece set beat a long list.
+- **Landscape on iPad:** it works, but wasn't designed for.

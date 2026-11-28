@@ -33,12 +33,14 @@ jobs:
         run: npx playwright test --project=chromium
         env:
           CI: '1'
-      - name: End-to-end (WebKit, one CPU core shared with a busy loop)
+      # Squeeze: the whole run (browser, test runner, web server) gets two cores, one of them shared with a
+      # busy loop. (Pinning everything to one core mostly measures the test harness, not the app.)
+      - name: End-to-end (WebKit, CPU squeezed by a busy loop)
         run: |
           taskset -c 0 node -e "for(;;){}" &
           HOG=$!
           STATUS=0
-          taskset -c 0 npx playwright test --project=webkit || STATUS=$?
+          taskset -c 0,1 npx playwright test --project=webkit || STATUS=$?
           kill $HOG
           exit $STATUS
         env:

@@ -130,7 +130,8 @@ function cancelEngine() {
 
 let engineHold = true; // released after the first paint, so launch work never competes with a search
 function maybeEngineMove(retries = 2) {
-  if (engineHold || readOnly || !game || game.result || pos.side === playerSide()) return;
+  // Hidden tabs don't search; returning to the foreground (onVisible -> resync) restarts it.
+  if (engineHold || readOnly || document.hidden || !game || game.result || pos.side === playerSide()) return;
   const token = ++engineToken, o = opp(), t0 = performance.now();
   const gid = game.id, ply = game.moves.length;
   thinking = true;
@@ -708,7 +709,7 @@ function openHome(focus = true) {
   homeOpen = true;
   renderHome();
   $('home').classList.add('open');
-  $('home-close').hidden = !game || !!game.result;
+  $('home-close').hidden = !game;
   updateInert();
   if (focus) $('home').querySelector('[aria-checked="true"]')?.focus({ preventScroll: true });
   applyUpdateIfWaiting();
@@ -947,7 +948,7 @@ function wire() {
     if (e.key !== 'Escape') return;
     if (promoPending) { closePromo(); selected = -1; renderBoard(); }
     else if (sheetOpen) closeSheet();
-    else if (homeOpen && game && !game.result) closeHome();
+    else if (homeOpen && game) closeHome();
   });
   document.addEventListener('pointerdown', unlockAudio, { passive: true });
 

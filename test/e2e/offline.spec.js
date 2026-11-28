@@ -7,7 +7,10 @@ const dist = new URL('../../dist/', import.meta.url).pathname;
 const controlled = (page) => page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 15000 });
 const version = (page) => page.locator('#about-version').textContent();
 
-test('after first launch it works fully offline, including the computer', async ({ page, context }) => {
+test('after first launch it works fully offline, including the computer', async ({ page, context, browserName }) => {
+  // Playwright's WebKit can't reload while emulating offline ("internal error"); real-WebKit offline relaunch
+  // is covered by tools/webkit-check.mjs (WebKitGTK, server killed, app relaunched from the service worker).
+  test.skip(browserName === 'webkit', 'Playwright WebKit cannot reload in offline emulation');
   await seed(page, null);
   await page.goto('./');
   await controlled(page);
