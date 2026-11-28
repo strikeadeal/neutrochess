@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f1e1b">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NeutroChess">
+<meta name="format-detection" content="telephone=no">
+<meta name="description" content="Play chess against eight computer opponents, offline.">
+<title>NeutroChess</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/favicon-32.png">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div id="app">
+  <main id="game" class="game" aria-label="Game">
+    <div class="stage">
+      <section class="player opp" aria-label="Opponent">
+        <div class="avatar" id="opp-avatar"></div>
+        <div class="who">
+          <div class="name-row"><span class="name" id="opp-name">Opponent</span><span class="chip" id="opp-rating"></span></div>
+          <div class="captures" id="opp-captures" aria-hidden="true"></div>
+        </div>
+        <div class="bubble" id="opp-bubble" aria-hidden="true"><span id="opp-say"></span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+      </section>
+
+      <nav class="movebar" aria-label="Moves">
+        <ol class="moves" id="moves"></ol>
+        <button class="icon-btn" id="prev-move" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="icon-btn" id="next-move" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      </nav>
+
+      <div class="board-area">
+        <div class="board" id="board" role="group" aria-label="Chess board" aria-describedby="board-help">
+          <div class="squares" id="squares"></div>
+          <div class="pieces" id="pieces" aria-hidden="true"></div>
+          <svg class="arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg>
+          <div class="promo" id="promo" role="dialog" aria-label="Choose promotion piece"></div>
+        </div>
+        <p id="board-help" class="sr-only">Tap a piece, then tap a square to move it. Pieces can also be dragged.</p>
+      </div>
+
+      <section class="player me" aria-label="You">
+        <div class="who">
+          <div class="name-row"><span class="side-dot" id="me-dot"></span><span class="name">You</span></div>
+          <div class="captures" id="me-captures" aria-hidden="true"></div>
+        </div>
+        <div class="status" id="status" role="status"></div>
+        <button class="pill" id="return-live" hidden>Back to game</button>
+      </section>
+    </div>
+
+    <footer class="actions" aria-label="Game actions">
+      <button class="action" id="btn-options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Options</span><i class="badge" id="update-dot" hidden></i></button>
+      <button class="action" id="btn-resign"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4.5c3-2 6 1.5 9 0s3.5-1 3.5-1v9s-.5-.5-3.5 1-6-2-9 0"/></svg><span>Resign</span></button>
+      <button class="action" id="btn-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg><span>Hint</span></button>
+      <button class="action" id="btn-undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Undo</span></button>
+    </footer>
+  </main>
+
+  <section id="home" class="screen" role="dialog" aria-modal="true" aria-labelledby="home-title">
+    <div class="screen-scroll">
+      <header class="home-head">
+        <div class="brand"><span class="brand-mark" id="brand-mark" aria-hidden="true"></span><h1 id="home-title">NeutroChess</h1></div>
+        <button class="pill" id="home-close" hidden>Back to game</button>
+      </header>
+      <h2 class="section-title">Choose your opponent</h2>
+      <ul class="opponents" id="opponents" role="radiogroup" aria-label="Opponent"></ul>
+    </div>
+    <div class="home-foot">
+      <div class="segmented" id="color-pick" role="radiogroup" aria-label="Play as">
+        <button role="radio" data-color="w"><span class="seg-piece" data-piece="wk"></span>White</button>
+        <button role="radio" data-color="r"><span class="seg-piece half"></span>Random</button>
+        <button role="radio" data-color="b"><span class="seg-piece" data-piece="bk"></span>Black</button>
+      </div>
+      <button class="primary" id="play">Play</button>
+    </div>
+  </section>
+
+  <div class="scrim" id="scrim"></div>
+
+  <section class="sheet" id="sheet-options" role="dialog" aria-modal="true" aria-labelledby="opt-title">
+    <div class="grabber" aria-hidden="true"></div>
+    <h2 id="opt-title">Options</h2>
+    <div class="list">
+      <button class="row" id="opt-new"><span>New game</span></button>
+      <button class="row" id="opt-flip"><span>Flip board</span></button>
+      <button class="row" id="opt-share"><span>Share game (PGN)</span></button>
+      <label class="row toggle"><span>Sound</span><input type="checkbox" id="opt-sound" role="switch"></label>
+      <label class="row toggle"><span>Show legal moves</span><input type="checkbox" id="opt-legal" role="switch"></label>
+      <div class="row theme-row"><span id="theme-label">Board</span>
+        <div class="themes" role="radiogroup" aria-labelledby="theme-label">
+          <button role="radio" data-theme="sage" aria-label="Sage"></button>
+          <button role="radio" data-theme="walnut" aria-label="Walnut"></button>
+          <button role="radio" data-theme="slate" aria-label="Slate"></button>
+        </div>
+      </div>
+      <button class="row accent" id="opt-update" hidden><span>Update ready — restart now</span></button>
+      <button class="row" id="opt-about"><span>About &amp; licences</span></button>
+    </div>
+    <button class="secondary close" data-close>Close</button>
+  </section>
+
+  <section class="sheet" id="sheet-resign" role="dialog" aria-modal="true" aria-labelledby="resign-title">
+    <div class="grabber" aria-hidden="true"></div>
+    <h2 id="resign-title">Resign this game?</h2>
+    <p class="sheet-text">It will count as a loss.</p>
+    <div class="btn-pair"><button class="secondary" data-close>Keep playing</button><button class="danger" id="resign-confirm">Resign</button></div>
+  </section>
+
+  <section class="sheet" id="sheet-abandon" role="dialog" aria-modal="true" aria-labelledby="abandon-title">
+    <div class="grabber" aria-hidden="true"></div>
+    <h2 id="abandon-title">Start a new game?</h2>
+    <p class="sheet-text">The game in progress will be discarded and won't be recorded.</p>
+    <div class="btn-pair"><button class="secondary" data-close>Cancel</button><button class="primary" id="abandon-confirm">New game</button></div>
+  </section>
+
+  <section class="sheet" id="sheet-over" role="dialog" aria-modal="true" aria-labelledby="over-title">
+    <div class="grabber" aria-hidden="true"></div>
+    <div class="over-head"><div class="avatar big" id="over-avatar"></div><div class="bubble static" id="over-say"></div></div>
+    <h2 id="over-title">Game over</h2>
+    <p class="sheet-text" id="over-reason"></p>
+    <p class="over-stats" id="over-stats"></p>
+    <div class="btn-pair"><button class="secondary" id="over-review">Review</button><button class="primary" id="over-rematch">Rematch</button></div>
+    <div class="btn-pair"><button class="secondary" id="over-share">Share PGN</button><button class="secondary" id="over-new">New opponent</button></div>
+  </section>
+
+  <section class="sheet" id="sheet-about" role="dialog" aria-modal="true" aria-labelledby="about-title">
+    <div class="grabber" aria-hidden="true"></div>
+    <h2 id="about-title">NeutroChess</h2>
+    <div class="sheet-text about">
+      <p>Chess against eight computer opponents. Works offline once installed.</p>
+      <p>Code, engine, pieces, characters, icons and sounds are original to this project and released under the MIT licence. No third-party code or assets are included.</p>
+      <p>Opponent ratings are approximate. Ratings are calibrated against Stockfish’s strength-limited mode and engine-accuracy measurements; see DECISIONS.md in the repository.</p>
+      <p class="dim">Version <span id="about-version"></span></p>
+    </div>
+    <button class="secondary close" data-close>Close</button>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+<div id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

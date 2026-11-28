@@ -1,0 +1,179 @@
+import { test, expect } from '@playwright/test';
+import { Position } from '../../src/chess.js';
+import { seed, savedGame, tap, move, sq, waitState, moves, stored, startGame } from './helpers.js';
+
+test.beforeEach(async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.errors = errors;
+});
+test.afterEach(async ({ page }) => {
+  expect(page.errors, 'no console errors').toEqual([]);
+});
+
+test('first launch: pick an opponent, move by taps, computer replies', async ({ page }) => {
+  await seed(page, null);
+  await page.goto('./');
+  await startGame(page, 'Rosa', 'White');
+  await expect(page.locator('#opp-name')).toHaveText('Rosa');
+  await move(page, 'e2', 'e4');
+  await expect(sq(page, 'e4')).toHaveAttribute('aria-label', /white pawn/);
+  await waitState(page, 'player');
+  const m = await moves(page);
+  expect(m.length).toBe(2);
+  expect(m[0]).toBe('e4');
+  // The announcer speaks both moves for VoiceOver
+  await expect(page.locator('#announcer')).toContainText('Rosa played');
+  const g = await stored(page);
+  expect(g.data.moves.length).toBe(2);
+});
+
+test('drag and drop makes a move; illegal drop snaps back', async ({ page }) => {
+  await seed(page, savedGame());
+  await page.goto('./');
+  const from = await sq(page, 'g1').boundingBox(), to = await sq(page, 'f3').boundingBox(), bad = await sq(page, 'g4').boundingBox();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(bad.x + bad.width / 2, bad.y + bad.height / 2, { steps: 6 });
+  await page.mouse.up();
+  await expect(sq(page, 'g1')).toHaveAttribute('aria-label', /white knight/);
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect(sq(page, 'f3')).toHaveAttribute('aria-label', /white knight/);
+  expect((await moves(page))[0]).toBe('Nf3');
+});
+
+test('promotion offers queen, knight, rook and bishop', async ({ page }) => {
+  await seed(page, savedGame({ fen: '8/P6k/8/8/8/8/8/K7 w - - 0 1', opp: 'neutro' }));
+  await page.goto('./');
+  await move(page, 'a7', 'a8');
+  const promo = page.locator('#promo');
+  await expect(promo).toHaveClass(/open/);
+  for (const p of ['queen', 'knight', 'rook', 'bishop']) await expect(promo.locator(`[aria-label="Promote to ${p}"]`)).toBeVisible();
+  await promo.locator('[aria-label="Promote to knight"]').click();
+  await expect(sq(page, 'a8')).toHaveAttribute('aria-label', /white knight/);
+  expect((await moves(page))[0]).toBe('a8=N');
+});
+
+test('hint shows a move; undo takes back your move and the reply', async ({ page }) => {
+  await seed(page, savedGame({ opp: 'rosa' }));
+  await page.goto('./');
+  await page.click('#btn-hint');
+  await expect(page.locator('#squares .sq.hint')).toHaveCount(2);
+  await expect(page.locator('#arrows line')).toHaveCount(1);
+  await move(page, 'd2', 'd4');
+  await waitState(page, 'player');
+  expect((await moves(page)).length).toBe(2);
+  await page.click('#btn-undo');
+  await expect(page.locator('#moves .san')).toHaveCount(0);
+  await expect(sq(page, 'd2')).toHaveAttribute('aria-label', /white pawn/);
+  const g = (await stored(page)).data;
+  expect(g.moves).toEqual([]);
+  expect(g.hints).toBe(1);
+  expect(g.undos).toBe(1);
+});
+
+test('undo while the computer is thinking cancels the search', async ({ page }) => {
+  await seed(page, savedGame({ opp: 'neutro' }));
+  await page.goto('./');
+  await move(page, 'e2', 'e4');
+  await waitState(page, 'thinking');
+  await page.click('#btn-undo');
+  await waitState(page, 'player');
+  await page.waitForTimeout(3000); // a stale reply must not arrive later
+  expect(await moves(page)).toEqual([]);
+});
+
+test('checkmate ends the game, shows the result and records it', async ({ page }) => {
+  await seed(page, savedGame({ moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6'] }));
+  await page.goto('./');
+  await move(page, 'h5', 'f7');
+  await expect(page.locator('#sheet-over')).toHaveClass(/open/);
+  await expect(page.locator('#over-title')).toHaveText('You won');
+  await expect(page.locator('#over-reason')).toContainText('checkmate');
+  await page.click('#over-new');
+  await expect(page.locator('.opp-card', { hasText: 'Pip' })).toContainText('1W 0D 0L');
+});
+
+test('resign asks first, then records a loss', async ({ page }) => {
+  await seed(page, savedGame({ opp: 'marco' }));
+  await page.goto('./');
+  await move(page, 'e2', 'e4');
+  await waitState(page, 'player');
+  await page.click('#btn-resign');
+  await page.click('#resign-confirm');
+  await expect(page.locator('#over-title')).toHaveText('You lost');
+  await page.click('#over-new');
+  await expect(page.locator('.opp-card', { hasText: 'Marco' })).toContainText('0W 0D 1L');
+});
+
+test('reload resumes exactly, including when killed mid-think', async ({ page }) => {
+  await seed(page, savedGame({ opp: 'tomasz' }));
+  await page.goto('./');
+  await move(page, 'e2', 'e4');
+  await waitState(page, 'player');
+  await move(page, 'g1', 'f3');
+  await waitState(page, 'thinking');
+  await page.reload(); // like iOS killing the app while the computer thinks
+  await waitState(page, 'player');
+  const m = await moves(page);
+  expect(m.length).toBe(4);
+  expect(m[0]).toBe('e4'); expect(m[2]).toBe('Nf3');
+  // Backgrounding and returning doesn't lose or duplicate anything
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  expect((await moves(page)).length).toBe(4);
+});
+
+test('a second tab follows the first; an old version never overwrites a newer save', async ({ page, context }) => {
+  await seed(page, savedGame({ opp: 'pip' }));
+  await page.goto('./');
+  const other = await context.newPage();
+  await other.goto('./');
+  await move(page, 'e2', 'e4');
+  await waitState(page, 'player');
+  await expect.poll(async () => (await moves(other)).length).toBe(2);
+  // A "newer version" writes schema 2; this (older) app must refuse to write over it.
+  await page.evaluate(() => localStorage.setItem('neutrochess:v1:game', JSON.stringify({ schema: 2, rev: 99, tab: 'future', data: { future: true } })));
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await expect(page.locator('#toast')).toContainText('newer version');
+  const raw = await page.evaluate(() => JSON.parse(localStorage.getItem('neutrochess:v1:game')));
+  expect(raw.data.future).toBe(true);
+});
+
+test('VoiceOver path: every square is a labelled button and moves work by activation alone', async ({ page }) => {
+  await seed(page, savedGame({ opp: 'pip' }));
+  await page.goto('./');
+  await expect(page.locator('#squares button.sq')).toHaveCount(64);
+  await expect(sq(page, 'e1')).toHaveAttribute('aria-label', 'e1, white king');
+  // Keyboard activation goes through the same click path assistive tech uses
+  await sq(page, 'b1').focus();
+  await page.keyboard.press('Enter');
+  await expect(sq(page, 'b1')).toHaveAttribute('aria-label', /selected/);
+  await expect(sq(page, 'c3')).toHaveAttribute('aria-label', /move here/);
+  await sq(page, 'c3').focus();
+  await page.keyboard.press('Enter');
+  await expect(sq(page, 'c3')).toHaveAttribute('aria-label', /white knight/);
+  expect((await moves(page))[0]).toBe('Nc3');
+});
+
+test('complete game: the strongest level converts a won endgame to checkmate', async ({ page }) => {
+  // Player is black with a lone king; Neutro (level 8) has K+Q and must finish the game.
+  await seed(page, savedGame({ opp: 'neutro', color: 'b', fen: '8/8/8/3k4/8/8/8/4KQ2 w - - 0 1' }));
+  await page.goto('./');
+  for (let i = 0; i < 40; i++) {
+    await waitState(page, ['player', 'over'], 60000);
+    if ((await page.evaluate(() => document.body.dataset.state)) === 'over') break;
+    const g = (await stored(page)).data;
+    const pos = new Position(g.fen);
+    for (const u of g.moves) pos.make(pos.moveFromUci(u));
+    const legal = pos.legalMoves();
+    const m = legal[Math.floor(Math.random() * legal.length)];
+    await move(page, pos.uci(m).slice(0, 2), pos.uci(m).slice(2, 4));
+  }
+  await expect(page.locator('#over-title')).toHaveText('You lost');
+  await expect(page.locator('#over-reason')).toContainText('checkmate');
+});

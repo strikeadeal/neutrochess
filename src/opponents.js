@@ -1,0 +1,104 @@
+// The eight computer opponents: original characters drawn for this app.
+// `level` indexes engine LEVELS; `rating` is the approximate strength label (see DECISIONS.md §12).
+
+export const OPPONENTS = [
+  {
+    id: 'pip', name: 'Pip', level: 1, thinkMs: 700, rating: 250, blurb: 'Just learned how the horsey moves.',
+    look: { bg: '#f4c64e', skin: '#f2c7a5', shirt: '#e35d4f', hair: 'cap', hairColor: '#3b6fd8' },
+    lines: { hi: 'Hi! Is it my turn yet?', win: 'Wait… I won?!', lose: 'Good game! You’re really good.', draw: 'A tie! I’ll take it.' },
+  },
+  {
+    id: 'rosa', name: 'Rosa', level: 2, thinkMs: 700, rating: 500, blurb: 'Plays for fun and loves to trade pieces.',
+    look: { bg: '#f08d6e', skin: '#c98e66', shirt: '#2f6f73', hair: 'bun', hairColor: '#3a2419' },
+    lines: { hi: 'Let’s swap some pieces!', win: 'Yes! Rematch?', lose: 'You got me. Nice!', draw: 'Even-steven.' },
+  },
+  {
+    id: 'marco', name: 'Marco', level: 3, thinkMs: 700, rating: 750, blurb: 'Attacks early. Forgets to defend.', style: { aggression: 1.7 },
+    look: { bg: '#79b8e8', skin: '#e9b48e', shirt: '#f2a33a', hair: 'curly', hairColor: '#2c1d14' },
+    lines: { hi: 'Charge!', win: 'Attack always works!', lose: 'Too much attacking, not enough defending…', draw: 'Hmm. A draw.' },
+  },
+  {
+    id: 'priya', name: 'Priya', level: 4, thinkMs: 650, rating: 1000, blurb: 'Solid club newcomer. Punishes loose pieces.',
+    look: { bg: '#b39ddb', skin: '#a86f4c', shirt: '#2d3a6b', hair: 'long', hairColor: '#1d1512', glasses: true },
+    lines: { hi: 'Watch your pieces.', win: 'Careful with those loose pieces.', lose: 'Well played. I missed that.', draw: 'Fair result.' },
+  },
+  {
+    id: 'tomasz', name: 'Tomasz', level: 5, thinkMs: 600, rating: 1300, blurb: 'Patient and positional. Likes long games.', style: { aggression: 0.8 },
+    look: { bg: '#5fb3a1', skin: '#efc3a0', shirt: '#7a4b8c', hair: 'short', hairColor: '#8a5a2b', beard: '#7a4e25' },
+    lines: { hi: 'No rush. Let’s build.', win: 'Slow and steady.', lose: 'Impressive. You earned that.', draw: 'A balanced game.' },
+  },
+  {
+    id: 'aiko', name: 'Aiko', level: 6, thinkMs: 500, rating: 1600, blurb: 'Sharp tactician. Sees forks you don’t.', style: { aggression: 1.3 },
+    look: { bg: '#e57fa6', skin: '#f1cfb0', shirt: '#24252b', hair: 'bob', hairColor: '#17161a' },
+    lines: { hi: 'Mind the forks.', win: 'Tactics decide games.', lose: 'Ooh, sharp play. Respect.', draw: 'Neither of us blinked.' },
+  },
+  {
+    id: 'ofori', name: 'Dr. Ofori', level: 7, thinkMs: 400, rating: 1900, blurb: 'Endgame specialist. Converts small edges.',
+    look: { bg: '#a3a85a', skin: '#6e4632', shirt: '#e9e2d0', hair: 'grey', hairColor: '#d8d6d0', glasses: true, beard: '#cfcdc6' },
+    lines: { hi: 'Every pawn matters.', win: 'The endgame rarely forgives.', lose: 'Excellent technique. Congratulations.', draw: 'A well-fought draw.' },
+  },
+  {
+    id: 'neutro', name: 'Neutro', level: 8, thinkMs: 300, rating: 2200, blurb: 'The house engine at full strength.',
+    look: { bg: '#2f3640', robot: true },
+    lines: { hi: 'Engine online.', win: 'Calculation complete.', lose: 'Unexpected. Well played, human.', draw: 'Equilibrium reached.' },
+  },
+];
+
+export const opponentById = (id) => OPPONENTS.find((o) => o.id === id) || OPPONENTS[0];
+
+const shade = (hex, amt) => {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (s) => Math.max(0, Math.min(255, ((n >> s) & 255) + amt));
+  return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
+};
+
+function hairBack(l) {
+  if (l.hair === 'long') return `<path d="M29 44C27 24 38 17 50 17C63 17 73 24 71 44L74 78H26Z" fill="${l.hairColor}"/>`;
+  if (l.hair === 'bob') return `<path d="M30 46C28 26 38 18 50 18C62 18 72 26 70 46L71 62C64 64 36 64 29 62Z" fill="${l.hairColor}"/>`;
+  return '';
+}
+
+function hairFront(l) {
+  const c = l.hairColor;
+  switch (l.hair) {
+    case 'cap': return `<path d="M31 40C31 24 40 19 50 19C60 19 69 24 69 40Z" fill="${c}"/><path d="M48 36H80C80 41 74 43 66 42H48Z" fill="${shade(c, -30)}"/><circle cx="50" cy="20" r="2.5" fill="${shade(c, -30)}"/>`;
+    case 'bun': return `<circle cx="50" cy="17" r="8" fill="${c}"/><path d="M32 44C30 28 39 23 50 23C61 23 70 28 68 44C64 35 58 31 50 31C42 31 36 35 32 44Z" fill="${c}"/>`;
+    case 'curly': return [[36, 31], [43, 25], [51, 23], [59, 26], [65, 32], [33, 39], [67, 39]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="${c}"/>`).join('');
+    case 'long': return `<path d="M32 43C32 29 40 23 50 23C60 23 68 29 68 43C62 36 55 30 47 31C41 32 36 37 32 43Z" fill="${c}"/>`;
+    case 'short': return `<path d="M32 42C31 27 40 22 50 22C61 22 70 27 68 42C66 34 60 30 50 30C42 30 35 33 32 42Z" fill="${c}"/>`;
+    case 'bob': return `<path d="M32 44C33 30 41 24 50 24C60 24 68 31 68 44C60 41 52 35 48 29C45 36 38 41 32 44Z" fill="${c}"/>`;
+    case 'grey': return `<path d="M32 42C31 35 33 31 36 30L37 38ZM68 42C69 35 67 31 64 30L63 38Z" fill="${c}"/><path d="M37 30C41 25 59 25 63 30C58 28 42 28 37 30Z" fill="${c}"/>`;
+    default: return '';
+  }
+}
+
+function robot(l) {
+  return `<rect width="100" height="100" fill="${l.bg}"/>
+    <path d="M18 100C18 82 32 75 50 75C68 75 82 82 82 100Z" fill="#4b5563"/>
+    <rect x="44" y="64" width="12" height="13" fill="#6b7280"/>
+    <line x1="50" y1="12" x2="50" y2="22" stroke="#9ca3af" stroke-width="3"/><circle cx="50" cy="11" r="4" fill="#f5b84a"/>
+    <rect x="27" y="22" width="46" height="44" rx="12" fill="#cbd2db"/>
+    <rect x="23" y="38" width="6" height="14" rx="3" fill="#9ca3af"/><rect x="71" y="38" width="6" height="14" rx="3" fill="#9ca3af"/>
+    <rect x="33" y="34" width="34" height="14" rx="7" fill="#1f2630"/>
+    <circle cx="43" cy="41" r="3.5" fill="#f5b84a"/><circle cx="57" cy="41" r="3.5" fill="#f5b84a"/>
+    <rect x="41" y="55" width="18" height="3.5" rx="1.75" fill="#7b8794"/>`;
+}
+
+export function avatarSvg(o) {
+  const l = o.look;
+  const inner = l.robot ? robot(l) : `<rect width="100" height="100" fill="${l.bg}"/><g transform="translate(-9 -4) scale(1.18)">
+    ${hairBack(l)}
+    <path d="M16 100C16 82 31 74 50 74C69 74 84 82 84 100Z" fill="${l.shirt}"/>
+    <path d="M42 74C44 79 56 79 58 74Z" fill="${shade(l.shirt, -25)}"/>
+    <rect x="43" y="58" width="14" height="18" rx="6" fill="${shade(l.skin, -22)}"/>
+    <circle cx="33" cy="47" r="4.5" fill="${shade(l.skin, -10)}"/><circle cx="67" cy="47" r="4.5" fill="${shade(l.skin, -10)}"/>
+    <ellipse cx="50" cy="45" rx="17.5" ry="20" fill="${l.skin}"/>
+    ${l.beard ? `<path d="M33 48C34 62 42 67 50 67C58 67 66 62 67 48C63 55 58 57 50 57C42 57 37 55 33 48Z" fill="${l.beard}"/>` : ''}
+    ${hairFront(l)}
+    <ellipse cx="43.5" cy="46" rx="2.1" ry="2.6" fill="#231c19"/><ellipse cx="56.5" cy="46" rx="2.1" ry="2.6" fill="#231c19"/>
+    <path d="M39.5 40.5Q43.5 38.5 47 40.5M53 40.5Q56.5 38.5 60.5 40.5" stroke="${shade(l.hairColor || '#333333', -10)}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <path d="M44.5 ${l.beard ? 55.5 : 54}Q50 ${l.beard ? 59.5 : 59} 55.5 ${l.beard ? 55.5 : 54}" stroke="#7a3b2e" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <circle cx="38.5" cy="52" r="3" fill="#e0685a" opacity=".18"/><circle cx="61.5" cy="52" r="3" fill="#e0685a" opacity=".18"/>
+    ${l.glasses ? '<g fill="none" stroke="#1d1d1f" stroke-width="1.8"><circle cx="43.5" cy="46" r="5.5"/><circle cx="56.5" cy="46" r="5.5"/><path d="M49 46H51"/></g>' : ''}</g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><clipPath id="av-${o.id}"><circle cx="50" cy="50" r="50"/></clipPath><g clip-path="url(#av-${o.id})">${inner}</g></svg>`;
+}

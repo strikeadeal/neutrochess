@@ -1,0 +1,142 @@
+// Fails if engine search, start-up or a screen change blocks input.
+// Chromium runs with 4x CPU throttling (DevTools protocol). In CI the whole run is also pinned to one
+// core next to a busy loop, so WebKit gets a slower-device squeeze too (see .github/workflows).
+import { test, expect } from '@playwright/test';
+import { seed, savedGame, waitState } from './helpers.js';
+
+const BUDGET = 100; // ms: the "feels instant" limit for responding to a tap
+
+// Records input delay (event creation -> handler), the longest main-thread gap, and when sheets open/close.
+function probe() {
+  window.__m = { input: [], maxGap: 0, changes: [] };
+  for (const t of ['pointerdown', 'click']) {
+    document.addEventListener(t, (e) => {
+      window.__m.input.push({ t, id: (e.target.closest && e.target.closest('[id]') || {}).id, delay: performance.now() - e.timeStamp, at: e.timeStamp });
+    }, true);
+  }
+  let last = performance.now();
+  const tick = () => { const now = performance.now(); if (now - last > window.__m.maxGap) window.__m.maxGap = now - last; last = now; setTimeout(tick, 4); };
+  setTimeout(tick, 4);
+  addEventListener('DOMContentLoaded', () => {
+    new MutationObserver((list) => {
+      for (const r of list) window.__m.changes.push({ id: r.target.id, open: r.target.classList.contains('open'), at: performance.now() });
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
+  });
+}
+
+async function throttle(page, browserName) {
+  if (browserName !== 'chromium') return;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+}
+
+const metrics = (page) => page.evaluate(() => window.__m);
+const resetGap = (page) => page.evaluate(() => { window.__m.maxGap = 0; window.__m.input = []; window.__m.changes = []; });
+
+// Time from the click event to the element gaining/losing `open`.
+async function responseTime(page, clickId, targetId, open) {
+  const m = await metrics(page);
+  const click = [...m.input].reverse().find((i) => i.t === 'click' && i.id === clickId);
+  const change = m.changes.find((c) => c.id === targetId && c.open === open && click && c.at >= click.at);
+  expect(click, `click on #${clickId} was delivered`).toBeTruthy();
+  expect(change, `#${targetId} ${open ? 'opened' : 'closed'}`).toBeTruthy();
+  return change.at - click.at;
+}
+
+async function hitTestActions(page) {
+  // An invisible overlay left behind by a transition would swallow these taps.
+  const misses = await page.evaluate(() => [...document.querySelectorAll('.actions .action')].filter((b) => {
+    const r = b.getBoundingClientRect();
+    const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !b.contains(el);
+  }).map((b) => b.id));
+  expect(misses, 'action buttons receive taps').toEqual([]);
+}
+
+test('engine search never blocks taps (full strength, throttled CPU)', async ({ page, browserName }) => {
+  await page.addInitScript(probe);
+  // The computer (Neutro, level 8) plays white in a busy middlegame, so it thinks for seconds.
+  await seed(page, savedGame({ opp: 'neutro', color: 'b', moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5a4', 'g8f6', 'e1g1', 'f8e7', 'f1e1', 'b7b5', 'a4b3', 'd7d6', 'c2c3', 'e8g8', 'h2h3', 'c6a5', 'b3c2', 'c7c5'] }));
+  await throttle(page, browserName);
+  await page.goto('./');
+  await waitState(page, 'thinking');
+  // Warm-up tap: the first tap starts audio. Linux WebKit's GStreamer backend takes ~0.5 s to start, which
+  // says nothing about iOS (CoreAudio); it's measured separately and listed for on-device checking.
+  await page.click('#status');
+  await resetGap(page);
+  const times = [];
+  for (let i = 0; i < 4; i++) {
+    await page.click('#btn-options', { timeout: 2000 });
+    await expect(page.locator('#sheet-options')).toHaveClass(/open/, { timeout: 1000 });
+    times.push(await responseTime(page, 'btn-options', 'sheet-options', true));
+    await page.click('#sheet-options [data-close]', { timeout: 2000 });
+    await expect(page.locator('#sheet-options')).not.toHaveClass(/open/, { timeout: 1000 });
+  }
+  await page.click('#moves .san >> nth=3'); // review an earlier move while it thinks
+  await expect(page.locator('#return-live')).toBeVisible({ timeout: 1000 });
+  await page.click('#return-live');
+  const m = await metrics(page);
+  expect(await page.evaluate(() => document.body.dataset.state), 'search still running during the checks').toBe('thinking');
+  const worstDelay = Math.max(...m.input.map((i) => i.delay));
+  console.log(`[${browserName}] during search: worst input delay ${worstDelay.toFixed(1)}ms, worst response ${Math.max(...times).toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
+  expect(worstDelay).toBeLessThan(BUDGET);
+  expect(Math.max(...times)).toBeLessThan(BUDGET);
+  expect(m.maxGap).toBeLessThan(BUDGET);
+});
+
+test('buttons work immediately after every screen change', async ({ page, browserName }) => {
+  await page.addInitScript(probe);
+  await seed(page, savedGame({ opp: 'pip', moves: ['e2e4', 'e7e5'] }));
+  await throttle(page, browserName);
+  await page.goto('./');
+  await waitState(page, 'player');
+  await page.click('#status'); // audio warm-up, see above
+  await resetGap(page);
+  const times = [];
+  // Sheet open -> immediate close -> immediate reopen, with no waiting for animations.
+  for (let i = 0; i < 3; i++) {
+    await page.click('#btn-options', { timeout: 2000 });
+    await page.click('#sheet-options [data-close]', { timeout: 2000 });
+    times.push(await responseTime(page, 'btn-options', 'sheet-options', true));
+    await hitTestActions(page);
+  }
+  // Options -> Home (screen change) -> pick an opponent at once -> back to game -> Hint at once
+  await page.click('#btn-options');
+  await page.click('#opt-new');
+  times.push(await responseTime(page, 'opt-new', 'home', true));
+  await page.locator('.opp-card', { hasText: 'Aiko' }).click({ timeout: 2000 });
+  await expect(page.locator('.opp-card', { hasText: 'Aiko' })).toHaveAttribute('aria-checked', 'true', { timeout: 1000 });
+  await page.click('#home-close', { timeout: 2000 });
+  times.push(await responseTime(page, 'home-close', 'home', false));
+  await page.click('#btn-hint', { timeout: 2000 });
+  await expect(page.locator('#btn-hint')).toHaveClass(/busy/, { timeout: 1000 });
+  await hitTestActions(page);
+  // Resign sheet -> cancel -> Undo works straight away
+  await page.click('#btn-resign');
+  await page.click('#sheet-resign [data-close]');
+  await page.click('#btn-undo', { timeout: 2000 });
+  await expect(page.locator('#moves .san')).toHaveCount(0, { timeout: 1000 });
+  const m = await metrics(page);
+  const worstDelay = Math.max(...m.input.map((i) => i.delay));
+  console.log(`[${browserName}] screen changes: worst input delay ${worstDelay.toFixed(1)}ms, worst response ${Math.max(...times).toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
+  expect(worstDelay).toBeLessThan(BUDGET);
+  expect(Math.max(...times)).toBeLessThan(BUDGET);
+  expect(m.maxGap).toBeLessThan(BUDGET);
+});
+
+test('first tap after launch responds immediately', async ({ page, browserName }) => {
+  await page.addInitScript(probe);
+  // Sound off: this measures the app's own launch work, not the audio backend (see the warm-up note).
+  await seed(page, null, { 'neutrochess:v1:settings': JSON.stringify({ schema: 1, rev: 1, data: { sound: false } }) });
+  await throttle(page, browserName);
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await page.click('#play', { timeout: 5000 }); // as soon as it's there
+  await expect(page.locator('#home')).not.toHaveClass(/open/, { timeout: 1000 });
+  const t = await responseTime(page, 'play', 'home', false);
+  await page.waitForTimeout(1500); // worker start + service worker install happen here
+  const m = await metrics(page);
+  const worstDelay = Math.max(...m.input.map((i) => i.delay));
+  console.log(`[${browserName}] launch: first tap response ${t.toFixed(1)}ms, input delay ${worstDelay.toFixed(1)}ms, longest gap incl. boot ${m.maxGap.toFixed(1)}ms`);
+  expect(t).toBeLessThan(BUDGET);
+  expect(worstDelay).toBeLessThan(BUDGET);
+});

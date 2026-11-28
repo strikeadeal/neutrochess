@@ -1,0 +1,55 @@
+// Offline launch and the update flow, against the real service worker.
+import { test, expect } from '@playwright/test';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { seed, savedGame, move, waitState, moves } from './helpers.js';
+
+const dist = new URL('../../dist/', import.meta.url).pathname;
+const controlled = (page) => page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 15000 });
+const version = (page) => page.locator('#about-version').textContent();
+
+test('after first launch it works fully offline, including the computer', async ({ page, context }) => {
+  await seed(page, null);
+  await page.goto('./');
+  await controlled(page);
+  await page.waitForTimeout(500);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('#home')).toHaveClass(/open/);
+  await page.locator('.opp-card', { hasText: 'Aiko' }).click();
+  await page.click('#play');
+  await move(page, 'e2', 'e4');
+  await waitState(page, 'player', 30000);
+  expect((await moves(page)).length).toBe(2);
+  await context.setOffline(false);
+});
+
+test('an update never interrupts a game; it installs between games and the game survives', async ({ page }) => {
+  const files = ['sw.js', 'app.js'], saved = files.map((f) => readFileSync(dist + f, 'utf8'));
+  try {
+    await seed(page, savedGame({ opp: 'pip' }));
+    await page.goto('./');
+    await controlled(page);
+    const v1 = await version(page);
+    await move(page, 'e2', 'e4');
+    await waitState(page, 'player');
+
+    // "Push" a new version: same files, new version stamp.
+    files.forEach((f, i) => writeFileSync(dist + f, saved[i].replaceAll(v1, 'v2test0000')));
+    await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+    await expect(page.locator('#update-dot')).toBeVisible({ timeout: 15000 });
+    // Mid-game: still running the old version, game untouched.
+    await page.waitForTimeout(1000);
+    expect(await version(page)).toBe(v1);
+    expect((await moves(page)).length).toBe(2);
+
+    // Between games (New game -> opponent list) the update applies, and the app reloads into it.
+    await page.click('#btn-resign');
+    await page.click('#resign-confirm');
+    await page.click('#over-new');
+    await page.waitForFunction(() => document.getElementById('about-version').textContent === 'v2test0000', null, { timeout: 15000 });
+    // The finished game and its record survived the update.
+    await expect(page.locator('.opp-card', { hasText: 'Pip' })).toContainText('0W 0D 1L');
+  } finally {
+    files.forEach((f, i) => writeFileSync(dist + f, saved[i]));
+  }
+});

@@ -1,0 +1,1011 @@
+// NeutroChess UI. Main thread only does cheap work: legal moves for one position, DOM updates.
+// All searching happens in engine-worker.js.
+import { Position, START_FEN, WHITE, BLACK, PAWN, FLAG_CASTLE, FLAG_EP, moveFrom, moveTo, movePromo, sqName } from './chess.js';
+import { OPPONENTS, opponentById, avatarSvg } from './opponents.js';
+import { pieceUrl } from './pieces.js';
+import { createStore } from './store.js';
+import { sound, unlockAudio, setSoundEnabled } from './sound.js';
+
+const VERSION = '__VERSION__'; // stamped by tools/build.mjs
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const PIECE_NAMES = ['', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
+const code = (p) => (p >> 3 ? 'b' : 'w') + ' pnbrqk'[p & 7];
+
+// ---------------------------------------------------------------- viewport (installed-app dead band)
+const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+function fitViewport() {
+  let h = window.innerHeight;
+  if (standalone) {
+    // iOS has reported innerHeight short of the screen in standalone mode with a translucent status bar.
+    // The app owns the whole screen there, so trust the screen size when it is larger.
+    const portrait = matchMedia('(orientation: portrait)').matches;
+    const sh = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+    if (sh > h && sh - h < 140) h = sh;
+  }
+  document.documentElement.style.setProperty('--app-h', h + 'px');
+}
+const safe = params.get('debugsafe'); // e.g. ?debugsafe=59,34 to preview notch/home-indicator insets off-device
+if (safe) {
+  const [t, b] = safe.split(',').map(Number);
+  document.documentElement.style.setProperty('--sat', t + 'px');
+  document.documentElement.style.setProperty('--sab', b + 'px');
+}
+
+// ---------------------------------------------------------------- state
+const store = createStore();
+const settings = { sound: true, legal: true, theme: 'sage', flip: false, opp: 'pip', color: 'w', ...store.loadSettings() };
+let game = null;          // persisted: { id, opp, color, chose, fen, moves[], result, hints, undos, startedAt, endedAt }
+let pos = null;           // live Position
+let sans = [];
+let viewPly = null;       // null = live, else ply being reviewed
+let selected = -1;
+let legal = [];
+let hint = null;
+let hintBusy = false;
+let thinking = false;
+let engineToken = 0;
+let readOnly = false;
+let homeOpen = false;
+let sheetOpen = null;
+let lastFocus = null;
+let promoPending = null;
+
+const playerSide = () => (game.color === 'w' ? WHITE : BLACK);
+const startSide = () => (game.fen.split(' ')[1] === 'b' ? BLACK : WHITE);
+const moverAt = (ply) => (startSide() + ply) & 1;
+const isPlayerTurn = () => game && !game.result && pos.side === playerSide();
+const opp = () => opponentById(game.opp);
+
+function persistSettings() { store.saveSettings(settings); }
+
+function persist() {
+  if (readOnly || !game) return;
+  const r = store.saveGame(game);
+  if (r.ok) return;
+  if (r.reason === 'conflict') {
+    const { game: current } = store.loadGame(); // adopt the newer state (and its revision)
+    if (current) adopt(current);
+    toast('Updated from another window');
+  }
+  else if (r.reason === 'newer-schema') goReadOnly();
+}
+
+function goReadOnly() {
+  readOnly = true;
+  cancelEngine();
+  toast('A newer version is open elsewhere. Reload to continue.', 6000);
+}
+
+// ---------------------------------------------------------------- engine client
+class EngineClient {
+  constructor() { this.worker = null; this.seq = 0; this.pending = null; this.timer = 0; }
+  start() {
+    if (this.worker) return;
+    this.worker = new Worker(new URL('./engine-worker.js', import.meta.url), { type: 'module' });
+    this.worker.onmessage = (e) => this.onMessage(e.data);
+    this.worker.onerror = (e) => { e.preventDefault?.(); this.fail('worker error'); };
+  }
+  search(payload, timeoutMs) {
+    this.cancel();
+    this.start();
+    const id = ++this.seq;
+    return new Promise((resolve, reject) => {
+      this.pending = { id, resolve, reject };
+      this.timer = setTimeout(() => this.fail('timeout'), timeoutMs);
+      this.worker.postMessage({ id, ...payload });
+    });
+  }
+  onMessage(d) {
+    if (!this.pending || d.id !== this.pending.id) return;
+    clearTimeout(this.timer);
+    const p = this.pending; this.pending = null;
+    if (d.error) p.reject(d.error); else p.resolve(d);
+  }
+  kill() { if (this.worker) { this.worker.terminate(); this.worker = null; } }
+  cancel() {
+    if (!this.pending) return;
+    clearTimeout(this.timer);
+    const p = this.pending; this.pending = null;
+    this.kill(); // a busy worker can't be interrupted; a new one starts in milliseconds
+    p.reject('cancelled');
+  }
+  fail(msg) {
+    if (!this.pending) return;
+    clearTimeout(this.timer);
+    const p = this.pending; this.pending = null;
+    this.kill();
+    p.reject(msg);
+  }
+}
+const engine = new EngineClient();
+
+function cancelEngine() {
+  engineToken++;
+  engine.cancel();
+  thinking = false;
+  hintBusy = false;
+}
+
+let engineHold = true; // released after the first paint, so launch work never competes with a search
+function maybeEngineMove(retries = 2) {
+  if (engineHold || readOnly || !game || game.result || pos.side === playerSide()) return;
+  const token = ++engineToken, o = opp(), t0 = performance.now();
+  const gid = game.id, ply = game.moves.length;
+  thinking = true;
+  renderStatus(); renderButtons();
+  engine.search({ game: gid, fen: game.fen, moves: game.moves, opts: { level: o.level, style: o.style } }, 25000)
+    .then((r) => {
+      const wait = Math.max(0, o.thinkMs * (0.7 + Math.random() * 0.6) - (performance.now() - t0));
+      setTimeout(() => {
+        if (token !== engineToken || game.id !== gid || game.moves.length !== ply || game.result) return;
+        thinking = false;
+        const m = r.move && pos.moveFromUci(r.move);
+        if (m) applyMove(m);
+      }, wait);
+    })
+    .catch((err) => {
+      if (token !== engineToken) return;
+      thinking = false;
+      if (err !== 'cancelled' && retries > 0) setTimeout(() => maybeEngineMove(retries - 1), document.hidden ? 1000 : 200);
+      else { renderStatus(); renderButtons(); }
+    });
+}
+
+function requestHint() {
+  if (!isPlayerTurn() || viewPly !== null || hintBusy) return;
+  if (hint) { announce(`Hint: ${hint.spoken}`); return; }
+  const token = ++engineToken, gid = game.id, ply = game.moves.length;
+  hintBusy = true;
+  renderButtons();
+  engine.search({ game: gid, fen: game.fen, moves: game.moves, opts: { hint: true } }, 20000)
+    .then((r) => {
+      if (token !== engineToken || game.id !== gid || game.moves.length !== ply) return;
+      hintBusy = false;
+      const m = r.move && pos.moveFromUci(r.move);
+      if (m) {
+        const san = pos.san(m);
+        hint = { from: moveFrom(m), to: moveTo(m), spoken: spoken(san) };
+        game.hints++;
+        persist();
+        announce(`Hint: ${hint.spoken}`);
+      }
+      renderBoard(); renderButtons();
+    })
+    .catch(() => { if (token === engineToken) { hintBusy = false; renderButtons(); } });
+}
+
+// ---------------------------------------------------------------- game lifecycle
+function adopt(g) {
+  cancelEngine();
+  game = g;
+  pos = new Position(game.fen);
+  sans = [];
+  const ok = [];
+  for (const u of game.moves) {
+    const m = pos.moveFromUci(u);
+    if (!m) break; // corrupted tail: keep the valid prefix
+    sans.push(pos.san(m)); pos.make(m); ok.push(u);
+  }
+  game.moves = ok;
+  viewPly = null; selected = -1; hint = null; promoPending = null;
+  computeLegal();
+  renderAll();
+  maybeEngineMove();
+}
+
+function newGame(oppId, chose) {
+  cancelEngine();
+  const color = chose === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : chose;
+  const g = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    opp: oppId, color, chose, fen: START_FEN, moves: [], result: null, hints: 0, undos: 0, startedAt: Date.now(), endedAt: null,
+  };
+  settings.opp = oppId; settings.color = chose; settings.flip = false;
+  persistSettings();
+  store.loadGame(); // re-sync revision: starting fresh deliberately replaces whatever is stored
+  game = g;
+  persist();
+  adopt(g);
+  say(opp().lines.hi);
+  announce(`New game against ${opp().name}. You play ${color === 'w' ? 'white' : 'black'}.`);
+  applyUpdateIfWaiting();
+}
+
+function computeLegal() {
+  legal = isPlayerTurn() && viewPly === null ? pos.legalMoves() : [];
+}
+
+function applyMove(m, { dropped = false } = {}) {
+  const san = pos.san(m), uci = pos.uci(m);
+  const captured = pos.board[moveTo(m)] || (m & FLAG_EP);
+  const byPlayer = pos.side === playerSide();
+  pos.make(m);
+  game.moves.push(uci); sans.push(san);
+  hint = null; selected = -1;
+  if (byPlayer && hintBusy) cancelEngine();
+  const st = pos.status();
+  if (st) { game.result = st; game.endedAt = Date.now(); }
+  persist();
+  if (st) recordResult();
+  computeLegal();
+  if (viewPly === null) renderBoard({ animate: !dropped, move: m, dropped });
+  renderMoves(); renderCaptures(); renderStatus(); renderButtons();
+  if (byPlayer) quiet();
+  if (st) sound.end(outcome());
+  else if (pos.inCheck()) sound.check();
+  else if (m & FLAG_CASTLE) sound.castle();
+  else if (captured) sound.capture();
+  else sound.move();
+  announce(`${byPlayer ? 'You played' : opp().name + ' played'} ${spoken(san)}.${st ? ' ' + resultText().title + ', ' + resultText().reason + '.' : ''}`);
+  if (st) { say(opp().lines[outcome() === 'win' ? 'lose' : outcome() === 'loss' ? 'win' : 'draw']); setTimeout(() => { if (game.result && !sheetOpen && !homeOpen) openSheet('sheet-over'); }, 750); }
+  else maybeEngineMove();
+}
+
+function outcome() {
+  if (!game.result) return null;
+  if (game.result.result === '1/2-1/2') return 'draw';
+  return (game.result.result === '1-0') === (game.color === 'w') ? 'win' : 'loss';
+}
+
+function recordResult() {
+  const g = game;
+  store.updateRecords((recs) => { recs[g.id] = { opp: g.opp, res: outcome(), color: g.color, plies: g.moves.length, at: g.endedAt }; });
+}
+
+function canUndo() {
+  if (!game || readOnly) return false;
+  for (let i = 0; i < game.moves.length; i++) if (moverAt(i) === playerSide()) return true;
+  return false;
+}
+
+function undo() {
+  if (!canUndo()) return;
+  cancelEngine();
+  closeAllSheets();
+  if (game.result) {
+    const id = game.id;
+    store.updateRecords((recs) => { delete recs[id]; });
+    game.result = null; game.endedAt = null;
+  }
+  const pop = () => { game.moves.pop(); sans.pop(); pos.unmake(); };
+  while (game.moves.length && moverAt(game.moves.length - 1) !== playerSide()) pop();
+  if (game.moves.length) pop();
+  game.undos++;
+  viewPly = null; selected = -1; hint = null;
+  persist();
+  computeLegal();
+  renderBoard({ animate: true }); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
+  quiet();
+  announce('Move taken back. Your move.');
+  maybeEngineMove();
+}
+
+function resign() {
+  if (!game || game.result) return;
+  cancelEngine();
+  game.result = { result: game.color === 'w' ? '0-1' : '1-0', reason: 'resign' };
+  game.endedAt = Date.now();
+  persist();
+  recordResult();
+  computeLegal();
+  renderAll();
+  say(opp().lines.win);
+  sound.end('loss');
+  announce('You resigned.');
+  openSheet('sheet-over');
+}
+
+// ---------------------------------------------------------------- board rendering
+const sqEls = [];
+let pcs = []; // { el, sq, code }
+const flipped = () => (game ? (game.color === 'b') !== settings.flip : settings.flip);
+const sqAt = (v) => (flipped() ? (v >> 3) * 16 + (7 - (v & 7)) : (7 - (v >> 3)) * 16 + (v & 7));
+const visOf = (sq) => (flipped() ? { x: 7 - (sq & 7), y: sq >> 4 } : { x: sq & 7, y: 7 - (sq >> 4) });
+
+function buildBoard() {
+  const frag = document.createDocumentFragment();
+  for (let v = 0; v < 64; v++) {
+    const b = document.createElement('button');
+    b.className = 'sq' + (((v >> 3) + v) & 1 ? ' d' : '');
+    b.dataset.v = v;
+    sqEls.push(b);
+    frag.append(b);
+  }
+  $('squares').append(frag);
+}
+
+let coordKey = '';
+function renderCoords() {
+  const key = String(flipped());
+  if (key === coordKey) return;
+  coordKey = key;
+  for (let v = 0; v < 64; v++) {
+    const sq = sqAt(v), el = sqEls[v];
+    el.textContent = '';
+    if ((v & 7) === 0) el.insertAdjacentHTML('beforeend', `<span class="cr" aria-hidden="true">${1 + (sq >> 4)}</span>`);
+    if (v >> 3 === 7) el.insertAdjacentHTML('beforeend', `<span class="cf" aria-hidden="true">${'abcdefgh'[sq & 7]}</span>`);
+  }
+}
+
+function displayPosition() {
+  if (viewPly === null) return pos;
+  const p = new Position(game.fen);
+  for (let i = 0; i < viewPly; i++) p.make(p.moveFromUci(game.moves[i]));
+  return p;
+}
+
+function renderBoard({ animate = false, move = 0, dropped = false } = {}) {
+  if (!game) return;
+  renderCoords();
+  const p = displayPosition();
+  const ply = viewPly === null ? game.moves.length : viewPly;
+  const last = ply > 0 ? game.moves[ply - 1] : null;
+  const lastFrom = last ? (last.charCodeAt(0) - 97) + 16 * (last.charCodeAt(1) - 49) : -1;
+  const lastTo = last ? (last.charCodeAt(2) - 97) + 16 * (last.charCodeAt(3) - 49) : -1;
+  const checkSq = p.inCheck() ? p.kings[p.side] : -1;
+  const targets = new Map();
+  if (selected >= 0) for (const m of legal) if (moveFrom(m) === selected) targets.set(moveTo(m), true);
+  for (let v = 0; v < 64; v++) {
+    const sq = sqAt(v), el = sqEls[v], pc = p.board[sq];
+    const tgt = targets.has(sq), cls = el.classList;
+    cls.toggle('last', sq === lastFrom || sq === lastTo);
+    cls.toggle('sel', sq === selected);
+    cls.toggle('check', sq === checkSq);
+    cls.toggle('hint', !!hint && (sq === hint.from || sq === hint.to));
+    cls.toggle('tgt', tgt && settings.legal);
+    cls.toggle('occ', tgt && !!pc);
+    let label = sqName(sq) + (pc ? `, ${pc >> 3 ? 'black' : 'white'} ${PIECE_NAMES[pc & 7]}` : '');
+    if (sq === selected) label += ', selected';
+    if (tgt) label += pc ? ', capture' : ', move here';
+    if (sq === checkSq) label += ', in check';
+    el.setAttribute('aria-label', label);
+  }
+  syncPieces(p.board, animate && !reducedMotion.matches, move, dropped);
+  renderArrow();
+}
+
+function place(el, sq, anim) {
+  const { x, y } = visOf(sq);
+  el.classList.toggle('anim', anim);
+  el.style.transform = `translate(${x * 100}%, ${y * 100}%)`;
+}
+
+function syncPieces(board, animate, move, dropped) {
+  const want = [];
+  for (let sq = 0; sq < 120; sq++) {
+    if (sq & 0x88) { sq += 7; continue; }
+    if (board[sq]) want.push({ sq, code: code(board[sq]) });
+  }
+  const left = new Set(pcs), next = [];
+  const take = (w, item, anim) => {
+    left.delete(item);
+    if (item.code !== w.code) { item.el.className = 'pc p-' + w.code; item.code = w.code; }
+    item.el.classList.toggle('top', anim && item.sq !== w.sq);
+    if (item.sq !== w.sq || !anim) place(item.el, w.sq, anim && item.sq !== w.sq);
+    item.sq = w.sq;
+    next.push(item);
+  };
+  // 1. unchanged pieces
+  const rest = [];
+  for (const w of want) {
+    const same = [...left].find((it) => it.sq === w.sq && it.code === w.code);
+    if (same) { left.delete(same); same.el.classList.remove('top'); next.push(same); } else rest.push(w);
+  }
+  // 2. the piece that just moved (keeps its element through promotion)
+  if (move) {
+    const from = moveFrom(move), to = moveTo(move);
+    const item = [...left].find((it) => it.sq === from);
+    const wi = rest.findIndex((w) => w.sq === to);
+    if (item && wi >= 0) { take(rest[wi], item, animate && !dropped); if (dropped) item.el.classList.remove('anim', 'drag'); rest.splice(wi, 1); }
+  }
+  // 3. other movers (castling rook, takebacks): nearest element with the same piece
+  for (const w of rest) {
+    let best = null, bd = 99;
+    for (const it of left) {
+      if (it.code !== w.code) continue;
+      const d = Math.abs((it.sq & 7) - (w.sq & 7)) + Math.abs((it.sq >> 4) - (w.sq >> 4));
+      if (d < bd) { bd = d; best = it; }
+    }
+    if (best) take(w, best, animate);
+    else {
+      const el = document.createElement('div');
+      el.className = 'pc p-' + w.code;
+      place(el, w.sq, false);
+      $('pieces').append(el);
+      next.push({ el, sq: w.sq, code: w.code });
+    }
+  }
+  // 4. captured/removed pieces fade out under the arriving piece
+  for (const it of left) {
+    if (animate) { it.el.classList.add('gone'); setTimeout(() => it.el.remove(), 180); } else it.el.remove();
+  }
+  pcs = next;
+}
+
+function renderArrow() {
+  const svg = $('arrows');
+  if (!hint || viewPly !== null) { svg.innerHTML = ''; return; }
+  const a = visOf(hint.from), b = visOf(hint.to);
+  const x1 = a.x + 0.5, y1 = a.y + 0.5, x2 = b.x + 0.5, y2 = b.y + 0.5;
+  const len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+  const ex = x2 - ux * 0.32, ey = y2 - uy * 0.32;
+  svg.innerHTML = `<defs><marker id="ah" viewBox="0 0 4 4" refX="1.2" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L4 2L0 4Z" fill="rgba(60,150,255,.85)"/></marker></defs>
+    <line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="rgba(60,150,255,.85)" stroke-width="0.17" stroke-linecap="round" marker-end="url(#ah)"/>`;
+}
+
+// ---------------------------------------------------------------- other rendering
+function renderAll() {
+  renderOpponent(); renderBoard(); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
+}
+
+function renderOpponent() {
+  if (!game) return;
+  const o = opp();
+  $('opp-avatar').innerHTML = avatarSvg(o);
+  $('opp-name').textContent = o.name;
+  $('opp-rating').textContent = `Level ${o.level} · ${o.rating}`;
+  $('me-dot').className = 'side-dot ' + game.color;
+}
+
+let bubbleText = '';
+function say(text) { bubbleText = text; renderStatus(); }
+function quiet() { bubbleText = ''; renderStatus(); }
+
+function renderStatus() {
+  if (!game) return;
+  const bubble = $('opp-bubble');
+  bubble.classList.toggle('thinking', thinking);
+  bubble.classList.toggle('quiet', !thinking && !bubbleText);
+  $('opp-say').textContent = bubbleText;
+  const st = $('status');
+  let text = '', alert = false;
+  if (viewPly !== null) text = `Move ${viewPly} of ${game.moves.length}`;
+  else if (game.result) text = resultText().title;
+  else if (thinking) text = `${opp().name} is thinking…`;
+  else if (pos.side === playerSide()) { const chk = pos.inCheck(); text = chk ? 'Check! Your move' : 'Your move'; alert = chk; }
+  st.textContent = text;
+  st.classList.toggle('alert', alert);
+  $('return-live').hidden = viewPly === null;
+  st.hidden = viewPly !== null;
+  document.body.dataset.state = !game ? 'none' : game.result ? 'over' : thinking ? 'thinking' : isPlayerTurn() ? 'player' : 'waiting';
+}
+
+function renderButtons() {
+  const live = game && !readOnly;
+  $('btn-resign').disabled = !live || !!game.result;
+  $('btn-hint').disabled = !live || !isPlayerTurn() || viewPly !== null;
+  $('btn-hint').classList.toggle('busy', hintBusy);
+  $('btn-undo').disabled = !canUndo();
+  const n = game ? game.moves.length : 0, at = viewPly === null ? n : viewPly;
+  $('prev-move').disabled = !game || at === 0;
+  $('next-move').disabled = !game || viewPly === null;
+}
+
+function renderMoves() {
+  const ol = $('moves');
+  if (!game) { ol.innerHTML = ''; return; }
+  const start = startSide(), current = viewPly === null ? game.moves.length : viewPly;
+  let html = '';
+  if (!sans.length) html = '<li class="empty">No moves yet</li>';
+  for (let i = 0; i < sans.length; i++) {
+    const moveNo = Math.floor((i + start) / 2) + 1, white = ((i + start) & 1) === 0;
+    if (white || i === 0) html += `<li><span class="num">${moveNo}.${white ? '' : '..'}</span>`;
+    html += `<button class="san" data-ply="${i + 1}" aria-label="Move ${moveNo}, ${white ? 'white' : 'black'}: ${spoken(sans[i])}"${i + 1 === current ? ' aria-current="true"' : ''}><span>${sans[i]}</span></button>`;
+    if (!white || i === sans.length - 1) html += '</li>';
+  }
+  ol.innerHTML = html;
+  // Scrolling reads layout; doing it in the next frame keeps it out of the tap handler.
+  if (!sans.length) return;
+  requestAnimationFrame(() => {
+    const cur = ol.querySelector('[aria-current="true"]');
+    if (viewPly === null) ol.scrollLeft = ol.scrollWidth;
+    else if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
+  });
+}
+
+const VALUES = [0, 1, 3, 3, 5, 9];
+const START_COUNT = [0, 8, 2, 2, 2, 1];
+function renderCaptures() {
+  if (!game) return;
+  const p = displayPosition(), c = p.count;
+  let wm = 0, bm = 0;
+  for (let t = 1; t <= 5; t++) { wm += c[t] * VALUES[t]; bm += c[8 | t] * VALUES[t]; }
+  const html = (bySide) => {
+    const victim = (bySide ^ 1) << 3, col = bySide ? 'w' : 'b';
+    let s = '', first = true;
+    for (let t = 1; t <= 5; t++) {
+      const missing = Math.max(0, START_COUNT[t] - c[victim | t]);
+      for (let i = 0; i < missing; i++) { s += `<i class="cap p-${col}${' pnbrqk'[t]}${i === 0 && !first ? ' gap' : ''}"></i>`; }
+      if (missing) first = false;
+    }
+    const adv = (bySide === WHITE ? wm - bm : bm - wm);
+    return s + (adv > 0 ? `<span class="adv">+${adv}</span>` : '');
+  };
+  $('me-captures').innerHTML = html(playerSide());
+  $('opp-captures').innerHTML = html(playerSide() ^ 1);
+}
+
+function resultText() {
+  const r = game.result, o = outcome();
+  const reasons = {
+    checkmate: 'by checkmate', resign: 'by resignation', stalemate: 'by stalemate', threefold: 'by threefold repetition',
+    fifty: 'by the fifty-move rule', insufficient: 'by insufficient material',
+  };
+  return { title: o === 'win' ? 'You won' : o === 'loss' ? 'You lost' : 'Draw', reason: reasons[r.reason] || '' };
+}
+
+// ---------------------------------------------------------------- input
+let drag = null, suppressClickUntil = 0;
+const canInteract = () => game && !readOnly && viewPly === null && isPlayerTurn() && !promoPending && !sheetOpen && !homeOpen;
+const isTarget = (from, to) => legal.some((m) => moveFrom(m) === from && moveTo(m) === to);
+const own = (sq) => pos.board[sq] && (pos.board[sq] >> 3) === playerSide();
+
+function sqFromPoint(x, y, rect) {
+  const s = rect.width / 8, vx = Math.floor((x - rect.left) / s), vy = Math.floor((y - rect.top) / s);
+  if (vx < 0 || vx > 7 || vy < 0 || vy > 7) return -1;
+  return sqAt(vy * 8 + vx);
+}
+
+function select(sq) { selected = sq; hint = null; renderBoard(); }
+function deselect() { if (selected < 0) return; selected = -1; renderBoard(); }
+
+function tapSquare(sq) {
+  if (!canInteract() || sq < 0) return;
+  if (selected >= 0 && isTarget(selected, sq)) { tryMove(selected, sq); return; }
+  if (own(sq)) { if (selected === sq) deselect(); else select(sq); return; }
+  deselect();
+}
+
+function tryMove(from, to, dropped = false) {
+  const cands = legal.filter((m) => moveFrom(m) === from && moveTo(m) === to);
+  if (!cands.length) return false;
+  if (cands.length > 1) { showPromo(from, to, cands, dropped); return true; }
+  applyMove(cands[0], { dropped });
+  return true;
+}
+
+function showPromo(from, to, cands, dropped) {
+  promoPending = { from, to, cands };
+  const box = $('promo'), { x, y } = visOf(to), col = game.color;
+  const order = [5, 2, 4, 3]; // queen, knight, rook, bishop
+  box.innerHTML = order.map((t, i) => {
+    const top = (y === 0 ? i : 7 - i) * 12.5;
+    return `<button data-pr="${t}" style="left:${x * 12.5}%;top:${top}%" class="p-${col}${' pnbrqk'[t]}" aria-label="Promote to ${PIECE_NAMES[t]}"></button>`;
+  }).join('');
+  box.classList.add('open');
+  if (dropped) renderBoard();
+  box.querySelector('button').focus({ preventScroll: true });
+  announce('Choose a piece to promote to: queen, knight, rook or bishop.');
+}
+
+function closePromo() {
+  promoPending = null;
+  $('promo').classList.remove('open');
+  $('promo').innerHTML = '';
+}
+
+function onPromoClick(e) {
+  e.stopPropagation();
+  suppressClickUntil = performance.now() + 400;
+  const b = e.target.closest('button');
+  const pend = promoPending;
+  closePromo();
+  if (!b || !pend) { selected = -1; renderBoard(); return; }
+  const m = pend.cands.find((c) => movePromo(c) === +b.dataset.pr);
+  if (m) applyMove(m);
+}
+
+function onPointerDown(e) {
+  if (e.button > 0 || promoPending) return;
+  unlockAudio();
+  if (!canInteract()) return;
+  const rect = $('board').getBoundingClientRect(), sq = sqFromPoint(e.clientX, e.clientY, rect);
+  if (sq < 0) return;
+  suppressClickUntil = performance.now() + 700;
+  if (selected >= 0 && isTarget(selected, sq)) { tryMove(selected, sq); return; }
+  if (!own(sq)) { deselect(); return; }
+  const wasSelected = selected === sq;
+  if (!wasSelected) select(sq);
+  const item = pcs.find((it) => it.sq === sq);
+  drag = { sq, x0: e.clientX, y0: e.clientY, rect, item, started: false, wasSelected, id: e.pointerId, touch: e.pointerType === 'touch', hover: -1 };
+  try { $('board').setPointerCapture(e.pointerId); } catch { /* not all pointers can be captured */ }
+}
+
+function onPointerMove(e) {
+  if (!drag || e.pointerId !== drag.id || !drag.item) return;
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if (!drag.started) {
+    if (Math.hypot(dx, dy) < 6) return;
+    drag.started = true;
+    drag.item.el.classList.remove('anim');
+    drag.item.el.classList.add('drag');
+  }
+  const s = drag.rect.width / 8;
+  const x = e.clientX - drag.rect.left - s / 2, y = e.clientY - drag.rect.top - s / 2 - (drag.touch ? s * 0.45 : 0);
+  drag.item.el.style.transform = `translate(${x}px, ${y}px) scale(${drag.touch ? 1.25 : 1.08})`;
+  const over = sqFromPoint(e.clientX, e.clientY - (drag.touch ? s * 0.45 : 0), drag.rect);
+  if (over !== drag.hover) {
+    if (drag.hover >= 0) sqEls[visIndex(drag.hover)].classList.remove('hover');
+    drag.hover = over;
+    if (over >= 0) sqEls[visIndex(over)].classList.add('hover');
+  }
+}
+const visIndex = (sq) => { const { x, y } = visOf(sq); return y * 8 + x; };
+
+function onPointerUp(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  if (d.hover >= 0) sqEls[visIndex(d.hover)].classList.remove('hover');
+  suppressClickUntil = performance.now() + 500;
+  if (d.started) {
+    const to = d.hover;
+    d.item.el.classList.remove('drag');
+    if (e.type === 'pointerup' && to >= 0 && to !== d.sq && isTarget(d.sq, to)) {
+      place(d.item.el, d.sq, false); // the move itself puts it on the target square
+      tryMove(d.sq, to, true);
+      return;
+    }
+    place(d.item.el, d.sq, !reducedMotion.matches);
+    return;
+  }
+  if (d.wasSelected) deselect();
+}
+
+function onSquareClick(e) {
+  // Keyboard, VoiceOver and other synthetic activations arrive as clicks without a pointer sequence.
+  if (performance.now() < suppressClickUntil) return;
+  const b = e.target.closest('.sq');
+  if (!b) return;
+  unlockAudio();
+  tapSquare(sqAt(+b.dataset.v));
+}
+
+// ---------------------------------------------------------------- review
+function setView(ply) {
+  if (!game) return;
+  const n = game.moves.length;
+  viewPly = ply >= n ? null : Math.max(0, ply);
+  selected = -1;
+  computeLegal();
+  renderBoard({ animate: true }); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
+  if (viewPly !== null) announce(viewPly ? `Move ${viewPly}: ${spoken(sans[viewPly - 1])}` : 'Start position');
+  else announce('Back to the game.');
+}
+
+// ---------------------------------------------------------------- sheets & screens
+function updateInert() {
+  $('game').inert = homeOpen || !!sheetOpen;
+  $('home').inert = !!sheetOpen;
+}
+
+function openSheet(id) {
+  if (sheetOpen) closeSheet(false);
+  lastFocus = document.activeElement;
+  sheetOpen = id;
+  if (id === 'sheet-options') fillOptions();
+  if (id === 'sheet-over') fillGameOver();
+  $(id).classList.add('open');
+  $('scrim').classList.add('open');
+  updateInert();
+  const first = $(id).querySelector('button, input');
+  first?.focus({ preventScroll: true });
+}
+
+function closeSheet(restore = true) {
+  if (!sheetOpen) return;
+  $(sheetOpen).classList.remove('open');
+  $('scrim').classList.remove('open');
+  sheetOpen = null;
+  updateInert();
+  if (restore && lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
+}
+function closeAllSheets() { closeSheet(false); }
+
+function openHome(focus = true) {
+  closeSheet(false);
+  homeOpen = true;
+  renderHome();
+  $('home').classList.add('open');
+  $('home-close').hidden = !game || !!game.result;
+  updateInert();
+  if (focus) $('home').querySelector('[aria-checked="true"]')?.focus({ preventScroll: true });
+  applyUpdateIfWaiting();
+}
+
+function closeHome() {
+  homeOpen = false;
+  $('home').classList.remove('open');
+  updateInert();
+}
+
+let homeOpp = settings.opp, homeColor = settings.color;
+function renderHome() {
+  const recs = Object.values(store.loadRecords());
+  $('opponents').innerHTML = OPPONENTS.map((o) => {
+    const mine = recs.filter((r) => r.opp === o.id);
+    const w = mine.filter((r) => r.res === 'win').length, d = mine.filter((r) => r.res === 'draw').length, l = mine.filter((r) => r.res === 'loss').length;
+    const rec = mine.length ? `${w}W ${d}D ${l}L` : '';
+    return `<li><button class="opp-card" role="radio" aria-checked="${o.id === homeOpp}" data-opp="${o.id}"
+      aria-label="${o.name}, level ${o.level}, rating about ${o.rating}. ${o.blurb}${mine.length ? ` Your record: ${w} wins, ${d} draws, ${l} losses.` : ''}">
+      <span class="avatar">${avatarSvg(o)}</span>
+      <span class="info"><span class="top"><span class="nm">${o.name}</span><span class="rt">Level ${o.level} · ${o.rating}</span></span><span class="blurb">${o.blurb}</span></span>
+      <span class="rec">${w ? '<span class="beaten">Beaten ✓</span>' : ''}${rec}</span></button></li>`;
+  }).join('');
+  for (const b of $('color-pick').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.color === homeColor));
+}
+
+function fillOptions() {
+  $('opt-sound').checked = settings.sound;
+  $('opt-legal').checked = settings.legal;
+  for (const b of document.querySelectorAll('.themes button')) b.setAttribute('aria-checked', String(b.dataset.theme === settings.theme));
+  $('opt-update').hidden = !updateWaiting;
+  $('opt-flip').disabled = !game;
+  $('opt-share').disabled = !game || !game.moves.length;
+}
+
+function fillGameOver() {
+  if (!game || !game.result) return;
+  const o = opp(), t = resultText(), oc = outcome();
+  $('over-avatar').innerHTML = avatarSvg(o);
+  $('over-say').textContent = o.lines[oc === 'win' ? 'lose' : oc === 'loss' ? 'win' : 'draw'];
+  $('over-title').textContent = t.title;
+  $('over-reason').textContent = `${t.reason[0].toUpperCase()}${t.reason.slice(1)} against ${o.name}.`;
+  const moves = Math.ceil(game.moves.length / 2);
+  $('over-stats').textContent = `${moves} move${moves === 1 ? '' : 's'} · ${game.hints} hint${game.hints === 1 ? '' : 's'} · ${game.undos} takeback${game.undos === 1 ? '' : 's'}`;
+}
+
+// ---------------------------------------------------------------- PGN / share
+function pgn() {
+  const o = opp(), d = new Date(game.startedAt);
+  const date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+  const res = game.result ? game.result.result : '*';
+  const them = `${o.name} (Level ${o.level})`;
+  const tags = [['Event', 'Casual game'], ['Site', 'NeutroChess'], ['Date', date], ['White', game.color === 'w' ? 'You' : them], ['Black', game.color === 'b' ? 'You' : them], ['Result', res]];
+  if (game.result) tags.push(['Termination', resultText().reason.replace(/^by /, '')]);
+  if (game.fen !== START_FEN) tags.push(['SetUp', '1'], ['FEN', game.fen]);
+  let body = `{Hints: ${game.hints}, takebacks: ${game.undos}} `, start = startSide();
+  sans.forEach((s, i) => {
+    const white = ((i + start) & 1) === 0, no = Math.floor((i + start) / 2) + 1;
+    if (white) body += `${no}. `; else if (i === 0) body += `${no}... `;
+    body += s + ' ';
+  });
+  body += res;
+  const wrapped = body.replace(/(.{1,79})(\s|$)/g, '$1\n').trim();
+  return tags.map(([k, v]) => `[${k} "${v}"]`).join('\n') + '\n\n' + wrapped + '\n';
+}
+
+async function shareGame() {
+  if (!game || !game.moves.length) return;
+  const text = pgn();
+  try {
+    if (navigator.share) { await navigator.share({ title: 'NeutroChess game', text }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); toast('Game copied as PGN'); } catch { toast('Sharing isn’t available here'); }
+}
+
+// ---------------------------------------------------------------- speech
+function spoken(san) {
+  let s;
+  if (san.startsWith('O-O-O')) s = 'castles queenside';
+  else if (san.startsWith('O-O')) s = 'castles kingside';
+  else {
+    const m = /^([KQRBN])?([a-h]?[1-8]?)(x)?([a-h][1-8])(?:=([QRBN]))?/.exec(san);
+    if (!m) return san;
+    const names = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' };
+    const piece = m[1] ? names[m[1]] + (m[2] ? ' ' + m[2] : '') : (m[3] ? m[2] + ' pawn' : 'pawn');
+    s = `${piece}${m[3] ? ' takes ' : ' to '}${m[4]}${m[5] ? ', promotes to ' + names[m[5]] : ''}`;
+  }
+  if (san.endsWith('#')) s += ', checkmate'; else if (san.endsWith('+')) s += ', check';
+  return s;
+}
+
+let announceTimer = 0;
+function announce(text) {
+  const el = $('announcer');
+  el.textContent = '';
+  clearTimeout(announceTimer);
+  announceTimer = setTimeout(() => { el.textContent = text; }, 60);
+}
+
+let toastTimer = 0;
+function toast(text, ms = 2200) {
+  const t = $('toast');
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+// ---------------------------------------------------------------- service worker / updates
+let swReg = null, updateWaiting = false, reloading = false;
+async function registerSW() {
+  if (!('serviceWorker' in navigator) || VERSION.startsWith('__')) return;
+  // The first install claims this page too; that must not reload it (it would eat the user's first
+  // taps). Only a change from one version to another reloads.
+  let controlled = !!navigator.serviceWorker.controller;
+  try {
+    swReg = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+  } catch { return; }
+  const onWaiting = () => {
+    if (!swReg.waiting || !navigator.serviceWorker.controller) return;
+    updateWaiting = true;
+    $('update-dot').hidden = false;
+    if (sheetOpen === 'sheet-options') fillOptions();
+    applyUpdateIfWaiting();
+  };
+  onWaiting();
+  swReg.addEventListener('updatefound', () => {
+    const w = swReg.installing;
+    w?.addEventListener('statechange', () => { if (w.state === 'installed') onWaiting(); });
+  });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!controlled) { controlled = true; return; }
+    if (reloading) return;
+    reloading = true;
+    location.reload();
+  });
+}
+
+// Never interrupt a game in progress: apply only between games, or when the player asks.
+function applyUpdateIfWaiting(force = false) {
+  if (!updateWaiting || !swReg || !swReg.waiting) return;
+  const midGame = game && !game.result && game.moves.length > 0;
+  const between = homeOpen || !game || (game && !game.moves.length);
+  if (force || (!midGame && between)) swReg.waiting.postMessage({ type: 'SKIP_WAITING' });
+}
+
+let lastUpdateCheck = 0;
+function checkForUpdate() {
+  if (!swReg || Date.now() - lastUpdateCheck < 60000) return;
+  lastUpdateCheck = Date.now();
+  swReg.update().catch(() => {});
+}
+
+// ---------------------------------------------------------------- lifecycle (interruptions)
+function resync() {
+  // Another tab (or an earlier session) may have saved since we last looked.
+  if (readOnly) return;
+  const { game: stored, newer } = store.loadGame();
+  if (newer) { goReadOnly(); return; }
+  if (stored && game && stored.id === game.id && stored.moves.length === game.moves.length && !!stored.result === !!game.result) {
+    if (!engine.pending && !thinking) maybeEngineMove(); // a search lost while suspended
+    return;
+  }
+  if (stored) adopt(stored);
+}
+
+function onVisible() {
+  fitViewport();
+  resync();
+  checkForUpdate();
+}
+
+// ---------------------------------------------------------------- wiring
+function wire() {
+  const board = $('board');
+  board.addEventListener('pointerdown', onPointerDown);
+  board.addEventListener('pointermove', onPointerMove);
+  board.addEventListener('pointerup', onPointerUp);
+  board.addEventListener('pointercancel', onPointerUp);
+  board.addEventListener('lostpointercapture', (e) => { if (drag && e.pointerId === drag.id) onPointerUp({ pointerId: e.pointerId, type: 'pointercancel' }); });
+  $('squares').addEventListener('click', onSquareClick);
+  $('promo').addEventListener('click', onPromoClick);
+  $('promo').addEventListener('pointerdown', (e) => e.stopPropagation());
+
+  $('btn-options').addEventListener('click', () => openSheet('sheet-options'));
+  $('btn-resign').addEventListener('click', () => openSheet('sheet-resign'));
+  $('btn-hint').addEventListener('click', requestHint);
+  $('btn-undo').addEventListener('click', undo);
+  $('resign-confirm').addEventListener('click', () => { closeSheet(false); resign(); });
+  $('scrim').addEventListener('click', () => closeSheet());
+  for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => closeSheet());
+
+  $('opt-new').addEventListener('click', () => openHome());
+  $('opt-flip').addEventListener('click', () => { settings.flip = !settings.flip; persistSettings(); closeSheet(); selected = -1; coordKey = ''; renderBoard(); });
+  $('opt-share').addEventListener('click', shareGame);
+  $('opt-sound').addEventListener('change', (e) => { settings.sound = e.target.checked; setSoundEnabled(settings.sound); unlockAudio(); persistSettings(); });
+  $('opt-legal').addEventListener('change', (e) => { settings.legal = e.target.checked; persistSettings(); renderBoard(); });
+  for (const b of document.querySelectorAll('.themes button')) {
+    b.addEventListener('click', () => { settings.theme = b.dataset.theme; applyTheme(); persistSettings(); fillOptions(); });
+  }
+  $('opt-update').addEventListener('click', () => applyUpdateIfWaiting(true));
+  $('opt-about').addEventListener('click', () => openSheet('sheet-about'));
+
+  $('over-review').addEventListener('click', () => closeSheet());
+  $('over-rematch').addEventListener('click', () => { closeSheet(false); newGame(game.opp, game.chose || game.color); });
+  $('over-new').addEventListener('click', () => openHome());
+  $('over-share').addEventListener('click', shareGame);
+
+  $('moves').addEventListener('click', (e) => { const b = e.target.closest('.san'); if (b) setView(+b.dataset.ply); });
+  $('prev-move').addEventListener('click', () => setView((viewPly === null ? game.moves.length : viewPly) - 1));
+  $('next-move').addEventListener('click', () => { if (viewPly !== null) setView(viewPly + 1); });
+  $('return-live').addEventListener('click', () => setView(Infinity));
+
+  $('opponents').addEventListener('click', (e) => {
+    const b = e.target.closest('.opp-card');
+    if (!b) return;
+    homeOpp = b.dataset.opp;
+    for (const c of $('opponents').querySelectorAll('.opp-card')) c.setAttribute('aria-checked', String(c === b));
+  });
+  $('color-pick').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    homeColor = b.dataset.color;
+    for (const c of $('color-pick').querySelectorAll('button')) c.setAttribute('aria-checked', String(c === b));
+  });
+  $('play').addEventListener('click', () => {
+    unlockAudio();
+    if (game && !game.result && game.moves.length) { openSheet('sheet-abandon'); return; }
+    closeHome(); newGame(homeOpp, homeColor);
+  });
+  $('abandon-confirm').addEventListener('click', () => { closeSheet(false); closeHome(); newGame(homeOpp, homeColor); });
+  $('home-close').addEventListener('click', closeHome);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (promoPending) { closePromo(); selected = -1; renderBoard(); }
+    else if (sheetOpen) closeSheet();
+    else if (homeOpen && game && !game.result) closeHome();
+  });
+  document.addEventListener('pointerdown', unlockAudio, { passive: true });
+
+  addEventListener('resize', fitViewport);
+  addEventListener('orientationchange', () => setTimeout(fitViewport, 300));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (game) persist(); }
+    else onVisible();
+  });
+  addEventListener('pagehide', () => { if (game) persist(); });
+  addEventListener('pageshow', (e) => { if (e.persisted) onVisible(); });
+  addEventListener('storage', (e) => {
+    if (e.key === store.key('game') && !drag && !promoPending) resync();
+  });
+  reducedMotion.addEventListener?.('change', () => renderBoard());
+}
+
+function applyTheme() { document.documentElement.dataset.theme = settings.theme; }
+
+function installPieceStyles() {
+  let css = '';
+  for (const c of 'wb') for (const t of 'pnbrqk') css += `.p-${c}${t}{background-image:${pieceUrl(c, t)}}`;
+  const style = document.createElement('style');
+  style.textContent = css;
+  document.head.append(style);
+  $('brand-mark').className = 'brand-mark p-wn';
+  for (const s of document.querySelectorAll('.seg-piece[data-piece]')) s.classList.add('p-' + s.dataset.piece);
+}
+
+function boot() {
+  fitViewport();
+  applyTheme();
+  setSoundEnabled(settings.sound);
+  installPieceStyles();
+  buildBoard();
+  wire();
+  $('about-version').textContent = VERSION.startsWith('__') ? 'dev' : VERSION;
+  const { game: saved, newer } = store.loadGame();
+  if (newer) goReadOnly();
+  // Skip the opening slide-in on launch.
+  document.documentElement.classList.add('booting');
+  if (saved) adopt(saved);
+  if (!saved || saved.result) openHome(false);
+  else if (!saved.moves.length) say(opp().lines.hi);
+  // Everything heavy-ish (engine worker, a pending computer move, service worker) starts only after
+  // the first frame is on screen and has settled, so the first taps after launch are never starved.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.documentElement.classList.remove('booting');
+    setTimeout(() => {
+      engineHold = false;
+      engine.start();
+      maybeEngineMove();
+      // WebKit routes worker loads through the page's main thread, so the offline install is kept
+      // well clear of launch (measured: ~0.8 s of main-thread work on a starved single core).
+      setTimeout(registerSW, 2500);
+    }, 250);
+  }));
+  navigator.storage?.persist?.().catch(() => {});
+}
+
+boot();
