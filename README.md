@@ -107,6 +107,8 @@ You can preview the notch and home-indicator insets on any browser with `?debugs
 
 Pushing to `main` is all you need to do. GitHub Actions (`.github/workflows/deploy.yml`) runs every test and builds `dist/`. If everything passes, it publishes to GitHub Pages. Pushes to other branches and pull requests run the tests only.
 
+If the **deploy** job ever fails on GitHub's side (for example "No artifacts named github-pages were found"), open the run and choose **Re-run failed jobs**. That retries only the deploy, with the build that already passed.
+
 **One-time GitHub setup** (already done for this repository):
 
 1. **Settings → General → Default branch:** `main`.
