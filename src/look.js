@@ -62,4 +62,13 @@ export const LOOK = {
     mate: 900, // the mated king topples
     zoomMate: 0.05, // camera push-in at checkmate (fraction)
   },
+  plan: {
+    // RUNTIME. Plan mode (the Plan key): arrows and marked squares drawn on the board, in both views. Sizes in squares.
+    arrow: '#ffaa00', // arrows
+    arrowOpacity: 0.8,
+    mark: 'rgba(235, 97, 80, 0.8)', // a marked square
+    shaft: 0.22, // shaft width
+    head: 0.56, // arrowhead width
+    headLength: 0.46, // arrowhead length; the tip is at the target square's centre
+  },
 };
