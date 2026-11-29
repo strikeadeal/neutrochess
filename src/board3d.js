@@ -130,6 +130,13 @@ export function onSilhouette(code, bx, by, s, x, y) {
   return ((mask[Math.floor(ly * 32)] >>> Math.floor(lx * 32)) & 1) === 1;
 }
 
+// Where a player aims at a piece: the centre of its silhouette, as an offset from the base point in squares.
+export const AIM = Object.fromEntries(Object.entries(SIL).map(([code, mask]) => {
+  let sx = 0, sy = 0, n = 0;
+  mask.forEach((row, y) => { for (let x = 0; x < 32; x++) if ((row >>> x) & 1) { sx += x + 0.5; sy += y + 0.5; n++; } });
+  return [code, { dx: WX0 + (sx / n / 32) * WW, dy: WY1 - (sy / n / 32) * WH }];
+}));
+
 // Spin and elevation for camera moves (flip). Returns a restore function.
 export function setSpin(a, elevDeg) {
   cam.spin = a;

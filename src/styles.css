@@ -299,6 +299,77 @@ svg { display: block; }
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+/* ---------- Interface treatment: the chrome belongs to the same lit room as the board ---------- */
+/* The room: warm charcoal, a pool of light on a felt table where the board sits, darker at the edges. */
+.game { background: radial-gradient(ellipse 95% 55% at 50% 52%, #2e2b26 0%, #22201c 52%, #161513 100%); }
+.board-area::before {
+  content: ""; position: absolute; inset: -6% 0; pointer-events: none;
+  background: url(assets/table.webp) 0 0 / 256px 256px; opacity: 0.55;
+  -webkit-mask-image: radial-gradient(ellipse 75% 60% at 50% 50%, #000 40%, transparent 100%); mask-image: radial-gradient(ellipse 75% 60% at 50% 50%, #000 40%, transparent 100%);
+}
+.board-area::after { /* review: the room dims a little, so it reads as "the past" */
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.3s;
+  background: radial-gradient(ellipse 80% 70% at 50% 50%, transparent 55%, rgba(8, 7, 6, 0.55));
+}
+.reviewing .board-area::after { opacity: 1; }
+body[data-state="over"] .board-area::after { opacity: 0.8; }
+
+/* Nameplate: the opponent sits across the table */
+.player.opp { margin: 6px 10px 0; padding: 0 12px 0 8px; border-radius: 18px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 8px 18px rgba(0, 0, 0, 0.25); }
+.avatar { box-shadow: 0 0 0 2px #1b1a17, 0 0 0 3.5px rgba(242, 184, 75, 0.85), 0 4px 10px rgba(0, 0, 0, 0.45); }
+.avatar svg { border-radius: 50%; }
+.chip { background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+.bubble { background: linear-gradient(180deg, #3a3731, #2e2c27); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 12px rgba(0, 0, 0, 0.3); }
+.bubble::before { border-right-color: #34322c; }
+.captures .cap { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5)); }
+
+/* Move tray: recessed, the current move raised in amber */
+.movebar { margin: 6px 10px 0; border-radius: 14px; background: rgba(0, 0, 0, 0.22); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.04); }
+.moves .san[aria-current="true"] span { background: linear-gradient(180deg, #f6c766, #e3a536); color: var(--accent-ink); box-shadow: 0 2px 0 #a8741c, 0 4px 8px rgba(0, 0, 0, 0.35); }
+
+/* Your strip */
+.player.me { margin: 0 10px 4px; }
+.status { padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05); }
+body[data-state="player"] .status { color: var(--text); box-shadow: inset 0 0 0 1px rgba(242, 184, 75, 0.45), 0 0 14px rgba(242, 184, 75, 0.12); }
+.status.alert { background: rgba(225, 70, 45, 0.16); box-shadow: inset 0 0 0 1px rgba(255, 110, 80, 0.6); color: #ffb3a0; }
+
+/* Console: four tactile keys */
+.actions { gap: 8px; padding: 8px calc(10px + var(--safe-r)) calc(8px + var(--safe-b)) calc(10px + var(--safe-l)); background: linear-gradient(180deg, #2a2824, #1f1d1a); border-top: 0; box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.06), 0 -10px 24px rgba(0, 0, 0, 0.3); }
+.action { height: 56px; border-radius: 14px; background: linear-gradient(180deg, #3a3832, #2e2c28); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 3px 0 #151412, 0 5px 10px rgba(0, 0, 0, 0.3); color: #d6d1c5; transition: transform 0.08s, box-shadow 0.08s; }
+.action:active:not(:disabled) { transform: translateY(2px); background: linear-gradient(180deg, #34322d, #2a2824); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 0 #151412; color: var(--text); }
+.action:disabled { opacity: 0.4; }
+.action svg { width: 24px; height: 24px; }
+
+/* Buttons with a lip */
+.primary { background: linear-gradient(180deg, #f7c96c, #eaae3e); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 3px 0 #a8741c, 0 6px 14px rgba(0, 0, 0, 0.35); }
+.secondary { background: linear-gradient(180deg, #45423b, #37352f); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 3px 0 #1a1916, 0 6px 12px rgba(0, 0, 0, 0.25); }
+.danger { background: linear-gradient(180deg, #d55a43, #b93c28); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 3px 0 #6f2015, 0 6px 12px rgba(0, 0, 0, 0.3); }
+.primary:active, .secondary:active, .danger:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 0 #1a1916; filter: none; }
+
+/* Sheets: a dark lacquered tray sliding up */
+.sheet { background: linear-gradient(180deg, #33312c, #282622 120px); box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.09); }
+.row { border-bottom-color: rgba(255, 255, 255, 0.06); }
+.toggle input { background: #4a4843; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45); }
+.toggle input:checked { background: linear-gradient(180deg, #f7c96c, #e3a536); }
+.segmented.small { display: flex; padding: 4px; gap: 4px; background: rgba(0, 0, 0, 0.25); border-radius: 12px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4); }
+.segmented.small button { height: 40px; min-width: 64px; padding: 0 12px; font-size: 15px; border-radius: 9px; }
+.themes button { background: #1d1c19; }
+/* Swatches are gradients, not the textures: opening Options decodes nothing. */
+.themes button[data-theme="sage"] { --tl: #e3dcc2; --td: #4f7f4c; --fr: #6d4f31; }
+.themes button[data-theme="walnut"] { --tl: #ead6b3; --td: #7a4f2f; --fr: #3d2414; }
+.themes button[data-theme="slate"] { --tl: #d3d7da; --td: #52637a; --fr: #2a313a; }
+.themes button { background: var(--fr); }
+.themes button::before { box-shadow: 0 0 0 1.5px rgba(190, 145, 75, 0.8); }
+
+/* Home: the same room */
+.screen { background: radial-gradient(ellipse 120% 60% at 50% 0%, #2f2c27 0%, #1f1e1b 60%, #181715 100%); }
+.brand h1 { font-size: 24px; letter-spacing: -0.02em; }
+.opp-card { background: linear-gradient(180deg, #2e2c28, #282622); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 4px 10px rgba(0, 0, 0, 0.25); }
+.opp-card[aria-checked="true"] { background: linear-gradient(180deg, #3a3731, #302e29); box-shadow: inset 0 0 0 2px var(--accent), 0 0 22px rgba(242, 184, 75, 0.18), 0 6px 14px rgba(0, 0, 0, 0.35); }
+.segmented { background: rgba(0, 0, 0, 0.25); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4); }
+.segmented button[aria-checked="true"] { background: linear-gradient(180deg, #46433c, #393731); box-shadow: inset 0 0 0 2px var(--accent), 0 2px 6px rgba(0, 0, 0, 0.3); }
+.home-foot { background: linear-gradient(180deg, rgba(24, 23, 21, 0.9), #181715); border-top: 1px solid rgba(255, 255, 255, 0.06); }
+
 /* ---------- Sizes ---------- */
 @media (min-height: 780px) {
   :root { --av: 60px; --opp-h: 84px; --me-h: 52px; }
@@ -323,7 +394,7 @@ svg { display: block; }
   .player.opp { grid-column: 2; grid-row: 2; }
   .movebar { grid-column: 2; grid-row: 3; }
   .player.me { grid-column: 2; grid-row: 4; }
-  .actions { grid-column: 2; grid-row: 6; padding: 0; border-top: 0; background: none; }
+  .actions { grid-column: 2; grid-row: 6; padding: 0 8px 8px 0; border-top: 0; background: none; box-shadow: none; }
   .action { height: 54px; }
 }
 

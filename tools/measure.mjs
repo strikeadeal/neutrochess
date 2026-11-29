@@ -118,12 +118,21 @@ for (const ph of PHONES) {
       });
       let seedr = 12345; const rnd = () => ((seedr = (seedr * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
       const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+      // Aim where a player would: the centre of the region on screen that actually selects this square (its
+      // visible piece, or its visible floor). Its area is the effective target size.
+      const region = (g) => {
+        let sx = 0, sy = 0, n = 0;
+        for (let y = g.cy - 1.6 * g.h; y <= g.cy + 1.0 * g.h; y += 1.5) for (let x = g.cx - 1.0 * g.w; x <= g.cx + 1.0 * g.w; x += 1.5) {
+          if (hit(x, y) === g.name) { sx += x; sy += y; n++; }
+        }
+        return n ? { x: sx / n, y: sy / n, area: n * 2.25 } : { x: g.cx, y: g.cy, area: 0 };
+      };
       const N = 600, out = [];
       for (const g of geo) {
-        const ax = g.aim ? g.aim.x : g.cx, ay = g.aim ? g.aim.y : g.cy;
+        const rg = region(g), ax = rg.x, ay = rg.y;
         let ok = 0;
-        for (let i = 0; i < N; i++) if (hit(ax + gauss() * sigma, ay + gauss() * sigma) === g.name) ok++;
-        out.push({ name: g.name, w: +g.w.toFixed(1), h: +g.h.toFixed(1), rate: ok / N, centreOk: hit(ax, ay) === g.name });
+        for (let i = 0; i < N; i++) if (hit(Math.min(innerWidth - 0.5, Math.max(0.5, ax + gauss() * sigma)), ay + gauss() * sigma) === g.name) ok++; // a finger can't land beyond the screen edge
+        out.push({ name: g.name, w: +g.w.toFixed(1), h: +g.h.toFixed(1), rate: ok / N, centreOk: hit(g.cx, g.cy) === g.name, area: Math.round(rg.area) });
       }
       const far = out.slice(0, 8), near = out.slice(56);
       const minBy = (k) => out.reduce((a, b) => (b[k] < a[k] ? b : a));
@@ -133,7 +142,7 @@ for (const ph of PHONES) {
         smallestSquare: { name: minBy('h').name, w: minBy('h').w, h: minBy('h').h, narrowest: minBy('w').w },
         largestSquare: { w: Math.max(...out.map((o) => o.w)), h: Math.max(...out.map((o) => o.h)) },
         allCentresHit: out.every((o) => o.centreOk),
-        tapRate: { farRank: +(far.reduce((a, b) => a + b.rate, 0) / 8).toFixed(3), nearRank: +(near.reduce((a, b) => a + b.rate, 0) / 8).toFixed(3), worstSquare: minBy('rate').name, worst: +minBy('rate').rate.toFixed(3), mean: +(out.reduce((a, b) => a + b.rate, 0) / 64).toFixed(3) },
+        tapRate: { farRank: +(far.reduce((a, b) => a + b.rate, 0) / 8).toFixed(3), nearRank: +(near.reduce((a, b) => a + b.rate, 0) / 8).toFixed(3), worstSquare: minBy('rate').name, worst: +minBy('rate').rate.toFixed(3), smallestTarget: minBy('area').name, smallestTargetArea: minBy('area').area, mean: +(out.reduce((a, b) => a + b.rate, 0) / 64).toFixed(3) },
         piece: pieceInfo,
       };
     }, { sigma: SIGMA_MM * ph.pxmm });

@@ -8,7 +8,7 @@ import { LOOK } from './look.js';
 import { SIL } from './silhouettes.js';
 import {
   WX0, WX1, WY1, cam, fit, proj, layerMatrix, setPlayMatrix, floorPoint, spriteAt, spriteTransform, squarePoint, onSilhouette,
-  setSpin, resetAngles, sideVisible, sideLight, scenePerspective, TOP, PLAY, SIDES, HALF, THICK,
+  AIM, setSpin, resetAngles, sideVisible, sideLight, scenePerspective, TOP, PLAY, SIDES, HALF, THICK,
 } from './board3d.js';
 
 const VERSION = '__VERSION__'; // stamped by tools/build.mjs
@@ -534,7 +534,7 @@ function syncPieces(board, animate, move, dropped, fallenSq) {
   const rest = [];
   for (const w of want) {
     const same = [...left].find((it) => it.sq === w.sq && it.code === w.code);
-    if (same) { left.delete(same); next.push(same); } else rest.push(w);
+    if (same) { left.delete(same); place(same); next.push(same); } else rest.push(w); // re-placed: the camera may have moved
   }
   // 2. the piece that just moved (keeps its element through promotion)
   if (move) {
@@ -757,18 +757,24 @@ const reaches = (m, from, to) => moveFrom(m) === from && (moveTo(m) === to || ((
 const isTarget = (from, to) => legal.some((m) => reaches(m, from, to));
 const own = (sq) => pos.board[sq] && (pos.board[sq] >> 3) === playerSide();
 
-// Tap -> square. What you see is what you tap: the visible body of a piece first (nearest piece first), even
-// where its head overlaps the square behind; otherwise the board plane under the finger. Exception: through the
-// selected (hovering) piece onto a legal square behind it.
+// Tap -> square. What you see is what you tap: the visible body of a piece (nearest piece first), otherwise the
+// board under the finger. Where a piece's body reaches over the square behind it, the tap goes to whichever is
+// nearer to where you'd aim: that piece's centre, or the square behind (its piece's centre, or its middle). For
+// a finger's Gaussian error that's the boundary that misses least (measured: tools/measure.mjs).
+// Taps through the selected (hovering) piece onto a legal square behind it are moves.
+function aimOf(sq) {
+  const it = pcs.find((p) => p.sq === sq), { x, y } = visOf(sq);
+  if (!it) { const c = squarePoint(x, y); return { x: c.x, y: cam.view === 'flat' ? c.y - 0.26 * c.s : c.y }; }
+  const a = AIM[it.code];
+  return { x: it.x + a.dx * it.s, y: it.y - a.dy * it.s };
+}
 function hitSq(x, y) {
   const fl = floorPoint(x, y), floorSq = fl && fl.v >= 0 ? sqAt(fl.v) : -1;
-  const order = pcs.slice().sort((a, b) => b.y - a.y);
-  for (const it of order) {
-    if (!onSilhouette(it.code, it.x, it.y, it.s, x, y)) continue;
-    if (it.sq === selected && floorSq >= 0 && floorSq !== it.sq && isTarget(selected, floorSq)) return floorSq;
-    return it.sq;
-  }
-  return floorSq;
+  const it = pcs.slice().sort((a, b) => b.y - a.y).find((p) => onSilhouette(p.code, p.x, p.y, p.s, x, y));
+  if (!it || it.sq === floorSq || floorSq < 0) return it ? it.sq : floorSq;
+  if (it.sq === selected && isTarget(selected, floorSq)) return floorSq;
+  const a = aimOf(it.sq), b = aimOf(floorSq);
+  return Math.hypot(x - a.x, y - a.y) <= Math.hypot(x - b.x, y - b.y) ? it.sq : floorSq;
 }
 
 function select(sq) { selected = sq; hint = null; renderBoard(); }
@@ -978,7 +984,6 @@ function fillOptions() {
   $('opt-legal').checked = settings.legal;
   for (const b of document.querySelectorAll('.themes button')) b.setAttribute('aria-checked', String(b.dataset.theme === settings.theme));
   for (const b of document.querySelectorAll('.views button')) b.setAttribute('aria-checked', String(b.dataset.view === view));
-  decodeAssets(['sage', 'walnut', 'slate'].flatMap(themeFiles)); // so a theme switch never waits on decoding
   $('opt-update').hidden = !updateWaiting;
   $('opt-flip').disabled = !game;
   $('opt-share').disabled = !game || !game.moves.length;
