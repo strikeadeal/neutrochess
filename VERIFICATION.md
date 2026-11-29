@@ -37,28 +37,28 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 | Phone | | Launch → first tap | Move frames p50 / p95 / max (>25 ms) | Capture frames p50 / p95 / max (>25 ms) | Smallest square (w × h) | Smallest piece body (w × h) | Tap success: far rank / worst square / mean |
 |---|---|---|---|---|---|---|---|
 | iPhone SE (375×667) | before | 213 ms | 16 / 17 / 18 (0) | 16 / 18 / 29 (1) | 46.9 × 46.9 | 26.3 × 23.4 | 97.0% / 95.5% / 97.2% |
-| iPhone SE (375×667) | after 3D | 265 ms | 16 / 24 / 84 (5) | 16 / 46 / 80 (11) | 44 × 37.1 | 28.6 × 30.7 | 93.8% / 89.3% / 93.8% |
-| iPhone SE (375×667) | after Flat | 272 ms | 16 / 17 / 97 (3) | 16 / 25 / 86 (2) | 46.9 × 46.9 | 30.5 × 32.4 | 97.1% / 95.5% / 97.2% |
+| iPhone SE (375×667) | after 3D | 248 ms | 16 / 27 / 79 (7) | 16 / 37 / 59 (11) | 44 × 37.1 | 28.6 × 30.7 | 93.8% / 89.3% / 93.8% |
+| iPhone SE (375×667) | after Flat | 250 ms | 16 / 17 / 82 (2) | 16 / 20 / 68 (1) | 46.9 × 46.9 | 30.5 × 32.4 | 97.1% / 95.5% / 97.2% |
 | 393×852 | before | 188 ms | 16 / 17 / 28 (1) | 16 / 17 / 24 (0) | 49.1 × 49.1 | 27.5 × 24.6 | 98.7% / 97.8% / 98.8% |
-| 393×852 | after 3D | 241 ms | 16 / 21 / 98 (6) | 16 / 23 / 98 (3) | 46.1 × 38.8 | 30.0 × 32.1 | 97.0% / 93.3% / 96.6% |
-| 393×852 | after Flat | 277 ms | 16 / 19 / 106 (4) | 16 / 26 / 102 (4) | 49.1 × 49.1 | 31.9 × 33.9 | 98.7% / 97.8% / 98.8% |
+| 393×852 | after 3D | 239 ms | 16 / 17 / 88 (1) | 16 / 26 / 72 (4) | 46.1 × 38.8 | 30.0 × 32.1 | 97.0% / 93.3% / 96.6% |
+| 393×852 | after Flat | 248 ms | 16 / 17 / 88 (1) | 16 / 22 / 83 (1) | 49.1 × 49.1 | 31.9 × 33.9 | 98.7% / 97.8% / 98.8% |
 | Pro Max (430×932) | before | 180 ms | 16 / 17 / 36 (2) | 16 / 18 / 39 (1) | 53.8 × 53.8 | 30.1 × 26.9 | 99.4% / 98.8% / 99.4% |
-| Pro Max (430×932) | after 3D | 231 ms | 16 / 18 / 88 (3) | 16 / 23 / 82 (2) | 50.5 × 42.5 | 32.8 × 35.2 | 98.4% / 95.8% / 98.3% |
-| Pro Max (430×932) | after Flat | 297 ms | 16 / 17 / 90 (4) | 16 / 30 / 96 (4) | 53.8 × 53.8 | 34.9 × 37.1 | 99.5% / 98.8% / 99.4% |
+| Pro Max (430×932) | after 3D | 225 ms | 16 / 17 / 106 (1) | 16 / 20 / 83 (3) | 50.5 × 42.5 | 32.8 × 35.2 | 98.4% / 95.8% / 98.3% |
+| Pro Max (430×932) | after Flat | 257 ms | 16 / 17 / 83 (2) | 16 / 21 / 80 (1) | 53.8 × 53.8 | 34.9 × 37.1 | 99.5% / 98.8% / 99.4% |
 
 ### chromium (4x CPU throttle)
 
 | Phone | | Launch → first tap | Move frames p50 / p95 / max (>25 ms) | Capture frames p50 / p95 / max (>25 ms) | Smallest square (w × h) | Smallest piece body (w × h) | Tap success: far rank / worst square / mean |
 |---|---|---|---|---|---|---|---|
 | iPhone SE (375×667) | before | 586 ms | 16.7 / 16.7 / 16.8 (0) | 16.7 / 16.8 / 16.8 (0) | 46.9 × 46.9 | 26.3 × 23.4 | 97.0% / 95.5% / 97.2% |
-| iPhone SE (375×667) | after 3D | 630 ms | 16.7 / 16.8 / 50.1 (1) | 16.7 / 16.7 / 33.3 (1) | 44 × 37.1 | 28.6 × 30.7 | 93.8% / 89.3% / 93.8% |
-| iPhone SE (375×667) | after Flat | 563 ms | 16.7 / 16.8 / 33.4 (1) | 16.7 / 16.8 / 33.3 (1) | 46.9 × 46.9 | 30.5 × 32.4 | 97.1% / 95.5% / 97.2% |
+| iPhone SE (375×667) | after 3D | 476 ms | 16.7 / 16.7 / 16.8 (0) | 16.7 / 16.7 / 33.3 (1) | 44 × 37.1 | 28.6 × 30.7 | 93.8% / 89.3% / 93.8% |
+| iPhone SE (375×667) | after Flat | 533 ms | 16.7 / 16.8 / 33.3 (1) | 16.7 / 16.8 / 33.3 (1) | 46.9 × 46.9 | 30.5 × 32.4 | 97.1% / 95.5% / 97.2% |
 | 393×852 | before | 586 ms | 16.7 / 16.8 / 16.8 (0) | 16.7 / 16.7 / 33.2 (1) | 49.1 × 49.1 | 27.5 × 24.6 | 98.7% / 97.8% / 98.8% |
-| 393×852 | after 3D | 584 ms | 16.7 / 16.8 / 33.4 (1) | 16.7 / 16.7 / 66.7 (1) | 46.1 × 38.8 | 30.0 × 32.1 | 97.0% / 93.3% / 96.6% |
-| 393×852 | after Flat | 659 ms | 16.7 / 16.7 / 33.3 (1) | 16.7 / 16.8 / 16.8 (0) | 49.1 × 49.1 | 31.9 × 33.9 | 98.7% / 97.8% / 98.8% |
+| 393×852 | after 3D | 551 ms | 16.7 / 16.7 / 16.8 (0) | 16.7 / 16.8 / 16.8 (0) | 46.1 × 38.8 | 30.0 × 32.1 | 97.0% / 93.3% / 96.6% |
+| 393×852 | after Flat | 454 ms | 16.7 / 16.7 / 33.4 (1) | 16.7 / 16.8 / 16.8 (0) | 49.1 × 49.1 | 31.9 × 33.9 | 98.7% / 97.8% / 98.8% |
 | Pro Max (430×932) | before | 471 ms | 16.7 / 16.8 / 33.3 (1) | 16.7 / 16.7 / 16.8 (0) | 53.8 × 53.8 | 30.1 × 26.9 | 99.4% / 98.8% / 99.4% |
-| Pro Max (430×932) | after 3D | 584 ms | 16.7 / 16.8 / 33.4 (1) | 16.7 / 16.8 / 16.8 (0) | 50.5 × 42.5 | 32.8 × 35.2 | 98.4% / 95.8% / 98.3% |
-| Pro Max (430×932) | after Flat | 518 ms | 16.7 / 16.8 / 33.4 (2) | 16.7 / 16.7 / 16.8 (0) | 53.8 × 53.8 | 34.9 × 37.1 | 99.5% / 98.8% / 99.4% |
+| Pro Max (430×932) | after 3D | 538 ms | 16.7 / 16.7 / 16.8 (0) | 16.7 / 16.7 / 33.4 (1) | 50.5 × 42.5 | 32.8 × 35.2 | 98.4% / 95.8% / 98.3% |
+| Pro Max (430×932) | after Flat | 467 ms | 16.7 / 16.7 / 16.8 (0) | 16.7 / 16.8 / 16.8 (0) | 53.8 × 53.8 | 34.9 × 37.1 | 99.5% / 98.8% / 99.4% |
 
 **Complete games in real WebKit (Playwright WebKit 26.6), through the UI only** (`tools/playthrough.mjs`, `review/after/playthrough-webkit.json`). The player is a greedy mover; every move goes through the screen: a touch tap on the piece where it's drawn, then on the target, or focus + Enter on the square buttons (VoiceOver's path). Each ran from the opponent list to the game-over card with **no console errors**:
 
@@ -117,9 +117,14 @@ The original 19:
 
   | Scenario | Worst tap delay | Worst response | Longest main-thread gap |
   |---|---|---|---|
-  | During a full-strength search | ~37 ms | ~40 ms | ~65 ms |
-  | Rapid sheet/screen changes with immediate taps, including hit-testing every action button for invisible overlays | ~9 ms | ~38 ms | ~66 ms |
-  | First tap after launch | — | ~40 ms | — |
+  | During a full-strength search (first release) | ~37 ms | ~40 ms | ~65 ms |
+  | During a full-strength search (3D board, final run) | 17.9 ms | 33.3 ms | 79.9 ms |
+  | Rapid sheet/screen changes with immediate taps, including hit-testing every action button for invisible overlays (first release) | ~9 ms | ~38 ms | ~66 ms |
+  | Same, 3D board, final run | 12.3 ms | 26.8 ms | 48.5 ms |
+  | First tap after launch (first release) | — | ~40 ms | — |
+  | Same, 3D board, final run | — | 32.0 ms | — |
+
+  The same tests in Playwright WebKit (normal speed, final run): during a search, 14 ms worst delay, 19 ms worst response and a 34 ms gap; screen changes 6 / 9 / 30 ms; first tap after launch 9 ms.
 
   Injecting just 40 ms of extra work into a screen change makes the first two tests fail, so the check has teeth.
 - **No console errors** in any of these runs.
@@ -152,6 +157,8 @@ The original 19:
 
   See DECISIONS.md §11.2.
 - **Remaining:** the first tap of a session stalls ~0.5 s while WebKitGTK starts its GStreamer audio backend (568 ms measured), with or without a sound server. This is Linux-specific plumbing. iOS uses CoreAudio, which I couldn't measure.
+
+**Final local run of every suite on the 3D board:** `npm test` 44/44. Chromium e2e 35/35. WebKit e2e 34 passed, with the offline test skipped as before and no retries needed. While developing, the WebKit test "engine search never blocks taps" failed 1 time in 6. The cause was the Options sheet's blurred shadow slowing each open/close in this software-composited WebKit, so only 3 of the required 4 taps landed during the search. Without the shadow it passed 8 of 8 with no retries. The original release passed 6 of 6 on the same machine. The test itself is unchanged.
 
 **Playwright WebKit (GitHub Actions, Ubuntu).** It runs the full suite at normal speed and gates deploys, with two exceptions:
 

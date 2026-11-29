@@ -321,13 +321,13 @@ Measured with `tools/measure.mjs` (raw numbers in `review/before/` and `review/a
 | Budget | Target | Before | After (3D / Flat) | Met? |
 |---|---|---|---|---|
 | First install, over the wire (gzip; WebP as is) | ≤ 500 KB | 51 KB | 409 KB (assets 325 KB, code 54 KB, 180-px icon 29 KB) | yes |
-| Launch → first tap that responds (game in progress, WebKit) | ≤ 300 ms | 180–213 ms | 231–265 / 272–297 ms | yes |
-| Same, Chromium at 4× CPU throttle | ≤ 700 ms | 471–586 ms | 584–630 / 518–659 ms | yes |
+| Launch → first tap that responds (game in progress, WebKit) | ≤ 300 ms | 180–213 ms | 225–248 / 248–257 ms | yes |
+| Same, Chromium at 4× CPU throttle | ≤ 700 ms | 471–586 ms | 476–551 / 454–533 ms | yes |
 | Tap response after every screen change (e2e gate, throttled Chromium) | < 100 ms | see VERIFICATION.md | see VERIFICATION.md | yes |
-| Frames during a move, throttled Chromium (p95) | ≤ 17 ms | 16.7–16.8 | 16.8 / 16.7–16.8 | yes |
-| Frames during a capture, throttled Chromium (p95) | ≤ 17 ms | 16.7–16.8 | 16.7–16.8 / 16.7–16.8 | yes |
-| Frames during a move, WebKit (p95) | ≤ 25 ms | 17 | 18–24 / 17–19 | yes |
-| Frames during a capture, WebKit (p95) | ≤ 25 ms | 17–18 | **46 on SE**, 23 elsewhere / 25–30 | **no**: see below |
+| Frames during a move, throttled Chromium (p95) | ≤ 17 ms | 16.7–16.8 | 16.7 / 16.7–16.8 | yes |
+| Frames during a capture, throttled Chromium (p95) | ≤ 17 ms | 16.7–16.8 | 16.7–16.8 / 16.8 | yes |
+| Frames during a move, WebKit (p95) | ≤ 25 ms | 17 | **27 on SE**, 17 elsewhere / 17 | **no** on SE 3D (earlier runs: 18–24) |
+| Frames during a capture, WebKit (p95) | ≤ 25 ms | 17–18 | **37 on SE, 26 on 393**, 20 on Pro Max / 20–22 | **no** in 3D: see below |
 | Smallest square, iPhone SE | 3D ≥ 43 × 36 px; Flat = before | 46.9 × 46.9 | 44.0 × 37.1 / 46.9 × 46.9 | yes |
 | Smallest piece body, iPhone SE | ≥ before | 26.3 × 23.4 | 28.6 × 30.7 / 30.5 × 32.4 | yes |
 | Simulated tap success, worst square, SE (σ = 1.5 mm) | 3D ≥ 89%; Flat = before | 95.5% | 89.3% / 95.5% | yes |
@@ -337,20 +337,23 @@ Measured with `tools/measure.mjs` (raw numbers in `review/before/` and `review/a
 
 **The miss, and what it means.**
 
-- **Where:** in Playwright's WebKit, captures in 3D on the SE size show about 10 frames over 25 ms around the moment the attacker lands and the captured piece tips over. It isn't the transform interpolation or the effects (each tested in isolation).
+- **Where:** in Playwright's WebKit, a capture in 3D (the queen takes, then the computer recaptures) shows 4–11 frames over 25 ms in 1.2 s, worst on the SE size. Flat meets the budget. Isolated captures without the reply run at a steady ~16 ms after the tap.
 - **Why I think it's the harness, not the app:**
   - this WebKit composites in software, and the same moment is a steady 16.7 ms in Chromium at 4× CPU throttle;
-  - larger phones are close to budget.
+  - every cost I could find and remove in that path was removed: shared paint layers, blurred shadows and filters, style recalculations (listed below).
 - **Why I don't know:** iOS composites these layers on the GPU, so it should behave like Chromium here, but I couldn't measure that. It's on the on-device list.
 
 **Tap accuracy is the deliberate cost of the 3D view.** On an SE, the worst square drops from 95.5% to 89.3% simulated success, and the far rank from 97.0% to 93.8%. On 393-wide and larger phones the worst square stays at 93% or better. Flat gives back exactly the original numbers.
 
 **Found by measuring, and fixed before shipping:**
 
-- **Every piece and shadow is its own compositing layer again** (`will-change: transform`, as in the first release). Without that, all 32 sprites painted into one full-screen layer, and every tap, landing or capture repainted all of them. In WebKit the first frames of a quiet move went from 143/34/70 ms to 26/26/17 ms. It costs about 64 small layers (roughly 11 MB of layer memory at 3×).
+- **Every piece is its own compositing layer again** (`will-change: transform`, as in the first release). Without that, all 32 sprites painted into one full-screen layer, and every tap, landing or capture repainted all of them. In WebKit the first frames of a quiet move went from 143/34/70 ms to 26/26/17 ms.
+- **Shadows share one layer** (they change only when a piece moves, and are promoted while animating). **The playing area lives inside the board-top layer**, so the board is one perspective plane, not two, and the effects plane drops out of compositing when empty.
 - **No CSS filters on the captured-piece icons.** A `drop-shadow` there repainted the opponent card on every capture.
 - **Board effects are gradients on their own layers**, with no blurred `box-shadow`, so the capture ring doesn't repaint the board plane each frame.
-- With those three, WebKit captures run at a steady ~16 ms after the tap's first frame or two (`review/after/measure-webkit.json`).
+- **No `getAnimations()` in hot paths.** It forces a full style recalculation, and stopping a piece's animations called it once per moving piece. Each piece now keeps its own list. Together with staging the game-start drop in the next frame, the Play tap's handler fell from 36 to 26 ms (Chromium, 4× throttle), and the first-tap response after launch went back to 32–49 ms (the first release: ~40 ms).
+- **No large blurred `box-shadow` on sliding sheets.** The Options sheet's 40 px shadow made every frame of its slide expensive. In WebKit an Options open/close cycle took ~425 ms against the first release's ~340 ms. That was enough for the e2e precondition "4 taps land during a level-8 search" to fail about 1 run in 6. Without the shadow it's ~360–380 ms, and the test passed 8 of 8 with no retries. The scrim already separates the sheet.
+- With these, WebKit captures run at a steady ~16 ms after the tap's first frame or two in isolated runs.
 
 **What doesn't apply, and why:**
 

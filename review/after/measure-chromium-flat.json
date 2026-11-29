@@ -3,17 +3,17 @@
  "view": "flat",
  "phones": {
   "393": {
-   "launchToFirstTapMs": 659,
+   "launchToFirstTapMs": 454,
    "launchTries": 1,
    "moveFrames": {
-    "frames": 133,
+    "frames": 132,
     "p50": 16.7,
     "p95": 16.7,
-    "max": 33.3,
+    "max": 33.4,
     "over25ms": 1
    },
    "captureFrames": {
-    "frames": 71,
+    "frames": 73,
     "p50": 16.7,
     "p95": 16.8,
     "max": 16.8,
@@ -75,13 +75,13 @@
    }
   },
   "se": {
-   "launchToFirstTapMs": 563,
+   "launchToFirstTapMs": 533,
    "launchTries": 1,
    "moveFrames": {
     "frames": 133,
     "p50": 16.7,
     "p95": 16.8,
-    "max": 33.4,
+    "max": 33.3,
     "over25ms": 1
    },
    "captureFrames": {
@@ -147,19 +147,19 @@
    }
   },
   "promax": {
-   "launchToFirstTapMs": 518,
+   "launchToFirstTapMs": 467,
    "launchTries": 1,
    "moveFrames": {
-    "frames": 132,
+    "frames": 133,
     "p50": 16.7,
-    "p95": 16.8,
-    "max": 33.4,
-    "over25ms": 2
+    "p95": 16.7,
+    "max": 16.8,
+    "over25ms": 0
    },
    "captureFrames": {
     "frames": 73,
     "p50": 16.7,
-    "p95": 16.7,
+    "p95": 16.8,
     "max": 16.8,
     "over25ms": 0
    },

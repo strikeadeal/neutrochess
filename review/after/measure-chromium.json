@@ -3,21 +3,21 @@
  "view": "default",
  "phones": {
   "393": {
-   "launchToFirstTapMs": 584,
+   "launchToFirstTapMs": 551,
    "launchTries": 1,
    "moveFrames": {
     "frames": 133,
     "p50": 16.7,
-    "p95": 16.8,
-    "max": 33.4,
-    "over25ms": 1
+    "p95": 16.7,
+    "max": 16.8,
+    "over25ms": 0
    },
    "captureFrames": {
-    "frames": 72,
+    "frames": 73,
     "p50": 16.7,
-    "p95": 16.7,
-    "max": 66.7,
-    "over25ms": 1
+    "p95": 16.8,
+    "max": 16.8,
+    "over25ms": 0
    },
    "w": {
     "smallestSquare": {
@@ -75,14 +75,14 @@
    }
   },
   "se": {
-   "launchToFirstTapMs": 630,
+   "launchToFirstTapMs": 476,
    "launchTries": 1,
    "moveFrames": {
     "frames": 133,
     "p50": 16.7,
-    "p95": 16.8,
-    "max": 50.1,
-    "over25ms": 1
+    "p95": 16.7,
+    "max": 16.8,
+    "over25ms": 0
    },
    "captureFrames": {
     "frames": 73,
@@ -147,21 +147,21 @@
    }
   },
   "promax": {
-   "launchToFirstTapMs": 584,
+   "launchToFirstTapMs": 538,
    "launchTries": 1,
    "moveFrames": {
-    "frames": 132,
+    "frames": 133,
     "p50": 16.7,
-    "p95": 16.8,
-    "max": 33.4,
-    "over25ms": 1
+    "p95": 16.7,
+    "max": 16.8,
+    "over25ms": 0
    },
    "captureFrames": {
     "frames": 73,
     "p50": 16.7,
-    "p95": 16.8,
-    "max": 16.8,
-    "over25ms": 0
+    "p95": 16.7,
+    "max": 33.4,
+    "over25ms": 1
    },
    "w": {
     "smallestSquare": {
