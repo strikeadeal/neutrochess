@@ -493,3 +493,58 @@ Measured with `tools/measure.mjs` (raw numbers in `review/before/` and `review/a
   - **An eval bar or accuracy percentage.** Both invite argument about the scale and add little for learners (REVIEW.md §2, item 1).
   - **Caching the analysis.** It would need a new versioned key and a migration story to save a few seconds. Add it if re-opening old games becomes common, for example with a game history.
   - **A filter in the move list.** The ⚡ button already reaches every key moment in one tap each.
+
+## 19. Move categories and accuracy
+
+- **Asked for:** players said the review didn't feel intuitive for learning. The request was to sort every move into ten categories and give each player an accuracy, with two reference screenshots of another app's game review as the model. This supersedes two of §18's rejections: inaccuracies, and an accuracy percentage. Everything else in §18 stands: the worker budget, cancelling and pausing, no caching, and saved games keeping their shape.
+- **The categories** (`classify` in `src/review.js`, unit-tested). As in §18, "drop" is how far a move lowers the mover's win chance (−1 to 1) on Lichess's curve. The pawn figures are for a level game.
+
+  | Category | Glyph | Rule |
+  |---|---|---|
+  | Brilliant | `!!` | a sacrifice: the moved piece can be taken for a net gain of 2+ pawns. It must also be the engine's choice or within Excellent of it, played when not already winning (win chance under 0.9), and leave the mover no worse than slightly behind (the opponent's win chance at most 0.2) |
+  | Great move | `!` | the engine's choice when every other move was a mistake or worse (each would lose 0.20+ against it). Captures, check evasions and mate in one don't count: they're too obvious to praise |
+  | Best move | | the engine's choice |
+  | Excellent | | drop under 0.04 (about 0.2 pawns) |
+  | Good | | drop under 0.10 (about 0.55 pawns) |
+  | Book move | | reaches a position on a named opening line, with a drop under 0.10. A book move that loses more is judged on its merits |
+  | Inaccuracy | `?!` | drop of 0.10 or more |
+  | Mistake | `?` | drop of 0.20 or more (about 1.1 pawns), or walking into a mate in 3 or fewer (§18's "allows mate") |
+  | Missed chance | `×` | the opponent's last move was a mistake and this one gave the gain back without ending worse than before it; or a mate in 3 or fewer let go while still winning (§18's "missed mate") |
+  | Blunder | `??` | drop of 0.30 or more (about 1.7 pawns) |
+
+  They're checked in this order: book; the engine's choice (Brilliant, Great, Best); then Missed chance, Blunder, Mistake, Inaccuracy, a near-best Brilliant, Excellent, Good. The 0.10, 0.20 and 0.30 cut-offs are Lichess's. Excellent, Good, Great and Brilliant are this project's own rules: the reference app doesn't publish its definitions.
+- **Engine change: the second-best score.** "Great" needs to know whether the best move was the only good one. `ANALYSE` now sets `margin: 120`, so at the root every move within 120 cp of the best is scored exactly, and `think` returns `second`, the next move's score. A move outside the margin returns an upper bound, which can only understate the gap, so a "Great" is never claimed wrongly. It can be missed when the second-best move is just outside the margin in an unbalanced position; that's accepted. Playing levels and hints don't set `margin`, so playing strength is unchanged. Game 3's analysis took the same time in Node with margins of 0, 60 and 120 (7.2–7.4 s), and its blunders and mistakes were the same at all three.
+- **Opening book** (`src/book.js`, built by `tools/make-book.mjs`):
+  - **Source:** every named line in [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), which is in the public domain (CC0 1.0).
+  - **What's stored:** only the move orders, not the names. Lines are capped at 16 plies and stored as UCI. That's 2,389 lines and 7,057 positions: 116 KB raw, 16 KB gzipped, precached with everything else.
+  - **Matching:** the worker builds a set of Zobrist keys on the first review. Because the keys include side to move, castling and the en-passant file, transpositions count.
+  - **Why UCI:** replaying the lines in SAN took 560 ms in Node, against 53 ms in UCI. The lines are sorted, so each one replays only from where it leaves the previous one.
+- **Accuracy** (`accuracy` in `src/review.js`): Lichess's published method, from lila's `AccuracyPercent.scala`.
+  - Each position's score becomes a win % (50 + 50 × win chance, with centipawns capped at ±1000 and a mate counting as 1000).
+  - Each move scores `103.1668·e^(−0.04354·loss) − 3.1669 + 1`, clamped to 0–100, where `loss` is how many win % points it gave up. A move that loses nothing scores 100.
+  - A side's accuracy is the average of two means. One weights each move by how volatile the game was around it (the standard deviation of win % over a window of 2–8 positions, clamped to 0.5–12). The other is the harmonic mean, so one disaster counts heavily.
+  - **Not verified against Lichess's helper library** (it wasn't reachable):
+    - whether the standard deviation is the population or sample form (I used population);
+    - how the harmonic mean treats a 0% move (I floor each term at 1%).
+  
+    Lichess also starts from a fixed +15 cp, where this uses the engine's own score for the start position. Each of these changes a game's figure by a fraction of a point at most, but the numbers won't match Lichess's exactly. They won't match any other site's either, since engines and depths differ.
+- **Where it shows:**
+  - **Move list:** a glyph only for the moves worth a second look (`!!`, `!`, `?!`, `?`, `×`, `??`). A glyph on every move would bury the ones that matter.
+  - **Result card:** "Accuracy: you 94.6%, Dr. Ofori 85.9%." once the analysis is done.
+  - **Game report** (a new sheet, opened by **Review** and by Options → **Game report** after a game):
+    - both sides' accuracy;
+    - a row per category with each side's count;
+    - while the analysis runs, "Checking move 12 of 40…"; afterwards, a one-line explanation of accuracy.
+    
+    **Start review** jumps to your first key moment, else the game's first, else move 1.
+  - **Key moments** for ⚡ are Brilliant, Great, Missed chance, Mistake and Blunder. Inaccuracies are left out, as in §18: a learner needs the turning points first.
+  - **In review:**
+    - the bubble names the category, for example "Great move: the only good one." or "Inaccuracy. Nf3 was better.";
+    - Excellent, Good and the errors also draw the engine's move as the green arrow;
+    - an error with a detail shows just the detail ("Allows mate in 2. Re1 was better."), because the bubble is narrow on an SE and the glyph already names the kind.
+  - **VoiceOver** always says the category, for example "Move 38, white: king to f2, mistake, allows mate in 2. Better was rook to e1." or "Move 1, white: pawn to e4, book move."
+- **Look:** the names are plain English ("Great move", "Missed chance", "Book move"). The glyphs are the standard annotation symbols plus `×`, drawn as text. The colours are this app's own palette: cool for good moves (violet, blue, greens), warm for errors (yellow, amber, orange, red), and the existing green for the better-move arrow. No icons, colours or layout are taken from the reference screenshots.
+- **Rejected:**
+  - **A game rating** (an Elo estimate from accuracy). There's no published, defensible mapping, and a number that swings 300 points between games would mislead learners.
+  - **An eval graph.** It's useful, but it's a separate feature: a chart, plus tapping the chart to jump to a move. It's a good next step.
+  - **Copying the reference app's definitions.** They aren't published. The rules above are stated, tested and adjustable in one file.

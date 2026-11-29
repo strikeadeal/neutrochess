@@ -69,15 +69,22 @@ const MOMENTS = [
   ['17-flipped', game({}), {}, async (p) => { await p.click('#btn-options'); await settle(p, 400); await p.click('#opt-flip'); await settle(p, 1400); }],
   ['18-black', game({ color: 'b', chose: 'b', moves: MID.slice(0, 19) }), {}, null],
   ['19-options', game({}), {}, async (p) => { await p.click('#btn-options'); await settle(p, 500); }],
-  // Post-game review (Game 3 in REVIEW.md): the result card's count, then 38.Kf2 with Re1 drawn as the better move.
+  // Post-game review (Game 3 in REVIEW.md): the result card's accuracy, 38.Kf2 with Re1 drawn as the better move,
+  // and the game report.
   ['20-review-card', game({ opp: 'ofori', color: 'b', chose: 'b', moves: G3.slice(0, -1) }), {}, async (p) => {
     await tap(p, 'a3'); await settle(p, 300); await tap(p, 'c4');
-    await p.waitForFunction(() => /^(Your|No)/.test(document.getElementById('over-marks').textContent), null, { timeout: 120000 }); await settle(p, 600);
+    await p.waitForFunction(() => /^Accuracy/.test(document.getElementById('over-marks').textContent), null, { timeout: 120000 }); await settle(p, 600);
   }],
   ['21-key-moment', game({ opp: 'ofori', moves: G3, result: { result: '0-1', reason: 'checkmate' }, endedAt: Date.UTC(2026, 10, 28) }), {}, async (p) => {
     await p.click('#home-close');
     await p.waitForSelector('#moves .san[data-ply="77"] .mk, #moves .san[data-ply="75"] .mk', { timeout: 120000 }); await settle(p, 1500);
     await p.click('#moves .san[data-ply="75"]'); await settle(p, 1200);
+  }],
+  ['22-report', game({ opp: 'ofori', color: 'b', chose: 'b', moves: G3, result: { result: '0-1', reason: 'checkmate' }, endedAt: Date.UTC(2026, 10, 28) }), {}, async (p) => {
+    await p.click('#home-close');
+    await p.waitForSelector('#moves .san[data-ply="75"] .mk', { timeout: 120000 });
+    await p.click('#btn-options'); await settle(p, 400); await p.click('#opt-report');
+    await p.waitForFunction(() => /^Accuracy is/.test(document.getElementById('report-status').textContent), null, { timeout: 120000 }); await settle(p, 600);
   }],
 ];
 const V2D = process.argv.includes('--2d'); // the same moments in the 2D view (the first release's design)

@@ -1,7 +1,8 @@
 // Search and evaluation. Runs inside a Web Worker in the app, and directly in Node for tests/calibration.
+import { BOOK } from './book.js';
 import {
   WHITE, BLACK, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
-  FLAG_EP, N_OFF, B_DIR, R_DIR, setPieceSquareTables,
+  FLAG_EP, N_OFF, B_DIR, R_DIR, setPieceSquareTables, Position,
 } from './chess.js';
 
 const INF = 32000, MATE = 31000, MATE_BOUND = 30000, MAX_PLY = 96;
@@ -418,9 +419,30 @@ export const LEVELS = [
   { depth: 64, nodes: 1200000, temp: 0, top: 1, blunder: 0, maxMs: 6000 },
 ];
 export const HINT = { depth: 64, nodes: 600000, temp: 0, blunder: 0, maxMs: 2000 };
-// Post-game review scores every position at this budget (DECISIONS §18). exact: no opening variety, and a forced
-// move is searched rather than played at once, so every score is a real one.
-export const ANALYSE = { depth: 64, nodes: 50000, temp: 0, blunder: 0, maxMs: 400, exact: true };
+// Post-game review scores every position at this budget (DECISIONS §18-19). exact: no opening variety, and a forced
+// move is searched rather than played at once, so every score is a real one. margin: other moves within this many
+// centipawns of the best are scored exactly, so `second` tells whether the best move was the only good one.
+export const ANALYSE = { depth: 64, nodes: 50000, temp: 0, blunder: 0, maxMs: 400, exact: true, margin: 120 };
+
+// Opening-book positions, built on first use. The lines are sorted, so each one only replays from where it
+// leaves the previous one.
+let book = null;
+export function inBook(pos) {
+  if (!book) {
+    book = new Set();
+    const p = new Position();
+    let prev = [];
+    for (const line of BOOK.split('\n')) {
+      const l = line.split(' ');
+      let c = 0;
+      while (c < prev.length && prev[c] === l[c]) c++;
+      for (let i = prev.length; i > c; i--) p.unmake();
+      for (let i = c; i < l.length; i++) { p.make(p.moveFromUci(l[i])); book.add(p.hlo + ',' + p.hhi); }
+      prev = l;
+    }
+  }
+  return book.has(pos.hlo + ',' + pos.hhi);
+}
 
 let rng = Math.random;
 export function seedRandom(seed) {
@@ -451,7 +473,7 @@ export function think(pos, opts) {
   }
 
   // Weak levels score every root move exactly; strong ones only those within `margin` of the best.
-  const margin = temp >= 25 ? 2 * INF : temp * 4;
+  const margin = opts.margin ?? (temp >= 25 ? 2 * INF : temp * 4);
   let ranked = roots.map((m) => ({ m, s: 0 }));
   // Order root moves once by a quick static guess so depth 1 starts sensibly.
   ranked.forEach((r) => { pos.make(r.m); r.s = -qsearchRoot(pos); pos.unmake(); });
@@ -495,7 +517,8 @@ export function think(pos, opts) {
   }
   const pool = completed.slice(0, opts.top || 99).filter((x) => x.s > completed[0].s - margin);
   const pick = temp > 0 ? softmaxPick(pool, temp) : completed[0];
-  return { move: pick.m, score: pick.s, best: completed[0].m, depth: depthDone, seldepth: S.seldepth, nodes: S.nodes, ms: Date.now() - t0 };
+  // second: the next move's score, exact if within `margin` of the best, else an upper bound (null: one legal move).
+  return { move: pick.m, score: pick.s, best: completed[0].m, second: completed.length > 1 ? completed[1].s : null, depth: depthDone, seldepth: S.seldepth, nodes: S.nodes, ms: Date.now() - t0 };
 }
 
 function mergeScores(done, partial) {

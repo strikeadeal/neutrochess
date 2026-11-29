@@ -133,7 +133,7 @@ test('post-game analysis never blocks taps (throttled CPU)', async ({ page, brow
   }
   await page.click('#moves .san >> nth=20'); // review while marks are still arriving
   await expect(page.locator('#return-live')).toBeVisible({ timeout: 3000 });
-  await page.click('#next-mark');
+  await page.click('#prev-move');
   await page.click('#return-live');
   const m = await metrics(page), busy = Date.now() - t0;
   const worstDelay = Math.max(...m.input.map((i) => i.delay));
@@ -141,7 +141,7 @@ test('post-game analysis never blocks taps (throttled CPU)', async ({ page, brow
   expect(worstDelay).toBeLessThan(BUDGET);
   expect(Math.max(...times)).toBeLessThan(BUDGET);
   expect(m.maxGap).toBeLessThan(GAP_BUDGET);
-  // Analysis was still running for these taps (Next key moment needs a mark; the last ones come later).
+  // Analysis was still running for these taps (the last marks come later).
   await expect(page.locator('#moves .san[data-ply="75"] .mk')).toBeAttached({ timeout: 120000 });
   console.log(`[${browserName}] all 79 positions analysed ${((Date.now() - t0) / 1000).toFixed(1)} s after the first mark`);
 });
