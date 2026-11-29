@@ -62,7 +62,10 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
   See DECISIONS.md §11.2.
 - **Remaining:** the first tap of a session stalls ~0.5 s while WebKitGTK starts its GStreamer audio backend (568 ms measured), with or without a sound server. This is Linux-specific plumbing. iOS uses CoreAudio, which I couldn't measure.
 
-**Playwright WebKit (GitHub Actions, Ubuntu).** It runs the full suite at normal speed and gates deploys. The offline test is skipped there, because Playwright's WebKit can't reload while emulating offline. Real-WebKit offline relaunch is covered by the WebKitGTK check above.
+**Playwright WebKit (GitHub Actions, Ubuntu).** It runs the full suite at normal speed and gates deploys, with two exceptions:
+
+- **The offline test is skipped** there: Playwright's WebKit can't reload while emulating offline. Real-WebKit offline relaunch is covered by the WebKitGTK check above.
+- **The responsiveness tests are lenient there.** Playwright's *headless* WebKit on GitHub's runners shows intermittent 0.4–0.6 s main-thread stalls whenever a search starts, even unthrottled and with sound off (for example, worst tap delay 458 ms on one run and 74 ms on its retry). Real WebKit doesn't: WebKitGTK under a much harsher CPU squeeze is clean (table above). So on that runner the tests fail only on a dead button (over 1 s) and log the numbers. The 100 ms budgets are enforced by the throttled Chromium gate.
 
 **WebKit under a CPU squeeze on GitHub's shared runners was tried and dropped as a gate.**
 
@@ -70,6 +73,7 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 - **Why that's the runner, not the app:** the same checks in real WebKit with only the browser squeezed (the WebKitGTK table above) are clean.
 - **The consequence of gating on it:** a gate that flips on retries would block deploys at random.
 - **Where squeezed checks live now:** the strict throttled gate is Chromium at 4×, and squeezed real-WebKit numbers come from `tools/webkit-check.mjs`.
+- **On iPhone:** whether search start-up causes any hitch is item 2 of the on-device list below.
 
 ## What I could not verify (needs a real iPhone)
 
