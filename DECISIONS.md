@@ -267,7 +267,7 @@ Written before the bulk of the work and updated with measurements at the end. Tu
 - **Licences:** nothing third-party ships. The renderer, models, materials and resulting images are original to this project (MIT). Playwright's Chromium is used only to run the renderer, as it already was for tests.
 - **Download and offline cost:**
   - 12 piece sprites, 7 shadow sprites, 2 fallen kings, 3 board materials, 3 edge strips and a table texture, all WebP;
-  - measured in the budget table below. The service worker precaches them like every other file.
+  - 325 KB in all; the first install goes from 51 KB to 409 KB over the wire (budget table below). The service worker precaches them like every other file.
 
 ### How playability is protected
 
@@ -313,3 +313,47 @@ Sources: [chess.com "new 3d boards"](https://www.chess.com/blog/SonofPearl/new-3
 - **Playwright's WebKit screenshot API on Linux paints 3D-transformed layers without perspective** (a software snapshot). Its video screencast, which comes from the real compositor, shows the board correctly. So does Chromium.
 - **So the review stills are from Chromium** at device scale 2. WebKit's rendering is confirmed from compositor frames (`review/after/webkit-frames/`), and its behaviour by running the full e2e suite in WebKit. iOS composites CSS 3D through Core Animation, which isn't affected.
 - **Also found and avoided:** WebKit's Linux compositor ignores the x/y perspective terms of a single collapsed projective `matrix3d`. Hence the scene-perspective-plus-affine split in `board3d.js`, which every engine composites the same way.
+
+### Performance and size budgets, with measured results
+
+Measured with `tools/measure.mjs` (raw numbers in `review/before/` and `review/after/`). WebKit is Playwright's WebKit 26.6 at normal speed; Chromium runs with 4× CPU throttling. Neither is an iPhone. They show regressions, not on-device timings.
+
+| Budget | Target | Before | After (3D / Flat) | Met? |
+|---|---|---|---|---|
+| First install, over the wire (gzip; WebP as is) | ≤ 500 KB | 51 KB | 409 KB (assets 325 KB, code 54 KB, 180-px icon 29 KB) | yes |
+| Launch → first tap that responds (game in progress, WebKit) | ≤ 300 ms | 180–213 ms | 231–265 / 272–297 ms | yes |
+| Same, Chromium at 4× CPU throttle | ≤ 700 ms | 471–586 ms | 584–630 / 518–659 ms | yes |
+| Tap response after every screen change (e2e gate, throttled Chromium) | < 100 ms | see VERIFICATION.md | see VERIFICATION.md | yes |
+| Frames during a move, throttled Chromium (p95) | ≤ 17 ms | 16.7–16.8 | 16.8 / 16.7–16.8 | yes |
+| Frames during a capture, throttled Chromium (p95) | ≤ 17 ms | 16.7–16.8 | 16.7–16.8 / 16.7–16.8 | yes |
+| Frames during a move, WebKit (p95) | ≤ 25 ms | 17 | 18–24 / 17–19 | yes |
+| Frames during a capture, WebKit (p95) | ≤ 25 ms | 17–18 | **46 on SE**, 23 elsewhere / 25–30 | **no**: see below |
+| Smallest square, iPhone SE | 3D ≥ 43 × 36 px; Flat = before | 46.9 × 46.9 | 44.0 × 37.1 / 46.9 × 46.9 | yes |
+| Smallest piece body, iPhone SE | ≥ before | 26.3 × 23.4 | 28.6 × 30.7 / 30.5 × 32.4 | yes |
+| Simulated tap success, worst square, SE (σ = 1.5 mm) | 3D ≥ 89%; Flat = before | 95.5% | 89.3% / 95.5% | yes |
+| Same, far rank (mean) on SE | 3D ≥ 93%; Flat = before | 97.0% | 93.8% / 97.1% | yes |
+| Simulated tap success, worst square, 393×852 / Pro Max | 3D ≥ 93% | 97.8% / 98.8% | 93.3% / 95.8%; Flat 97.8% / 98.8% | yes |
+| Decoded image memory (estimate) | ≤ 32 MB | ~0 | ~16 MB: current board 9.4 MB + sprites ~6 MB; other boards decode only when picked | yes |
+
+**The miss, and what it means.**
+
+- **Where:** in Playwright's WebKit, captures in 3D on the SE size show about 10 frames over 25 ms around the moment the attacker lands and the captured piece tips over. It isn't the transform interpolation or the effects (each tested in isolation).
+- **Why I think it's the harness, not the app:**
+  - this WebKit composites in software, and the same moment is a steady 16.7 ms in Chromium at 4× CPU throttle;
+  - larger phones are close to budget.
+- **Why I don't know:** iOS composites these layers on the GPU, so it should behave like Chromium here, but I couldn't measure that. It's on the on-device list.
+
+**Tap accuracy is the deliberate cost of the 3D view.** On an SE, the worst square drops from 95.5% to 89.3% simulated success, and the far rank from 97.0% to 93.8%. On 393-wide and larger phones the worst square stays at 93% or better. Flat gives back exactly the original numbers.
+
+**Found by measuring, and fixed before shipping:**
+
+- **Every piece and shadow is its own compositing layer again** (`will-change: transform`, as in the first release). Without that, all 32 sprites painted into one full-screen layer, and every tap, landing or capture repainted all of them. In WebKit the first frames of a quiet move went from 143/34/70 ms to 26/26/17 ms. It costs about 64 small layers (roughly 11 MB of layer memory at 3×).
+- **No CSS filters on the captured-piece icons.** A `drop-shadow` there repainted the opponent card on every capture.
+- **Board effects are gradients on their own layers**, with no blurred `box-shadow`, so the capture ring doesn't repaint the board plane each frame.
+- With those three, WebKit captures run at a steady ~16 ms after the tap's first frame or two (`review/after/measure-webkit.json`).
+
+**What doesn't apply, and why:**
+
+- **No shader compilation and no GPU context to lose:** there's no WebGL. Returning from the background re-measures the screen and re-lays out the board (`onVisible → layoutBoard`). iOS restores the composited layers itself.
+- **Image decoding never blocks a tap or a screen change.** Sprites and the current board are decoded off the main thread with `img.decode()` before the board fades in (a 2.5 s fallback reveals it regardless). Another board is decoded when you pick it, and swapped in once ready. Opening Options decodes nothing (the swatches are gradients).
+- **Nothing animates when nothing moves.** Moves, captures, the topple, the drop-in and effects are Web Animations on `transform`/`opacity`, which end on their own. The only `requestAnimationFrame` loop is the 0.9 s flip orbit, and any tap finishes it.

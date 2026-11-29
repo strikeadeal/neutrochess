@@ -1,16 +1,17 @@
 # NeutroChess
 
-A chess game for iPhone that you install from Safari. Play eight computer opponents, from a beginner who still hangs pieces to a full-strength engine. Everything runs on the phone: there's no account, no server and no network needed after the first launch.
+A chess game for iPhone that you install from Safari. Play eight computer opponents, from a beginner who still hangs pieces to a full-strength engine, on a 3D board: a framed, inlaid board on a lit table, with a turned ivory-and-ebony piece set (brass details) ray-traced for this app. Everything runs on the phone: there's no account, no server and no network needed after the first launch.
 
 <p>
-<img src="docs/game.png" width="250" alt="A game in progress against Priya, with legal moves shown for the selected queen">
-<img src="docs/home.png" width="250" alt="Choosing an opponent">
-<img src="docs/over.png" width="250" alt="The game-over card after a checkmate">
+<img src="docs/game.jpg" width="200" alt="A game in progress against Priya on the 3D board, with legal moves shown for the selected queen">
+<img src="docs/mate.jpg" width="200" alt="Checkmate: the mated king lies on its side, glowing red">
+<img src="docs/flat.jpg" width="200" alt="The same game in the Flat view on the Slate board">
+<img src="docs/home.jpg" width="200" alt="Choosing an opponent">
 </p>
 
 ## How to play
 
-- **Moving:** tap a piece, then tap where it should go, or drag it. Dots show legal moves and rings show captures (you can turn these off in Options). When you drag, the piece lifts above your finger and the target square is outlined.
+- **Moving:** tap a piece, then tap where it should go, or drag it. Tap a piece where you see it: its head counts even where it overlaps the square behind. Amber dots show legal moves and rings show captures (you can turn these off in Options). When you drag, the piece is held up above your finger, and its shadow and an outline mark the square it will land on.
 - **Castling:** move the king two squares, or tap or drag it onto the rook.
 - **Promotion:** when a pawn reaches the last rank, choose a queen, knight, rook or bishop.
 - **Hint:** an arrow shows the engine's best move for you. Hints are unlimited and counted on the result card and in the PGN.
@@ -19,11 +20,12 @@ A chess game for iPhone that you install from Safari. Play eight computer oppone
 - **Move list:** tap any move to see that position. Use ‹ › to step through the game, and **Back to game** to return. You can do this mid-game or after it ends.
 - **Options:**
   - new game;
-  - flip the board;
+  - flip the board (the camera orbits round to the other side);
+  - **View: 3D or Flat.** Flat looks straight down at the same board and pieces, with full-size squares;
   - share the game as PGN;
   - sound;
   - legal-move hints;
-  - three board themes (Sage, Walnut, Slate);
+  - three boards, as real materials: **Sage** (green-dyed and natural sycamore in oak), **Walnut** (walnut and maple), **Slate** (slate and limestone);
   - about and licences.
 - **Game rules:** the full rules, including castling, en passant and every promotion. Draws are applied automatically: stalemate, threefold repetition, the fifty-move rule and insufficient material.
 
@@ -75,21 +77,29 @@ CI=1 npx playwright test    # also Playwright WebKit (needs: npx playwright inst
 ```
 
 **What the end-to-end tests cover:**
-- tap and drag moves, castling (incl. king onto rook), promotion, hint and undo (including undo mid-search);
+- tap and drag moves, castling (incl. king onto rook), promotion (including by touch), hint and undo (including undo mid-search);
+- **the 3D board's hit-testing:** every square's centre and every piece's body lands on the right square, in both views, for both colours, at iPhone SE, 393×852 and Pro Max sizes. Real taps on every piece select and deselect it;
+- the 3D/Flat view preference (its own storage key, kept across relaunch), the camera orbit on Flip (a tap mid-orbit finishes it), and reduced motion (nothing animates; the mated king is simply down);
 - checkmate and resignation, and records;
 - resuming after a reload, including one in the middle of the computer's search;
 - two-tab safety, and refusing to overwrite a newer save;
 - moving by keyboard and VoiceOver-style activation;
 - a complete game in which the top level checkmates;
-- an offline relaunch;
+- an offline relaunch, with every sprite and material served from the offline cache;
 - the update flow;
 - responsiveness checks that **fail if engine search, launch or a screen change blocks input** (Chromium with 4× CPU throttling).
 
 **Dev-only tools:**
 
+- **`tools/render-assets.mjs`:** ray-traces the piece sprites, shadows, fallen kings and board materials into `src/assets/` (a GLSL ray marcher in headless Chromium), and writes `src/silhouettes.js`. Re-run it after changing a value marked BAKED in `src/look.js`. `tools/preview-assets.mjs` lays the sprites out on squares for a quick look.
+- **`tools/make-icons.mjs`:** the app icons, from the ray-traced knight (`node tools/render-assets.mjs --only=icon` first).
+- **`tools/review.mjs`:** every screen and moment from the redesign brief, at iPhone SE, 393×852 and Pro Max sizes, plus short recordings. `--frames` takes WebKit stills from its compositor (see VERIFICATION.md for why).
+- **`tools/measure.mjs`:** launch-to-first-tap, frame intervals during moves and captures, square and piece sizes, and simulated finger-tap accuracy on every square.
+- **`tools/playthrough.mjs`:** plays complete games through the UI only, across opponents, views, themes, touch or VoiceOver-style input, and reduced motion.
 - **`tools/webkit-check.mjs`:** repeats the responsiveness and offline checks in real WebKit (WebKitGTK), pinned to one CPU core shared with a busy loop.
-- **`tools/screenshots.mjs`:** iPhone SE, 15 and 15 Pro Max screenshots with simulated safe areas.
 - **`tools/calibrate.mjs`:** level matches, and Stockfish-anchored strength measurement.
+
+**Tuning the look:** camera angle and distance, light direction and strength, material intensity and every motion timing are in **`src/look.js`**, one commented file. Values marked RUNTIME take effect on the next build; values marked BAKED need `node tools/render-assets.mjs` (about 2 minutes).
 
 You can preview the notch and home-indicator insets on any browser with `?debugsafe=59,34`.
 
@@ -112,9 +122,12 @@ src/            the app as deployed (plain ES modules, no framework)
   chess.js        rules: move generation, make/unmake, SAN/FEN, draws (shared by UI, engine, tests)
   engine.js       search + evaluation + level definitions (runs only in the worker)
   engine-worker.js
-  app.js          UI, input, persistence, updates
+  app.js          UI, input, persistence, updates, motion
+  board3d.js      the camera: fits the board to the screen, places the 3D layers and sprites, inverts taps
+  look.js         every tunable of the 3D look and motion, in one place
+  silhouettes.js  generated: each sprite's 32x32 silhouette, for tapping a piece where it's drawn
+  assets/         generated: ray-traced piece sprites and shadows, board materials (WebP)
   store.js        versioned, tab-safe localStorage
-  pieces.js       original piece artwork (SVG)
   opponents.js    characters, avatars (SVG), lines
   sound.js        synthesised sounds (Web Audio)
   sw.js           offline cache; version stamped by the build
@@ -126,14 +139,15 @@ test/           unit tests (node --test) and e2e/ (Playwright)
 
 **The project is released under the MIT licence** (see `LICENSE`). Everything that ships is original to this project and covered by that licence: the code, the chess engine and its evaluation tables, the piece set, the character avatars, the app icon, the UI icons and the synthesised sounds.
 
-- **Nothing third-party is bundled or served.** There are no fonts (it uses the iPhone's system font), no audio files and no CDNs.
+- **The 3D pieces, board materials and app icon** are rendered by this project's own ray marcher (`tools/render-assets.mjs`) from models and materials written for it. They're original and MIT too.
+- **Nothing third-party is bundled or served.** There are no fonts (it uses the iPhone's system font), no audio files, no 3D libraries and no CDNs.
 - **The MIT licence requires** keeping the copyright and licence notice with copies of the code. Nothing else is required of this repository.
 
 **Development-only tools (not distributed with the app):**
 
 | Tool | Licence | Use |
 |---|---|---|
-| Playwright (`@playwright/test`, npm) | Apache-2.0 | test runner; installed as a devDependency |
+| Playwright (`@playwright/test`, npm) | Apache-2.0 | test runner; installed as a devDependency. Its Chromium also runs the offline asset renderer |
 | Stockfish 16 (Ubuntu package) | GPL-3.0 | used locally as an external measuring stick for level calibration; never bundled, linked or committed |
 | WebKitGTK + WebKitWebDriver (Ubuntu packages) | LGPL-2.1 / BSD | local real-WebKit testing; not committed |
 
@@ -149,6 +163,7 @@ The design follows the familiar layout of mobile chess apps, but it doesn't use 
 4. PGN/FEN import, and play from any position.
 5. Puzzles drawn from your own blunders.
 6. Haptics, if iOS ever exposes them to the web.
+7. A captured-pieces tray beside the board in the same 3D style.
 
 **Deliberately left out:**
 
@@ -156,4 +171,5 @@ The design follows the familiar layout of mobile chess apps, but it doesn't use 
 - **Premoves:** the games are untimed and the computer replies in about a second.
 - **A Stockfish-class engine:** GPL, multi-megabyte, and it can't play like a beginner.
 - **Many board and piece themes:** three boards and one well-made piece set beat a long list.
+- **A free camera (pinch, orbit):** the seated view was chosen for tap accuracy on small phones (DECISIONS.md §15). Flat is the second view.
 - **Landscape on iPad:** it works, but wasn't designed for.

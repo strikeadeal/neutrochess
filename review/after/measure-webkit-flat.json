@@ -1,0 +1,222 @@
+{
+ "engine": "webkit",
+ "view": "flat",
+ "phones": {
+  "393": {
+   "launchToFirstTapMs": 277,
+   "launchTries": 1,
+   "moveFrames": {
+    "frames": 125,
+    "p50": 16,
+    "p95": 19,
+    "max": 106,
+    "over25ms": 4
+   },
+   "captureFrames": {
+    "frames": 61,
+    "p50": 16,
+    "p95": 26,
+    "max": 102,
+    "over25ms": 4
+   },
+   "w": {
+    "smallestSquare": {
+     "name": "a8",
+     "w": 49.1,
+     "h": 49.1,
+     "narrowest": 49.1
+    },
+    "largestSquare": {
+     "w": 49.1,
+     "h": 49.1
+    },
+    "allCentresHit": true,
+    "tapRate": {
+     "farRank": 0.987,
+     "nearRank": 0.989,
+     "worstSquare": "b7",
+     "worst": 0.978,
+     "smallestTarget": "a7",
+     "smallestTargetArea": 2376,
+     "mean": 0.988
+    },
+    "piece": {
+     "minW": 31.9,
+     "minH": 33.9,
+     "smallest": "wp"
+    }
+   },
+   "b": {
+    "smallestSquare": {
+     "name": "h1",
+     "w": 49.1,
+     "h": 49.1,
+     "narrowest": 49.1
+    },
+    "largestSquare": {
+     "w": 49.1,
+     "h": 49.1
+    },
+    "allCentresHit": true,
+    "tapRate": {
+     "farRank": 0.987,
+     "nearRank": 0.989,
+     "worstSquare": "g2",
+     "worst": 0.978,
+     "smallestTarget": "h2",
+     "smallestTargetArea": 2376,
+     "mean": 0.988
+    },
+    "piece": {
+     "minW": 31.9,
+     "minH": 33.9,
+     "smallest": "wp"
+    }
+   }
+  },
+  "se": {
+   "launchToFirstTapMs": 272,
+   "launchTries": 1,
+   "moveFrames": {
+    "frames": 126,
+    "p50": 16,
+    "p95": 17,
+    "max": 97,
+    "over25ms": 3
+   },
+   "captureFrames": {
+    "frames": 66,
+    "p50": 16,
+    "p95": 25,
+    "max": 86,
+    "over25ms": 2
+   },
+   "w": {
+    "smallestSquare": {
+     "name": "a8",
+     "w": 46.9,
+     "h": 46.9,
+     "narrowest": 46.9
+    },
+    "largestSquare": {
+     "w": 46.9,
+     "h": 46.9
+    },
+    "allCentresHit": true,
+    "tapRate": {
+     "farRank": 0.971,
+     "nearRank": 0.974,
+     "worstSquare": "c8",
+     "worst": 0.955,
+     "smallestTarget": "a8",
+     "smallestTargetArea": 2162,
+     "mean": 0.972
+    },
+    "piece": {
+     "minW": 30.5,
+     "minH": 32.4,
+     "smallest": "wp"
+    }
+   },
+   "b": {
+    "smallestSquare": {
+     "name": "h1",
+     "w": 46.9,
+     "h": 46.9,
+     "narrowest": 46.9
+    },
+    "largestSquare": {
+     "w": 46.9,
+     "h": 46.9
+    },
+    "allCentresHit": true,
+    "tapRate": {
+     "farRank": 0.971,
+     "nearRank": 0.974,
+     "worstSquare": "f1",
+     "worst": 0.955,
+     "smallestTarget": "h1",
+     "smallestTargetArea": 2162,
+     "mean": 0.972
+    },
+    "piece": {
+     "minW": 30.5,
+     "minH": 32.4,
+     "smallest": "wp"
+    }
+   }
+  },
+  "promax": {
+   "launchToFirstTapMs": 297,
+   "launchTries": 1,
+   "moveFrames": {
+    "frames": 123,
+    "p50": 16,
+    "p95": 17,
+    "max": 90,
+    "over25ms": 4
+   },
+   "captureFrames": {
+    "frames": 59,
+    "p50": 16,
+    "p95": 30,
+    "max": 96,
+    "over25ms": 4
+   },
+   "w": {
+    "smallestSquare": {
+     "name": "a8",
+     "w": 53.8,
+     "h": 53.8,
+     "narrowest": 53.8
+    },
+    "largestSquare": {
+     "w": 53.8,
+     "h": 53.8
+    },
+    "allCentresHit": true,
+    "tapRate": {
+     "farRank": 0.995,
+     "nearRank": 0.995,
+     "worstSquare": "e7",
+     "worst": 0.988,
+     "smallestTarget": "a8",
+     "smallestTargetArea": 2916,
+     "mean": 0.994
+    },
+    "piece": {
+     "minW": 34.9,
+     "minH": 37.1,
+     "smallest": "wp"
+    }
+   },
+   "b": {
+    "smallestSquare": {
+     "name": "h1",
+     "w": 53.8,
+     "h": 53.8,
+     "narrowest": 53.8
+    },
+    "largestSquare": {
+     "w": 53.8,
+     "h": 53.8
+    },
+    "allCentresHit": true,
+    "tapRate": {
+     "farRank": 0.995,
+     "nearRank": 0.995,
+     "worstSquare": "d2",
+     "worst": 0.988,
+     "smallestTarget": "h1",
+     "smallestTargetArea": 2916,
+     "mean": 0.994
+    },
+    "piece": {
+     "minW": 34.9,
+     "minH": 37.1,
+     "smallest": "wp"
+    }
+   }
+  }
+ }
+}

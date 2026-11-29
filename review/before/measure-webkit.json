@@ -3,21 +3,21 @@
  "view": "default",
  "phones": {
   "393": {
-   "launchToFirstTapMs": 185,
+   "launchToFirstTapMs": 188,
    "launchTries": 1,
    "moveFrames": {
-    "frames": 134,
+    "frames": 135,
     "p50": 16,
     "p95": 17,
-    "max": 27,
+    "max": 28,
     "over25ms": 1
    },
    "captureFrames": {
-    "frames": 72,
+    "frames": 73,
     "p50": 16,
     "p95": 17,
-    "max": 43,
-    "over25ms": 1
+    "max": 24,
+    "over25ms": 0
    },
    "w": {
     "smallestSquare": {
@@ -32,11 +32,13 @@
     },
     "allCentresHit": true,
     "tapRate": {
-     "farRank": 0.985,
-     "nearRank": 0.987,
+     "farRank": 0.987,
+     "nearRank": 0.989,
      "worstSquare": "b7",
-     "worst": 0.977,
-     "mean": 0.986
+     "worst": 0.978,
+     "smallestTarget": "a8",
+     "smallestTargetArea": 2376,
+     "mean": 0.988
     },
     "piece": {
      "minW": 27.51,
@@ -56,11 +58,13 @@
     },
     "allCentresHit": true,
     "tapRate": {
-     "farRank": 0.985,
-     "nearRank": 0.987,
+     "farRank": 0.987,
+     "nearRank": 0.989,
      "worstSquare": "g2",
-     "worst": 0.977,
-     "mean": 0.986
+     "worst": 0.978,
+     "smallestTarget": "h1",
+     "smallestTargetArea": 2376,
+     "mean": 0.988
     },
     "piece": {
      "minW": 27.51,
@@ -69,20 +73,20 @@
    }
   },
   "se": {
-   "launchToFirstTapMs": 168,
+   "launchToFirstTapMs": 213,
    "launchTries": 1,
    "moveFrames": {
     "frames": 135,
     "p50": 16,
     "p95": 17,
-    "max": 19,
+    "max": 18,
     "over25ms": 0
    },
    "captureFrames": {
-    "frames": 71,
+    "frames": 73,
     "p50": 16,
-    "p95": 17,
-    "max": 31,
+    "p95": 18,
+    "max": 29,
     "over25ms": 1
    },
    "w": {
@@ -99,9 +103,11 @@
     "allCentresHit": true,
     "tapRate": {
      "farRank": 0.97,
-     "nearRank": 0.973,
+     "nearRank": 0.974,
      "worstSquare": "c8",
-     "worst": 0.958,
+     "worst": 0.955,
+     "smallestTarget": "a8",
+     "smallestTargetArea": 2162,
      "mean": 0.972
     },
     "piece": {
@@ -123,9 +129,11 @@
     "allCentresHit": true,
     "tapRate": {
      "farRank": 0.97,
-     "nearRank": 0.973,
+     "nearRank": 0.974,
      "worstSquare": "f1",
-     "worst": 0.958,
+     "worst": 0.955,
+     "smallestTarget": "h1",
+     "smallestTargetArea": 2162,
      "mean": 0.972
     },
     "piece": {
@@ -135,21 +143,21 @@
    }
   },
   "promax": {
-   "launchToFirstTapMs": 190,
+   "launchToFirstTapMs": 180,
    "launchTries": 1,
    "moveFrames": {
-    "frames": 135,
+    "frames": 134,
     "p50": 16,
     "p95": 17,
-    "max": 29,
-    "over25ms": 1
+    "max": 36,
+    "over25ms": 2
    },
    "captureFrames": {
     "frames": 72,
     "p50": 16,
-    "p95": 17,
+    "p95": 18,
     "max": 39,
-    "over25ms": 2
+    "over25ms": 1
    },
    "w": {
     "smallestSquare": {
@@ -165,9 +173,11 @@
     "allCentresHit": true,
     "tapRate": {
      "farRank": 0.994,
-     "nearRank": 0.994,
-     "worstSquare": "e7",
+     "nearRank": 0.995,
+     "worstSquare": "c4",
      "worst": 0.988,
+     "smallestTarget": "a8",
+     "smallestTargetArea": 2916,
      "mean": 0.994
     },
     "piece": {
@@ -189,9 +199,11 @@
     "allCentresHit": true,
     "tapRate": {
      "farRank": 0.994,
-     "nearRank": 0.994,
-     "worstSquare": "d2",
+     "nearRank": 0.995,
+     "worstSquare": "f5",
      "worst": 0.988,
+     "smallestTarget": "h1",
+     "smallestTargetArea": 2916,
      "mean": 0.994
     },
     "piece": {

@@ -50,7 +50,7 @@ export function fit(W, H, view) {
     return { top: Math.min(far.y, farPiece.y - WY1 * farPiece.s * 0.92), bottom: near.y };
   };
   let { top, bottom } = extent();
-  const pad = 6;
+  const pad = 2;
   if (bottom - top > H - 2 * pad) { cam.k *= (H - 2 * pad) / (bottom - top); ({ top, bottom } = extent()); }
   cam.cy = (H - (bottom - top)) / 2 - top;
   cam.s0 = cam.k / zcNear;

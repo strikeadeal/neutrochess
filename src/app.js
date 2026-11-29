@@ -8,7 +8,7 @@ import { LOOK } from './look.js';
 import { SIL } from './silhouettes.js';
 import {
   WX0, WX1, WY1, cam, fit, proj, layerMatrix, setPlayMatrix, floorPoint, spriteAt, spriteTransform, squarePoint, onSilhouette,
-  AIM, setSpin, resetAngles, sideVisible, sideLight, scenePerspective, TOP, PLAY, SIDES, HALF, THICK,
+  AIM, setSpin, resetAngles, sideVisible, sideLight, scenePerspective, TOP, PLAY, SIDES, HALF, THICK, RAIL,
 } from './board3d.js';
 
 const VERSION = '__VERSION__'; // stamped by tools/build.mjs
@@ -216,7 +216,7 @@ function newGame(oppId, chose) {
   game = g;
   persist();
   adopt(g);
-  intro();
+  requestAnimationFrame(intro); // staged in the next frame (before it paints), so the tap that started the game returns at once
   say(opp().lines.hi);
   announce(`New game against ${opp().name}. You play ${color === 'w' ? 'white' : 'black'}.`);
   applyUpdateIfWaiting();
@@ -355,8 +355,10 @@ function applyCamera() {
   const top = $('b-top');
   top.style.width = top.style.height = T + 'px';
   top.style.transform = layerMatrix(TOP.O, TOP.U, TOP.V, T, T).css;
-  const pm = layerMatrix(PLAY.O, PLAY.U, PLAY.V, L, L);
-  for (const id of ['b-play', 'b-fx']) { const el = $(id); el.style.width = el.style.height = L + 'px'; el.style.transform = pm.css; }
+  // The playing area lies inside the board top (one perspective layer for both); effects get their own plane.
+  const pm = layerMatrix(PLAY.O, PLAY.U, PLAY.V, L, L), play = $('b-play'), fx = $('b-fx');
+  Object.assign(play.style, { left: RAIL * s0 + 'px', top: RAIL * s0 + 'px', width: L + 'px', height: L + 'px' });
+  fx.style.width = fx.style.height = L + 'px'; fx.style.transform = pm.css;
   setPlayMatrix(pm.h);
   SIDES.forEach((sd, i) => {
     const el = sideEls[i], vis = sideVisible(sd);
@@ -446,16 +448,20 @@ function makeItem(sq, c) {
 function place(it, lift = it.lift || 0) {
   it.lift = lift;
   const { x, y } = visOf(it.sq), p = spriteAt(x, y, lift), f = spriteAt(x, y, 0, 1 + lift * 0.6);
-  it.el.style.transform = p.t; it.el.style.zIndex = String(Math.round(p.y) + 10);
-  it.sh.style.transform = f.t; it.sh.style.opacity = String(shadowOpacity(lift));
+  const set = (el, k, v) => { if (el.style[k] !== v) el.style[k] = v; }; // unchanged pieces cost nothing
+  set(it.el, 'transform', p.t); set(it.el, 'zIndex', String(Math.round(p.y) + 10));
+  set(it.sh, 'transform', f.t); set(it.sh, 'opacity', String(shadowOpacity(lift)));
   it.x = p.x; it.y = p.y; it.s = p.s;
 }
-function halt(it) { for (const a of [...it.el.getAnimations(), ...it.sh.getAnimations()]) a.cancel(); }
+// Each piece keeps its own running animations, so stopping them never asks the document for its animations
+// (getAnimations() forces a full style recalculation).
+function run(it, target, kf, o) { const a = target.animate(kf, o); (it.anims || (it.anims = [])).push(a); a.onfinish = () => { it.anims = it.anims.filter((x) => x !== a); }; return a; }
+function halt(it) { if (it.anims) for (const a of it.anims) a.cancel(); it.anims = []; }
 // Animate from whatever is on screen now to the placed state.
 function ease2(it, ms, from = it.el.style.transform, fromS = it.sh.style.transform, fromO = it.sh.style.opacity) {
   if (!motion()) return;
-  it.el.animate([{ transform: from }, { transform: it.el.style.transform }], { duration: ms, easing: 'cubic-bezier(.3,.7,.4,1)' });
-  it.sh.animate([{ transform: fromS, opacity: fromO }, { transform: it.sh.style.transform, opacity: it.sh.style.opacity }], { duration: ms, easing: 'cubic-bezier(.3,.7,.4,1)' });
+  run(it, it.el, [{ transform: from }, { transform: it.el.style.transform }], { duration: ms, easing: 'cubic-bezier(.3,.7,.4,1)' });
+  run(it, it.sh, [{ transform: fromS, opacity: fromO }, { transform: it.sh.style.transform, opacity: it.sh.style.opacity }], { duration: ms, easing: 'cubic-bezier(.3,.7,.4,1)' });
 }
 // A move: the piece lifts, travels in an arc (knights jump), and lands; its shadow stays on the board.
 function fly(it, from, hopMore) {
@@ -469,16 +475,16 @@ function fly(it, from, hopMore) {
     ks.push({ transform: spriteAt(x, y, 0, 1 + h * 0.6).t, opacity: shadowOpacity(h) });
   }
   it.el.style.zIndex = '2000';
-  it.el.animate(kf, { duration: dur, easing: 'linear' }).onfinish = () => { if (it.el.style.zIndex === '2000') it.el.style.zIndex = String(Math.round(it.y) + 10); };
-  it.sh.animate(ks, { duration: dur, easing: 'linear' });
+  run(it, it.el, kf, { duration: dur, easing: 'linear' }).addEventListener('finish', () => { if (it.el.style.zIndex === '2000') it.el.style.zIndex = String(Math.round(it.y) + 10); });
+  run(it, it.sh, ks, { duration: dur, easing: 'linear' });
   return dur;
 }
 // A captured piece is knocked over and fades as the attacker lands.
 function knockOver(it, fromVis, delay) {
   const { x, y } = visOf(it.sq), p = spriteAt(x, y, 0), dir = fromVis && fromVis.x > x ? -1 : 1;
   const opts = { duration: M.capture, delay, easing: 'cubic-bezier(.45,0,.9,.55)', fill: 'forwards' };
-  it.el.animate([{ transform: p.t, opacity: 1 }, { transform: spriteTransform(p.x + dir * p.s * 0.28, p.y + p.s * 0.04, p.s, ` rotate(${dir * 70}deg)`), opacity: 0 }], opts);
-  it.sh.animate([{ opacity: it.sh.style.opacity }, { opacity: 0 }], opts);
+  run(it, it.el, [{ transform: spriteTransform(p.x, p.y, p.s, ' rotate(0deg)'), opacity: 1 }, { transform: spriteTransform(p.x + dir * p.s * 0.28, p.y + p.s * 0.04, p.s, ` rotate(${dir * 70}deg)`), opacity: 0 }], opts); // same function list at both ends: stays on the compositor
+  run(it, it.sh, [{ opacity: it.sh.style.opacity }, { opacity: 0 }], opts);
   setTimeout(() => { it.el.remove(); it.sh.remove(); }, delay + M.capture + 50);
   fx('ring', it.sq, delay);
 }
@@ -494,13 +500,13 @@ function setFallen(it, on, delay) {
   const apply = () => { it.el.classList.toggle('fallen', it.fallen); it.sh.classList.toggle('fallen', it.fallen); };
   if (!on || delay < 0 || !motion()) { apply(); return; }
   const p = spriteAt(visOf(it.sq).x, visOf(it.sq).y, 0);
-  const fall = it.el.animate([{ transform: p.t }, { transform: spriteTransform(p.x, p.y, p.s, ' rotate(84deg)') }], { duration: Math.round(M.mate * 0.6), delay, easing: 'cubic-bezier(.55,0,.95,.5)', fill: 'backwards' });
-  fall.onfinish = () => {
+  const fall = run(it, it.el, [{ transform: spriteTransform(p.x, p.y, p.s, ' rotate(0deg)') }, { transform: spriteTransform(p.x, p.y, p.s, ' rotate(84deg)') }], { duration: Math.round(M.mate * 0.6), delay, easing: 'cubic-bezier(.55,0,.95,.5)', fill: 'backwards' });
+  fall.addEventListener('finish', () => {
     if (!it.fallen) return;
     apply();
     sound.fall();
-    it.el.animate([{ transform: spriteTransform(p.x, p.y - p.s * 0.07, p.s) }, { transform: p.t }], { duration: Math.round(M.mate * 0.4), easing: 'cubic-bezier(.3,1.7,.55,1)' });
-  };
+    run(it, it.el, [{ transform: spriteTransform(p.x, p.y - p.s * 0.07, p.s) }, { transform: p.t }], { duration: Math.round(M.mate * 0.4), easing: 'cubic-bezier(.3,1.7,.55,1)' });
+  });
 }
 // Effects drawn on the board plane (#b-fx): capture ring, check pulse, promotion burst.
 function fx(kind, sq, delay = 0) {
@@ -555,7 +561,7 @@ function syncPieces(board, animate, move, dropped, fallenSq) {
     if (best) take(w, best, animate);
     else {
       const it = makeItem(w.sq, w.code);
-      if (animate) it.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
+      if (animate) run(it, it.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
       next.push(it);
     }
   }
@@ -585,7 +591,7 @@ function syncPieces(board, animate, move, dropped, fallenSq) {
 function pop(it) {
   if (!motion()) return;
   const { x, y } = visOf(it.sq), p = spriteAt(x, y, 0);
-  it.el.animate([{ transform: spriteTransform(p.x, p.y, p.s * 0.7), opacity: 0.4 }, { transform: spriteTransform(p.x, p.y, p.s * 1.1), opacity: 1, offset: 0.6 }, { transform: p.t }], { duration: 380, easing: 'ease-out' });
+  run(it, it.el, [{ transform: spriteTransform(p.x, p.y, p.s * 0.7), opacity: 0.4 }, { transform: spriteTransform(p.x, p.y, p.s * 1.1), opacity: 1, offset: 0.6 }, { transform: p.t }], { duration: 380, easing: 'ease-out' });
 }
 
 // Game start: the pieces settle onto the board, far ranks first.
@@ -594,8 +600,8 @@ function intro() {
   for (const it of pcs) {
     const { x, y } = visOf(it.sq), p = spriteAt(x, y, 0), hi = spriteAt(x, y, 0.8);
     const o = { duration: 340, delay: y * 34 + (x % 2) * 10, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'backwards' };
-    it.el.animate([{ transform: hi.t, opacity: 0 }, { transform: p.t, opacity: 1, offset: 0.72 }, { transform: spriteTransform(p.x, p.y - p.s * 0.025, p.s), offset: 0.86 }, { transform: p.t }], o);
-    it.sh.animate([{ opacity: 0 }, { opacity: it.sh.style.opacity }], o);
+    run(it, it.el, [{ transform: hi.t, opacity: 0 }, { transform: p.t, opacity: 1, offset: 0.72 }, { transform: spriteTransform(p.x, p.y - p.s * 0.025, p.s), offset: 0.86 }, { transform: p.t }], o);
+    run(it, it.sh, [{ opacity: 0 }, { opacity: it.sh.style.opacity }], o);
   }
   $('scene').animate([{ transform: 'translateY(2%) scale(.97)', opacity: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
@@ -605,9 +611,10 @@ function zoomTo(sq) {
   if (!motion()) return;
   const { x, y } = visOf(sq), p = squarePoint(x, y), sc = $('scene');
   sc.style.transformOrigin = `${p.x}px ${p.y}px`;
-  sc.animate([{ transform: 'none' }, { transform: `scale(${1 + M.zoomMate})` }], { id: 'zoom', duration: 1600, easing: 'cubic-bezier(.2,.6,.3,1)', fill: 'forwards' });
+  zoomAnim = sc.animate([{ transform: 'none' }, { transform: `scale(${1 + M.zoomMate})` }], { duration: 1600, easing: 'cubic-bezier(.2,.6,.3,1)', fill: 'forwards' });
 }
-function unzoom() { for (const a of $('scene').getAnimations()) if (a.id === 'zoom') a.cancel(); }
+let zoomAnim = null;
+function unzoom() { if (zoomAnim) { zoomAnim.cancel(); zoomAnim = null; } }
 
 // Flip: the camera orbits the board, rising a little on the way round.
 function flipBoard() {
