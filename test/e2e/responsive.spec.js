@@ -55,7 +55,7 @@ async function responseTime(page, clickId, targetId, open) {
 
 async function hitTestActions(page) {
   // An invisible overlay left behind by a transition would swallow these taps.
-  const misses = await page.evaluate(() => [...document.querySelectorAll('.actions .action')].filter((b) => {
+  const misses = await page.evaluate(() => [...document.querySelectorAll('.actions .action:not([hidden])')].filter((b) => {
     const r = b.getBoundingClientRect();
     const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return !b.contains(el);

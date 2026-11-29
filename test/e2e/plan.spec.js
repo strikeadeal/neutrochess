@@ -1,5 +1,5 @@
-// Plan mode (the Plan key): the board draws arrows and marks squares instead of moving, in both views. Arrows and
-// marks belong to the position they were drawn on, and nothing is saved.
+// Plan mode (the Plan key): the board draws arrows and marks squares instead of moving, in both views, and Erase
+// (the Undo key while planning) removes them. Arrows and marks belong to the position they were drawn on; nothing is saved.
 import { test, expect } from '@playwright/test';
 import { seed, savedGame, sq, waitState, moves, stored } from './helpers.js';
 
@@ -60,7 +60,49 @@ for (const view of ['3d', '2d']) {
   });
 }
 
-test('plan mode by keyboard or VoiceOver: start square, then target; the same square twice marks it', async ({ page }) => {
+for (const view of ['3d', '2d']) {
+  test(`Erase removes lines and marks by tap and by swipe, then goes back to drawing (${view})`, async ({ page }) => {
+    await seed(page, savedGame({ opp: 'pip' }), VIEW(view));
+    await page.goto('./');
+    await expect(page.locator('#btn-erase')).toBeHidden();
+    await page.click('#btn-plan');
+    await expect(page.locator('#btn-undo')).toBeHidden(); // while planning, Undo becomes Erase
+    await expect(page.locator('#btn-erase')).toBeDisabled(); // nothing to erase yet
+    await drawArrow(page, 'e2', 'e4');
+    await drawArrow(page, 'd2', 'd4');
+    await drawArrow(page, 'g1', 'f3');
+    await tapAt(page, 'f7');
+    await page.click('#btn-erase');
+    await expect(page.locator('#btn-erase')).toHaveAttribute('aria-pressed', 'true');
+    const at = async (n) => { const g = await geo(page, n); return [g.cx, g.cy]; };
+
+    await page.touchscreen.tap(...(await at('e3'))); // on the e2-e4 shaft only
+    await expect(arrows(page)).toHaveCount(2);
+    // One quick swipe along the third rank (3 pointer events) crosses d2-d4 and the knight's g3-f3 leg.
+    const [a, b] = [await at('c3'), await at('h3')];
+    await page.mouse.move(...a);
+    await page.mouse.down();
+    await page.mouse.move(...b, { steps: 3 });
+    await page.mouse.up();
+    await expect(arrows(page)).toHaveCount(0);
+    await expect(page.locator('.sq.mark')).toHaveCount(1); // the swipe didn't pass f7
+    await expect(page.locator('#btn-erase')).toHaveAttribute('aria-pressed', 'true');
+
+    await page.touchscreen.tap(...(await at('f7')));
+    await expect(page.locator('.sq.mark')).toHaveCount(0);
+    await expect(page.locator('#btn-erase')).toHaveAttribute('aria-pressed', 'false'); // nothing left: drawing again
+    await expect(page.locator('#btn-erase')).toBeDisabled();
+    await drawArrow(page, 'b1', 'c3');
+    await expect(arrows(page)).toHaveCount(1);
+    expect(await moves(page)).toEqual([]);
+
+    await page.click('#btn-plan');
+    await expect(page.locator('#btn-undo')).toBeVisible();
+    await expect(page.locator('#btn-erase')).toBeHidden();
+  });
+}
+
+test('plan mode by keyboard or VoiceOver: start square, then target; the same square twice marks it; Erase by square', async ({ page }) => {
   await seed(page, savedGame({ opp: 'pip' }));
   await page.goto('./');
   await page.click('#btn-plan');
@@ -71,5 +113,16 @@ test('plan mode by keyboard or VoiceOver: start square, then target; the same sq
   }
   await expect(arrows(page)).toHaveCount(1);
   await expect(sq(page, 'b1')).toHaveAttribute('aria-label', /, marked/);
+  await expect(sq(page, 'd2')).toHaveAttribute('aria-label', /, arrow to d4/);
+  await expect(sq(page, 'd4')).toHaveAttribute('aria-label', /, arrow from d2/);
   expect(await moves(page)).toEqual([]);
+
+  await page.click('#btn-erase'); // choosing a square erases its mark and the arrows that start or end there
+  for (const name of ['d4', 'b1']) {
+    await sq(page, name).focus();
+    await page.keyboard.press('Enter');
+  }
+  await expect(arrows(page)).toHaveCount(0);
+  await expect(page.locator('.sq.mark')).toHaveCount(0);
+  await expect(page.locator('#btn-erase')).toHaveAttribute('aria-pressed', 'false');
 });
