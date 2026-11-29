@@ -527,7 +527,14 @@ Measured with `tools/measure.mjs` (raw numbers in `review/before/` and `review/a
     - whether the standard deviation is the population or sample form (I used population);
     - how the harmonic mean treats a 0% move (I floor each term at 1%).
   
-    Lichess also starts from a fixed +15 cp, where this uses the engine's own score for the start position. Each of these changes a game's figure by a fraction of a point at most, but the numbers won't match Lichess's exactly. They won't match any other site's either, since engines and depths differ.
+    Lichess also starts from a fixed +15 cp, where this uses the engine's own score for the start position.
+
+    **Measured effect:**
+    - **Sample standard deviation** would change G2 (28 moves) by 0.1–0.3 points, and the 4-move G1a by 0.8–2.6 points. Short games have few, small windows.
+    - **The 1% floor** changed neither game: neither had a 0% move.
+    - **The +15 cp start** changed G2 by 0.04 points at most.
+
+    So the numbers won't match Lichess's exactly. They won't match any other site's either, since engines and depths differ.
 - **Where it shows:**
   - **Move list:** a glyph only for the moves worth a second look (`!!`, `!`, `?!`, `?`, `×`, `??`). A glyph on every move would bury the ones that matter.
   - **Result card:** "Accuracy: you 94.6%, Dr. Ofori 85.9%." once the analysis is done.
