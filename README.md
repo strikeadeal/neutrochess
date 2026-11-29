@@ -96,11 +96,11 @@ You can preview the notch and home-indicator insets on any browser with `?debugs
 
 Pushing to `main` is all you need to do. GitHub Actions (`.github/workflows/deploy.yml`) runs every test and builds `dist/`. If everything passes, it publishes to GitHub Pages. Pushes to other branches and pull requests run the tests only.
 
-**One-time GitHub setup:**
+**One-time GitHub setup** (already done for this repository):
 
-1. **Create the `main` branch.** The repository currently only has the feature branch, so merge it (or create `main` from it).
+1. **Settings → General → Default branch:** `main`.
 2. **Settings → Pages → Build and deployment → Source:** choose **GitHub Actions**.
-3. **Settings → Environments → github-pages:** if a deployment-branch rule exists, it must allow `main`. GitHub creates this environment automatically on the first deploy.
+3. **Settings → Environments → github-pages → Deployment branches and tags:** must allow `main`. GitHub creates this rule when Pages is switched on, for whichever branch was the default at the time, and doesn't update it if the default branch changes later.
 
 The site is served from `https://strikeadeal.github.io/neutrochess/`. Every path, the manifest scope and start URL, and the service-worker scope are relative, so the subpath just works.
 

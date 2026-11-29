@@ -52,6 +52,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
+      contents: read # job-level permissions replace the workflow's; a private repo needs this to check out
       pages: write
       id-token: write
     environment:
