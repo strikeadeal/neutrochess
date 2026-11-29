@@ -1,0 +1,26 @@
+# Review material for the 3D redesign (not part of the app build)
+
+Everything here was produced by the tools in `tools/`; nothing in this folder ships (`tools/build.mjs` copies only `src/`).
+
+| What | Before (first release) | After (3D) |
+|---|---|---|
+| Every screen and moment from the brief, at iPhone SE (375×667), 393×852 and Pro Max (430×932) | `before/*.jpg`: Playwright WebKit stills (fine for the flat board) | `after/stills/*.jpg`: Chromium stills at device scale 2 (`*-flat.jpg` = the Flat view, 393 only) |
+| The same moments, from real WebKit's compositor | — | `after/webkit-frames/*.jpg`: last video frame per moment, 1× |
+| Recordings: a full move with the reply, a capture, checkmate (WebKit) | `before/393-{move,capture,checkmate}.webm` | `after/recordings/393-{move,capture,checkmate}.webm` |
+| Measurements (`tools/measure.mjs`) | `before/measure-{webkit,chromium}.json` | `after/measure-{webkit,chromium}[-flat].json` |
+| Complete games through the UI in WebKit (`tools/playthrough.mjs`) | — | `after/playthrough-webkit.json` |
+
+**Why the after stills are from Chromium:** Playwright's WebKit screenshot API on Linux paints 3D-transformed layers without perspective. Its video screencast (from the real compositor) is correct, hence the WebKit frames. See VERIFICATION.md.
+
+**Moments, by file number:**
+
+| # | Moment | # | Moment |
+|---|---|---|---|
+| 01 | opponent list | 11 | promotion tray |
+| 02 | game start (160 ms) | 12 | hint arrow |
+| 03 | game start (settled) | 13 | reviewing the move list |
+| 04 | selected piece with legal moves | 14–16 | Sage, Walnut, Slate |
+| 05 | drag | 17 | flipped board |
+| 06–07 | capture (mid, after) | 18 | playing Black |
+| 08 | check | 19 | Options |
+| 09–10 | checkmate, game-over card | | |

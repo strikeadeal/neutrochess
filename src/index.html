@@ -39,9 +39,19 @@
 
       <div class="board-area">
         <div class="board" id="board" role="group" aria-label="Chess board" aria-describedby="board-help">
-          <div class="squares" id="squares"></div>
-          <div class="pieces" id="pieces" aria-hidden="true"></div>
-          <svg class="arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg>
+          <div class="scene" id="scene">
+            <div class="b-drop" id="b-drop" aria-hidden="true"></div>
+            <div class="b-side" aria-hidden="true"></div><div class="b-side" aria-hidden="true"></div><div class="b-side" aria-hidden="true"></div><div class="b-side" aria-hidden="true"></div>
+            <div class="b-top" id="b-top">
+              <div class="b-play" id="b-play">
+                <div class="squares" id="squares"></div>
+                <svg class="arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg>
+              </div>
+            </div>
+            <div class="b-fx" id="b-fx" aria-hidden="true"></div>
+            <div class="shadows" id="shadows" aria-hidden="true"></div>
+            <div class="pieces" id="pieces" aria-hidden="true"></div>
+          </div>
           <div class="promo" id="promo" role="dialog" aria-label="Choose promotion piece"></div>
         </div>
         <p id="board-help" class="sr-only">Tap a piece, then tap a square to move it. Pieces can also be dragged.</p>
@@ -95,6 +105,12 @@
       <button class="row" id="opt-share"><span>Share game (PGN)</span></button>
       <label class="row toggle"><span>Sound</span><input type="checkbox" id="opt-sound" role="switch"></label>
       <label class="row toggle"><span>Show legal moves</span><input type="checkbox" id="opt-legal" role="switch"></label>
+      <div class="row theme-row"><span id="view-label">View</span>
+        <div class="views segmented small" role="radiogroup" aria-labelledby="view-label">
+          <button role="radio" data-view="3d">3D</button>
+          <button role="radio" data-view="flat">Flat</button>
+        </div>
+      </div>
       <div class="row theme-row"><span id="theme-label">Board</span>
         <div class="themes" role="radiogroup" aria-labelledby="theme-label">
           <button role="radio" data-theme="sage" aria-label="Sage"></button>
@@ -137,7 +153,7 @@
     <h2 id="about-title">NeutroChess</h2>
     <div class="sheet-text about">
       <p>Chess against eight computer opponents. Works offline once installed.</p>
-      <p>Code, engine, pieces, characters, icons and sounds are original to this project and released under the MIT licence. No third-party code or assets are included.</p>
+      <p>Code, engine, the 3D pieces and board materials (rendered for this app), characters, icons and sounds are original to this project and released under the MIT licence. No third-party code or assets are included.</p>
       <p>Opponent ratings are approximate. Ratings are calibrated against Stockfish’s strength-limited mode and engine-accuracy measurements; see DECISIONS.md in the repository.</p>
       <p class="dim">Version <span id="about-version"></span></p>
     </div>

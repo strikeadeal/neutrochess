@@ -1,6 +1,77 @@
 # Verification notes
 
-What was checked, where, and what still needs a real iPhone. No iOS Simulator was available: the work was done in a Linux container, and the Simulator needs macOS and Xcode. So **nothing here was run on iOS itself.** The closest stand-ins were real WebKit on Linux (WebKitGTK, and Playwright's WebKit in CI) and Chromium with iPhone emulation.
+What was checked, where, and what still needs a real iPhone. No iOS Simulator was available: the work was done in a Linux container, and the Simulator needs macOS and Xcode. So **nothing here was run on iOS itself.** The closest stand-ins were real WebKit on Linux (Playwright's WebKit 26.6, and WebKitGTK) and Chromium with iPhone emulation.
+
+## The 3D redesign: what to look at first on your iPhone (about 10 minutes)
+
+1. **Does it look 3D, and sharp?** Open a game in progress. The board should tilt away from you with a lit front edge, the far rank slightly narrower. Pieces should look solid, with soft shadows falling back and to the right. Then check the **Slate** board up close: the far squares should be crisp, not blurry.
+2. **Tap the far rank.** Play a few moves onto your opponent's back two ranks, by tap and by drag, on the board you'll actually use. Taps that land on the wrong square are the main risk of a 3D board. If it's worse than the old board, try **Options → View → Flat** and tell me which you'd keep as the default.
+3. **Tap a piece's head.** In the start position, tap your d2 pawn's head, the queen's coronet and the king's cross. Each should select the piece you meant.
+4. **Watch a full move, a capture, check and a mate** (Scholar's mate against Pip is fastest). The piece should lift, arc and land with the sound on landing, and a captured piece should tip over. Check pulses red under the king. At mate the king topples and the camera eases in. Is any of it too slow or too much? Every timing is in `src/look.js`.
+5. **Flip the board** (Options → Flip): the camera should orbit smoothly round the board. Tap during the orbit: it should finish at once.
+6. **Smoothness on your oldest phone**, if you have an SE-class one: the moves, the flip orbit and the game-start drop.
+7. **Background it mid-move and come back.** Lock the phone during an animation and unlock: the board should be correct and still. (There's no WebGL, so there's no GPU context to lose; this checks iOS restoring the layers.)
+8. **Promotion by tap.** Walk a pawn to the last rank and tap the promotion square: the tray of four pieces must stay open. (A bug where the tap's trailing click closed it was found and fixed in this release.)
+9. **VoiceOver:** swipe across the board. Focus outlines now follow the tilted squares; check that they're where you'd expect.
+10. **The new icon:** add to the Home Screen again to see it.
+
+## The 3D redesign: what was checked here
+
+**Important: how the screenshots were taken.**
+
+- **Playwright's WebKit screenshot API on Linux paints 3D-transformed layers without perspective.** It's a software snapshot that drops it. Its **video screencast comes from the real compositor and shows the board correctly**, as does Chromium.
+- So the review stills are from **Chromium at device scale 2** (`review/after/*.jpg`). Real-WebKit evidence is **compositor frames** (`review/after/webkit-frames/`, 1×, video-compressed) and **recordings** (`review/after/*.webm`, WebKit).
+- iOS composites CSS 3D with Core Animation, which isn't affected. But I couldn't check it, and it's item 1 above.
+- **Also found and designed around:** WebKit's Linux compositor ignores the x/y perspective terms of a single collapsed projective `matrix3d`. The board uses a CSS `perspective` on the scene and affine matrices per layer, which every engine composites the same way (DECISIONS.md §15).
+
+**Measurements, before and after** (`tools/measure.mjs`; the raw JSON is in `review/before/` and `review/after/`):
+
+- **Launch → first tap:** from navigation to the first tap on e2 that selects it, in a game in progress.
+- **Frames:** `requestAnimationFrame` intervals for 2.2 s after a move (including the computer's reply), and 1.2 s after Qxb7 (a capture, then the reply).
+- **Piece body:** the smallest piece's visible silhouette.
+- **Tap success:** 600 simulated taps per square, aimed at the centre of the region that selects that square, with Gaussian finger error σ = 1.5 mm, clamped to the screen. Both colours.
+- **Caveat:** these are emulated phones, not iPhones. Playwright's WebKit composites in software, so its frame times are pessimistic. The square sizes and tap accuracy are geometry, and carry over exactly.
+
+### webkit
+
+| Phone | | Launch → first tap | Move frames p50 / p95 / max (>25 ms) | Capture frames p50 / p95 / max (>25 ms) | Smallest square (w × h) | Smallest piece body (w × h) | Tap success: far rank / worst square / mean |
+|---|---|---|---|---|---|---|---|
+| iPhone SE (375×667) | before | 213 ms | 16 / 17 / 18 (0) | 16 / 18 / 29 (1) | 46.9 × 46.9 | 26.3 × 23.4 | 97.0% / 95.5% / 97.2% |
+| iPhone SE (375×667) | after 3D | 248 ms | 16 / 27 / 79 (7) | 16 / 37 / 59 (11) | 44 × 37.1 | 28.6 × 30.7 | 93.8% / 89.3% / 93.8% |
+| iPhone SE (375×667) | after Flat | 250 ms | 16 / 17 / 82 (2) | 16 / 20 / 68 (1) | 46.9 × 46.9 | 30.5 × 32.4 | 97.1% / 95.5% / 97.2% |
+| 393×852 | before | 188 ms | 16 / 17 / 28 (1) | 16 / 17 / 24 (0) | 49.1 × 49.1 | 27.5 × 24.6 | 98.7% / 97.8% / 98.8% |
+| 393×852 | after 3D | 239 ms | 16 / 17 / 88 (1) | 16 / 26 / 72 (4) | 46.1 × 38.8 | 30.0 × 32.1 | 97.0% / 93.3% / 96.6% |
+| 393×852 | after Flat | 248 ms | 16 / 17 / 88 (1) | 16 / 22 / 83 (1) | 49.1 × 49.1 | 31.9 × 33.9 | 98.7% / 97.8% / 98.8% |
+| Pro Max (430×932) | before | 180 ms | 16 / 17 / 36 (2) | 16 / 18 / 39 (1) | 53.8 × 53.8 | 30.1 × 26.9 | 99.4% / 98.8% / 99.4% |
+| Pro Max (430×932) | after 3D | 225 ms | 16 / 17 / 106 (1) | 16 / 20 / 83 (3) | 50.5 × 42.5 | 32.8 × 35.2 | 98.4% / 95.8% / 98.3% |
+| Pro Max (430×932) | after Flat | 257 ms | 16 / 17 / 83 (2) | 16 / 21 / 80 (1) | 53.8 × 53.8 | 34.9 × 37.1 | 99.5% / 98.8% / 99.4% |
+
+### chromium (4x CPU throttle)
+
+| Phone | | Launch → first tap | Move frames p50 / p95 / max (>25 ms) | Capture frames p50 / p95 / max (>25 ms) | Smallest square (w × h) | Smallest piece body (w × h) | Tap success: far rank / worst square / mean |
+|---|---|---|---|---|---|---|---|
+| iPhone SE (375×667) | before | 586 ms | 16.7 / 16.7 / 16.8 (0) | 16.7 / 16.8 / 16.8 (0) | 46.9 × 46.9 | 26.3 × 23.4 | 97.0% / 95.5% / 97.2% |
+| iPhone SE (375×667) | after 3D | 476 ms | 16.7 / 16.7 / 16.8 (0) | 16.7 / 16.7 / 33.3 (1) | 44 × 37.1 | 28.6 × 30.7 | 93.8% / 89.3% / 93.8% |
+| iPhone SE (375×667) | after Flat | 533 ms | 16.7 / 16.8 / 33.3 (1) | 16.7 / 16.8 / 33.3 (1) | 46.9 × 46.9 | 30.5 × 32.4 | 97.1% / 95.5% / 97.2% |
+| 393×852 | before | 586 ms | 16.7 / 16.8 / 16.8 (0) | 16.7 / 16.7 / 33.2 (1) | 49.1 × 49.1 | 27.5 × 24.6 | 98.7% / 97.8% / 98.8% |
+| 393×852 | after 3D | 551 ms | 16.7 / 16.7 / 16.8 (0) | 16.7 / 16.8 / 16.8 (0) | 46.1 × 38.8 | 30.0 × 32.1 | 97.0% / 93.3% / 96.6% |
+| 393×852 | after Flat | 454 ms | 16.7 / 16.7 / 33.4 (1) | 16.7 / 16.8 / 16.8 (0) | 49.1 × 49.1 | 31.9 × 33.9 | 98.7% / 97.8% / 98.8% |
+| Pro Max (430×932) | before | 471 ms | 16.7 / 16.8 / 33.3 (1) | 16.7 / 16.7 / 16.8 (0) | 53.8 × 53.8 | 30.1 × 26.9 | 99.4% / 98.8% / 99.4% |
+| Pro Max (430×932) | after 3D | 538 ms | 16.7 / 16.7 / 16.8 (0) | 16.7 / 16.7 / 33.4 (1) | 50.5 × 42.5 | 32.8 × 35.2 | 98.4% / 95.8% / 98.3% |
+| Pro Max (430×932) | after Flat | 467 ms | 16.7 / 16.7 / 16.8 (0) | 16.7 / 16.8 / 16.8 (0) | 53.8 × 53.8 | 34.9 × 37.1 | 99.5% / 98.8% / 99.4% |
+
+**Complete games in real WebKit (Playwright WebKit 26.6), through the UI only** (`tools/playthrough.mjs`, `review/after/playthrough-webkit.json`). The player is a greedy mover; every move goes through the screen: a touch tap on the piece where it's drawn, then on the target, or focus + Enter on the square buttons (VoiceOver's path). Each ran from the opponent list to the game-over card with **no console errors**:
+
+| Opponent | Side | View | Board | Input | Motion | Plies | Result |
+|---|---|---|---|---|---|---|---|
+| Pip | White | 3D | Sage | touch | full | 105 (1 promotion) | won, checkmate |
+| Marco | Black | 3D | Walnut | VoiceOver-style | reduced | 105 | lost, checkmate |
+| Aiko | White | Flat | Slate | touch | full | 52 | lost, checkmate |
+| Rosa | Black | 3D | Slate | touch | reduced | 193 (1 promotion) | draw, insufficient material |
+| Tomasz | White | Flat | Walnut | VoiceOver-style | full | 64 | lost, checkmate |
+| Neutro | Black | 3D | Sage | touch | full | 43 | lost, checkmate |
+
+**Bug found by this run and fixed:** a touch tap onto the promotion square opened the picker, and the tap's trailing `click` then landed on the picker's backdrop and closed it. Mouse clicks don't do this, which is why the old test passed. The same handler existed before the redesign, so promotion by tap was probably unreliable on the iPhone too. A new e2e test taps with touch and fails without the fix.
 
 ## Checked in Node (V8), locally and on GitHub Actions
 
@@ -19,7 +90,16 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 
 ## Checked in Chromium (desktop Chromium, iPhone 13 emulation): not WebKit
 
-19 Playwright tests against the production build served under `/neutrochess/`, locally and in CI:
+35 Playwright tests against the production build served under `/neutrochess/`, locally and in CI. The same suite runs in Playwright WebKit (below). All of the original 19 still pass unchanged on the 3D board; 16 are new for it:
+
+- **3D hit-testing (12 tests):** iPhone SE, 393×852 and Pro Max; 3D and Flat; white and black; start position and a crowded middlegame. Every square's projected centre, points 30% of the way to its edges, and the centre of every piece's body each land on the right square. No square is narrower than 43 px or shallower than 36 px in 3D (46 px Flat). Then real pointer taps on each of the player's pieces select it, and a second tap deselects it.
+- **View preference:** Flat is stored in its own key (`neutrochess:v1:view`), the settings key is byte-for-byte unchanged, a move works in Flat, and Flat survives a relaunch.
+- **Flip:** the camera orbits, a tap mid-orbit finishes it, and the board lands flipped and playable.
+- **Reduced motion:** nothing on the board animates; the mated king is down immediately and the result card opens.
+- **Promotion by touch:** the picker stays open after the tap's trailing click (the bug fixed in this release).
+- **Offline:** additionally fetches every kind of sprite and all three board materials from the cache, and waits for the board to be revealed.
+
+The original 19:
 
 - **First launch:** pick an opponent, tap moves, the computer replies, and both moves are announced.
 - **Drag and drop:** an illegal drop snaps back.
@@ -37,31 +117,48 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 
   | Scenario | Worst tap delay | Worst response | Longest main-thread gap |
   |---|---|---|---|
-  | During a full-strength search | ~37 ms | ~40 ms | ~65 ms |
-  | Rapid sheet/screen changes with immediate taps, including hit-testing every action button for invisible overlays | ~9 ms | ~38 ms | ~66 ms |
-  | First tap after launch | — | ~40 ms | — |
+  | During a full-strength search (first release) | ~37 ms | ~40 ms | ~65 ms |
+  | During a full-strength search (3D board, final run) | 17.9 ms | 33.3 ms | 79.9 ms |
+  | Rapid sheet/screen changes with immediate taps, including hit-testing every action button for invisible overlays (first release) | ~9 ms | ~38 ms | ~66 ms |
+  | Same, 3D board, final run | 12.3 ms | 26.8 ms | 48.5 ms |
+  | First tap after launch (first release) | — | ~40 ms | — |
+  | Same, 3D board, final run | — | 32.0 ms | — |
+
+  The same tests in Playwright WebKit (normal speed, final run): during a search, 14 ms worst delay, 19 ms worst response and a 34 ms gap; screen changes 6 / 9 / 30 ms; first tap after launch 9 ms.
 
   Injecting just 40 ms of extra work into a screen change makes the first two tests fail, so the check has teeth.
 - **No console errors** in any of these runs.
 
-**Screenshots** (`tools/screenshots.mjs`) were taken at iPhone SE (375×667), 15 (393×852) and 15 Pro Max (430×932). They're full-screen, as the installed app would be, with **simulated** safe-area insets (`?debugsafe`). Landscape was also checked. These verify layout logic only; they aren't iOS rendering.
+**Screenshots** (`tools/review.mjs`; before: `review/before/`, after: `review/after/`) were taken at iPhone SE (375×667), 393×852 and Pro Max (430×932). They're full-screen, as the installed app would be, with **simulated** safe-area insets (`?debugsafe`). Landscape was also checked. These verify layout logic only; they aren't iOS rendering.
 
 ## Checked in real WebKit
+
+**The 3D redesign in Playwright WebKit 26.6 (locally):**
+
+- **Full e2e suite:** 35 tests, the offline test skipped as before (see below). The results are in the final table at the end of this file.
+- **Six complete games** through the UI, listed at the top of this file.
+- **Compositor frames of every moment at all three sizes** (`review/after/webkit-frames/`), and **recordings** of a full move with the reply, a capture, and checkmate (`review/after/recordings/`). The before recordings are in `review/before/`.
+- **Measurements** are in the table at the top of this file. WebKit here composites in software, so its frame times are pessimistic. A finding from them (pieces sharing one paint layer) was real and is fixed. What's left (a few slow frames as a capture lands) is noted for on-device checking.
+
 
 **WebKitGTK 2.52.6 via WebKitWebDriver (local, Linux).** `tools/webkit-check.mjs` pins the browser to a single CPU core shared with a busy loop, which roughly emulates a much slower device.
 
 | Scenario | Worst tap delay | Worst response | Longest main-thread gap |
 |---|---|---|---|
-| During a level-8 search | 26 ms | 70 ms | 57 ms |
-| Screen changes (Options → New game → pick opponent → back → Options) | 21 ms | — | 119 ms |
+| During a level-8 search (first release) | 26 ms | 70 ms | 57 ms |
+| During a level-8 search (3D board) | 10 ms | 59 ms | 57 ms |
+| Screen changes: Options → New game → pick opponent → back → Options (first release) | 21 ms | — | 119 ms |
+| Same, 3D board | 18 ms | — | 40 ms |
 
-- **Offline:** after the service worker installed, the web server was killed and the app reloaded. It relaunched from cache and the computer played its move.
+- **Offline:** after the service worker installed, the web server was killed and the app reloaded. It relaunched from cache and the computer played its move. Re-checked with the 3D board: it relaunched offline with all assets, and the computer moved.
 - **Found and fixed here:**
   - service-worker install work was landing on the main thread during launch;
   - the engine starting during first paint.
 
   See DECISIONS.md §11.2.
 - **Remaining:** the first tap of a session stalls ~0.5 s while WebKitGTK starts its GStreamer audio backend (568 ms measured), with or without a sound server. This is Linux-specific plumbing. iOS uses CoreAudio, which I couldn't measure.
+
+**Final local run of every suite on the 3D board:** `npm test` 44/44. Chromium e2e 35/35. WebKit e2e 34 passed, with the offline test skipped as before and no retries needed. While developing, the WebKit test "engine search never blocks taps" failed 1 time in 6. The cause was the Options sheet's blurred shadow slowing each open/close in this software-composited WebKit, so only 3 of the required 4 taps landed during the search. Without the shadow it passed 8 of 8 with no retries. The original release passed 6 of 6 on the same machine. The test itself is unchanged.
 
 **Playwright WebKit (GitHub Actions, Ubuntu).** It runs the full suite at normal speed and gates deploys, with two exceptions:
 

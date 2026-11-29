@@ -212,3 +212,151 @@ For the beginner levels, the better yardstick is tactical awareness, measured ov
 - **Development-only tools aren't distributed:**
   - Playwright (Apache-2.0) is installed from npm for tests.
   - Stockfish (GPL-3.0) and WebKitGTK (LGPL) were installed locally only to calibrate levels and run real-WebKit checks.
+
+## 15. The 3D redesign
+
+Written before the bulk of the work and updated with measurements at the end. Tunables are all in `src/look.js`.
+
+### Diagnosis (from the shipped build, in WebKit, at three phone sizes: `review/before/`)
+
+- **No space, no light.** The board was a flat grid of fills, edge to edge, with no frame, thickness, material, light source or anything it sat on.
+- **Pieces were icons.** Outlined SVG silhouettes with a baked smudge of shadow: they read as type, not objects.
+- **Every state was a flat fill.** Selected, last move, legal moves, captures and the hint arrow were tints and dots.
+- **Nothing was staged.** Moves slid flat in 170 ms, captured pieces vanished, and check, mate and game start had no moment.
+- **The chrome was a web page** around the board: cards, a strip, a tab bar.
+- **Measured baseline** (WebKit, `review/before/measure-webkit.json`): SE squares 46.9 px; simulated finger-tap success 97.0% on the far rank and 95.8% on the worst square; frames a steady 16 ms during moves.
+
+### Direction
+
+- **A real board on a table, seen from the player's chair.** A framed, inlaid board with thickness and a lit front edge, resting on a dark warm table with a soft shadow, viewed from 60° above the table through a long lens. It's a studio still-life rather than a game-engine flythrough.
+- **A turned piece set, modern Staunton-influenced but chunky,** so it reads at 40 px. Ivory and ebony lacquer, with **a brass bead on every piece** (NeutroChess's amber), a brass coronet on the queen and a brass cross on the king. The knight keeps the original 2D knight's profile, extruded and pillowed.
+- **Light is a studio rig that moves with the camera:** a large softbox over the player's left shoulder (shadows fall back and right, mostly behind pieces), a weak fill and a cool rim light. The rim keeps ebony readable on dark squares.
+- **Themes are materials, not colours:**
+  - Sage: green-dyed and natural sycamore veneers in an oak frame.
+  - Walnut: walnut and maple in a walnut frame.
+  - Slate: honed slate and pale limestone in a dark slate frame.
+
+  All three have a brass inlay line around the playing area.
+- **Staging:**
+  - pieces lift, travel in an arc (knights jump) and land, with the sound on landing;
+  - captured pieces are knocked over;
+  - check pulses red under the king;
+  - the mated king topples, and the camera eases in;
+  - resigning tips your own king over;
+  - promotion is a burst;
+  - at game start the pieces settle onto the board;
+  - flipping the board orbits the camera around it.
+- **Two views,** both finished and remembered: **3D** (default) and **Flat** (camera straight down, same pieces and materials, full-size squares) for anyone who wants maximum precision.
+
+### Rendering approach: CSS 3D layers driven by one JS camera, and ray-traced sprites rendered offline
+
+- **The camera is ~40 lines of JS** (`src/board3d.js`). The board top, its four edges and the playing area are DOM layers placed in true perspective: the scene has a CSS `perspective` equal to the camera's focal length, and each layer has an affine `matrix3d`.
+- **The 64 square buttons stay real elements** inside the perspective plane. So VoiceOver, keyboard, focus rings and the browser's own hit-testing keep working unchanged (§10).
+- **Pieces are pre-rendered sprites** placed at their squares' projected positions, nearest drawn last. Each has a separate contact-shadow sprite, so a lifted piece leaves its shadow on the board.
+- **Sprites and materials are rendered offline** by `tools/render-assets.mjs`, a small GLSL ray marcher run in headless Chromium:
+  - pieces are signed-distance solids of revolution (plus the extruded knight), shaded with GGX, a lacquer clear coat, soft shadows and ambient occlusion;
+  - board materials are procedural wood and stone;
+  - everything is 180°-symmetric, so a camera orbit lands on an identical image.
+- **Why this approach and not real-time WebGL (three.js or hand-written):**
+  - iOS 16.4 has no WebGL in workers (OffscreenCanvas WebGL arrived in iOS 17), so every shader compile, texture upload and draw would run on the main thread. That's exactly the "dead buttons" risk in §11.2.
+  - GPU context loss on backgrounding would need its own recovery path.
+  - three.js would add ~600 KB of code to parse at launch.
+  - The sprite approach needs no shaders at runtime, has no GPU context to lose, and animates with compositor-only `transform`s (Web Animations), the same mechanism §11.3 already relies on.
+  - What it gives up: free-roaming cameras, and pieces seen from exactly the right angle during an orbit. Neither matters for a fixed, seated view.
+- **Sprites are drawn from 46°, a little lower than the 60° camera,** so every piece keeps a readable side profile (a pawn never reads as a bishop from above). Shadows are drawn from the camera's angle so they lie flat on the board. The 14° difference is the usual billboard compromise; in screenshots it reads as a slightly taller set.
+- **Licences:** nothing third-party ships. The renderer, models, materials and resulting images are original to this project (MIT). Playwright's Chromium is used only to run the renderer, as it already was for tests.
+- **Download and offline cost:**
+  - 12 piece sprites, 7 shadow sprites, 2 fallen kings, 3 board materials, 3 edge strips and a table texture, all WebP;
+  - 325 KB in all; the first install goes from 51 KB to 409 KB over the wire (budget table below). The service worker precaches them like every other file.
+
+### How playability is protected
+
+- **The camera was chosen by measurement, not taste.** `tools/measure.mjs` simulates finger taps with a Gaussian error of σ = 1.5 mm. That's the absolute finger-touch precision measured for FFitts law (Bi, Li & Zhai, CHI 2013), converted to each phone's points per mm. It reports the success rate on every square for both colours. A camera model run before any code was written:
+
+  | Camera (SE, 375 pt wide) | Far-rank square | Far-rank tap success |
+  |---|---|---|
+  | Flat (before) | 46.9 × 46.9 | 97.1% |
+  | 60°, normal lens (distance 24 squares) | 40.1 × 32.3 | 87.3% |
+  | 60°, long lens (distance 60) | 44.0 × 37.0 | 92.5% |
+  | 50°, long lens | 43.2 × 31.9 | 88.1% |
+
+  Phones are width-limited, and perspective shrinks the far ranks, so the camera uses a long lens: the far rank is 93% of the near rank. The near rank spans the full screen width, and the frame bleeds off the sides near the player.
+- **What you see is what you tap.** A tap lands on a piece's visible body first, nearest piece first, using a 32×32 silhouette of each sprite. Only otherwise does it land on the board plane under the finger.
+- **No piece covers the centre of the square behind it.** The king's crown was lowered 4.5% to guarantee this. So every square can always be tapped at its centre, and the tests do exactly that.
+- **Drag** holds the piece up above the square it will land on, with its shadow and an outline on that square.
+- **The Flat view** keeps the original square size (46.9 px on an SE) for anyone who wants it, and is remembered.
+- **Input is unchanged:**
+  - tap, drag, legal-move markers, castling onto the rook, the promotion picker (now a tray of four rendered pieces, each at least 54 px), the move list, hint and undo;
+  - every state change is synchronous; animations only follow the state, and any tap finishes a camera orbit at once.
+
+### Alternatives rejected
+
+- **Real-time WebGL** (see above). It's the right tool for a free camera, the wrong one for a seated view on iOS 16.4's main thread.
+- **A normal-lens camera.** It's more dramatic, but costs about 5 points of far-rank tap accuracy on an SE (table above).
+- **Pre-rendering the whole board image per theme with pieces composited in.** That would rule out perspective-correct highlights, focus rings and native hit-testing, and makes the camera orbit impossible.
+- **Snapping near-miss taps to the nearest legal square.** It would raise measured accuracy, but it changes the input model (a tap beside a target would move instead of deselecting), and the brief says input stays the same.
+- **Pieces drawn straight from the camera's 60°.** They're consistent, but from above a pawn and a bishop are both "a ball on a disc" at 40 px.
+- **iOS 18's switch-input haptic trick:** still an undocumented side effect (§9).
+
+### Benchmarks
+
+I couldn't install or play these here; I looked at their store listings and published descriptions only. The App Store pages for Pure Chess and Chess ⊹ blocked automated fetches, so those two rest on search summaries.
+
+- **Chess.com (web and app): 3D piece sets on a "2.5D" board.** Pre-rendered 3D pieces stand on a board that stays square. That's the proof that sprites read well on phones, and the model for the Flat view.
+- **Chess ⊹ (California Games, iOS):** offers both top-down 2D and 3D views, which reviewers single out. That supports offering Flat as a first-class choice.
+- **Warrior Chess, Chess Prime 3D, Pure Chess (iOS): real-time 3D** with free cameras, environments and adjustable perspective. They set the bar for materials, light and staging. NeutroChess deliberately keeps a fixed, seated camera instead, for tap accuracy and the iOS 16.4 constraints above.
+
+Sources: [chess.com "new 3d boards"](https://www.chess.com/blog/SonofPearl/new-3d-boards-at-chesscom), [Chess ⊹ on the App Store](https://apps.apple.com/us/app/id1501600430), [Warrior Chess](https://apps.apple.com/us/app/warrior-chess/id737519562), [Chess Prime 3D](https://apps.apple.com/app/id990477277), [Pure Chess](https://apps.apple.com/us/app/id638717298).
+
+### A WebKit finding that shaped verification
+
+- **Playwright's WebKit screenshot API on Linux paints 3D-transformed layers without perspective** (a software snapshot). Its video screencast, which comes from the real compositor, shows the board correctly. So does Chromium.
+- **So the review stills are from Chromium** at device scale 2. WebKit's rendering is confirmed from compositor frames (`review/after/webkit-frames/`), and its behaviour by running the full e2e suite in WebKit. iOS composites CSS 3D through Core Animation, which isn't affected.
+- **Also found and avoided:** WebKit's Linux compositor ignores the x/y perspective terms of a single collapsed projective `matrix3d`. Hence the scene-perspective-plus-affine split in `board3d.js`, which every engine composites the same way.
+
+### Performance and size budgets, with measured results
+
+Measured with `tools/measure.mjs` (raw numbers in `review/before/` and `review/after/`). WebKit is Playwright's WebKit 26.6 at normal speed; Chromium runs with 4× CPU throttling. Neither is an iPhone. They show regressions, not on-device timings.
+
+| Budget | Target | Before | After (3D / Flat) | Met? |
+|---|---|---|---|---|
+| First install, over the wire (gzip; WebP as is) | ≤ 500 KB | 51 KB | 409 KB (assets 325 KB, code 54 KB, 180-px icon 29 KB) | yes |
+| Launch → first tap that responds (game in progress, WebKit) | ≤ 300 ms | 180–213 ms | 225–248 / 248–257 ms | yes |
+| Same, Chromium at 4× CPU throttle | ≤ 700 ms | 471–586 ms | 476–551 / 454–533 ms | yes |
+| Tap response after every screen change (e2e gate, throttled Chromium) | < 100 ms | see VERIFICATION.md | see VERIFICATION.md | yes |
+| Frames during a move, throttled Chromium (p95) | ≤ 17 ms | 16.7–16.8 | 16.7 / 16.7–16.8 | yes |
+| Frames during a capture, throttled Chromium (p95) | ≤ 17 ms | 16.7–16.8 | 16.7–16.8 / 16.8 | yes |
+| Frames during a move, WebKit (p95) | ≤ 25 ms | 17 | **27 on SE**, 17 elsewhere / 17 | **no** on SE 3D (earlier runs: 18–24) |
+| Frames during a capture, WebKit (p95) | ≤ 25 ms | 17–18 | **37 on SE, 26 on 393**, 20 on Pro Max / 20–22 | **no** in 3D: see below |
+| Smallest square, iPhone SE | 3D ≥ 43 × 36 px; Flat = before | 46.9 × 46.9 | 44.0 × 37.1 / 46.9 × 46.9 | yes |
+| Smallest piece body, iPhone SE | ≥ before | 26.3 × 23.4 | 28.6 × 30.7 / 30.5 × 32.4 | yes |
+| Simulated tap success, worst square, SE (σ = 1.5 mm) | 3D ≥ 89%; Flat = before | 95.5% | 89.3% / 95.5% | yes |
+| Same, far rank (mean) on SE | 3D ≥ 93%; Flat = before | 97.0% | 93.8% / 97.1% | yes |
+| Simulated tap success, worst square, 393×852 / Pro Max | 3D ≥ 93% | 97.8% / 98.8% | 93.3% / 95.8%; Flat 97.8% / 98.8% | yes |
+| Decoded image memory (estimate) | ≤ 32 MB | ~0 | ~16 MB: current board 9.4 MB + sprites ~6 MB; other boards decode only when picked | yes |
+
+**The miss, and what it means.**
+
+- **Where:** in Playwright's WebKit, a capture in 3D (the queen takes, then the computer recaptures) shows 4–11 frames over 25 ms in 1.2 s, worst on the SE size. Flat meets the budget. Isolated captures without the reply run at a steady ~16 ms after the tap.
+- **Why I think it's the harness, not the app:**
+  - this WebKit composites in software, and the same moment is a steady 16.7 ms in Chromium at 4× CPU throttle;
+  - every cost I could find and remove in that path was removed: shared paint layers, blurred shadows and filters, style recalculations (listed below).
+- **Why I don't know:** iOS composites these layers on the GPU, so it should behave like Chromium here, but I couldn't measure that. It's on the on-device list.
+
+**Tap accuracy is the deliberate cost of the 3D view.** On an SE, the worst square drops from 95.5% to 89.3% simulated success, and the far rank from 97.0% to 93.8%. On 393-wide and larger phones the worst square stays at 93% or better. Flat gives back exactly the original numbers.
+
+**Found by measuring, and fixed before shipping:**
+
+- **Every piece is its own compositing layer again** (`will-change: transform`, as in the first release). Without that, all 32 sprites painted into one full-screen layer, and every tap, landing or capture repainted all of them. In WebKit the first frames of a quiet move went from 143/34/70 ms to 26/26/17 ms.
+- **Shadows share one layer** (they change only when a piece moves, and are promoted while animating). **The playing area lives inside the board-top layer**, so the board is one perspective plane, not two, and the effects plane drops out of compositing when empty.
+- **No CSS filters on the captured-piece icons.** A `drop-shadow` there repainted the opponent card on every capture.
+- **Board effects are gradients on their own layers**, with no blurred `box-shadow`, so the capture ring doesn't repaint the board plane each frame.
+- **No `getAnimations()` in hot paths.** It forces a full style recalculation, and stopping a piece's animations called it once per moving piece. Each piece now keeps its own list. Together with staging the game-start drop in the next frame, the Play tap's handler fell from 36 to 26 ms (Chromium, 4× throttle), and the first-tap response after launch went back to 32–49 ms (the first release: ~40 ms).
+- **No large blurred `box-shadow` on sliding sheets.** The Options sheet's 40 px shadow made every frame of its slide expensive. In WebKit an Options open/close cycle took ~425 ms against the first release's ~340 ms. That was enough for the e2e precondition "4 taps land during a level-8 search" to fail about 1 run in 6. Without the shadow it's ~360–380 ms, and the test passed 8 of 8 with no retries. The scrim already separates the sheet.
+- With these, WebKit captures run at a steady ~16 ms after the tap's first frame or two in isolated runs.
+
+**What doesn't apply, and why:**
+
+- **No shader compilation and no GPU context to lose:** there's no WebGL. Returning from the background re-measures the screen and re-lays out the board (`onVisible → layoutBoard`). iOS restores the composited layers itself.
+- **Image decoding never blocks a tap or a screen change.** Sprites and the current board are decoded off the main thread with `img.decode()` before the board fades in (a 2.5 s fallback reveals it regardless). Another board is decoded when you pick it, and swapped in once ready. Opening Options decodes nothing (the swatches are gradients).
+- **Nothing animates when nothing moves.** Moves, captures, the topple, the drop-in and effects are Web Animations on `transform`/`opacity`, which end on their own. The only `requestAnimationFrame` loop is the 0.9 s flip orbit, and any tap finishes it.
