@@ -121,8 +121,10 @@ svg { display: block; }
 .moves .san span { display: inline-block; padding: 4px 7px; border-radius: 8px; }
 .moves .san[aria-current="true"] span { background: var(--bg-elev2); color: var(--text); }
 .moves .empty { color: var(--text-dim); font-size: 14px; }
-.moves .mk { color: #f5a524; margin-left: 1px; } /* review marks: ?? blunder, ? the rest */
-.moves .mk.blunder { color: #ff6b57; }
+.moves .mk { color: var(--k); margin-left: 1px; } /* review glyphs: !! ! ?! ? × ?? */
+/* Move categories (DECISIONS §19): cool for the good ones, warm for the errors. */
+.k-brilliant { --k: #c39bff; } .k-great { --k: #7cc4ff; } .k-best { --k: #7fdc8f; } .k-excellent { --k: #b5e3a1; } .k-good { --k: #d9d5cb; }
+.k-book { --k: #a9a395; } .k-inaccuracy { --k: #f2d14b; } .k-mistake { --k: #f5a524; } .k-miss { --k: #ff8f5a; } .k-blunder { --k: #ff6b57; }
 .moves .san[aria-current="true"] .mk { color: inherit; }
 .key-btn { color: #f5a524; }
 .key-btn svg { stroke-width: 2; }
@@ -302,6 +304,14 @@ svg { display: block; }
 .avatar.big { --av: 64px; }
 .bubble.static { margin-left: 6px; max-width: none; flex: 1; }
 .over-stats { color: var(--text-dim); font-size: 14px; margin: 0 4px 6px; }
+.report { width: 100%; border-collapse: collapse; margin: 2px 0 4px; font-size: 15px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.report th, .report td { padding: 4px; border-bottom: 1px solid var(--hair); }
+.report thead th { font-size: 13px; font-weight: 650; color: var(--text-dim); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 30vw; }
+.report tbody th { text-align: left; font-weight: 600; }
+.report td { text-align: right; width: 26%; }
+.report .acc th, .report .acc td { font-size: 20px; font-weight: 750; padding: 6px 4px; }
+.kdot { display: inline-grid; place-items: center; min-width: 28px; height: 18px; margin-right: 10px; border-radius: 9px; background: var(--k); color: #1f1e1b; font: 800 12px/1 system-ui, sans-serif; vertical-align: middle; }
+.kdot:empty { min-width: 12px; height: 12px; margin: 0 18px 0 8px; }
 .about p { margin: 0 0 10px; }
 .about .dim { font-size: 13px; }
 

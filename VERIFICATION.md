@@ -17,7 +17,87 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 11. **2D** (Options → View → 2D): it should look and feel exactly like the first release. Then three things the first release got wrong on a phone: tap a pawn onto the last rank (the picker must stay open and show four pieces), and Flip (every piece must move to its new square). Switch back to 3D mid-game: the game shouldn't move off screen.
 12. **Plan** (the new key): tap Plan, then drag e2 → e4 and g1 → f3 (the knight's arrow should bend), and tap a square to mark it. No piece should move, and the page shouldn't scroll or zoom while you drag. The arrow's tip should follow your finger. Then tap **Erase** (in Undo's place): tap one arrow, and swipe quickly across the others. Each should disappear as your finger crosses it, and when nothing is left the key should let go. Tap Plan again and play your move: the plan clears.
 
+## Move categories and accuracy (DECISIONS.md §19)
+
+**Categories: the REVIEW.md games plus Légal's mate** (`npm test`, `test/review.test.mjs`). Every position is scored at the shipping budget, the way the app does.
+
+| Game | Asserted | Result |
+|---|---|---|
+| G1a | 1.e4 and 1...c5 are book; 3...Bb7?? is a blunder, "allows mate in 1"; 4.Qxf7# is the best move; White's accuracy beats Black's | pass |
+| Légal's mate | 5.Nxe5!! is brilliant (the queen is left hanging); 5...Bxd1?? is a blunder, "allows mate in 2" | pass |
+| G2 | 19.Nxe4?? and 20.c4?? are blunders; 19...dxe4× is a missed chance (it took the knight and gave back the queen fork); 24...Nf3+× missed mate in 1 | pass |
+| G3 | 37.fxe4?? is a blunder; 38.Kf2? is a mistake, "allows mate in 2", Re1 better; 25.Rxe6 is not an error; 39...Nc4# is the best move | pass |
+
+- **The rest of Game 3,** from the WebKit report screenshot, for a feel of the spread. White: 2 book, 11 best, 13 excellent, 7 good, 3 inaccuracies, 2 mistakes, 1 blunder; accuracy 85.9. Black: 2 book, 1 great (38...Rf7+), 17 best, 13 excellent, 5 good, 1 inaccuracy; accuracy 94.6.
+- **Rule tests:**
+  - every cut-off (0.04, 0.10, 0.20, 0.30);
+  - Great's exclusions (only inaccuracies elsewhere, captures and evasions, mate in one);
+  - Brilliant's conditions (near best, not already winning, not worse afterwards);
+  - Missed chance against Blunder;
+  - the mate details;
+  - book moves that lose ground.
+- **Accuracy tests:**
+  - a perfect game is 100;
+  - a 30-point drop scores 25.77;
+  - a move that loses nothing scores 100;
+  - a 100-point drop scores 0;
+  - Black-to-start games;
+  - a mate counts as ±1000.
+- **Opening book:** the Ruy Lopez is in book to move 3; 3...h5 is out; a transposition (1.Nf3 Nc6 2.e4 e5) is found.
+- **Margin check** (Node, Game 3):
+
+  | Margin (cp) | Time |
+  |---|---|
+  | 0 | 7.4 s |
+  | 60 | 7.3 s |
+  | 120 | 7.2 s |
+
+  37.fxe4?? and 38.Kf2? came out the same at all three. Only borderline inaccuracies moved.
+- **Book set build time:** 53 ms in Node, once per worker, on the first review.
+
+**Behaviour, end-to-end** (`test/e2e/review.spec.js`, Chromium and WebKit, 3D and 2D):
+- **Accuracy arrives after the game.** After 39...Nc4# the result card reads "Checking the game for key moments…", then "Accuracy: you N%, Dr. Ofori N%."
+- **The move list and labels are right.** 38.Kf2 shows `?` and 37.fxe4 shows `??`. 1.e4's label is "Move 1, white: pawn to e4, book move."
+- **The report adds up.**
+  - Review opens it with 11 rows.
+  - Each side's counts total 39, one per move.
+  - White has at least one blunder.
+  - After the analysis the status line explains accuracy.
+- **Review walks the key moments.** Start review lands on a key moment. ⚡ reaches 38.Kf2, where the bubble reads "Allows mate in 2. Re1 was better.", the green arrow is drawn, and VoiceOver hears "Move 38, white: king to f2, mistake, allows mate in 2. Better was rook to e1."
+- **The report reopens.** Options → Game report opens it again, and Close closes it.
+- **The §18 checks still pass:** pause, undo, new game and offline (G1a: "Move 3, black: bishop to b7, blunder, allows mate in 1. Better was …").
+
+**Timing.** Game 3 (79 positions), from the result card opening to the last category, in this PR's full run:
+
+| Where | 3D | 2D | Before (§18) |
+|---|---|---|---|
+| Playwright WebKit | 4.9 s | 5.4 s | 4.4–6.0 s |
+| Chromium | 5.8 s | 6.8 s | 4.8–6.3 s |
+| Node 22 (container) | | | 6.2–7.2 s |
+
+Node takes 7.2 s now, within the earlier range: the margin and the book cost nothing measurable.
+
+**Responsiveness while it runs** (`responsive.spec.js`, "post-game analysis never blocks taps"; budgets 100 ms and 250 ms):
+
+| Where | Worst input delay | Worst response | Longest main-thread gap |
+|---|---|---|---|
+| Chromium, 4× throttle | 9.1 ms | 31.8 ms | 64.2 ms |
+| WebKit | 8.0 ms | 13.0 ms | 40.0 ms |
+
+**Full suites:**
+- `npm test`: 53 of 53 pass.
+- `CI=1 npx playwright test`: Chromium 51 of 51 pass. WebKit 49 pass, with 2 skipped (the offline-reload tests Playwright WebKit can't run).
+
+**Screenshots:** `review/key-moments/`, iPhone SE and Pro Max, 3D and 2D:
+- `*-20-review-card*`: the result card with accuracy;
+- `*-21-key-moment*`: 38.Kf2 with Re1 drawn;
+- `*-22-report*`: the game report.
+
+The SE report fits without scrolling.
+
 ## Post-game review (DECISIONS.md §18)
+
+*Superseded in part by §19 above:* marks became categories, and the result card's count became accuracy. The engine-budget, cancellation and responsiveness results below still stand.
 
 **Marks: the REVIEW.md games** (`npm test`, `test/review.test.mjs`). Each position was scored at the shipping budget, the same way the app does.
 
@@ -273,5 +353,10 @@ The original 19:
 4. **Offline.** Turn on Airplane Mode, relaunch, and play a few moves against any level.
 5. **Sound.** Check you hear move sounds with the silent switch off, silence with it on, and that a podcast or music keeps playing.
 6. **VoiceOver.** Swipe across the board, make a move with two double-taps, and listen for the computer's move.
-7. **Post-game review.** Finish a game (Scholar's mate against Pip is quickest, or resign one). The result card should say "Checking the game for key moments…" and then count your blunders and mistakes within a few seconds; note how long it takes. Tap **Review**: you should land on a marked move with a green arrow. Tap ⚡ to step through the marks. With VoiceOver on, each mark should be read with its move.
+7. **Post-game review.** Finish a game (Scholar's mate against Pip is quickest, or resign one).
+   - The result card should say "Checking the game for key moments…" and then show both accuracies within a few seconds; note how long it takes.
+   - Tap **Review**: the game report should fit the screen, with a count per category. Tap **Start review**: you should land on a key moment with its category in the bubble.
+   - Tap ⚡ to step through the key moments.
+   - With VoiceOver on, each move should be read with its category.
+   - Is any category's wording or colour confusing?
 8. **Update.** Push any small change to `main` and wait for the deploy. Open the installed app mid-game: it shouldn't change, and Options shows "Update ready". Finish the game and tap **New opponent**: About should now show the new version.

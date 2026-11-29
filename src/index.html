@@ -109,6 +109,7 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
       <button class="row" id="opt-new"><span>New game</span></button>
       <button class="row" id="opt-flip"><span>Flip board</span></button>
       <button class="row" id="opt-share"><span>Share game (PGN)</span></button>
+      <button class="row" id="opt-report"><span>Game report</span></button>
       <label class="row toggle"><span>Sound</span><input type="checkbox" id="opt-sound" role="switch"></label>
       <label class="row toggle"><span>Show legal moves</span><input type="checkbox" id="opt-legal" role="switch"></label>
       <div class="row theme-row"><span id="view-label">View</span>
@@ -155,12 +156,23 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
     <div class="btn-pair"><button class="secondary" id="over-share">Share PGN</button><button class="secondary" id="over-new">New opponent</button></div>
   </section>
 
+  <section class="sheet" id="sheet-report" role="dialog" aria-modal="true" aria-labelledby="report-title">
+    <div class="grabber" aria-hidden="true"></div>
+    <h2 id="report-title">Game report</h2>
+    <p class="sheet-text" id="report-status"></p>
+    <table class="report">
+      <thead><tr><th scope="col"><span class="sr-only">Move type</span></th><th scope="col">You</th><th scope="col" id="report-opp"></th></tr></thead>
+      <tbody id="report-rows"></tbody>
+    </table>
+    <div class="btn-pair"><button class="secondary" data-close>Close</button><button class="primary" id="report-start">Start review</button></div>
+  </section>
+
   <section class="sheet" id="sheet-about" role="dialog" aria-modal="true" aria-labelledby="about-title">
     <div class="grabber" aria-hidden="true"></div>
     <h2 id="about-title">NeutroChess</h2>
     <div class="sheet-text about">
       <p>Chess against eight computer opponents. Works offline once installed.</p>
-      <p>Code, engine, the 3D pieces and board materials (rendered for this app), characters, icons and sounds are original to this project and released under the MIT licence. No third-party code or assets are included.</p>
+      <p>Code, engine, the 3D pieces and board materials (rendered for this app), characters, icons and sounds are original to this project and released under the MIT licence. No third-party code or assets are included, except the game review's opening book: the move orders of the named openings in lichess-org/chess-openings, which are in the public domain (CC0).</p>
       <p>Opponent ratings are approximate. Ratings are calibrated against Stockfish’s strength-limited mode and engine-accuracy measurements; see DECISIONS.md in the repository.</p>
       <p class="dim">Version <span id="about-version"></span></p>
     </div>

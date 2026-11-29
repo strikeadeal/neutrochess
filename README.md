@@ -19,7 +19,7 @@ A chess game for iPhone that you install from Safari. Play eight computer oppone
 - **Undo:** takes back your last move and the computer's reply. It works while the computer is thinking, and after the game ends (the result is then removed from your record). Undos are also unlimited and counted.
 - **Resign:** asks for confirmation first, and counts as a loss.
 - **Move list:** tap any move to see that position. Use ‹ › to step through the game, and **Back to game** to return. You can do this mid-game or after it ends.
-- **After the game:** the computer checks every move in the background (a few seconds; you can keep using the app). The moves that swung the game get marked in the move list: `??` for a blunder, `?` for a mistake, a missed mate, or walking into a mate. The result card counts yours, and **Review** jumps to the first. In review, a marked move shows the better move as a green arrow, and the opponent's bubble says what went wrong. ⚡ jumps to the next key moment. VoiceOver reads each mark with its move, for example "Move 38, white: king to f2, allows mate in 2. Better was rook to e1."
+- **After the game:** the computer checks every move in the background (a few seconds; you can keep using the app). Each move gets a category: Brilliant `!!`, Great move `!`, Best move, Excellent, Good, Book move, Inaccuracy `?!`, Mistake `?`, Missed chance `×` or Blunder `??`. The move list shows the glyphs. The result card gives both players' accuracy (out of 100), and **Review** opens the game report: accuracy and a count of each category for both sides. **Start review** jumps to your first key moment. In review, the opponent's bubble names the category, the engine's move is drawn as a green arrow when it was better, and ⚡ jumps to the next key moment. VoiceOver reads each move with its category, for example "Move 38, white: king to f2, mistake, allows mate in 2. Better was rook to e1." Options → **Game report** reopens the report. The rules are in DECISIONS.md §19.
 - **Options:**
   - new game;
   - flip the board (the camera orbits round to the other side);
@@ -73,7 +73,7 @@ To try it on your phone over Wi-Fi, run `npm run serve` and open `http://<your-c
 ### Tests
 
 ```sh
-npm test                    # rules + perft, engine (mates, a full game at every level), storage guards, review marks
+npm test                    # rules + perft, engine (mates, a full game at every level), storage guards, move categories, accuracy and the opening book
 npx playwright test         # end-to-end in Chromium (builds and serves dist/ itself)
 CI=1 npx playwright test    # also Playwright WebKit (needs: npx playwright install --with-deps webkit)
 ```
@@ -85,7 +85,7 @@ CI=1 npx playwright test    # also Playwright WebKit (needs: npx playwright inst
 - the 2D view is the first release's design (its colours and vector pieces, no 3D images loaded), with three of its bugs fixed: flip now moves the pieces, the promotion picker shows its pieces, and a touch tap onto the promotion square no longer picks a queen by itself;
 - plan mode in both designs: arrows (a knight's as an L) and marked squares by drag, tap and keyboard/VoiceOver-style activation, and erasing them by tap, swipe and square; nothing moves or is saved, and the plan clears when the position changes;
 - checkmate and resignation, and records;
-- the post-game review in both designs: marks arrive after the game, the result card counts them, Review and ⚡ jump to them, the better move is drawn and the caption and VoiceOver text are right (Game 3's 38.Kf2); Home pauses the analysis, undo and a new game cancel it, and it works offline;
+- the post-game review in both designs: categories arrive after the game, the result card shows accuracy, the game report counts every move of both sides, Start review and ⚡ jump to key moments, the better move is drawn and the caption and VoiceOver text are right (Game 3's 38.Kf2); Home pauses the analysis, undo and a new game cancel it, and it works offline;
 - resuming after a reload, including one in the middle of the computer's search;
 - two-tab safety, and refusing to overwrite a newer save;
 - moving by keyboard and VoiceOver-style activation;
@@ -98,7 +98,8 @@ CI=1 npx playwright test    # also Playwright WebKit (needs: npx playwright inst
 
 - **`tools/render-assets.mjs`:** ray-traces the piece sprites, shadows, fallen kings and board materials into `src/assets/` (a GLSL ray marcher in headless Chromium), and writes `src/silhouettes.js`. Re-run it after changing a value marked BAKED in `src/look.js`. `tools/preview-assets.mjs` lays the sprites out on squares for a quick look.
 - **`tools/make-icons.mjs`:** the app icons, from the ray-traced knight (`node tools/render-assets.mjs --only=icon` first).
-- **`tools/review.mjs`:** every screen and moment from the redesign brief, at iPhone SE, 393×852 and Pro Max sizes, plus short recordings. `--2d` captures the 2D view; `--frames` takes WebKit stills from its compositor (see VERIFICATION.md for why); `--moments=20,21` picks moments (those two are the post-game review, in `review/key-moments/`).
+- **`tools/review.mjs`:** every screen and moment from the redesign brief, at iPhone SE, 393×852 and Pro Max sizes, plus short recordings. `--2d` captures the 2D view; `--frames` takes WebKit stills from its compositor (see VERIFICATION.md for why); `--moments=20,21,22` picks moments (those three are the post-game review, in `review/key-moments/`).
+- **`tools/make-book.mjs`:** rebuilds `src/book.js`, the review's opening book, from a clone of lichess-org/chess-openings (CC0).
 - **`tools/measure.mjs`:** launch-to-first-tap, frame intervals during moves and captures, square and piece sizes, and simulated finger-tap accuracy on every square.
 - **`tools/playthrough.mjs`:** plays complete games through the UI only, across opponents, views, themes, touch or VoiceOver-style input, and reduced motion.
 - **`tools/webkit-check.mjs`:** repeats the responsiveness and offline checks in real WebKit (WebKitGTK), pinned to one CPU core shared with a busy loop.
@@ -151,7 +152,8 @@ test/           unit tests (node --test) and e2e/ (Playwright)
 
 - **The 2D view's vector pieces** (`src/pieces.js`) are the first release's original artwork.
 - **The 3D pieces, board materials and app icon** are rendered by this project's own ray marcher (`tools/render-assets.mjs`) from models and materials written for it. They're original and MIT too.
-- **Nothing third-party is bundled or served.** There are no fonts (it uses the iPhone's system font), no audio files, no 3D libraries and no CDNs.
+- **Nothing third-party is bundled or served, with one exception.** There are no fonts (it uses the iPhone's system font), no audio files, no 3D libraries and no CDNs.
+- **The exception is the opening book** (`src/book.js`): the move orders of the named openings in [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), which is public-domain data (CC0 1.0). No names or other content are included. CC0 requires nothing, but the source is credited here and in About.
 - **The MIT licence requires** keeping the copyright and licence notice with copies of the code. Nothing else is required of this repository.
 
 **Development-only tools (not distributed with the app):**
@@ -172,8 +174,9 @@ The design follows the familiar layout of mobile chess apps, but it doesn't use 
 2. Optional time controls against the computer.
 3. PGN/FEN import, and play from any position.
 4. Puzzles drawn from your own blunders (the post-game review already finds them).
-5. Haptics, if iOS ever exposes them to the web.
-6. A captured-pieces tray beside the board in the same 3D style.
+5. An evaluation graph in the game report, tappable to jump to a move.
+6. Haptics, if iOS ever exposes them to the web.
+7. A captured-pieces tray beside the board in the same 3D style.
 
 **Deliberately left out:**
 

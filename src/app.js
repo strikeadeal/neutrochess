@@ -3,7 +3,7 @@
 import { Position, START_FEN, WHITE, BLACK, FLAG_CASTLE, FLAG_EP, moveFrom, moveTo, movePromo, sqName } from './chess.js';
 import { OPPONENTS, opponentById, avatarSvg } from './opponents.js';
 import { createStore } from './store.js';
-import { judge, mateIn, MATE } from './review.js';
+import { classify, moveInfo, accuracy, CATEGORIES, KEY, MATE } from './review.js';
 import { sound, unlockAudio, setSoundEnabled, setSoundMaterial } from './sound.js';
 import { LOOK } from './look.js';
 import { pieceUrl } from './pieces.js';
@@ -187,22 +187,25 @@ function requestHint() {
     .catch(() => { if (token === engineToken) { hintBusy = false; renderButtons(); } });
 }
 
-// ---------------------------------------------------------------- post-game review (DECISIONS §18)
-// Once a game is over the worker scores every position, one small search at a time, and marks land in the move
-// list as they arrive. Any other engine request (a new game, an undo) cancels it; leaving the game pauses it.
-let analysis = null; // { gid, n, evals[], best[{ uci, san, from, to }], token, fails }
+// ---------------------------------------------------------------- post-game review (DECISIONS §18-19)
+// Once a game is over the worker scores every position, one small search at a time, and each move gets its category
+// as the scores arrive. Any other engine request (a new game, an undo) cancels it; leaving the game pauses it.
+// Per position i: evals (score for the side to move), best (the engine's move, UCI), better ({ san, from, to } of
+// it), second (the next move's score), book; per move: info (moveInfo). `a` is what classify() reads.
+let analysis = null;
 const reviewOf = () => (analysis && game && game.result && analysis.gid === game.id && analysis.n === game.moves.length ? analysis : null);
+const reviewDone = (a = reviewOf()) => !!a && a.evals.length > a.n;
 function analyse() {
   if (engineHold || readOnly || document.hidden || homeOpen || !game || !game.result) return;
-  const a = reviewOf() || (analysis = { gid: game.id, n: game.moves.length, evals: [], best: [], token: 0, fails: 0 });
-  if (a.evals.length > a.n || a.token === engineToken || a.fails > 2) return; // done, running, or given up
+  const a = reviewOf() || (analysis = { gid: game.id, n: game.moves.length, moves: game.moves, evals: [], best: [], better: [], second: [], book: [], info: [], token: 0, fails: 0 });
+  if (reviewDone(a) || a.token === engineToken || a.fails > 2) return; // done, running, or given up
   const token = a.token = ++engineToken, p = new Position(game.fen);
   for (let i = 0; i < a.evals.length; i++) p.make(p.moveFromUci(game.moves[i]));
-  const got = (score, uci) => {
-    const i = a.evals.length, m = uci && p.moveFromUci(uci);
-    a.evals.push(score);
-    a.best.push(m ? { uci, san: p.san(m), from: moveFrom(m), to: moveTo(m) } : null);
-    if (i < a.n) p.make(p.moveFromUci(game.moves[i]));
+  const got = (r) => {
+    const i = a.evals.length, m = r.move && p.moveFromUci(r.move);
+    a.evals.push(r.score); a.best.push(r.move); a.second.push(r.second ?? null); a.book.push(!!r.book);
+    a.better.push(m ? { san: p.san(m), from: moveFrom(m), to: moveTo(m) } : null);
+    if (i < a.n) { const played = p.moveFromUci(game.moves[i]); a.info.push(moveInfo(p, played)); p.make(played); }
     if (i) showMark(i);
   };
   const step = () => {
@@ -210,48 +213,75 @@ function analyse() {
     if (token !== engineToken || i > a.n) return;
     if (document.hidden) { a.token = 0; return; } // onVisible -> resync picks it up again
     // The final position needs no search: mate and the draws are exact.
-    if (i === a.n && game.result.reason !== 'resign') { got(game.result.reason === 'checkmate' ? -MATE : 0, null); return step(); }
+    if (i === a.n && game.result.reason !== 'resign') { got({ score: game.result.reason === 'checkmate' ? -MATE : 0, move: null }); return step(); }
     // Its own memory: the game's searches were scored with the opponent's style.
     engine.search({ game: a.gid + ':review', fen: game.fen, moves: game.moves.slice(0, i), opts: { analyse: true } }, 10000)
-      .then((r) => { if (token === engineToken) { got(r.score, r.move); step(); } })
+      .then((r) => { if (token === engineToken) { got(r); step(); } })
       .catch(() => { if (token === engineToken) { a.token = 0; a.fails++; setTimeout(analyse, 1000); } });
   };
   step();
 }
 function pauseAnalysis() { if (analysis && analysis.token === engineToken) cancelEngine(); }
 
-// The review mark on the move that reached `ply`: { kind, text, best } or null.
-const GLYPH = { blunder: '??', mistake: '?', missed: '?', mated: '?' };
+// Names and glyphs. Only the moves worth a second look get a glyph in the move list.
+const KIND = {
+  brilliant: ['Brilliant', '!!'], great: ['Great move', '!'], best: ['Best move', ''], excellent: ['Excellent', ''], good: ['Good', ''],
+  book: ['Book move', ''], inaccuracy: ['Inaccuracy', '?!'], mistake: ['Mistake', '?'], miss: ['Missed chance', '×'], blunder: ['Blunder', '??'],
+};
+const NAMES_BETTER = ['excellent', 'good', 'inaccuracy', 'mistake', 'miss', 'blunder']; // these show the engine's move
+// The category of the move that reached `ply`: { kind, detail?, better? } (better: the engine's move, if it names one).
 function markAt(ply) {
-  const a = reviewOf();
-  if (!a || ply < 1 || ply >= a.evals.length) return null;
-  const before = a.evals[ply - 1], after = a.evals[ply], best = a.best[ply - 1];
-  const kind = judge(before, after, game.moves[ply - 1], best && best.uci);
-  if (!kind) return null;
-  const text = { blunder: 'blunder', mistake: 'mistake', missed: `missed mate in ${mateIn(before)}`, mated: `allows mate in ${mateIn(after)}` }[kind];
-  return { kind, text, best };
+  const a = reviewOf(), c = a && ply >= 1 && classify(a, ply);
+  if (!c) return null;
+  return { ...c, better: NAMES_BETTER.includes(c.kind) ? a.better[ply - 1] : null };
 }
-const keyMoments = () => sans.map((_, i) => i + 1).filter(markAt);
-const shownPly = () => viewPly ?? (game && game.result ? game.moves.length : 0); // the last move still shows its mark
+const keyMoments = () => sans.map((_, i) => i + 1).filter((k) => KEY.includes(markAt(k)?.kind));
+const shownPly = () => viewPly ?? (game && game.result ? game.moves.length : 0); // the last move still shows its category
+const bestOrBetter = (mk) => ['excellent', 'good'].includes(mk.kind) ? 'best' : 'better';
 function plyText(ply) {
   const i = ply - 1, start = startSide(), mk = markAt(ply);
   return `Move ${Math.floor((i + start) / 2) + 1}, ${((i + start) & 1) === 0 ? 'white' : 'black'}: ${spoken(sans[i])}`
-    + (mk ? `, ${mk.text}. Better was ${spoken(mk.best.san)}.` : '');
+    + (mk ? `, ${KIND[mk.kind][0].toLowerCase()}${mk.detail ? `, ${mk.detail}` : ''}.${mk.better ? ` ${bestOrBetter(mk) === 'best' ? 'Best' : 'Better'} was ${spoken(mk.better.san)}.` : ''}` : '');
 }
-const sanHtml = (ply) => { const mk = markAt(ply); return `<span>${sans[ply - 1]}${mk ? `<b class="mk ${mk.kind}">${GLYPH[mk.kind]}</b>` : ''}</span>`; };
+// The bubble is narrow on small phones, so an error with a detail shows just the detail: its glyph names the kind.
+function caption(mk) {
+  const [name] = KIND[mk.kind], d = mk.detail && (mk.kind === 'miss' ? `missed ${mk.detail}` : mk.detail);
+  const head = !d ? name : NAMES_BETTER.includes(mk.kind) ? d[0].toUpperCase() + d.slice(1) : `${name}: ${d}`;
+  return `${head}.${mk.better ? ` ${mk.better.san} was ${bestOrBetter(mk)}.` : ''}`;
+}
+const sanHtml = (ply) => { const mk = markAt(ply), g = mk && KIND[mk.kind][1]; return `<span>${sans[ply - 1]}${g ? `<b class="mk k-${mk.kind}">${g}</b>` : ''}</span>`; };
 function showMark(ply) {
   const b = $('moves').querySelector(`[data-ply="${ply}"]`);
   if (b) { b.innerHTML = sanHtml(ply); b.setAttribute('aria-label', plyText(ply)); } // in place: keeps focus and scroll
   renderButtons();
   if (shownPly() === ply) { renderArrow(); renderStatus(); }
   if (sheetOpen === 'sheet-over') fillMarks();
+  if (sheetOpen === 'sheet-report') fillReport();
 }
+const accuracies = () => accuracy(reviewOf().evals, startSide() === WHITE); // [white, black]
+const pct = (x) => (x == null ? '–' : `${x.toFixed(1)}%`);
 function fillMarks() {
-  const a = reviewOf(), mine = keyMoments().filter((k) => moverAt(k - 1) === playerSide()).map(markAt);
-  const n = (c, w) => `${c} ${w}${c === 1 ? '' : 's'}`, bl = mine.filter((m) => m.kind === 'blunder').length;
-  $('over-marks').textContent = readOnly || (a && a.fails > 2) ? '' : !a || a.evals.length <= a.n ? 'Checking the game for key moments…'
-    : mine.length ? `Your moves: ${[bl && n(bl, 'blunder'), mine.length - bl && n(mine.length - bl, 'mistake')].filter(Boolean).join(', ')}.`
-      : 'No blunders or mistakes from you.';
+  const a = reviewOf();
+  if (readOnly || (a && a.fails > 2)) { $('over-marks').textContent = ''; return; }
+  if (!reviewDone(a)) { $('over-marks').textContent = 'Checking the game for key moments…'; return; }
+  const acc = accuracies();
+  $('over-marks').textContent = `Accuracy: you ${pct(acc[playerSide()])}, ${opp().name} ${pct(acc[playerSide() ^ 1])}.`;
+}
+// The game report: accuracy and how many moves of each kind, per side. Fills in as the analysis runs.
+function fillReport() {
+  const a = reviewOf(), me = playerSide(), done = reviewDone(a), acc = done ? accuracies() : [null, null];
+  const count = (kind, side) => { let c = 0; for (let k = 1; k <= sans.length; k++) if (moverAt(k - 1) === side && markAt(k)?.kind === kind) c++; return c; };
+  $('report-opp').textContent = opp().name;
+  $('report-status').textContent = readOnly || (a && a.fails > 2) ? 'The game couldn\'t be checked. Try again later.'
+    : !done ? `Checking move ${Math.min(a ? a.evals.length : 0, sans.length)} of ${sans.length}…`
+      : 'Accuracy is how close each side\'s moves came to the engine\'s, out of 100.';
+  $('report-rows').innerHTML = `<tr class="acc"><th scope="row">Accuracy</th><td>${done ? pct(acc[me]).replace('%', '') : '…'}</td><td>${done ? pct(acc[me ^ 1]).replace('%', '') : '…'}</td></tr>`
+    + CATEGORIES.map((k) => `<tr><th scope="row"><i class="kdot k-${k}" aria-hidden="true">${KIND[k][1]}</i>${KIND[k][0]}</th><td>${count(k, me)}</td><td>${count(k, me ^ 1)}</td></tr>`).join('');
+}
+function startReview() { // your first key moment, else the game's first, else the first move
+  closeSheet(false);
+  const k = keyMoments(), first = k.find((x) => moverAt(x - 1) === playerSide()) ?? k[0] ?? (sans.length ? 1 : null);
+  if (first) setView(first); else unzoom();
 }
 function nextKeyMoment() {
   const k = keyMoments();
@@ -803,8 +833,8 @@ function flipBoard() {
 
 function renderArrow() {
   let html = '';
-  const mk = game && markAt(shownPly()), arrow = hint && viewPly === null ? hint : mk && mk.best;
-  $('arrows').classList.toggle('better', !!mk); // review: the better move, in green
+  const mk = game && markAt(shownPly())?.better, arrow = hint && viewPly === null ? hint : mk;
+  $('arrows').classList.toggle('better', !!mk); // review: the engine's move, in green
   if (arrow) {
     const a = visOf(arrow.from), b = visOf(arrow.to), col = mk ? (view === '2d' ? 'rgba(40,170,80,.85)' : '#7fdc8f') : (view === '2d' ? 'rgba(60,150,255,.85)' : '#7cc4ff');
     const x1 = a.x + 0.5, y1 = a.y + 0.5, x2 = b.x + 0.5, y2 = b.y + 0.5;
@@ -864,7 +894,7 @@ function renderStatus() {
   if (!game) return;
   const bubble = $('opp-bubble');
   const mk = markAt(shownPly());
-  const line = mk ? `${mk.text[0].toUpperCase()}${mk.text.slice(1)}. ${mk.best.san} was better.` : bubbleText; // the strip shows the move
+  const line = mk ? caption(mk) : bubbleText; // the strip shows the move
   bubble.classList.toggle('thinking', thinking);
   bubble.classList.toggle('quiet', !thinking && !line);
   $('opp-say').textContent = line;
@@ -1256,6 +1286,7 @@ function openSheet(id) {
   sheetOpen = id;
   if (id === 'sheet-options') fillOptions();
   if (id === 'sheet-over') fillGameOver();
+  if (id === 'sheet-report') fillReport();
   $(id).classList.add('open');
   $('scrim').classList.add('open');
   updateInert();
@@ -1320,6 +1351,7 @@ function fillOptions() {
   $('opt-update').hidden = !updateWaiting;
   $('opt-flip').disabled = !game;
   $('opt-share').disabled = !game || !game.moves.length;
+  $('opt-report').disabled = !game || !game.result || readOnly;
 }
 
 function fillGameOver() {
@@ -1500,11 +1532,9 @@ function wire() {
   $('opt-update').addEventListener('click', () => applyUpdateIfWaiting(true));
   $('opt-about').addEventListener('click', () => openSheet('sheet-about'));
 
-  $('over-review').addEventListener('click', () => { // straight to your first key moment, if any are in yet
-    closeSheet();
-    const k = keyMoments(), first = k.find((x) => moverAt(x - 1) === playerSide()) ?? k[0];
-    if (first) setView(first); else unzoom();
-  });
+  $('over-review').addEventListener('click', () => { unzoom(); openSheet('sheet-report'); });
+  $('opt-report').addEventListener('click', () => openSheet('sheet-report'));
+  $('report-start').addEventListener('click', startReview);
   $('over-rematch').addEventListener('click', () => { closeSheet(false); newGame(game.opp, game.chose || game.color); });
   $('over-new').addEventListener('click', () => openHome());
   $('over-share').addEventListener('click', shareGame);
