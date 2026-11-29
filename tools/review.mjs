@@ -1,7 +1,7 @@
 // Review captures: every screen and moment from the redesign brief, at three phone sizes, in Playwright
 // WebKit (or Chromium), plus short recordings. Dev-only; output goes to review/ (never shipped).
 //   node tools/serve.mjs 4175 &   (DIST=... to serve another build)
-//   node tools/review.mjs <outDir> [webkit|chromium] [--video] [--frames] [--flat] [--only=se,393]
+//   node tools/review.mjs <outDir> [webkit|chromium] [--video] [--frames] [--2d] [--only=se,393]
 // --frames (WebKit): Playwright's WebKit screenshot API paints 3D-transformed layers without perspective, but its
 // video screencast comes from the real compositor. --frames records each moment and keeps the last frame (1x).
 import { webkit, chromium } from '@playwright/test';
@@ -63,7 +63,7 @@ const MOMENTS = [
   ['18-black', game({ color: 'b', chose: 'b', moves: MID.slice(0, 19) }), {}, null],
   ['19-options', game({}), {}, async (p) => { await p.click('#btn-options'); await settle(p, 500); }],
 ];
-const FLAT = process.argv.includes('--flat'); // after-only: the same moments in the flat view
+const V2D = process.argv.includes('--2d'); // the same moments in the 2D view (the first release's design)
 
 const browser = await engine.launch();
 for (const ph of PHONES.filter((p) => !only.length || only.includes(p.name))) {
@@ -72,11 +72,11 @@ for (const ph of PHONES.filter((p) => !only.length || only.includes(p.name))) {
   for (const [name, g, settings, act, o = {}] of MOMENTS) {
     if (framesMode) ctx = await browser.newContext({ ...opts, recordVideo: { dir: `${out}/video-tmp`, size: { width: ph.width, height: ph.height } } });
     const page = await ctx.newPage();
-    await page.addInitScript(seedScript(g, settings, FLAT ? 'flat' : null));
+    await page.addInitScript(seedScript(g, settings, V2D ? '2d' : null));
     await page.goto(`${base}?debugsafe=${ph.safe}`);
     await page.waitForTimeout(o.noSettle ? 700 : 1200);
     if (act) await act(page);
-    const file = `${out}/${ph.name}-${name}${FLAT ? '-flat' : ''}`;
+    const file = `${out}/${ph.name}-${name}${V2D ? '-2d' : ''}`;
     if (framesMode) {
       await page.waitForTimeout(120);
       const v = page.video();

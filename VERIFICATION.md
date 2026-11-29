@@ -5,7 +5,7 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 ## The 3D redesign: what to look at first on your iPhone (about 10 minutes)
 
 1. **Does it look 3D, and sharp?** Open a game in progress. The board should tilt away from you with a lit front edge, the far rank slightly narrower. Pieces should look solid, with soft shadows falling back and to the right. Then check the **Slate** board up close: the far squares should be crisp, not blurry.
-2. **Tap the far rank.** Play a few moves onto your opponent's back two ranks, by tap and by drag, on the board you'll actually use. Taps that land on the wrong square are the main risk of a 3D board. If it's worse than the old board, try **Options → View → Flat** and tell me which you'd keep as the default.
+2. **Tap the far rank.** Play a few moves onto your opponent's back two ranks, by tap and by drag, on the board you'll actually use. Taps that land on the wrong square are the main risk of a 3D board. If it's worse than the old board, try **Options → View → 2D** (the first release's design) and tell me which you'd keep as the default.
 3. **Tap a piece's head.** In the start position, tap your d2 pawn's head, the queen's coronet and the king's cross. Each should select the piece you meant.
 4. **Watch a full move, a capture, check and a mate** (Scholar's mate against Pip is fastest). The piece should lift, arc and land with the sound on landing, and a captured piece should tip over. Check pulses red under the king. At mate the king topples and the camera eases in. Is any of it too slow or too much? Every timing is in `src/look.js`.
 5. **Flip the board** (Options → Flip): the camera should orbit smoothly round the board. Tap during the orbit: it should finish at once.
@@ -14,6 +14,7 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 8. **Promotion by tap.** Walk a pawn to the last rank and tap the promotion square: the tray of four pieces must stay open. (A bug where the tap's trailing click closed it was found and fixed in this release.)
 9. **VoiceOver:** swipe across the board. Focus outlines now follow the tilted squares; check that they're where you'd expect.
 10. **The new icon:** add to the Home Screen again to see it.
+11. **2D** (Options → View → 2D): it should look and feel exactly like the first release. Then three things the first release got wrong on a phone: tap a pawn onto the last rank (the picker must stay open and show four pieces), and Flip (every piece must move to its new square). Switch back to 3D mid-game: the game shouldn't move off screen.
 
 ## The 3D redesign: what was checked here
 
@@ -38,13 +39,13 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 |---|---|---|---|---|---|---|---|
 | iPhone SE (375×667) | before | 213 ms | 16 / 17 / 18 (0) | 16 / 18 / 29 (1) | 46.9 × 46.9 | 26.3 × 23.4 | 97.0% / 95.5% / 97.2% |
 | iPhone SE (375×667) | after 3D | 248 ms | 16 / 27 / 79 (7) | 16 / 37 / 59 (11) | 44 × 37.1 | 28.6 × 30.7 | 93.8% / 89.3% / 93.8% |
-| iPhone SE (375×667) | after Flat | 250 ms | 16 / 17 / 82 (2) | 16 / 20 / 68 (1) | 46.9 × 46.9 | 30.5 × 32.4 | 97.1% / 95.5% / 97.2% |
+| iPhone SE (375×667) | after 2D | 191 ms | 16 / 17 / 18 (0) | 16 / 17 / 36 (1) | 46.9 × 46.9 | 26.3 × 23.4 | 97.0% / 95.5% / 97.2% |
 | 393×852 | before | 188 ms | 16 / 17 / 28 (1) | 16 / 17 / 24 (0) | 49.1 × 49.1 | 27.5 × 24.6 | 98.7% / 97.8% / 98.8% |
 | 393×852 | after 3D | 239 ms | 16 / 17 / 88 (1) | 16 / 26 / 72 (4) | 46.1 × 38.8 | 30.0 × 32.1 | 97.0% / 93.3% / 96.6% |
-| 393×852 | after Flat | 248 ms | 16 / 17 / 88 (1) | 16 / 22 / 83 (1) | 49.1 × 49.1 | 31.9 × 33.9 | 98.7% / 97.8% / 98.8% |
+| 393×852 | after 2D | 175 ms | 16 / 18 / 24 (0) | 16 / 19 / 32 (1) | 49.1 × 49.1 | 27.5 × 24.6 | 98.7% / 97.8% / 98.8% |
 | Pro Max (430×932) | before | 180 ms | 16 / 17 / 36 (2) | 16 / 18 / 39 (1) | 53.8 × 53.8 | 30.1 × 26.9 | 99.4% / 98.8% / 99.4% |
 | Pro Max (430×932) | after 3D | 225 ms | 16 / 17 / 106 (1) | 16 / 20 / 83 (3) | 50.5 × 42.5 | 32.8 × 35.2 | 98.4% / 95.8% / 98.3% |
-| Pro Max (430×932) | after Flat | 257 ms | 16 / 17 / 83 (2) | 16 / 21 / 80 (1) | 53.8 × 53.8 | 34.9 × 37.1 | 99.5% / 98.8% / 99.4% |
+| Pro Max (430×932) | after 2D | 201 ms | 16 / 17 / 145 (2) | 16 / 18 / 37 (1) | 53.8 × 53.8 | 30.1 × 26.9 | 99.4% / 98.8% / 99.4% |
 
 ### chromium (4x CPU throttle)
 
@@ -52,24 +53,25 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 |---|---|---|---|---|---|---|---|
 | iPhone SE (375×667) | before | 586 ms | 16.7 / 16.7 / 16.8 (0) | 16.7 / 16.8 / 16.8 (0) | 46.9 × 46.9 | 26.3 × 23.4 | 97.0% / 95.5% / 97.2% |
 | iPhone SE (375×667) | after 3D | 476 ms | 16.7 / 16.7 / 16.8 (0) | 16.7 / 16.7 / 33.3 (1) | 44 × 37.1 | 28.6 × 30.7 | 93.8% / 89.3% / 93.8% |
-| iPhone SE (375×667) | after Flat | 533 ms | 16.7 / 16.8 / 33.3 (1) | 16.7 / 16.8 / 33.3 (1) | 46.9 × 46.9 | 30.5 × 32.4 | 97.1% / 95.5% / 97.2% |
+| iPhone SE (375×667) | after 2D | 516 ms | 16.7 / 16.8 / 33.4 (1) | 16.7 / 16.8 / 33.3 (1) | 46.9 × 46.9 | 26.3 × 23.4 | 97.0% / 95.5% / 97.2% |
 | 393×852 | before | 586 ms | 16.7 / 16.8 / 16.8 (0) | 16.7 / 16.7 / 33.2 (1) | 49.1 × 49.1 | 27.5 × 24.6 | 98.7% / 97.8% / 98.8% |
 | 393×852 | after 3D | 551 ms | 16.7 / 16.7 / 16.8 (0) | 16.7 / 16.8 / 16.8 (0) | 46.1 × 38.8 | 30.0 × 32.1 | 97.0% / 93.3% / 96.6% |
-| 393×852 | after Flat | 454 ms | 16.7 / 16.7 / 33.4 (1) | 16.7 / 16.8 / 16.8 (0) | 49.1 × 49.1 | 31.9 × 33.9 | 98.7% / 97.8% / 98.8% |
+| 393×852 | after 2D | 527 ms | 16.7 / 16.8 / 16.8 (0) | 16.7 / 16.7 / 16.8 (0) | 49.1 × 49.1 | 27.5 × 24.6 | 98.7% / 97.8% / 98.8% |
 | Pro Max (430×932) | before | 471 ms | 16.7 / 16.8 / 33.3 (1) | 16.7 / 16.7 / 16.8 (0) | 53.8 × 53.8 | 30.1 × 26.9 | 99.4% / 98.8% / 99.4% |
 | Pro Max (430×932) | after 3D | 538 ms | 16.7 / 16.7 / 16.8 (0) | 16.7 / 16.7 / 33.4 (1) | 50.5 × 42.5 | 32.8 × 35.2 | 98.4% / 95.8% / 98.3% |
-| Pro Max (430×932) | after Flat | 467 ms | 16.7 / 16.7 / 16.8 (0) | 16.7 / 16.8 / 16.8 (0) | 53.8 × 53.8 | 34.9 × 37.1 | 99.5% / 98.8% / 99.4% |
+| Pro Max (430×932) | after 2D | 468 ms | 16.7 / 16.7 / 16.8 (0) | 16.7 / 16.8 / 16.8 (0) | 53.8 × 53.8 | 30.1 × 26.9 | 99.4% / 98.8% / 99.4% |
 
-**Complete games in real WebKit (Playwright WebKit 26.6), through the UI only** (`tools/playthrough.mjs`, `review/after/playthrough-webkit.json`). The player is a greedy mover; every move goes through the screen: a touch tap on the piece where it's drawn, then on the target, or focus + Enter on the square buttons (VoiceOver's path). Each ran from the opponent list to the game-over card with **no console errors**:
+**Complete games in real WebKit (Playwright WebKit 26.6), through the UI only** (`tools/playthrough.mjs`, `review/after/playthrough-webkit.json`). The player is a greedy mover; every move goes through the screen: a touch tap on the piece where it's drawn, then on the target, or focus + Enter on the square buttons (VoiceOver's path). Each ran from the opponent list to the game-over card with **no console errors** (final run, after 2D replaced Flat):
 
 | Opponent | Side | View | Board | Input | Motion | Plies | Result |
 |---|---|---|---|---|---|---|---|
-| Pip | White | 3D | Sage | touch | full | 105 (1 promotion) | won, checkmate |
-| Marco | Black | 3D | Walnut | VoiceOver-style | reduced | 105 | lost, checkmate |
-| Aiko | White | Flat | Slate | touch | full | 52 | lost, checkmate |
-| Rosa | Black | 3D | Slate | touch | reduced | 193 (1 promotion) | draw, insufficient material |
-| Tomasz | White | Flat | Walnut | VoiceOver-style | full | 64 | lost, checkmate |
-| Neutro | Black | 3D | Sage | touch | full | 43 | lost, checkmate |
+| Pip | White | 3D | Sage | touch | full | 125 (1 promotion) | won, checkmate |
+| Marco | Black | 3D | Walnut | VoiceOver-style | reduced | 99 (1 promotion) | draw, stalemate |
+| Aiko | White | 2D | Slate | touch | full | 60 (1 promotion, by touch) | lost, checkmate |
+| Rosa | Black | 3D | Slate | touch | reduced | 209 | lost, checkmate |
+| Tomasz | White | 2D | Walnut | VoiceOver-style | full | 70 | lost, checkmate |
+| Neutro | Black | 3D | Sage | touch | full | 37 | lost, checkmate |
+| Priya | Black | 2D | Sage | touch | reduced | 35 | lost, checkmate |
 
 **Bug found by this run and fixed:** a touch tap onto the promotion square opened the picker, and the tap's trailing `click` then landed on the picker's backdrop and closed it. Mouse clicks don't do this, which is why the old test passed. The same handler existed before the redesign, so promotion by tap was probably unreliable on the iPhone too. A new e2e test taps with touch and fails without the fix.
 
@@ -90,13 +92,15 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 
 ## Checked in Chromium (desktop Chromium, iPhone 13 emulation): not WebKit
 
-35 Playwright tests against the production build served under `/neutrochess/`, locally and in CI. The same suite runs in Playwright WebKit (below). All of the original 19 still pass unchanged on the 3D board; 16 are new for it:
+41 Playwright tests against the production build served under `/neutrochess/`, locally and in CI. The same suite runs in Playwright WebKit (below). All of the original 19 still pass unchanged on the 3D board; 22 are new for the 3D board and the 2D view:
 
-- **3D hit-testing (12 tests):** iPhone SE, 393×852 and Pro Max; 3D and Flat; white and black; start position and a crowded middlegame. Every square's projected centre, points 30% of the way to its edges, and the centre of every piece's body each land on the right square. No square is narrower than 43 px or shallower than 36 px in 3D (46 px Flat). Then real pointer taps on each of the player's pieces select it, and a second tap deselects it.
-- **View preference:** Flat is stored in its own key (`neutrochess:v1:view`), the settings key is byte-for-byte unchanged, a move works in Flat, and Flat survives a relaunch.
+- **Hit-testing (12 tests):** iPhone SE, 393×852 and Pro Max; 3D and 2D; white and black; start position and a crowded middlegame. Every square's projected centre, points 30% of the way to its edges, and the centre of every piece's body each land on the right square. No square is narrower than 43 px or shallower than 36 px in 3D (46 px in 2D). Then real pointer taps on each of the player's pieces select it, and a second tap deselects it.
+- **View preference:** 2D is stored in its own key (`neutrochess:v1:view`), the settings key is byte-for-byte unchanged, a move works in 2D, and 2D survives a relaunch (set before the first paint).
+- **2D is the first release's design (3 tests):** its flat colours and vector pieces, with none of the 3D layers shown and no 3D image requested by the page; Flip puts every piece on its new square; switching 3D → 2D → 3D mid-game keeps the position, a move works in each, the game stays on screen, and 3D gets a shadow per piece back.
+- **Captured pieces** are drawn whole beside the name, in 3D and 2D (the last icon was clipped by a few pixels).
 - **Flip:** the camera orbits, a tap mid-orbit finishes it, and the board lands flipped and playable.
 - **Reduced motion:** nothing on the board animates; the mated king is down immediately and the result card opens.
-- **Promotion by touch:** the picker stays open after the tap's trailing click (the bug fixed in this release).
+- **Promotion by touch, in 3D and 2D:** the picker stays open after the tap's trailing click (the bug fixed in this release), and every choice shows its piece.
 - **Offline:** additionally fetches every kind of sprite and all three board materials from the cache, and waits for the board to be revealed.
 
 The original 19:
@@ -135,8 +139,8 @@ The original 19:
 
 **The 3D redesign in Playwright WebKit 26.6 (locally):**
 
-- **Full e2e suite:** 35 tests, the offline test skipped as before (see below). The results are in the final table at the end of this file.
-- **Six complete games** through the UI, listed at the top of this file.
+- **Full e2e suite:** 41 tests, the offline test skipped as before (see below). The results are in the final table at the end of this file.
+- **Seven complete games** through the UI, listed at the top of this file.
 - **Compositor frames of every moment at all three sizes** (`review/after/webkit-frames/`), and **recordings** of a full move with the reply, a capture, and checkmate (`review/after/recordings/`). The before recordings are in `review/before/`.
 - **Measurements** are in the table at the top of this file. WebKit here composites in software, so its frame times are pessimistic. A finding from them (pieces sharing one paint layer) was real and is fixed. What's left (a few slow frames as a capture lands) is noted for on-device checking.
 
@@ -158,7 +162,7 @@ The original 19:
   See DECISIONS.md §11.2.
 - **Remaining:** the first tap of a session stalls ~0.5 s while WebKitGTK starts its GStreamer audio backend (568 ms measured), with or without a sound server. This is Linux-specific plumbing. iOS uses CoreAudio, which I couldn't measure.
 
-**Final local run of every suite on the 3D board:** `npm test` 44/44. Chromium e2e 35/35. WebKit e2e 34 passed, with the offline test skipped as before and no retries needed. While developing, the WebKit test "engine search never blocks taps" failed 1 time in 6. The cause was the Options sheet's blurred shadow slowing each open/close in this software-composited WebKit, so only 3 of the required 4 taps landed during the search. Without the shadow it passed 8 of 8 with no retries. The original release passed 6 of 6 on the same machine. The test itself is unchanged.
+**Final local run of every suite, with both views:** `npm test` 44/44. Chromium e2e 41/41. WebKit e2e 40 passed, with the offline test skipped as before and no retries needed. (The run before the 2D view: 35/35 and 34 + 1 skipped.) While developing, the WebKit test "engine search never blocks taps" failed 1 time in 6. The cause was the Options sheet's blurred shadow slowing each open/close in this software-composited WebKit, so only 3 of the required 4 taps landed during the search. Without the shadow it passed 8 of 8 with no retries. The original release passed 6 of 6 on the same machine. The test itself is unchanged.
 
 **Playwright WebKit (GitHub Actions, Ubuntu).** It runs the full suite at normal speed and gates deploys, with two exceptions:
 

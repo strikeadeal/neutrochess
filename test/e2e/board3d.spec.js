@@ -1,6 +1,7 @@
-// The 3D board: hit-testing on every square in both views, both colours and three phone sizes; the view
-// preference; the camera orbit on flip; reduced motion. Geometry comes from the app's own camera (window.__nc,
-// exposed only under automation) and is checked against real pointer taps.
+// The board in both designs (3D, and the first release's 2D): hit-testing on every square, both colours and three
+// phone sizes; the view preference and switching mid-game; the camera orbit on flip; reduced motion; promotion by
+// touch. Geometry comes from the app itself (window.__nc, exposed only under automation) and is checked against real
+// pointer taps.
 import { test, expect } from '@playwright/test';
 import { seed, savedGame, sq, waitState, moves } from './helpers.js';
 
@@ -18,7 +19,7 @@ const PHONES = [{ name: 'SE', width: 375, height: 667 }, { name: '393', width: 3
 const MID = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'c2c3', 'g8f6', 'd2d4', 'e5d4', 'c3d4', 'c5b4', 'b1c3', 'f6e4', 'e1g1', 'e4c3', 'b2c3', 'b4c3', 'd1b3', 'c3a1'];
 
 for (const ph of PHONES) {
-  for (const view of ['3d', 'flat']) {
+  for (const view of ['3d', '2d']) {
     test.describe(`${ph.name} ${view}`, () => {
       test.use({ viewport: { width: ph.width, height: ph.height } });
       for (const color of ['w', 'b']) {
@@ -46,8 +47,8 @@ for (const ph of PHONES) {
             expect(r.view).toBe(view);
             expect(r.bad, 'taps that would land on another square').toEqual([]);
             // Floors from DECISIONS.md section 15: no square smaller than this, on the smallest phone too.
-            expect(r.minW).toBeGreaterThan(view === 'flat' ? 46 : 43);
-            expect(r.minH).toBeGreaterThan(view === 'flat' ? 46 : 36);
+            expect(r.minW).toBeGreaterThan(view === '2d' ? 46 : 43);
+            expect(r.minH).toBeGreaterThan(view === '2d' ? 46 : 36);
           }
           // Real pointer taps through the whole event path: tap each of the player's pieces where it is drawn
           // (selects it), then tap it again (deselects).
@@ -72,21 +73,96 @@ test('the view is a remembered preference in its own key; settings keep their sh
   const before = await page.evaluate(() => localStorage.getItem('neutrochess:v1:settings'));
   expect(await page.evaluate(() => window.__nc.view())).toBe('3d');
   await page.click('#btn-options');
-  await page.click('.views button[data-view="flat"]');
-  await expect(page.locator('.views button[data-view="flat"]')).toHaveAttribute('aria-checked', 'true');
-  expect(await page.evaluate(() => window.__nc.view())).toBe('flat');
-  expect(JSON.parse(await page.evaluate(() => localStorage.getItem('neutrochess:v1:view'))).data).toEqual({ view: 'flat' });
+  await page.click('.views button[data-view="2d"]');
+  await expect(page.locator('.views button[data-view="2d"]')).toHaveAttribute('aria-checked', 'true');
+  expect(await page.evaluate(() => window.__nc.view())).toBe('2d');
+  expect(JSON.parse(await page.evaluate(() => localStorage.getItem('neutrochess:v1:view'))).data).toEqual({ view: '2d' });
   expect(await page.evaluate(() => localStorage.getItem('neutrochess:v1:settings'))).toBe(before);
   await page.click('#sheet-options [data-close]');
-  // a move works in the flat view, then the choice survives a relaunch
+  // a move works in the 2D view, then the choice survives a relaunch
   await page.mouse.click(...(await centre(page, 'e2')));
   await page.mouse.click(...(await centre(page, 'e4')));
   await waitState(page, 'player');
   expect((await moves(page))[0]).toBe('e4');
   await page.reload();
-  expect(await page.evaluate(() => window.__nc.view())).toBe('flat');
+  expect(await page.evaluate(() => window.__nc.view())).toBe('2d');
+  expect(await page.evaluate(() => document.documentElement.dataset.view)).toBe('2d'); // set before the first paint
   const g = await page.evaluate(() => window.__nc.squareGeometry().find((s) => s.name === 'a8'));
-  expect(Math.abs(g.w - g.h)).toBeLessThan(0.5); // straight down: square squares
+  expect(Math.abs(g.w - g.h)).toBeLessThan(0.5); // a flat grid: square squares
+});
+
+// In 2D, every piece is drawn inside the square that holds it (the square's label names that piece).
+const misplaced2d = (page) => page.evaluate(() => {
+  const names = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+  const sqs = [...document.querySelectorAll('#squares .sq')].map((e) => ({ r: e.getBoundingClientRect(), label: e.getAttribute('aria-label') }));
+  return [...document.querySelectorAll('#pieces .pc')].filter((el) => {
+    const b = el.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+    const s = sqs.find((q) => x > q.r.left && x < q.r.right && y > q.r.top && y < q.r.bottom);
+    const c = [...el.classList].find((k) => /^p-[wb][pnbrqk]$/.test(k));
+    return !s || !s.label.includes(`${c[2] === 'w' ? 'white' : 'black'} ${names[c[3]]}`);
+  }).map((el) => el.className);
+});
+
+test.describe('2D: the first release\'s design', () => {
+  test('flat squares and vector pieces, nothing from the 3D look loaded', async ({ page }) => {
+    await seed(page, savedGame({ moves: ['e2e4', 'e7e5'] }), VIEW('2d'));
+    await page.goto('./');
+    await expect(page.locator('#moves .san')).toHaveCount(2);
+    const r = await page.evaluate(() => ({
+      light: getComputedStyle(document.querySelector('#squares .sq:not(.d)')).backgroundColor,
+      dark: getComputedStyle(document.querySelector('#squares .sq.d')).backgroundColor,
+      piece: getComputedStyle(document.querySelector('#pieces .pc')).backgroundImage,
+      sides: [...document.querySelectorAll('#scene .b-side, #b-drop, #shadows')].map((e) => getComputedStyle(e).display),
+      webp: performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.endsWith('.webp')),
+    }));
+    expect(r.light).toBe('rgb(233, 230, 210)'); // the first release's Sage colours
+    expect(r.dark).toBe('rgb(90, 138, 87)');
+    expect(r.piece).toContain('data:image/svg+xml');
+    expect(r.sides.every((d) => d === 'none')).toBe(true);
+    expect(r.webp, 'no 3D images requested at launch').toEqual([]);
+    expect(await misplaced2d(page)).toEqual([]);
+  });
+
+  test('flip puts every piece on its new square', async ({ page }) => {
+    // The first release relabelled the squares on a flip but left pieces that hadn't moved where they were.
+    await seed(page, savedGame({ opp: 'pip', moves: ['e2e4', 'e7e5'] }), VIEW('2d'));
+    await page.goto('./');
+    await expect(page.locator('#moves .san')).toHaveCount(2);
+    const a1 = await centre(page, 'a1');
+    await page.click('#btn-options');
+    await page.click('#opt-flip');
+    const after = await centre(page, 'a1');
+    expect(after[1]).toBeLessThan(a1[1] - 200); // a1 is now at the top
+    expect(await misplaced2d(page)).toEqual([]);
+    await page.mouse.click(...(await centre(page, 'd2')));
+    await page.mouse.click(...(await centre(page, 'd4')));
+    await waitState(page, 'player');
+    await expect.poll(() => misplaced2d(page)).toEqual([]); // once the reply has slid in
+  });
+
+  test('switching 3D -> 2D -> 3D mid-game keeps the position, and moves work in each', async ({ page }) => {
+    await seed(page, savedGame({ opp: 'pip' }));
+    await page.goto('./');
+    await page.mouse.click(...(await centre(page, 'e2')));
+    await page.mouse.click(...(await centre(page, 'e4')));
+    await waitState(page, 'player');
+    for (const v of ['2d', '3d']) {
+      await page.click('#btn-options');
+      await page.click(`.views button[data-view="${v}"]`);
+      await expect.poll(() => page.evaluate(() => window.__nc.view())).toBe(v);
+      await page.click('#sheet-options [data-close]');
+      await expect(page.locator('#pieces .pc')).toHaveCount(32);
+      expect(await page.evaluate(() => document.getElementById('app').scrollTop)).toBe(0); // WebKit scrolled the game off screen here
+      if (v === '2d') expect(await misplaced2d(page)).toEqual([]);
+      const n = (await moves(page)).length, [from, to] = v === '2d' ? ['d2', 'd4'] : ['g1', 'f3'];
+      const s = await page.evaluate((x) => window.__nc.squareGeometry().find((q) => q.name === x), from);
+      await page.mouse.click(s.aim.x, s.aim.y);
+      await page.mouse.click(...(await centre(page, to)));
+      await expect.poll(async () => (await moves(page)).length).toBeGreaterThan(n);
+      await waitState(page, 'player');
+    }
+    expect(await page.locator('#shadows .pcs').count()).toBe(await page.locator('#pieces .pc').count()); // 3D again: a shadow per piece
+  });
 });
 
 async function centre(page, name) {
@@ -110,6 +186,19 @@ test('flip orbits the camera and lands flipped; a tap during the orbit finishes 
   await expect(sq(page, 'e2')).toHaveAttribute('aria-label', /selected/);
 });
 
+for (const view of ['3d', '2d']) {
+  test(`captured pieces are drawn whole beside the name (${view})`, async ({ page }) => {
+    await seed(page, savedGame({ moves: MID }), VIEW(view)); // White is behind: the row ends with an icon, not "+n"
+    await page.goto('./');
+    await expect(page.locator('#me-captures .cap')).toHaveCount(2);
+    await expect(page.locator('#me-captures > :last-child')).toHaveClass(/cap/);
+    for (const id of ['me-captures', 'opp-captures']) {
+      const box = await page.evaluate((i) => { const c = document.getElementById(i); return { scroll: c.scrollWidth, client: c.clientWidth }; }, id);
+      expect(box.scroll, `${id}: nothing cut off`).toBeLessThanOrEqual(box.client);
+    }
+  });
+}
+
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
   test('moves land at once and the mated king is down immediately', async ({ page }) => {
@@ -126,14 +215,16 @@ test.describe('reduced motion', () => {
 
 test.describe('touch', () => {
   test.use({ hasTouch: true, isMobile: true });
-  test('a touch tap onto the promotion square opens the picker and it stays open', async ({ page }) => {
-    await seed(page, savedGame({ fen: '8/P6k/8/8/8/8/8/K7 w - - 0 1', opp: 'neutro' }));
+  for (const view of ['3d', '2d']) test(`a touch tap onto the promotion square opens the picker and it stays open (${view})`, async ({ page }) => {
+    await seed(page, savedGame({ fen: '8/P6k/8/8/8/8/8/K7 w - - 0 1', opp: 'neutro' }), VIEW(view));
     await page.goto('./');
     await page.touchscreen.tap(...(await centre(page, 'a7')));
     await expect(sq(page, 'a7')).toHaveAttribute('aria-label', /selected/);
     await page.touchscreen.tap(...(await centre(page, 'a8')));
     await page.waitForTimeout(400); // the tap's trailing click has arrived by now
     await expect(page.locator('#promo')).toHaveClass(/open/);
+    // each choice shows its piece (the first release's picker drew four blank discs)
+    for (const img of await page.locator('#promo button').evaluateAll((bs) => bs.map((b) => getComputedStyle(b).backgroundImage))) expect(img).not.toBe('none');
     const b = await page.locator('[aria-label="Promote to rook"]').boundingBox();
     await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
     await expect(sq(page, 'a8')).toHaveAttribute('aria-label', /white rook/);

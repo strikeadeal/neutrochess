@@ -12,10 +12,11 @@ const base = process.env.BASE_URL || 'http://localhost:4175/neutrochess/';
 const ALL = [
   { opp: 'Pip', color: 'White', view: '3d', theme: 'sage', input: 'touch', reduced: false },
   { opp: 'Marco', color: 'Black', view: '3d', theme: 'walnut', input: 'voiceover', reduced: true },
-  { opp: 'Aiko', color: 'White', view: 'flat', theme: 'slate', input: 'touch', reduced: false },
+  { opp: 'Aiko', color: 'White', view: '2d', theme: 'slate', input: 'touch', reduced: false },
   { opp: 'Rosa', color: 'Black', view: '3d', theme: 'slate', input: 'touch', reduced: true },
-  { opp: 'Tomasz', color: 'White', view: 'flat', theme: 'walnut', input: 'voiceover', reduced: false },
+  { opp: 'Tomasz', color: 'White', view: '2d', theme: 'walnut', input: 'voiceover', reduced: false },
   { opp: 'Neutro', color: 'Black', view: '3d', theme: 'sage', input: 'touch', reduced: false },
+  { opp: 'Priya', color: 'Black', view: '2d', theme: 'sage', input: 'touch', reduced: true },
 ];
 const GAMES = process.env.GAME ? [ALL[+process.env.GAME]] : ALL;
 const VAL = [0, 1, 3, 3, 5, 9, 0];
