@@ -62,13 +62,14 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
   See DECISIONS.md §11.2.
 - **Remaining:** the first tap of a session stalls ~0.5 s while WebKitGTK starts its GStreamer audio backend (568 ms measured), with or without a sound server. This is Linux-specific plumbing. iOS uses CoreAudio, which I couldn't measure.
 
-**Playwright WebKit (GitHub Actions, Ubuntu).** It runs the same suite, squeezed onto two cores, one of them shared with a busy loop.
+**Playwright WebKit (GitHub Actions, Ubuntu).** It runs the full suite at normal speed and gates deploys. The offline test is skipped there, because Playwright's WebKit can't reload while emulating offline. Real-WebKit offline relaunch is covered by the WebKitGTK check above.
 
-- **Everything passes except offline:** all gameplay, update-flow and responsiveness tests pass. During a level-8 search, taps were handled in 9–13 ms with a visible response in 46–59 ms.
-- **The offline test is skipped in WebKit:** Playwright's WebKit can't reload while emulating offline. Real-WebKit offline relaunch is covered by the WebKitGTK check above.
-- **How the CI rig was tuned:** earlier runs showed what to change.
-  - **Pinning:** putting the test runner on the browser's single core measured the harness, not the app.
-  - **Audio:** WebKitGTK's audio start-up stalls the main thread asynchronously after the first tap. It's now measured separately, as in the WebKitGTK check above.
+**WebKit under a CPU squeeze on GitHub's shared runners was tried and dropped as a gate.**
+
+- **What it showed:** with the browser, test runner and server squeezed onto 1–2 cores beside a busy loop, input itself stayed fine (taps handled in 9–13 ms during a level-8 search). But the probe saw intermittent 0.6–1 s main-thread gaps that came and went between retries, even with sound off.
+- **Why that's the runner, not the app:** the same checks in real WebKit with only the browser squeezed (the WebKitGTK table above) are clean.
+- **The consequence of gating on it:** a gate that flips on retries would block deploys at random.
+- **Where squeezed checks live now:** the strict throttled gate is Chromium at 4×, and squeezed real-WebKit numbers come from `tools/webkit-check.mjs`.
 
 ## What I could not verify (needs a real iPhone)
 
