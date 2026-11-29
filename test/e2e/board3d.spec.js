@@ -123,3 +123,20 @@ test.describe('reduced motion', () => {
     await expect(page.locator('#sheet-over')).toHaveClass(/open/);
   });
 });
+
+test.describe('touch', () => {
+  test.use({ hasTouch: true, isMobile: true });
+  test('a touch tap onto the promotion square opens the picker and it stays open', async ({ page }) => {
+    await seed(page, savedGame({ fen: '8/P6k/8/8/8/8/8/K7 w - - 0 1', opp: 'neutro' }));
+    await page.goto('./');
+    await page.touchscreen.tap(...(await centre(page, 'a7')));
+    await expect(sq(page, 'a7')).toHaveAttribute('aria-label', /selected/);
+    await page.touchscreen.tap(...(await centre(page, 'a8')));
+    await page.waitForTimeout(400); // the tap's trailing click has arrived by now
+    await expect(page.locator('#promo')).toHaveClass(/open/);
+    const b = await page.locator('[aria-label="Promote to rook"]').boundingBox();
+    await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+    await expect(sq(page, 'a8')).toHaveAttribute('aria-label', /white rook/);
+    expect((await moves(page))[0]).toBe('a8=R');
+  });
+});

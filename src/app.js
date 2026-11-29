@@ -3,7 +3,7 @@
 import { Position, START_FEN, WHITE, BLACK, FLAG_CASTLE, FLAG_EP, moveFrom, moveTo, movePromo, sqName } from './chess.js';
 import { OPPONENTS, opponentById, avatarSvg } from './opponents.js';
 import { createStore } from './store.js';
-import { sound, unlockAudio, setSoundEnabled } from './sound.js';
+import { sound, unlockAudio, setSoundEnabled, setSoundMaterial } from './sound.js';
 import { LOOK } from './look.js';
 import { SIL } from './silhouettes.js';
 import {
@@ -498,6 +498,7 @@ function setFallen(it, on, delay) {
   fall.onfinish = () => {
     if (!it.fallen) return;
     apply();
+    sound.fall();
     it.el.animate([{ transform: spriteTransform(p.x, p.y - p.s * 0.07, p.s) }, { transform: p.t }], { duration: Math.round(M.mate * 0.4), easing: 'cubic-bezier(.3,1.7,.55,1)' });
   };
 }
@@ -749,7 +750,7 @@ function resultText() {
 }
 
 // ---------------------------------------------------------------- input
-let drag = null, suppressClickUntil = 0;
+let drag = null, suppressClickUntil = 0, promoPress = false;
 const canInteract = () => game && !readOnly && viewPly === null && isPlayerTurn() && !promoPending && !sheetOpen && !homeOpen;
 // A castle can also be entered as king onto its own rook (tap or drag), as most chess apps accept.
 const castleRook = (m) => moveTo(m) + (moveTo(m) > moveFrom(m) ? 1 : -2);
@@ -796,7 +797,7 @@ function tryMove(from, to, dropped = false) {
 }
 
 function showPromo(from, to, cands, dropped) {
-  promoPending = { from, to, cands };
+  promoPending = { from, to, cands }; promoPress = false;
   const box = $('promo'), { x, y } = visOf(to), col = game.color, p = squarePoint(x, y);
   const order = [5, 2, 4, 3]; // queen, knight, rook, bishop
   // A tray of the four pieces beside the promotion square, clamped on screen.
@@ -818,8 +819,11 @@ function closePromo() {
 
 function onPromoClick(e) {
   e.stopPropagation();
-  suppressClickUntil = performance.now() + 400;
   const b = e.target.closest('button');
+  // A touch tap that opened the picker delivers its click afterwards, onto the picker's backdrop. That click
+  // isn't a "cancel": only a press that started on the picker can cancel it.
+  if (!b && !promoPress) return;
+  suppressClickUntil = performance.now() + 400;
   const pend = promoPending;
   closePromo();
   if (!b || !pend) { selected = -1; renderBoard(); return; }
@@ -1137,7 +1141,7 @@ function wire() {
   board.addEventListener('lostpointercapture', (e) => { if (drag && e.pointerId === drag.id) onPointerUp({ pointerId: e.pointerId, type: 'pointercancel' }); });
   $('squares').addEventListener('click', onSquareClick);
   $('promo').addEventListener('click', onPromoClick);
-  $('promo').addEventListener('pointerdown', (e) => e.stopPropagation());
+  $('promo').addEventListener('pointerdown', (e) => { e.stopPropagation(); promoPress = true; });
 
   $('btn-options').addEventListener('click', () => openSheet('sheet-options'));
   $('btn-resign').addEventListener('click', () => openSheet('sheet-resign'));
@@ -1215,7 +1219,7 @@ function wire() {
   reducedMotion.addEventListener?.('change', () => renderBoard());
 }
 
-function applyTheme() { document.documentElement.dataset.theme = settings.theme; }
+function applyTheme() { document.documentElement.dataset.theme = settings.theme; setSoundMaterial(settings.theme); }
 
 function setViewMode(v) {
   if (v === view) return;

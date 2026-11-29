@@ -80,7 +80,7 @@ const PROFILES = {
   }),
 };
 
-// The original 2D knight outline (src/pieces.js), sampled to a polygon in piece units.
+// The original 2D knight outline (from the first release's SVG set), sampled to a polygon in piece units.
 function knightPolygon() {
   const d = 'M34 80C33 71 38 64 45 58C40 58 34 60.5 28 61.5C23.5 62 19.5 59.5 18.5 55C17.5 51 19.5 48 23 45.5L39 27C41 23.5 44.5 20.5 48 19.5L49.5 10.5L57 18C68 20 77 31 78.5 47C80 61 77 72 73 80Z';
   const tok = d.match(/[MCLZ]|-?[\d.]+/g);
@@ -548,6 +548,12 @@ if (!only || only === 'boards') {
     save(`edge-${th}.webp`, await page.evaluate(([s, uu]) => window.render('BOARD_FS', 1024, 40, s, uu), [2, { uRail: LOOK.board.rail, uTheme: i, uPart: 1, __q: 0.85 }]));
     console.log('  ', ((Date.now() - t0) / 1000).toFixed(1) + 's');
   }
+}
+if (only === 'icon') { // dev-only: a large white knight for tools/make-icons.mjs (not shipped)
+  const poly = knightPolygon(), prof = PROFILES.n;
+  const r = await page.evaluate(([W, H, s, uu]) => window.render('PIECE_FS', W, H, s, uu), [640, 640, 3, { ...lights, uElev: elev, uType: 1, uProf: prof, uProfN: prof.length, uPoly: poly, uPolyN: poly.length, uFallen: 0, uFrame: [SPRITE.x0, SPRITE.x1, SPRITE.y0, SPRITE.y1], uColor: 0, uMode: 0, __type: 'image/png' }]);
+  writeFileSync(new URL('./icon-knight.png', import.meta.url), Buffer.from(r.split(',')[1], 'base64'));
+  console.log('tools/icon-knight.png written');
 }
 if (!only || only === 'misc') {
   save('table.webp', await page.evaluate(([s, uu]) => window.render('BOARD_FS', 256, 256, s, uu), [1, { uTheme: 0, uPart: 2, __q: 0.8 }]));

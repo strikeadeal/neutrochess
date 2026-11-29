@@ -1,13 +1,16 @@
 // Review captures: every screen and moment from the redesign brief, at three phone sizes, in Playwright
 // WebKit (or Chromium), plus short recordings. Dev-only; output goes to review/ (never shipped).
 //   node tools/serve.mjs 4175 &   (DIST=... to serve another build)
-//   node tools/review.mjs <outDir> [webkit|chromium] [--video] [--only=se,15]
+//   node tools/review.mjs <outDir> [webkit|chromium] [--video] [--frames] [--flat] [--only=se,393]
+// --frames (WebKit): Playwright's WebKit screenshot API paints 3D-transformed layers without perspective, but its
+// video screencast comes from the real compositor. --frames records each moment and keeps the last frame (1x).
 import { webkit, chromium } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 
 const out = process.argv[2] || 'review/out';
 const engine = process.argv.includes('chromium') ? chromium : webkit;
-const video = process.argv.includes('--video');
+const video = process.argv.includes('--video'), framesMode = process.argv.includes('--frames');
 const only = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
 const base = process.env.BASE_URL || 'http://localhost:4175/neutrochess/';
 mkdirSync(out, { recursive: true });
@@ -64,18 +67,29 @@ const FLAT = process.argv.includes('--flat'); // after-only: the same moments in
 
 const browser = await engine.launch();
 for (const ph of PHONES.filter((p) => !only.length || only.includes(p.name))) {
-  const ctx = await browser.newContext({ viewport: { width: ph.width, height: ph.height }, deviceScaleFactor: 2, isMobile: engine !== chromium || true, hasTouch: true });
+  const opts = { viewport: { width: ph.width, height: ph.height }, deviceScaleFactor: framesMode ? 1 : 2, isMobile: true, hasTouch: true };
+  let ctx = framesMode ? null : await browser.newContext(opts);
   for (const [name, g, settings, act, o = {}] of MOMENTS) {
+    if (framesMode) ctx = await browser.newContext({ ...opts, recordVideo: { dir: `${out}/video-tmp`, size: { width: ph.width, height: ph.height } } });
     const page = await ctx.newPage();
     await page.addInitScript(seedScript(g, settings, FLAT ? 'flat' : null));
     await page.goto(`${base}?debugsafe=${ph.safe}`);
     await page.waitForTimeout(o.noSettle ? 700 : 1200);
     if (act) await act(page);
-    await page.screenshot({ path: `${out}/${ph.name}-${name}${FLAT ? '-flat' : ''}.jpg`, type: 'jpeg', quality: 78 });
+    const file = `${out}/${ph.name}-${name}${FLAT ? '-flat' : ''}`;
+    if (framesMode) {
+      await page.waitForTimeout(120);
+      const v = page.video();
+      await ctx.close();
+      execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-sseof', '-0.1', '-i', await v.path(), '-frames:v', '1', '-q:v', '3', file + '.jpg']);
+      continue;
+    }
+    await page.screenshot({ path: file + '.jpg', type: 'jpeg', quality: 78 });
     await page.mouse.up().catch(() => {});
     await page.close();
   }
-  await ctx.close();
+  if (!framesMode) await ctx.close();
+  rmSync(`${out}/video-tmp`, { recursive: true, force: true });
 }
 
 // Recordings (393x852 only): a full move with the computer's reply, a capture, and checkmate.
@@ -97,6 +111,7 @@ if (video) {
     await ctx.close();
     await v.saveAs(`${out}/${ph.name}-${name}.webm`);
   }
+  rmSync(`${out}/video-tmp`, { recursive: true, force: true });
 }
 await browser.close();
 console.log('review captures in', out);

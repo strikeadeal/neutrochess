@@ -1,7 +1,9 @@
 // Sounds are synthesised with Web Audio: no audio files, nothing to license or download.
-let ctx = null, noise = null, enabled = true;
+let ctx = null, noise = null, enabled = true, pitch = 1, hard = 1;
 
 export function setSoundEnabled(on) { enabled = on; }
+// The board's material colours the sound of a piece landing: walnut is warmer, slate harder and brighter.
+export function setSoundMaterial(theme) { pitch = theme === 'slate' ? 1.32 : theme === 'walnut' ? 0.88 : 1; hard = theme === 'slate' ? 0.55 : 1; }
 
 // Must be called from a user gesture on iOS (first tap) to unlock audio.
 // (With sound off, audio is never initialised at all.)
@@ -31,6 +33,7 @@ function ready() {
 // A wooden "tock": filtered noise burst plus a short pitched body.
 function tock(freq, gain, q = 6, at = 0) {
   const t = ctx.currentTime + at;
+  freq *= pitch; q *= hard;
   const src = ctx.createBufferSource(); src.buffer = noise;
   const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq * 2.2; bp.Q.value = q;
   const g = ctx.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
@@ -56,4 +59,5 @@ export const sound = {
   check() { if (ready()) { tock(480, 0.5); chime([880], 0.07); } },
   end(kind) { if (ready()) chime(kind === 'win' ? [523, 659, 784] : kind === 'loss' ? [523, 440, 349] : [523, 523]); },
   tick() { if (ready()) tock(900, 0.12, 10); },
+  fall() { if (ready()) { tock(240, 0.55, 3); tock(300, 0.3, 4, 0.11); } }, // the king lands on its side
 };
