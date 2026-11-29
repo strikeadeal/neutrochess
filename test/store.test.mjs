@@ -59,3 +59,20 @@ test('corrupt or blocked storage does not throw', () => {
   assert.equal(t.saveGame({}).reason, 'storage');
   assert.deepEqual(t.loadSettings(), {});
 });
+
+test('preferences live in their own keys and never change the settings key', () => {
+  const ls = fakeLS();
+  const a = createStore(ls, 'A');
+  a.saveSettings({ sound: true, theme: 'walnut' });
+  const before = ls.getItem('neutrochess:v1:settings');
+  assert.equal(a.loadPref('view'), null);
+  assert.ok(a.savePref('view', { view: 'flat' }));
+  assert.deepEqual(createStore(ls, 'B').loadPref('view'), { view: 'flat' });
+  assert.equal(ls.getItem('neutrochess:v1:settings'), before);
+  const env = JSON.parse(ls.getItem('neutrochess:v1:view'));
+  assert.equal(env.schema, SCHEMA);
+  // a newer schema is never overwritten
+  ls.setItem('neutrochess:v1:view', JSON.stringify({ schema: SCHEMA + 1, rev: 9, data: { view: 'vr' } }));
+  assert.equal(a.loadPref('view'), null);
+  assert.equal(a.savePref('view', { view: '3d' }), false);
+});

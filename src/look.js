@@ -21,6 +21,8 @@ export const LOOK = {
     // BAKED. The angle the pieces are drawn from. A little lower than the board camera, so every piece keeps
     // its side profile (a pawn never reads as a bishop from above). Shadows are drawn at the camera's angle.
     elevation: 46,
+    // BAKED. The window each sprite covers, in squares, around the piece's base centre: x0, x1, y0 (down), y1 (up).
+    window: [-0.65, 0.65, -0.45, 0.85],
   },
   flat: {
     // RUNTIME. The Flat view: camera straight down, same pieces and materials.

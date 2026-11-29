@@ -66,6 +66,18 @@ export function createStore(ls = globalThis.localStorage, tab = Math.random().to
       return env && !newer(env) ? env.data || {} : {};
     },
 
+    // Small preferences in their own keys (e.g. 'view' -> neutrochess:v1:view), so existing keys keep their shape.
+    loadPref(key) {
+      const env = read(key);
+      return env && !newer(env) && env.data ? env.data : null;
+    },
+
+    savePref(key, data) {
+      const env = read(key);
+      if (newer(env)) return false;
+      return write(key, { schema: SCHEMA, rev: ((env && env.rev) || 0) + 1, tab, at: Date.now(), data });
+    },
+
     saveSettings(settings) {
       const env = read('settings');
       if (newer(env)) return false;

@@ -17,8 +17,9 @@ mkdirSync(OUT, { recursive: true });
 // ---------------------------------------------------------------- piece geometry (units: one square = 1)
 const deg = Math.PI / 180;
 // A turned profile: [r, y] points from the base outward/up to the axis, with arcs. Closed along the axis.
+let PTS = [];
 function profile(build) {
-  const pts = [];
+  const pts = (PTS = []);
   const P = (r, y) => pts.push([r, y]);
   const arc = (cx, cy, rad, a0, a1, n = 10) => { for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * deg; P(cx + rad * Math.cos(a), cy + rad * Math.sin(a)); } };
   build(P, arc);
@@ -65,11 +66,13 @@ const PROFILES = {
   }),
   k: profile((P, arc) => {
     base(P, arc, 0.36);
+    const k0 = PTS.length; // (the stem and crown are pressed down 4.5%, so the cross stays clear of the square behind)
     P(0.245, 0.128); P(0.19, 0.2); P(0.155, 0.31); P(0.135, 0.43); P(0.128, 0.545);
     arc(0.176, 0.57, 0.04, -110, 75, 6); // collar
     P(0.135, 0.615); P(0.148, 0.67); P(0.178, 0.75); P(0.202, 0.82); P(0.21, 0.842);
     arc(0.196, 0.854, 0.02, -30, 110, 4); // crown rim
     P(0.172, 0.872); arc(0, 0.83, 0.175, 22, 90, 8); // dome
+    for (let i = k0; i < PTS.length; i++) PTS[i][1] = 0.112 + (PTS[i][1] - 0.112) * 0.955;
   }),
   n: profile((P, arc) => {
     base(P, arc, 0.34);
@@ -185,9 +188,9 @@ vec2 piece(vec3 p) {
     d = min(d, br);
   }
   if (uType == 5) { // king's cross
-    vec3 q = p - vec3(0.0, 1.08, 0.0); q.xz = rot(0.25) * q.xz;
+    vec3 q = p - vec3(0.0, 1.025, 0.0); q.xz = rot(0.25) * q.xz;
     float c = min(sdBox(q, vec3(0.034, 0.1, 0.03), 0.014), sdBox(q - vec3(0.0, 0.025, 0.0), vec3(0.085, 0.032, 0.03), 0.014));
-    c = smin(c, length(p - vec3(0.0, 0.99, 0.0)) - 0.045, 0.03);
+    c = smin(c, length(p - vec3(0.0, 0.94, 0.0)) - 0.045, 0.03);
     if (c < d) m = 1.0;
     d = smin(d, c, 0.012);
   }
@@ -473,7 +476,20 @@ window.render = (which, W, H, ss, uniforms) => {
     img.data[o] = un(r); img.data[o+1] = un(g); img.data[o+2] = un(b); img.data[o+3] = Math.round(a * 255);
   }
   ctx.putImageData(img, 0, 0);
-  return outc.toDataURL(uniforms.__type || 'image/webp', uniforms.__q || 0.9);
+  const url = outc.toDataURL(uniforms.__type || 'image/webp', uniforms.__q || 0.9);
+  if (!uniforms.__mask) return url;
+  // 32x32 silhouette: bit x of row y is set when that cell is mostly opaque (for tap hit-testing).
+  const mask = [];
+  for (let my = 0; my < 32; my++) {
+    let row = 0;
+    for (let mx = 0; mx < 32; mx++) {
+      let a = 0, n = 0;
+      for (let y = Math.floor(my * H / 32); y < Math.floor((my + 1) * H / 32); y++) for (let x = Math.floor(mx * W / 32); x < Math.floor((mx + 1) * W / 32); x++) { a += img.data[(y * W + x) * 4 + 3]; n++; }
+      if (a / n > 128) row |= 1 << mx;
+    }
+    mask.push(row >>> 0);
+  }
+  return { url, mask };
 };
 </script>`;
 
@@ -483,8 +499,9 @@ const L = LOOK.light;
 const lights = { uKey: dir(L.key.azimuth, L.key.elevation), uFill: dir(L.fill.azimuth, L.fill.elevation), uRim: dir(L.rim.azimuth, L.rim.elevation), uStr: [L.key.strength, L.fill.strength, L.rim.strength], uSoft: L.softness, uGloss: LOOK.material.gloss };
 const TYPES = ['p', 'n', 'b', 'r', 'q', 'k'];
 // Sprite window in screen units (1 = one square at the sprite's depth): the base centre is at (0, 0).
-export const SPRITE = { x0: -0.65, x1: 0.65, y0: -0.5, y1: 0.8, px: 256 };
-const FALLEN = { x0: -0.65, x1: 1.35, y0: -0.5, y1: 0.8, px: [394, 256] };
+const [WX0, WX1, WY0, WY1] = LOOK.sprite.window;
+const SPRITE = { x0: WX0, x1: WX1, y0: WY0, y1: WY1, px: 256 };
+const FALLEN = { x0: WX0, x1: WX0 + 2.0, y0: WY0, y1: WY1, px: [394, 256] };
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage();
@@ -495,6 +512,7 @@ const save = (name, dataUrl) => { const b = Buffer.from(dataUrl.split(',')[1], '
 const elev = LOOK.sprite.elevation * deg, camElev = LOOK.camera.elevation * deg;
 const ss = preview ? 2 : 4;
 
+const masks = {};
 if (!only || only === 'pieces') {
   const poly = knightPolygon();
   for (const t of (process.env.TYPES || TYPES.join('')).split('')) {
@@ -504,7 +522,9 @@ if (!only || only === 'pieces') {
     const fr = [SPRITE.x0, SPRITE.x1, SPRITE.y0, SPRITE.y1];
     for (const c of ['w', 'b']) {
       const t0 = Date.now();
-      save(`${c}${t}.webp`, await page.evaluate(([W, H, s, uu]) => window.render('PIECE_FS', W, H, s, uu), [SPRITE.px, SPRITE.px, ss, { ...u, uFrame: fr, uColor: c === 'w' ? 0 : 1, uMode: 0, __q: 0.9 }]));
+      const r = await page.evaluate(([W, H, s, uu]) => window.render('PIECE_FS', W, H, s, uu), [SPRITE.px, SPRITE.px, ss, { ...u, uFrame: fr, uColor: c === 'w' ? 0 : 1, uMode: 0, __q: 0.9, __mask: true }]);
+      save(`${c}${t}.webp`, r.url);
+      masks[c + t] = r.mask;
       console.log('  ', ((Date.now() - t0) / 1000).toFixed(1) + 's');
     }
     save(`sh-${t}.webp`, await page.evaluate(([W, H, s, uu]) => window.render('PIECE_FS', W, H, s, uu), [128, 128, 2, { ...u, uFrame: fr, uColor: 0, uMode: 1, uElev: camElev, __q: 0.85 }]));
@@ -513,6 +533,12 @@ if (!only || only === 'pieces') {
       if (c === 'w') save(`sh-k-fallen.webp`, await page.evaluate(([W, H, s, uu]) => window.render('PIECE_FS', W, H, s, uu), [197, 128, 2, { ...u, uFrame: [FALLEN.x0, FALLEN.x1, FALLEN.y0, FALLEN.y1], uColor: 0, uMode: 1, uFallen: 1, uElev: camElev, __q: 0.85 }]));
     }
   }
+}
+if (Object.keys(masks).length === 12) {
+  writeFileSync(new URL('../src/silhouettes.js', import.meta.url), `// Generated by tools/render-assets.mjs: 32x32 silhouette of each piece sprite (bit x of row y = opaque),
+// over LOOK.sprite.window. Used to hit-test taps on a piece's visible body.
+export const SIL = ${JSON.stringify(masks)};\n`);
+  console.log('silhouettes.js written');
 }
 if (!only || only === 'boards') {
   const size = preview ? 768 : 1536;
