@@ -84,8 +84,9 @@ function robot(l) {
     <rect x="41" y="55" width="18" height="3.5" rx="1.75" fill="#7b8794"/>`;
 }
 
+let uid = 0;
 export function avatarSvg(o) {
-  const l = o.look;
+  const l = o.look, id = `av-${o.id}-${++uid}`; // unique per instance: the same face can be on screen twice
   const inner = l.robot ? robot(l) : `<rect width="100" height="100" fill="${l.bg}"/><g transform="translate(-9 -4) scale(1.18)">
     ${hairBack(l)}
     <path d="M16 100C16 82 31 74 50 74C69 74 84 82 84 100Z" fill="${l.shirt}"/>
@@ -100,5 +101,5 @@ export function avatarSvg(o) {
     <path d="M44.5 ${l.beard ? 55.5 : 54}Q50 ${l.beard ? 59.5 : 59} 55.5 ${l.beard ? 55.5 : 54}" stroke="#7a3b2e" stroke-width="2" fill="none" stroke-linecap="round"/>
     <circle cx="38.5" cy="52" r="3" fill="#e0685a" opacity=".18"/><circle cx="61.5" cy="52" r="3" fill="#e0685a" opacity=".18"/>
     ${l.glasses ? '<g fill="none" stroke="#1d1d1f" stroke-width="1.8"><circle cx="43.5" cy="46" r="5.5"/><circle cx="56.5" cy="46" r="5.5"/><path d="M49 46H51"/></g>' : ''}</g>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><clipPath id="av-${o.id}"><circle cx="50" cy="50" r="50"/></clipPath><g clip-path="url(#av-${o.id})">${inner}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><clipPath id="${id}"><circle cx="50" cy="50" r="50"/></clipPath><g clip-path="url(#${id})">${inner}</g></svg>`;
 }

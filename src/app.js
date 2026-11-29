@@ -723,17 +723,21 @@ function closeHome() {
 
 let homeOpp = settings.opp, homeColor = settings.color;
 function renderHome() {
-  const recs = Object.values(store.loadRecords());
-  $('opponents').innerHTML = OPPONENTS.map((o) => {
-    const mine = recs.filter((r) => r.opp === o.id);
-    const w = mine.filter((r) => r.res === 'win').length, d = mine.filter((r) => r.res === 'draw').length, l = mine.filter((r) => r.res === 'loss').length;
-    const rec = mine.length ? `${w}W ${d}D ${l}L` : '';
-    return `<li><button class="opp-card" role="radio" aria-checked="${o.id === homeOpp}" data-opp="${o.id}"
-      aria-label="${o.name}, level ${o.level}, rating about ${o.rating}. ${o.blurb}${mine.length ? ` Your record: ${w} wins, ${d} draws, ${l} losses.` : ''}">
+  const list = $('opponents');
+  if (!list.children.length) { // built once; later opens only update records and selection
+    list.innerHTML = OPPONENTS.map((o) => `<li><button class="opp-card" role="radio" data-opp="${o.id}">
       <span class="avatar">${avatarSvg(o)}</span>
       <span class="info"><span class="top"><span class="nm">${o.name}</span><span class="rt">Level ${o.level} · ${o.rating}</span></span><span class="blurb">${o.blurb}</span></span>
-      <span class="rec">${w ? '<span class="beaten">Beaten ✓</span>' : ''}${rec}</span></button></li>`;
-  }).join('');
+      <span class="rec"></span></button></li>`).join('');
+  }
+  const recs = Object.values(store.loadRecords());
+  for (const b of list.querySelectorAll('.opp-card')) {
+    const o = opponentById(b.dataset.opp), mine = recs.filter((r) => r.opp === o.id);
+    const w = mine.filter((r) => r.res === 'win').length, d = mine.filter((r) => r.res === 'draw').length, l = mine.filter((r) => r.res === 'loss').length;
+    b.setAttribute('aria-checked', String(o.id === homeOpp));
+    b.setAttribute('aria-label', `${o.name}, level ${o.level}, rating about ${o.rating}. ${o.blurb}${mine.length ? ` Your record: ${w} wins, ${d} draws, ${l} losses.` : ''}`);
+    b.querySelector('.rec').innerHTML = (w ? '<span class="beaten">Beaten ✓</span>' : '') + (mine.length ? `${w}W ${d}D ${l}L` : '');
+  }
   for (const b of $('color-pick').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.color === homeColor));
 }
 
