@@ -17,6 +17,66 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 11. **2D** (Options → View → 2D): it should look and feel exactly like the first release. Then three things the first release got wrong on a phone: tap a pawn onto the last rank (the picker must stay open and show four pieces), and Flip (every piece must move to its new square). Switch back to 3D mid-game: the game shouldn't move off screen.
 12. **Plan** (the new key): tap Plan, then drag e2 → e4 and g1 → f3 (the knight's arrow should bend), and tap a square to mark it. No piece should move, and the page shouldn't scroll or zoom while you drag. The arrow's tip should follow your finger. Then tap **Erase** (in Undo's place): tap one arrow, and swipe quickly across the others. Each should disappear as your finger crosses it, and when nothing is left the key should let go. Tap Plan again and play your move: the plan clears.
 
+## Post-game review (DECISIONS.md §18)
+
+**Marks: the REVIEW.md games** (`npm test`, `test/review.test.mjs`). Each position was scored at the shipping budget, the same way the app does.
+
+| Game | Expected (REVIEW.md §7.1) | The engine marks | Result |
+|---|---|---|---|
+| G1a | 3...Bb7 is a blunder | 3...Bb7?? (allows 4.Qxf7#) | pass |
+| G2 | 19.Nxe4 and 20.c4 are blunders | 19.Nxe4?? and 20.c4??; also 24...Nf3+? (missed 24...Nd3#) | pass |
+| G3 | 38.Kf2 is a blunder, Re1 better; 25.Rxe6 flagged | 38.Kf2? **allows mate in 2**, Re1 better; **37.fxe4??** is the blunder; 25.Rxe6 is not marked | the engine disagrees; tests assert the engine |
+
+- **Why G3 differs.** The REVIEW.md judgements were made by hand, and the engine overrules two of them. I rechecked both at 1,000,000 nodes (20× the budget), with the same answer:
+  - 25.Rxe6 is the engine's own first choice (about −0.5 for White, at both budgets).
+  - After 37.fxe4 White is about ten pawns down, so 38.Kf2 couldn't lose a won or level game. It did walk into a forced mate, though, and that has its own mark.
+  
+  A correction note is in REVIEW.md.
+- **The rule tests** (`thresholds`) cover:
+  - the 0.30 and 0.20 cut-offs;
+  - the engine's own move never being marked;
+  - lost positions getting worse;
+  - being mated sooner;
+  - missed mate in 2 versus mate in 5;
+  - walking into mate when already hopeless.
+
+**Timing.** These are times for the whole game, from the result card opening (or Home closing) to the last mark. Game 3 has 79 positions.
+
+| Where | Time | Notes |
+|---|---|---|
+| Node 22 (V8), container | 6.2–7.2 s | max 142 ms per position; 50,000 nodes each |
+| Playwright WebKit 26.6, normal speed | 4.4–5.9 s (3D), 5.5–6.0 s (2D) | `review.spec.js`, two runs |
+| Chromium, normal speed | 4.8–5.3 s (3D), 5.9–6.3 s (2D) | `review.spec.js`, two runs |
+| Chromium, 4× CPU throttle | 5.0 s | the throttle doesn't reach the worker, so this checks the main thread only |
+| Playwright WebKit, pinned to **one core shared with a busy loop** | **28.0 s** | `taskset`; the same marks came out, including 38.Kf2 / Re1 |
+| Any device: the bound | ≤ 33 s for a 40-move game | 81 positions × the 0.4 s cap |
+
+**Responsiveness while it runs** (Chromium, 4× throttle; `responsive.spec.js`, "post-game analysis never blocks taps"). Options was opened and closed four times, then the test stepped into review, tapped ⚡ and went back to the game, all while marks were still arriving:
+- worst input delay 12.9 ms and worst visible response 26.8 ms (budget 100 ms);
+- longest main-thread gap 80.9 ms (budget 250 ms).
+
+The same test in Playwright WebKit at normal speed: 15.0 ms, 20.0 ms and 45.0 ms. The existing "engine search never blocks taps" test still passes: 11.1 ms, 22.1 ms and 83.0 ms in throttled Chromium, and 11.0 ms, 12.0 ms and 37.0 ms in WebKit.
+
+**Full suites:**
+- `npm test`: 49 of 49 pass.
+- `npx playwright test`: Chromium 51 of 51 pass. WebKit 49 pass, with 2 skipped: the two offline-reload tests, which Playwright WebKit can't run.
+
+**Behaviour, end-to-end** (`test/e2e/review.spec.js`, Chromium and WebKit, 3D and 2D):
+- **Marks arrive after the game.** After 39...Nc4# the result card reads "Checking the game for key moments…", then "Your moves: …".
+- **Marks show in the move list.** 38.Kf2 shows `?`, 37.fxe4 shows `??`.
+- **Review and ⚡ jump to the marks.** Review lands on a marked move and the green better-move arrow is drawn. ⚡ steps to 38.Kf2, where the bubble reads "Allows mate in 2. Re1 was better."
+- **VoiceOver gets the same text.** The move button's label and the announcement are both "Move 38, white: king to f2, allows mate in 2. Better was rook to e1."
+- **Cancellation is clean.** Home pauses the analysis (no marks arrive while it's open) and closing Home resumes it. Undo after the game removes the result and every mark, and the analysis doesn't restart. A new game starts clean. There are no console errors.
+- **Offline** (Chromium; Playwright WebKit can't reload offline): after an offline relaunch, G1a still marks 3...Bb7??.
+
+**Screenshots:** `review/key-moments/`, iPhone SE and Pro Max, 3D and 2D:
+- `*-20-review-card*`: the result card's count;
+- `*-21-key-moment*`: 38.Kf2 with Re1 drawn.
+
+They're Chromium stills at device scale 2, for the WebKit perspective reason given below. Captured with `node tools/review.mjs review/key-moments chromium --only=se,promax --moments=20,21 [--2d]`.
+
+**Not checked on an iPhone:** how long analysis takes on an iPhone 8-class phone (bounded above at ~33 s), and how VoiceOver actually speaks the marks.
+
 ## The 3D redesign: what was checked here
 
 **Important: how the screenshots were taken.**
@@ -195,6 +255,7 @@ The original 19:
   - whether the silent switch is respected (via `navigator.audioSession.type = 'ambient'`, iOS 16.4+);
   - whether music in other apps keeps playing.
 - **VoiceOver's actual speech:** labels and live-region announcements were checked in the DOM, not spoken.
+- **Post-game review on an old phone:** how long a 40-move game takes to analyse on an iPhone 8-class device. Measured here: 5–6 s at normal speed, 28 s on one squeezed core, and at most ~33 s by construction.
 - **Old-iPhone performance:** frame rate of piece animation, and how long level 8 thinks. The node budget is fixed, so on an older phone it thinks longer; there's a hard cap of 6 s.
 - **Interruptions as iOS delivers them:** a phone call, locking the phone, or swiping the app away mid-think. They were simulated with reloads and `visibilitychange`.
 - **The update flow** inside an installed iOS app.
@@ -212,4 +273,5 @@ The original 19:
 4. **Offline.** Turn on Airplane Mode, relaunch, and play a few moves against any level.
 5. **Sound.** Check you hear move sounds with the silent switch off, silence with it on, and that a podcast or music keeps playing.
 6. **VoiceOver.** Swipe across the board, make a move with two double-taps, and listen for the computer's move.
-7. **Update.** Push any small change to `main` and wait for the deploy. Open the installed app mid-game: it shouldn't change, and Options shows "Update ready". Finish the game and tap **New opponent**: About should now show the new version.
+7. **Post-game review.** Finish a game (Scholar's mate against Pip is quickest, or resign one). The result card should say "Checking the game for key moments…" and then count your blunders and mistakes within a few seconds; note how long it takes. Tap **Review**: you should land on a marked move with a green arrow. Tap ⚡ to step through the marks. With VoiceOver on, each mark should be read with its move.
+8. **Update.** Push any small change to `main` and wait for the deploy. Open the installed app mid-game: it shouldn't change, and Options shows "Update ready". Finish the game and tap **New opponent**: About should now show the new version.

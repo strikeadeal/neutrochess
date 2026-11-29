@@ -203,7 +203,7 @@ I finished with a knight-and-bishop mating net.
 - **25.Rxe6?** left the b4 bishop to ...cxb4, where 25.Ba3 kept the material.
 - **38.Kf2?** walked into a forced mate: 38...Rf7+ leaves 39.Ke3 as the only legal move, then 39...Nc4#. 38.Re1 allowed no mate in one.
 
-I checked both lines with the rules library. The judgements are mine, not an engine's. Ofori's closing line, "The endgame rarely forgives.", suited both his persona and the game.
+I checked both lines with the rules library. The judgements are mine, not an engine's. *(Correction, after the post-game review shipped: the engine disagrees on both. 25.Rxe6 is its own first choice. White was already lost before 38.Kf2: the losing move was 37.fxe4??, where 37.Rxe4 kept White at about −2.5. 38.Kf2 then walked into mate, and Re1 was better. See DECISIONS.md §18.)* Ofori's closing line, "The endgame rarely forgives.", suited both his persona and the game.
 
 Two moves didn't "register" during the game (25.Be7, 26.Rxg6). Both were my own illegal moves: a pawn on c5 and my own knight on f6 were in the way. The game simply cleared my selection, with no sound, shake or announcement ([`app.js:911`](src/app.js)). That's the core of recommendation 2.
 

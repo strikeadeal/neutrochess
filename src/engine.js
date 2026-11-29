@@ -418,6 +418,9 @@ export const LEVELS = [
   { depth: 64, nodes: 1200000, temp: 0, top: 1, blunder: 0, maxMs: 6000 },
 ];
 export const HINT = { depth: 64, nodes: 600000, temp: 0, blunder: 0, maxMs: 2000 };
+// Post-game review scores every position at this budget (DECISIONS §18). exact: no opening variety, and a forced
+// move is searched rather than played at once, so every score is a real one.
+export const ANALYSE = { depth: 64, nodes: 50000, temp: 0, blunder: 0, maxMs: 400, exact: true };
 
 let rng = Math.random;
 export function seedRandom(seed) {
@@ -434,11 +437,11 @@ export function think(pos, opts) {
   S = { nodes: 0, maxNodes: opts.nodes ?? 1e9, deadline: t0 + maxMs, stopped: false, armed: false, seldepth: 0, style: opts.style || null };
   const roots = pos.legalMoves();
   if (!roots.length) return { move: 0, score: 0, depth: 0, nodes: 0, ms: 0 };
-  if (roots.length === 1) return { move: roots[0], score: 0, depth: 0, nodes: 0, ms: Date.now() - t0 };
+  if (roots.length === 1 && !opts.exact) return { move: roots[0], score: 0, depth: 0, nodes: 0, ms: Date.now() - t0 };
 
   // Opening variety for the strongest levels: a little temperature for the first moves.
   let temp = opts.temp;
-  if (temp < 12 && pos.full <= 5) temp = 12;
+  if (temp < 12 && pos.full <= 5 && !opts.exact) temp = 12;
 
   if (opts.blunder && rng() < opts.blunder) {
     // Tunnel vision: static 1-ply view (sees what it captures, not what it loses).

@@ -445,3 +445,51 @@ Measured with `tools/measure.mjs` (raw numbers in `review/before/` and `review/a
 - **Rejected:**
   - **Tap a line to remove it, with no separate tool.** A tap on a square an arrow passes through, its start square included, is also "mark this square". The two can't share one gesture.
   - **A "clear all" button.** One swipe across the board does it, and a separate button would need a sixth key.
+
+## 18. Post-game review: where the game was won and lost
+
+- **Asked for:** REVIEW.md §7.1. After a game, show the moves that swung it, the better move, and a way to jump between them, in both views and with VoiceOver, without blocking input or rewriting saves.
+- **Chosen:**
+  - **One small search per position, after the game.** Analysis is a separate request type in the existing worker: `ANALYSE` in `src/engine.js` is 50,000 nodes, a 0.4 s time cap, no temperature, no tunnel vision. It also sets `exact`: no opening variety, and a forced move is searched rather than played at once, so every score is a real one. Playing strength and the levels are untouched.
+  - **Driven from the main thread, one position at a time** (`analyse()` in `src/app.js`). Each request is an ordinary `engine.search`, so anything else that needs the engine cancels it for free. A new game, an undo, a game adopted from another tab, and read-only mode all stop it. Home and a hidden page pause it; it resumes from where it stopped. Taps never wait on it, because the search runs in the worker.
+  - **Its own engine memory.** Analysis uses its own game id in the worker, so the hash table starts clean. The game's searches were scored with the opponent's style, and those scores mustn't leak into the judgement.
+  - **The final position isn't searched.** Checkmate and the draws are exact: mate is −mate, and stalemate, repetition, fifty moves and insufficient material are 0. A resigned game's final position is searched like any other.
+  - **Judging a move** (`src/review.js`, unit-tested):
+    - Scores become win chances on Lichess's curve, `2/(1+e^(−0.00368·cp)) − 1` (−1 to 1), with a forced mate as ±1. A move is judged by how much it lowers the mover's win chance, comparing the best score before it with the best score after it.
+    - **Blunder `??`:** a drop of 0.30 or more. From a level game, that's about 1.7 pawns.
+    - **Mistake `?`:** a drop of 0.20 or more, about 1.1 pawns.
+    - **Missed mate `?`:** the mover had mate in 3 or fewer and played something that no longer mates, even while still winning. A learner wants to know that mate in 1 was there.
+    - **Allows mate `?`:** the mover walked into a mate in 3 or fewer, unless they were already more than 15 pawns down (`HOPELESS`, 1500 cp).
+    - **The engine's own choice is never marked,** however the scores move between searches.
+    - **Already-lost positions** don't produce blunders: losing more of a lost game barely moves the win chance. This is why "allows mate" exists.
+  - **Both sides are marked.** In a win, the key moments are often the opponent's blunders. Every position's score serves the move before it and the move after it, so analysing "the player's moves first" would save nothing. The result card counts only your own moves.
+  - **Where it shows:**
+    - **Move list:** `??` in red or `?` in amber after the move.
+    - **Result card:** a line under the stats, first "Checking the game for key moments…", then "Your moves: 1 blunder, 2 mistakes." or "No blunders or mistakes from you." **Review** now jumps to your first key moment (or the first one at all), and stops the checkmate zoom (B4).
+    - **A ⚡ Next key moment button** in the move bar, shown only when there are marks. It steps through them in order and wraps.
+    - **In review,** a marked move shows the better move as a green arrow (the hint arrow's drawing, recoloured). The opponent's bubble shows a caption, "Allows mate in 2. Re1 was better.", which suits personas who comment on the game anyway.
+    - The last move's mark also shows on the live position after the game.
+  - **VoiceOver:**
+    - every move button's label carries its mark, for example "Move 38, white: king to f2, allows mate in 2. Better was rook to e1.";
+    - stepping through review announces the same text;
+    - review announcements now use move numbers and colours, not plies (B3).
+  - **Marks are updated in place.** The move button's text and label change without rebuilding the list, so VoiceOver focus and the list's scroll position survive marks arriving.
+  - **Not cached.** Results live in memory for the game on screen. Reopening a finished game re-analyses it in a few seconds. Saved games, records and settings keep their shape; nothing new is stored.
+- **Budget, measured** (VERIFICATION.md, "Post-game review"):
+  - **The bound.** A 40-move game is 81 positions, each capped at 0.4 s of search, so analysis can't exceed about 33 s on any device.
+  - **Measured.** Game 3 (79 positions) takes 5–6 s in Playwright WebKit and Chromium at normal speed, and 28 s in WebKit pinned to one CPU core shared with a busy loop.
+  - **Not measured on an iPhone.** An iPhone 8, the slowest supported class (§4), should land between those two figures, since the per-position cap bounds it. Marks appear as each position completes, so the first ones arrive within a second either way.
+  - **Chromium's 4× CPU throttle doesn't slow the worker** (4.8 s throttled against 4.8 s unthrottled). It's a check on the main thread only.
+- **Calibration against REVIEW.md.**
+  - **Matches:** the engine marks 3...Bb7?? (G1a) and 19.Nxe4?? and 20.c4?? (G2), as the review did.
+  - **G3 corrections.** It disagrees with two of the reviewer's hand judgements, both checked again at 1,000,000 nodes (20× the budget):
+    - 25.Rxe6 is the engine's own first choice, so it isn't marked.
+    - White was already lost (about −10) before 38.Kf2. The game turned at 37.fxe4?? (37.Rxe4 kept White at about −2.5). So 38.Kf2 is marked "allows mate in 2, Re1 was better", not "blunder".
+  
+  The tests assert the engine's view.
+- **Rejected:**
+  - **A batch request that analyses the whole game in one worker call.** The worker can't be interrupted mid-call, so cancelling it would mean killing it. Ply-by-ply requests cancel through the path every other search already uses.
+  - **Inaccuracies (a 0.10 drop).** They're noise at this budget and too many for a learner. The brief asked for three marks at most.
+  - **An eval bar or accuracy percentage.** Both invite argument about the scale and add little for learners (REVIEW.md §2, item 1).
+  - **Caching the analysis.** It would need a new versioned key and a migration story to save a few seconds. Add it if re-opening old games becomes common, for example with a game history.
+  - **A filter in the move list.** The ⚡ button already reaches every key moment in one tap each.

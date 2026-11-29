@@ -1,6 +1,6 @@
 // All engine work happens here, off the main thread.
 import { Position } from './chess.js';
-import { think, clearMemory, LEVELS, HINT } from './engine.js';
+import { think, clearMemory, LEVELS, HINT, ANALYSE } from './engine.js';
 
 let lastGame = null;
 
@@ -14,7 +14,7 @@ self.onmessage = (e) => {
       if (!m) throw new Error('bad move ' + u);
       pos.make(m);
     }
-    const r = think(pos, opts.hint ? HINT : { ...LEVELS[opts.level - 1], style: opts.style });
+    const r = think(pos, opts.analyse ? ANALYSE : opts.hint ? HINT : { ...LEVELS[opts.level - 1], style: opts.style });
     self.postMessage({ id, move: r.move ? pos.uci(r.move) : null, score: r.score, depth: r.depth, nodes: r.nodes, ms: r.ms });
   } catch (err) {
     self.postMessage({ id, error: String(err && err.message || err) });

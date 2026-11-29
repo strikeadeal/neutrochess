@@ -3,6 +3,7 @@
 import { Position, START_FEN, WHITE, BLACK, FLAG_CASTLE, FLAG_EP, moveFrom, moveTo, movePromo, sqName } from './chess.js';
 import { OPPONENTS, opponentById, avatarSvg } from './opponents.js';
 import { createStore } from './store.js';
+import { judge, mateIn, MATE } from './review.js';
 import { sound, unlockAudio, setSoundEnabled, setSoundMaterial } from './sound.js';
 import { LOOK } from './look.js';
 import { pieceUrl } from './pieces.js';
@@ -186,6 +187,80 @@ function requestHint() {
     .catch(() => { if (token === engineToken) { hintBusy = false; renderButtons(); } });
 }
 
+// ---------------------------------------------------------------- post-game review (DECISIONS §18)
+// Once a game is over the worker scores every position, one small search at a time, and marks land in the move
+// list as they arrive. Any other engine request (a new game, an undo) cancels it; leaving the game pauses it.
+let analysis = null; // { gid, n, evals[], best[{ uci, san, from, to }], token, fails }
+const reviewOf = () => (analysis && game && game.result && analysis.gid === game.id && analysis.n === game.moves.length ? analysis : null);
+function analyse() {
+  if (engineHold || readOnly || document.hidden || homeOpen || !game || !game.result) return;
+  const a = reviewOf() || (analysis = { gid: game.id, n: game.moves.length, evals: [], best: [], token: 0, fails: 0 });
+  if (a.evals.length > a.n || a.token === engineToken || a.fails > 2) return; // done, running, or given up
+  const token = a.token = ++engineToken, p = new Position(game.fen);
+  for (let i = 0; i < a.evals.length; i++) p.make(p.moveFromUci(game.moves[i]));
+  const got = (score, uci) => {
+    const i = a.evals.length, m = uci && p.moveFromUci(uci);
+    a.evals.push(score);
+    a.best.push(m ? { uci, san: p.san(m), from: moveFrom(m), to: moveTo(m) } : null);
+    if (i < a.n) p.make(p.moveFromUci(game.moves[i]));
+    if (i) showMark(i);
+  };
+  const step = () => {
+    const i = a.evals.length;
+    if (token !== engineToken || i > a.n) return;
+    if (document.hidden) { a.token = 0; return; } // onVisible -> resync picks it up again
+    // The final position needs no search: mate and the draws are exact.
+    if (i === a.n && game.result.reason !== 'resign') { got(game.result.reason === 'checkmate' ? -MATE : 0, null); return step(); }
+    // Its own memory: the game's searches were scored with the opponent's style.
+    engine.search({ game: a.gid + ':review', fen: game.fen, moves: game.moves.slice(0, i), opts: { analyse: true } }, 10000)
+      .then((r) => { if (token === engineToken) { got(r.score, r.move); step(); } })
+      .catch(() => { if (token === engineToken) { a.token = 0; a.fails++; setTimeout(analyse, 1000); } });
+  };
+  step();
+}
+function pauseAnalysis() { if (analysis && analysis.token === engineToken) cancelEngine(); }
+
+// The review mark on the move that reached `ply`: { kind, text, best } or null.
+const GLYPH = { blunder: '??', mistake: '?', missed: '?', mated: '?' };
+function markAt(ply) {
+  const a = reviewOf();
+  if (!a || ply < 1 || ply >= a.evals.length) return null;
+  const before = a.evals[ply - 1], after = a.evals[ply], best = a.best[ply - 1];
+  const kind = judge(before, after, game.moves[ply - 1], best && best.uci);
+  if (!kind) return null;
+  const text = { blunder: 'blunder', mistake: 'mistake', missed: `missed mate in ${mateIn(before)}`, mated: `allows mate in ${mateIn(after)}` }[kind];
+  return { kind, text, best };
+}
+const keyMoments = () => sans.map((_, i) => i + 1).filter(markAt);
+const shownPly = () => viewPly ?? (game && game.result ? game.moves.length : 0); // the last move still shows its mark
+function plyText(ply) {
+  const i = ply - 1, start = startSide(), mk = markAt(ply);
+  return `Move ${Math.floor((i + start) / 2) + 1}, ${((i + start) & 1) === 0 ? 'white' : 'black'}: ${spoken(sans[i])}`
+    + (mk ? `, ${mk.text}. Better was ${spoken(mk.best.san)}.` : '');
+}
+const sanHtml = (ply) => { const mk = markAt(ply); return `<span>${sans[ply - 1]}${mk ? `<b class="mk ${mk.kind}">${GLYPH[mk.kind]}</b>` : ''}</span>`; };
+function showMark(ply) {
+  const b = $('moves').querySelector(`[data-ply="${ply}"]`);
+  if (b) { b.innerHTML = sanHtml(ply); b.setAttribute('aria-label', plyText(ply)); } // in place: keeps focus and scroll
+  renderButtons();
+  if (shownPly() === ply) { renderArrow(); renderStatus(); }
+  if (sheetOpen === 'sheet-over') fillMarks();
+}
+function fillMarks() {
+  const a = reviewOf(), mine = keyMoments().filter((k) => moverAt(k - 1) === playerSide()).map(markAt);
+  const n = (c, w) => `${c} ${w}${c === 1 ? '' : 's'}`, bl = mine.filter((m) => m.kind === 'blunder').length;
+  $('over-marks').textContent = readOnly || (a && a.fails > 2) ? '' : !a || a.evals.length <= a.n ? 'Checking the game for key moments…'
+    : mine.length ? `Your moves: ${[bl && n(bl, 'blunder'), mine.length - bl && n(mine.length - bl, 'mistake')].filter(Boolean).join(', ')}.`
+      : 'No blunders or mistakes from you.';
+}
+function nextKeyMoment() {
+  const k = keyMoments();
+  if (!k.length) return;
+  const ply = k.find((x) => x > (viewPly ?? 0)) ?? k[0];
+  setView(ply);
+  if (viewPly === null) announce(plyText(ply)); // the last move: the live position
+}
+
 // ---------------------------------------------------------------- game lifecycle
 function adopt(g) {
   cancelEngine();
@@ -204,6 +279,7 @@ function adopt(g) {
   computeLegal();
   renderAll();
   maybeEngineMove();
+  analyse();
 }
 
 function newGame(oppId, chose) {
@@ -258,7 +334,7 @@ function applyMove(m, { dropped = false } = {}) {
     if (st && st.reason === 'checkmate') { fx('mate', kingSq); later(Math.round(M.mate * 0.5), () => { if (game.id === gid && game.result && viewPly === null) zoomTo(kingSq); }); }
   });
   announce(`${byPlayer ? 'You played' : opp().name + ' played'} ${spoken(san)}.${st ? ' ' + resultText().title + ', ' + resultText().reason + '.' : ''}`);
-  if (st) { say(opp().lines[outcome() === 'win' ? 'lose' : outcome() === 'loss' ? 'win' : 'draw']); setTimeout(() => { if (game.result && !sheetOpen && !homeOpen) openSheet('sheet-over'); }, staged() ? land + M.mate + 500 : 750); }
+  if (st) { say(opp().lines[outcome() === 'win' ? 'lose' : outcome() === 'loss' ? 'win' : 'draw']); setTimeout(() => { if (game.result && !sheetOpen && !homeOpen) openSheet('sheet-over'); analyse(); }, staged() ? land + M.mate + 500 : 750); }
   else maybeEngineMove();
 }
 
@@ -315,6 +391,7 @@ function resign() {
   sound.end('loss');
   announce('You resigned.');
   openSheet('sheet-over');
+  analyse();
 }
 
 // ---------------------------------------------------------------- board rendering (3D: the camera is board3d.js; 2D below)
@@ -726,15 +803,17 @@ function flipBoard() {
 
 function renderArrow() {
   let html = '';
-  if (hint && viewPly === null) {
-    const a = visOf(hint.from), b = visOf(hint.to);
+  const mk = game && markAt(shownPly()), arrow = hint && viewPly === null ? hint : mk && mk.best;
+  $('arrows').classList.toggle('better', !!mk); // review: the better move, in green
+  if (arrow) {
+    const a = visOf(arrow.from), b = visOf(arrow.to), col = mk ? (view === '2d' ? 'rgba(40,170,80,.85)' : '#7fdc8f') : (view === '2d' ? 'rgba(60,150,255,.85)' : '#7cc4ff');
     const x1 = a.x + 0.5, y1 = a.y + 0.5, x2 = b.x + 0.5, y2 = b.y + 0.5;
     const len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len;
     const ex = x2 - ux * 0.32, ey = y2 - uy * 0.32;
     html = view === '2d'
-      ? `<defs><marker id="ah" viewBox="0 0 4 4" refX="1.2" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L4 2L0 4Z" fill="rgba(60,150,255,.85)"/></marker></defs>
-    <line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="rgba(60,150,255,.85)" stroke-width="0.17" stroke-linecap="round" marker-end="url(#ah)"/>`
-      : `<defs><marker id="ah" viewBox="0 0 4 4" refX="1.2" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L4 2L0 4Z" fill="#7cc4ff"/></marker></defs>
+      ? `<defs><marker id="ah" viewBox="0 0 4 4" refX="1.2" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L4 2L0 4Z" fill="${col}"/></marker></defs>
+    <line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="0.17" stroke-linecap="round" marker-end="url(#ah)"/>`
+      : `<defs><marker id="ah" viewBox="0 0 4 4" refX="1.2" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L4 2L0 4Z" fill="${col}"/></marker></defs>
     <path class="arrow-glow" d="M${x1} ${y1}L${ex} ${ey}"/>
     <line class="arrow" x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" marker-end="url(#ah)"/>`;
   }
@@ -784,9 +863,11 @@ function quiet() { bubbleText = ''; renderStatus(); }
 function renderStatus() {
   if (!game) return;
   const bubble = $('opp-bubble');
+  const mk = markAt(shownPly());
+  const line = mk ? `${mk.text[0].toUpperCase()}${mk.text.slice(1)}. ${mk.best.san} was better.` : bubbleText; // the strip shows the move
   bubble.classList.toggle('thinking', thinking);
-  bubble.classList.toggle('quiet', !thinking && !bubbleText);
-  $('opp-say').textContent = bubbleText;
+  bubble.classList.toggle('quiet', !thinking && !line);
+  $('opp-say').textContent = line;
   const st = $('status');
   let text = '', alert = false;
   if (viewPly !== null) text = `Move ${viewPly} of ${game.moves.length}`;
@@ -810,6 +891,7 @@ function renderButtons() {
   const n = game ? game.moves.length : 0, at = viewPly === null ? n : viewPly;
   $('prev-move').disabled = !game || at === 0;
   $('next-move').disabled = !game || viewPly === null;
+  $('next-mark').hidden = !game || !keyMoments().length;
 }
 
 function renderMoves() {
@@ -821,7 +903,7 @@ function renderMoves() {
   for (let i = 0; i < sans.length; i++) {
     const moveNo = Math.floor((i + start) / 2) + 1, white = ((i + start) & 1) === 0;
     if (white || i === 0) html += `<li><span class="num">${moveNo}.${white ? '' : '..'}</span>`;
-    html += `<button class="san" data-ply="${i + 1}" aria-label="Move ${moveNo}, ${white ? 'white' : 'black'}: ${spoken(sans[i])}"${i + 1 === current ? ' aria-current="true"' : ''}><span>${sans[i]}</span></button>`;
+    html += `<button class="san" data-ply="${i + 1}" aria-label="${plyText(i + 1)}"${i + 1 === current ? ' aria-current="true"' : ''}>${sanHtml(i + 1)}</button>`;
     if (!white || i === sans.length - 1) html += '</li>';
   }
   ol.innerHTML = html;
@@ -1158,7 +1240,7 @@ function setView(ply) {
   document.body.classList.toggle('reviewing', viewPly !== null);
   computeLegal();
   renderBoard({ animate: true }); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
-  if (viewPly !== null) announce(viewPly ? `Move ${viewPly}: ${spoken(sans[viewPly - 1])}` : 'Start position');
+  if (viewPly !== null) announce(viewPly ? plyText(viewPly) : 'Start position');
   else announce('Back to the game.');
 }
 
@@ -1193,6 +1275,7 @@ function closeAllSheets() { closeSheet(false); }
 
 function openHome(focus = true) {
   closeSheet(false);
+  pauseAnalysis();
   homeOpen = true;
   renderHome();
   $('home').classList.add('open');
@@ -1206,6 +1289,7 @@ function closeHome() {
   homeOpen = false;
   $('home').classList.remove('open');
   updateInert();
+  analyse();
 }
 
 let homeOpp = settings.opp, homeColor = settings.color;
@@ -1247,6 +1331,7 @@ function fillGameOver() {
   $('over-reason').textContent = `${t.reason[0].toUpperCase()}${t.reason.slice(1)} against ${o.name}.`;
   const moves = Math.ceil(game.moves.length / 2);
   $('over-stats').textContent = `${moves} move${moves === 1 ? '' : 's'} · ${game.hints} hint${game.hints === 1 ? '' : 's'} · ${game.undos} takeback${game.undos === 1 ? '' : 's'}`;
+  fillMarks();
 }
 
 // ---------------------------------------------------------------- PGN / share
@@ -1364,6 +1449,7 @@ function resync() {
   if (newer) { goReadOnly(); return; }
   if (stored && game && stored.id === game.id && stored.moves.length === game.moves.length && !!stored.result === !!game.result) {
     if (!engine.pending && !thinking) maybeEngineMove(); // a search lost while suspended
+    analyse();
     return;
   }
   if (stored) adopt(stored);
@@ -1414,7 +1500,11 @@ function wire() {
   $('opt-update').addEventListener('click', () => applyUpdateIfWaiting(true));
   $('opt-about').addEventListener('click', () => openSheet('sheet-about'));
 
-  $('over-review').addEventListener('click', () => closeSheet());
+  $('over-review').addEventListener('click', () => { // straight to your first key moment, if any are in yet
+    closeSheet();
+    const k = keyMoments(), first = k.find((x) => moverAt(x - 1) === playerSide()) ?? k[0];
+    if (first) setView(first); else unzoom();
+  });
   $('over-rematch').addEventListener('click', () => { closeSheet(false); newGame(game.opp, game.chose || game.color); });
   $('over-new').addEventListener('click', () => openHome());
   $('over-share').addEventListener('click', shareGame);
@@ -1423,6 +1513,7 @@ function wire() {
   $('prev-move').addEventListener('click', () => setView((viewPly === null ? game.moves.length : viewPly) - 1));
   $('next-move').addEventListener('click', () => { if (viewPly !== null) setView(viewPly + 1); });
   $('return-live').addEventListener('click', () => setView(Infinity));
+  $('next-mark').addEventListener('click', nextKeyMoment);
 
   $('opponents').addEventListener('click', (e) => {
     const b = e.target.closest('.opp-card');
@@ -1577,6 +1668,7 @@ function boot() {
       engineHold = false;
       engine.start();
       maybeEngineMove();
+      analyse();
       // WebKit routes worker loads through the page's main thread, so the offline install is kept
       // well clear of launch (measured: ~0.8 s of main-thread work on a starved single core).
       setTimeout(registerSW, 2500);

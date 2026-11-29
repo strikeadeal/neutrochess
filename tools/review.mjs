@@ -1,17 +1,19 @@
 // Review captures: every screen and moment from the redesign brief, at three phone sizes, in Playwright
 // WebKit (or Chromium), plus short recordings. Dev-only; output goes to review/ (never shipped).
 //   node tools/serve.mjs 4175 &   (DIST=... to serve another build)
-//   node tools/review.mjs <outDir> [webkit|chromium] [--video] [--frames] [--2d] [--only=se,393]
+//   node tools/review.mjs <outDir> [webkit|chromium] [--video] [--frames] [--2d] [--only=se,393] [--moments=20,21]
 // --frames (WebKit): Playwright's WebKit screenshot API paints 3D-transformed layers without perspective, but its
 // video screencast comes from the real compositor. --frames records each moment and keeps the last frame (1x).
 import { webkit, chromium } from '@playwright/test';
 import { mkdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { Position } from '../src/chess.js';
 
 const out = process.argv[2] || 'review/out';
 const engine = process.argv.includes('chromium') ? chromium : webkit;
 const video = process.argv.includes('--video'), framesMode = process.argv.includes('--frames');
 const only = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
+const moments = (process.argv.find((a) => a.startsWith('--moments=')) || '').slice(10).split(',').filter(Boolean); // e.g. 20,21
 const base = process.env.BASE_URL || 'http://localhost:4175/neutrochess/';
 mkdirSync(out, { recursive: true });
 
@@ -21,6 +23,11 @@ export const PHONES = [
   { name: 'promax', width: 430, height: 932, safe: '59,34' },
 ];
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const G3 = (() => { // Game 3 from REVIEW.md, as UCI
+  const p = new Position();
+  return 'e4 Nc6 Nf3 e6 d4 Nf6 Nc3 Bb4 Bd3 d5 e5 Bxc3+ bxc3 Ne4 Bxe4 dxe4 Ng5 Qd5 Qh5 g6 Qh4 Qd8 Qxe4 Qd5 Qf3 Qxf3 Nxf3 a5 Ba3 b6 O-O h5 Nd2 a4 Ne4 Ba6 Nf6+ Kd8 Rfd1 Kc8 d5 Nxe5 dxe6 fxe6 Re1 Nc4 Bb4 c5 Rxe6 cxb4 cxb4 Rd8 Ne4 Bb7 Nc3 g5 Rh6 h4 Rh5 Rg8 Rd1 Kc7 Rd4 Na3 Rd2 Rad8 Re2 Rd7 f3 Rgg7 Ne4 Bxe4 fxe4 Rd1+ Kf2 Rf7+ Ke3 Nc4#'
+    .split(' ').map((s) => { const m = p.moveFromSan(s), u = p.uci(m); p.make(m); return u; });
+})();
 const MID = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'c2c3', 'g8f6', 'd2d4', 'e5d4', 'c3d4', 'c5b4', 'b1c3', 'f6e4', 'e1g1', 'e4c3', 'b2c3', 'b4c3', 'd1b3', 'c3a1'];
 const game = (extra) => ({ id: 'shot' + Math.random().toString(36).slice(2, 6), opp: 'priya', color: 'w', chose: 'w', fen: START, moves: MID, result: null, hints: 1, undos: 0, startedAt: Date.UTC(2026, 10, 28), endedAt: null, ...extra });
 const env = (data) => JSON.stringify({ schema: 1, rev: 1, tab: 'seed', at: 0, data });
@@ -62,6 +69,16 @@ const MOMENTS = [
   ['17-flipped', game({}), {}, async (p) => { await p.click('#btn-options'); await settle(p, 400); await p.click('#opt-flip'); await settle(p, 1400); }],
   ['18-black', game({ color: 'b', chose: 'b', moves: MID.slice(0, 19) }), {}, null],
   ['19-options', game({}), {}, async (p) => { await p.click('#btn-options'); await settle(p, 500); }],
+  // Post-game review (Game 3 in REVIEW.md): the result card's count, then 38.Kf2 with Re1 drawn as the better move.
+  ['20-review-card', game({ opp: 'ofori', color: 'b', chose: 'b', moves: G3.slice(0, -1) }), {}, async (p) => {
+    await tap(p, 'a3'); await settle(p, 300); await tap(p, 'c4');
+    await p.waitForFunction(() => /^(Your|No)/.test(document.getElementById('over-marks').textContent), null, { timeout: 120000 }); await settle(p, 600);
+  }],
+  ['21-key-moment', game({ opp: 'ofori', moves: G3, result: { result: '0-1', reason: 'checkmate' }, endedAt: Date.UTC(2026, 10, 28) }), {}, async (p) => {
+    await p.click('#home-close');
+    await p.waitForSelector('#moves .san[data-ply="77"] .mk, #moves .san[data-ply="75"] .mk', { timeout: 120000 }); await settle(p, 1500);
+    await p.click('#moves .san[data-ply="75"]'); await settle(p, 1200);
+  }],
 ];
 const V2D = process.argv.includes('--2d'); // the same moments in the 2D view (the first release's design)
 
@@ -69,7 +86,7 @@ const browser = await engine.launch();
 for (const ph of PHONES.filter((p) => !only.length || only.includes(p.name))) {
   const opts = { viewport: { width: ph.width, height: ph.height }, deviceScaleFactor: framesMode ? 1 : 2, isMobile: true, hasTouch: true };
   let ctx = framesMode ? null : await browser.newContext(opts);
-  for (const [name, g, settings, act, o = {}] of MOMENTS) {
+  for (const [name, g, settings, act, o = {}] of MOMENTS.filter((m) => !moments.length || moments.includes(m[0].slice(0, 2)))) {
     if (framesMode) ctx = await browser.newContext({ ...opts, recordVideo: { dir: `${out}/video-tmp`, size: { width: ph.width, height: ph.height } } });
     const page = await ctx.newPage();
     await page.addInitScript(seedScript(g, settings, V2D ? '2d' : null));
