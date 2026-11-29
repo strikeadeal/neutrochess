@@ -4,10 +4,10 @@ Everything here was produced by the tools in `tools/`; nothing in this folder sh
 
 | What | Before (first release) | After (3D) |
 |---|---|---|
-| Every screen and moment from the brief, at iPhone SE (375×667), 393×852 and Pro Max (430×932) | `before/*.jpg`: Playwright WebKit stills (fine for the flat board) | `after/stills/*.jpg`: Chromium stills at device scale 2 (`*-flat.jpg` = the Flat view, 393 only) |
+| Every screen and moment from the brief, at iPhone SE (375×667), 393×852 and Pro Max (430×932) | `before/*.jpg`: Playwright WebKit stills (fine for the flat board) | `after/stills/*.jpg`: 3D as Chromium stills at device scale 2; `*-2d.jpg` = the 2D view (the first release's design), Playwright WebKit stills like `before/`, so the two compare pixel for pixel |
 | The same moments, from real WebKit's compositor | — | `after/webkit-frames/*.jpg`: last video frame per moment, 1× |
 | Recordings: a full move with the reply, a capture, checkmate (WebKit) | `before/393-{move,capture,checkmate}.webm` | `after/recordings/393-{move,capture,checkmate}.webm` |
-| Measurements (`tools/measure.mjs`) | `before/measure-{webkit,chromium}.json` | `after/measure-{webkit,chromium}[-flat].json` |
+| Measurements (`tools/measure.mjs`) | `before/measure-{webkit,chromium}.json` | `after/measure-{webkit,chromium}[-2d].json` |
 | Complete games through the UI in WebKit (`tools/playthrough.mjs`) | — | `after/playthrough-webkit.json` |
 
 **Why the after stills are from Chromium:** Playwright's WebKit screenshot API on Linux paints 3D-transformed layers without perspective. Its video screencast (from the real compositor) is correct, hence the WebKit frames. See VERIFICATION.md.

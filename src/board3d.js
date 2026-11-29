@@ -14,7 +14,7 @@ const D2R = Math.PI / 180;
 
 // Camera state. World: x right, y up, z away from the player (at spin 0). Square (vx, vy) in visual
 // coordinates (vy = 0 is the far row) has its centre at (vx - 3.5, 0, 3.5 - vy).
-export const cam = { view: '3d', W: 1, H: 1, e: 60 * D2R, D: 60, k: 1, cx: 0, cy: 0, spin: 0, s0: 40, zoom: 1, zx: 0, zy: 0 };
+export const cam = { W: 1, H: 1, e: 60 * D2R, D: 60, k: 1, cx: 0, cy: 0, spin: 0, s0: 40, zoom: 1, zx: 0, zy: 0 };
 let C = [0, 0, 0], F = [0, 0, 0], U = [0, 0, 0];
 
 function setAngles(e) {
@@ -32,15 +32,14 @@ export function proj(p) {
   const d = sub(rot(p), C), zc = dot(d, F), s = cam.k / zc;
   return { x: cam.cx + d[0] * s, y: cam.cy - dot(d, U) * s, s };
 }
-const baseOffset = () => (cam.view === 'flat' ? 0.26 : 0); // flat view: standing sprites sit low in their square
-export const squarePoint = (vx, vy, h = 0) => proj([vx - 3.5, h, 3.5 - vy - baseOffset()]);
+export const squarePoint = (vx, vy, h = 0) => proj([vx - 3.5, h, 3.5 - vy]);
 
 // Fit the camera to a W x H area: the near rank spans the width (less the margin); if the whole board
 // (with the back-rank pieces standing above it) is too tall, shrink to fit the height. Centred vertically.
-export function fit(W, H, view) {
-  cam.view = view; cam.W = W; cam.H = H; cam.spin = 0;
+export function fit(W, H) {
+  cam.W = W; cam.H = H; cam.spin = 0;
   cam.D = LOOK.camera.distance;
-  setAngles((view === 'flat' ? LOOK.flat.elevation : LOOK.camera.elevation) * D2R);
+  setAngles(LOOK.camera.elevation * D2R);
   const m = LOOK.camera.nearMargin;
   const zcNear = dot(sub([0, 0, -4], C), F);
   cam.cx = W / 2; cam.cy = 0;
@@ -142,4 +141,4 @@ export function setSpin(a, elevDeg) {
   cam.spin = a;
   if (elevDeg) setAngles(elevDeg * D2R);
 }
-export function resetAngles() { cam.spin = 0; setAngles((cam.view === 'flat' ? LOOK.flat.elevation : LOOK.camera.elevation) * D2R); }
+export function resetAngles() { cam.spin = 0; setAngles(LOOK.camera.elevation * D2R); }

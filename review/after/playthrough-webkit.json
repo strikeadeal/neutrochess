@@ -8,14 +8,14 @@
    "theme": "sage",
    "input": "touch",
    "reduced": false,
-   "plies": 105,
+   "plies": 125,
    "promotions": 1,
    "result": {
     "result": "1-0",
     "reason": "checkmate"
    },
    "card": "You won",
-   "seconds": 42,
+   "seconds": 48,
    "errors": []
   },
   {
@@ -25,31 +25,31 @@
    "theme": "walnut",
    "input": "voiceover",
    "reduced": true,
-   "plies": 105,
-   "promotions": 0,
+   "plies": 99,
+   "promotions": 1,
    "result": {
-    "result": "1-0",
-    "reason": "checkmate"
+    "result": "1/2-1/2",
+    "reason": "stalemate"
    },
-   "card": "You lost",
-   "seconds": 40,
+   "card": "Draw",
+   "seconds": 38,
    "errors": []
   },
   {
    "opp": "Aiko",
    "color": "White",
-   "view": "flat",
+   "view": "2d",
    "theme": "slate",
    "input": "touch",
    "reduced": false,
-   "plies": 52,
-   "promotions": 0,
+   "plies": 60,
+   "promotions": 1,
    "result": {
     "result": "0-1",
     "reason": "checkmate"
    },
    "card": "You lost",
-   "seconds": 16,
+   "seconds": 17,
    "errors": []
   },
   {
@@ -59,24 +59,24 @@
    "theme": "slate",
    "input": "touch",
    "reduced": true,
-   "plies": 193,
-   "promotions": 1,
+   "plies": 209,
+   "promotions": 0,
    "result": {
-    "result": "1/2-1/2",
-    "reason": "insufficient"
+    "result": "1-0",
+    "reason": "checkmate"
    },
-   "card": "Draw",
-   "seconds": 75,
+   "card": "You lost",
+   "seconds": 76,
    "errors": []
   },
   {
    "opp": "Tomasz",
    "color": "White",
-   "view": "flat",
+   "view": "2d",
    "theme": "walnut",
    "input": "voiceover",
    "reduced": false,
-   "plies": 64,
+   "plies": 70,
    "promotions": 0,
    "result": {
     "result": "0-1",
@@ -93,14 +93,31 @@
    "theme": "sage",
    "input": "touch",
    "reduced": false,
-   "plies": 43,
+   "plies": 37,
    "promotions": 0,
    "result": {
     "result": "1-0",
     "reason": "checkmate"
    },
    "card": "You lost",
-   "seconds": 33,
+   "seconds": 27,
+   "errors": []
+  },
+  {
+   "opp": "Priya",
+   "color": "Black",
+   "view": "2d",
+   "theme": "sage",
+   "input": "touch",
+   "reduced": true,
+   "plies": 35,
+   "promotions": 0,
+   "result": {
+    "result": "1-0",
+    "reason": "checkmate"
+   },
+   "card": "You lost",
+   "seconds": 14,
    "errors": []
   }
  ]

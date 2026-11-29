@@ -24,10 +24,6 @@ export const LOOK = {
     // BAKED. The window each sprite covers, in squares, around the piece's base centre: x0, x1, y0 (down), y1 (up).
     window: [-0.65, 0.65, -0.45, 0.85],
   },
-  flat: {
-    // RUNTIME. The Flat view: camera straight down, same pieces and materials.
-    elevation: 90,
-  },
   board: {
     rail: 0.42, // BAKED + RUNTIME. Frame width around the playing area, in squares.
     thickness: 0.34, // RUNTIME. Board thickness (the lit front edge), in squares.

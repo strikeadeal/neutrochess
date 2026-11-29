@@ -102,7 +102,7 @@ for (const ph of PHONES) {
     await page.goto(`${base}?debugsafe=${ph.safe}`);
     await page.waitForTimeout(1500);
     r[color] = await page.evaluate(({ sigma }) => {
-      // The app's own hit-test if it exposes one (3D build); otherwise the flat grid's (identical to its sqFromPoint).
+      // The app's own hit-test if it exposes one; otherwise (the first release) the flat grid's, identical to its sqFromPoint.
       const api = window.__nc;
       const board = document.getElementById('board').getBoundingClientRect();
       const names = [...document.querySelectorAll('#squares .sq')].map((b) => b.getAttribute('aria-label').split(',')[0]);
@@ -137,7 +137,7 @@ for (const ph of PHONES) {
       const far = out.slice(0, 8), near = out.slice(56);
       const minBy = (k) => out.reduce((a, b) => (b[k] < a[k] ? b : a));
       const pc = [...document.querySelectorAll('#pieces .pc')].map((e) => e.getBoundingClientRect());
-      const pieceInfo = api ? api.pieceSizes() : { minW: Math.min(...pc.map((b) => b.width * 0.56)), minH: Math.min(...pc.filter((b, i) => true).map((b) => b.height * 0.5)) };
+      const pieceInfo = api && api.view() === '3d' ? api.pieceSizes() : { minW: Math.min(...pc.map((b) => b.width * 0.56)), minH: Math.min(...pc.filter((b, i) => true).map((b) => b.height * 0.5)) };
       return {
         smallestSquare: { name: minBy('h').name, w: minBy('h').w, h: minBy('h').h, narrowest: minBy('w').w },
         largestSquare: { w: Math.max(...out.map((o) => o.w)), h: Math.max(...out.map((o) => o.h)) },

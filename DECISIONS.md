@@ -246,7 +246,7 @@ Written before the bulk of the work and updated with measurements at the end. Tu
   - promotion is a burst;
   - at game start the pieces settle onto the board;
   - flipping the board orbits the camera around it.
-- **Two views,** both finished and remembered: **3D** (default) and **Flat** (camera straight down, same pieces and materials, full-size squares) for anyone who wants maximum precision.
+- **Two views,** both finished and remembered: **3D** (default) and **Flat** (camera straight down, same pieces and materials, full-size squares) for anyone who wants maximum precision. *Superseded by §16: the second view is now the first release's 2D design, and Flat is gone.*
 
 ### Rendering approach: CSS 3D layers driven by one JS camera, and ray-traced sprites rendered offline
 
@@ -284,7 +284,7 @@ Written before the bulk of the work and updated with measurements at the end. Tu
 - **What you see is what you tap.** A tap lands on a piece's visible body first, nearest piece first, using a 32×32 silhouette of each sprite. Only otherwise does it land on the board plane under the finger.
 - **No piece covers the centre of the square behind it.** The king's crown was lowered 4.5% to guarantee this. So every square can always be tapped at its centre, and the tests do exactly that.
 - **Drag** holds the piece up above the square it will land on, with its shadow and an outline on that square.
-- **The Flat view** keeps the original square size (46.9 px on an SE) for anyone who wants it, and is remembered.
+- **The Flat view** keeps the original square size (46.9 px on an SE) for anyone who wants it, and is remembered. *(Now the 2D view, §16, which keeps the same square sizes.)*
 - **Input is unchanged:**
   - tap, drag, legal-move markers, castling onto the rook, the promotion picker (now a tray of four rendered pieces, each at least 54 px), the move list, hint and undo;
   - every state change is synchronous; animations only follow the state, and any tap finishes a camera orbit at once.
@@ -316,7 +316,7 @@ Sources: [chess.com "new 3d boards"](https://www.chess.com/blog/SonofPearl/new-3
 
 ### Performance and size budgets, with measured results
 
-Measured with `tools/measure.mjs` (raw numbers in `review/before/` and `review/after/`). WebKit is Playwright's WebKit 26.6 at normal speed; Chromium runs with 4× CPU throttling. Neither is an iPhone. They show regressions, not on-device timings.
+Measured with `tools/measure.mjs` (raw numbers in `review/before/` and `review/after/`). *The Flat column is historical: Flat was replaced by 2D (§16), whose numbers are in VERIFICATION.md and match the first release.* WebKit is Playwright's WebKit 26.6 at normal speed; Chromium runs with 4× CPU throttling. Neither is an iPhone. They show regressions, not on-device timings.
 
 | Budget | Target | Before | After (3D / Flat) | Met? |
 |---|---|---|---|---|
@@ -360,3 +360,38 @@ Measured with `tools/measure.mjs` (raw numbers in `review/before/` and `review/a
 - **No shader compilation and no GPU context to lose:** there's no WebGL. Returning from the background re-measures the screen and re-lays out the board (`onVisible → layoutBoard`). iOS restores the composited layers itself.
 - **Image decoding never blocks a tap or a screen change.** Sprites and the current board are decoded off the main thread with `img.decode()` before the board fades in (a 2.5 s fallback reveals it regardless). Another board is decoded when you pick it, and swapped in once ready. Opening Options decodes nothing (the swatches are gradients).
 - **Nothing animates when nothing moves.** Moves, captures, the topple, the drop-in and effects are Web Animations on `transform`/`opacity`, which end on their own. The only `requestAnimationFrame` loop is the 0.9 s flip orbit, and any tap finishes it.
+
+## 16. The second view is the first release's 2D design
+
+- **Asked for:** the 3D/Flat switch should switch between the 3D redesign and the 2D design.
+- **Chosen:** Options → View is now **3D / 2D**. 2D is the first release's design in full:
+  - flat board colours;
+  - its vector pieces (`src/pieces.js`, restored unchanged);
+  - its 170 ms slides;
+  - its promotion picker (a column of four over the promotion file);
+  - its plainer interface (cards, keys, sheets and move list).
+  
+  Flat, the 3D build's top-down camera, is removed. A stored `'flat'` opens as 2D, so nobody who chose it lands back in 3D.
+- **Why the whole interface, not just the board:** "the 2D design" reads as the design people had before. A flat board inside the 3D chrome would be a third design that never shipped. If you'd rather keep the new chrome with only the old board, that's a small change: drop the `[data-view="3d"]` scope from the interface block in `styles.css`.
+- **How, with one codebase:**
+  - **Styles:** one stylesheet. The redesign's rules are scoped `:where([data-view="3d"])`, the first release's `:where([data-view="2d"])`, and unscoped rules are shared. `:where()` adds no specificity, so each view's cascade is the one it shipped with.
+  - **Before the first paint:** an inline script in `index.html` sets `data-view` from storage, so 2D never flashes 3D at launch.
+  - **Rendering:** `app.js` keeps both board renderers: the first release's grid (`syncPieces2d`, `place2d`, grid hit-testing, the old arrow and drag) and the 3D camera. Staging (lifts, topples, the orbit, the camera ease-in) runs only in 3D.
+  - **Switching:**
+    - the 3D images are decoded before switching to 3D, so nothing pops in;
+    - pieces are rebuilt;
+    - an open promotion picker is re-shown in the new view.
+  - **2D launches without decoding any 3D image.** The service worker still precaches them for offline use, so a 2D user still downloads the 3D assets on first install.
+- **Fidelity, measured against the first release** (`review/before/` against `review/after/stills/*-2d.jpg`, the same Playwright WebKit capture at 393×852):
+  - **match:** 14 of the 19 moments (no pixel differs by more than 10 of 255, which is JPEG noise): home, both game-start moments, selected piece, drag, check, mate, game over, hint, move review, the three boards, and playing Black;
+  - **differ by intent:** 3 (the promotion picker now shows its pieces, Flip now moves the pieces, and Options has the View row);
+  - **differ by timing:** 2 (in the capture moments, the computer's recapture was still sliding in when the still was taken).
+
+  Square sizes, piece sizes and simulated tap accuracy equal the first release's exactly, at all three phone sizes. Frame times and launch-to-first-tap are within run-to-run noise (VERIFICATION.md).
+- **First-release bugs fixed in 2D, each confirmed on the first release's build in WebKit and covered by a test that fails without the fix:**
+  - **Flip left the pieces where they were drawn.** After a flip, all 32 pieces were drawn on the wrong squares.
+  - **The promotion picker was blank.** The buttons' `background` shorthand reset the piece image.
+  - **A touch tap onto the promotion square picked a queen by itself.** The tap's trailing click landed on the queen button that had just opened under the finger. Now a click only counts if the press started on the picker, or for keyboard and VoiceOver activation.
+  - **Also, in both views:** the last captured-piece icon beside a name could be clipped by a few pixels.
+- **Found while testing the switch, fixed in both views:** in WebKit, a click on the Options sheet while it slid in scrolled `#app` (an `overflow: hidden` box can still be scrolled by script, focus and assistive tech), and the game moved up off the screen. `#app` is now `overflow: clip`, which can't scroll at all (Safari 16+). The switch test checks it, and fails 4 of 4 runs without the fix.
+- **What this costs:** about 1.5 KB gzipped (`pieces.js`) and a 55-line 2D block in the stylesheet. The redesign's tap-accuracy trade-off (§15) is now a real choice between the two designs people have actually seen.

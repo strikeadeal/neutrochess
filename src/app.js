@@ -5,6 +5,7 @@ import { OPPONENTS, opponentById, avatarSvg } from './opponents.js';
 import { createStore } from './store.js';
 import { sound, unlockAudio, setSoundEnabled, setSoundMaterial } from './sound.js';
 import { LOOK } from './look.js';
+import { pieceUrl } from './pieces.js';
 import { SIL } from './silhouettes.js';
 import {
   WX0, WX1, WY1, cam, fit, proj, layerMatrix, setPlayMatrix, floorPoint, spriteAt, spriteTransform, squarePoint, onSilhouette,
@@ -41,7 +42,9 @@ if (safe) {
 // ---------------------------------------------------------------- state
 const store = createStore();
 const settings = { sound: true, legal: true, theme: 'sage', flip: false, opp: 'pip', color: 'w', ...store.loadSettings() };
-let view = (store.loadPref('view') || {}).view === 'flat' ? 'flat' : '3d'; // own key: neutrochess:v1:view
+// '3d' (the redesign) or '2d' (the first release's design). Own key, neutrochess:v1:view, read by index.html before
+// the first paint. viewWanted runs ahead of view while a switch to 3D waits for its images to decode.
+let view = document.documentElement.dataset.view === '2d' ? '2d' : '3d', viewWanted = view;
 let game = null;          // persisted: { id, opp, color, chose, fen, moves[], result, hints, undos, startedAt, endedAt }
 let pos = null;           // live Position
 let sans = [];
@@ -254,7 +257,7 @@ function applyMove(m, { dropped = false } = {}) {
     if (st && st.reason === 'checkmate') { fx('mate', kingSq); later(Math.round(M.mate * 0.5), () => { if (game.id === gid && game.result && viewPly === null) zoomTo(kingSq); }); }
   });
   announce(`${byPlayer ? 'You played' : opp().name + ' played'} ${spoken(san)}.${st ? ' ' + resultText().title + ', ' + resultText().reason + '.' : ''}`);
-  if (st) { say(opp().lines[outcome() === 'win' ? 'lose' : outcome() === 'loss' ? 'win' : 'draw']); setTimeout(() => { if (game.result && !sheetOpen && !homeOpen) openSheet('sheet-over'); }, motion() ? land + M.mate + 500 : 750); }
+  if (st) { say(opp().lines[outcome() === 'win' ? 'lose' : outcome() === 'loss' ? 'win' : 'draw']); setTimeout(() => { if (game.result && !sheetOpen && !homeOpen) openSheet('sheet-over'); }, staged() ? land + M.mate + 500 : 750); }
   else maybeEngineMove();
 }
 
@@ -313,9 +316,10 @@ function resign() {
   openSheet('sheet-over');
 }
 
-// ---------------------------------------------------------------- board rendering (3D: the camera is board3d.js)
+// ---------------------------------------------------------------- board rendering (3D: the camera is board3d.js; 2D below)
 const M = LOOK.motion;
 const motion = () => !reducedMotion.matches;
+const staged = () => view === '3d' && motion(); // the 3D staging: effects, intro, mate zoom, flip orbit
 const later = (ms, fn) => (ms > 0 ? setTimeout(fn, ms) : fn());
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const sqEls = [], sideEls = [];
@@ -340,11 +344,15 @@ function buildBoard() {
 
 // Fit the camera and place every layer. Runs at launch, on resize/rotation and on a view change; never in a tap.
 function layoutBoard() {
+  document.documentElement.dataset.view = view;
+  if (view === '2d') { // the first release's board is laid out by CSS alone
+    for (const el of [$('scene'), $('b-top'), $('b-play'), $('b-fx'), $('b-drop'), ...sideEls]) el.removeAttribute('style');
+    return;
+  }
   const b = $('board'), w = b.clientWidth, h = b.clientHeight;
   if (!w || !h) return;
-  fit(w, h, view);
+  fit(w, h);
   document.documentElement.style.setProperty('--s0', cam.s0.toFixed(3) + 'px');
-  document.documentElement.dataset.view = view;
   applyCamera();
   for (const it of pcs) place(it);
 }
@@ -425,6 +433,7 @@ function renderBoard({ animate = false, move = 0, dropped = false } = {}) {
   // A king that was mated, or resigned, lies on its side while the game is over.
   let fallen = -1;
   const r = game.result;
+  if (view === '2d') { syncPieces2d(p.board, animate && motion(), move, dropped); renderArrow(); return 0; }
   if (viewPly === null && r && (r.reason === 'checkmate' || r.reason === 'resign')) fallen = p.kings[r.reason === 'resign' ? playerSide() : p.side];
   const land = syncPieces(p.board, animate && motion(), move, dropped, fallen);
   renderArrow();
@@ -510,7 +519,7 @@ function setFallen(it, on, delay) {
 }
 // Effects drawn on the board plane (#b-fx): capture ring, check pulse, promotion burst.
 function fx(kind, sq, delay = 0) {
-  if (!motion()) return;
+  if (!staged()) return;
   const { x, y } = visOf(sq), el = document.createElement('i');
   el.className = 'fx fx-' + kind;
   el.style.cssText = `left:${x * 12.5}%;top:${y * 12.5}%;animation-delay:${delay}ms`;
@@ -594,9 +603,72 @@ function pop(it) {
   run(it, it.el, [{ transform: spriteTransform(p.x, p.y, p.s * 0.7), opacity: 0.4 }, { transform: spriteTransform(p.x, p.y, p.s * 1.1), opacity: 1, offset: 0.6 }, { transform: p.t }], { duration: 380, easing: 'ease-out' });
 }
 
+// ---- 2D: the first release's pieces, as they were (vector art from pieces.js, sliding on a CSS transition),
+// plus one fix: when the board's orientation changes (flip, or a new game with the other colour), pieces that didn't
+// move are put on their new squares too. The first release left them where they were.
+let flip2d = null;
+function place2d(el, sq, anim) {
+  const { x, y } = visOf(sq);
+  el.classList.toggle('anim', anim);
+  el.style.transform = `translate(${x * 100}%, ${y * 100}%)`;
+}
+function syncPieces2d(board, animate, move, dropped) {
+  const want = [];
+  for (let sq = 0; sq < 120; sq++) {
+    if (sq & 0x88) { sq += 7; continue; }
+    if (board[sq]) want.push({ sq, code: code(board[sq]) });
+  }
+  const reorient = flip2d !== flipped();
+  flip2d = flipped();
+  const left = new Set(pcs), next = [];
+  const take = (w, item, anim) => {
+    left.delete(item);
+    if (item.code !== w.code) { item.el.className = 'pc p-' + w.code; item.code = w.code; }
+    item.el.classList.toggle('top', anim && item.sq !== w.sq);
+    if (item.sq !== w.sq || !anim) place2d(item.el, w.sq, anim && item.sq !== w.sq);
+    item.sq = w.sq;
+    next.push(item);
+  };
+  // 1. unchanged pieces
+  const rest = [];
+  for (const w of want) {
+    const same = [...left].find((it) => it.sq === w.sq && it.code === w.code);
+    if (same) { left.delete(same); same.el.classList.remove('top'); if (reorient) place2d(same.el, w.sq, false); next.push(same); } else rest.push(w);
+  }
+  // 2. the piece that just moved (keeps its element through promotion)
+  if (move) {
+    const from = moveFrom(move), to = moveTo(move);
+    const item = [...left].find((it) => it.sq === from);
+    const wi = rest.findIndex((w) => w.sq === to);
+    if (item && wi >= 0) { take(rest[wi], item, animate && !dropped); if (dropped) item.el.classList.remove('anim', 'drag'); rest.splice(wi, 1); }
+  }
+  // 3. other movers (castling rook, takebacks): nearest element with the same piece
+  for (const w of rest) {
+    let best = null, bd = 99;
+    for (const it of left) {
+      if (it.code !== w.code) continue;
+      const d = Math.abs((it.sq & 7) - (w.sq & 7)) + Math.abs((it.sq >> 4) - (w.sq >> 4));
+      if (d < bd) { bd = d; best = it; }
+    }
+    if (best) take(w, best, animate);
+    else {
+      const el = document.createElement('div');
+      el.className = 'pc p-' + w.code;
+      place2d(el, w.sq, false);
+      $('pieces').append(el);
+      next.push({ el, sq: w.sq, code: w.code });
+    }
+  }
+  // 4. captured/removed pieces fade out under the arriving piece
+  for (const it of left) {
+    if (animate) { it.el.classList.add('gone'); setTimeout(() => it.el.remove(), 180); } else it.el.remove();
+  }
+  pcs = next;
+}
+
 // Game start: the pieces settle onto the board, far ranks first.
 function intro() {
-  if (!motion()) return;
+  if (!staged()) return;
   for (const it of pcs) {
     const { x, y } = visOf(it.sq), p = spriteAt(x, y, 0), hi = spriteAt(x, y, 0.8);
     const o = { duration: 340, delay: y * 34 + (x % 2) * 10, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'backwards' };
@@ -608,7 +680,7 @@ function intro() {
 
 // Checkmate: the camera eases in on the fallen king.
 function zoomTo(sq) {
-  if (!motion()) return;
+  if (!staged()) return;
   const { x, y } = visOf(sq), p = squarePoint(x, y), sc = $('scene');
   sc.style.transformOrigin = `${p.x}px ${p.y}px`;
   zoomAnim = sc.animate([{ transform: 'none' }, { transform: `scale(${1 + M.zoomMate})` }], { duration: 1600, easing: 'cubic-bezier(.2,.6,.3,1)', fill: 'forwards' });
@@ -620,10 +692,10 @@ function unzoom() { if (zoomAnim) { zoomAnim.cancel(); zoomAnim = null; } }
 function flipBoard() {
   selected = -1;
   const done = () => { settings.flip = !settings.flip; persistSettings(); coordKey = ''; renderBoard(); };
-  if (!motion() || !game) { done(); return; }
+  if (!staged() || !game) { done(); return; }
   unzoom();
   renderBoard();
-  const t0 = performance.now(), base = view === 'flat' ? LOOK.flat.elevation : LOOK.camera.elevation, b = $('board');
+  const t0 = performance.now(), base = LOOK.camera.elevation, b = $('board');
   b.classList.add('spinning');
   let raf = 0;
   const end = () => {
@@ -650,6 +722,11 @@ function renderArrow() {
   const x1 = a.x + 0.5, y1 = a.y + 0.5, x2 = b.x + 0.5, y2 = b.y + 0.5;
   const len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len;
   const ex = x2 - ux * 0.32, ey = y2 - uy * 0.32;
+  if (view === '2d') {
+    svg.innerHTML = `<defs><marker id="ah" viewBox="0 0 4 4" refX="1.2" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L4 2L0 4Z" fill="rgba(60,150,255,.85)"/></marker></defs>
+    <line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="rgba(60,150,255,.85)" stroke-width="0.17" stroke-linecap="round" marker-end="url(#ah)"/>`;
+    return;
+  }
   svg.innerHTML = `<defs><marker id="ah" viewBox="0 0 4 4" refX="1.2" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L4 2L0 4Z" fill="#7cc4ff"/></marker></defs>
     <path class="arrow-glow" d="M${x1} ${y1}L${ex} ${ey}"/>
     <line class="arrow" x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" marker-end="url(#ah)"/>`;
@@ -772,11 +849,15 @@ const own = (sq) => pos.board[sq] && (pos.board[sq] >> 3) === playerSide();
 // Taps through the selected (hovering) piece onto a legal square behind it are moves.
 function aimOf(sq) {
   const it = pcs.find((p) => p.sq === sq), { x, y } = visOf(sq);
-  if (!it) { const c = squarePoint(x, y); return { x: c.x, y: cam.view === 'flat' ? c.y - 0.26 * c.s : c.y }; }
+  if (!it) return squarePoint(x, y);
   const a = AIM[it.code];
   return { x: it.x + a.dx * it.s, y: it.y - a.dy * it.s };
 }
 function hitSq(x, y) {
+  if (view === '2d') { // the first release's grid
+    const s = $('board').getBoundingClientRect().width / 8, vx = Math.floor(x / s), vy = Math.floor(y / s);
+    return vx < 0 || vx > 7 || vy < 0 || vy > 7 ? -1 : sqAt(vy * 8 + vx);
+  }
   const fl = floorPoint(x, y), floorSq = fl && fl.v >= 0 ? sqAt(fl.v) : -1;
   const it = pcs.slice().sort((a, b) => b.y - a.y).find((p) => onSilhouette(p.code, p.x, p.y, p.s, x, y));
   if (!it || it.sq === floorSq || floorSq < 0) return it ? it.sq : floorSq;
@@ -804,14 +885,17 @@ function tryMove(from, to, dropped = false) {
 }
 
 function showPromo(from, to, cands, dropped) {
-  promoPending = { from, to, cands }; promoPress = false;
-  const box = $('promo'), { x, y } = visOf(to), col = game.color, p = squarePoint(x, y);
+  promoPending = { from, to, cands, byPointer: performance.now() < suppressClickUntil }; promoPress = false; // opened by a press on the board?
+  const box = $('promo'), { x, y } = visOf(to), col = game.color;
   const order = [5, 2, 4, 3]; // queen, knight, rook, bishop
-  // A tray of the four pieces beside the promotion square, clamped on screen.
-  const b = Math.max(54, Math.round(cam.s0 * 1.2)), w = b * 4 + 18, h = b + 18;
-  const left = Math.min(Math.max(8, p.x - w / 2), cam.W - w - 8);
-  const top = y === 0 ? p.y + p.s * 0.55 : p.y - p.s * 0.6 - h;
-  box.innerHTML = `<div class="promo-tray" style="left:${left}px;top:${Math.min(Math.max(4, top), cam.H - h - 4)}px;--b:${b}px">${order.map((t) => `<button data-pr="${t}" class="p-${col}${' pnbrqk'[t]}" aria-label="Promote to ${PIECE_NAMES[t]}"></button>`).join('')}</div>`;
+  const btn = (t, style = '') => `<button data-pr="${t}"${style} class="p-${col}${' pnbrqk'[t]}" aria-label="Promote to ${PIECE_NAMES[t]}"></button>`;
+  if (view === '2d') box.innerHTML = order.map((t, i) => btn(t, ` style="left:${x * 12.5}%;top:${(y === 0 ? i : 7 - i) * 12.5}%"`)).join(''); // a column over the file
+  else { // a tray of the four pieces beside the promotion square, clamped on screen
+    const p = squarePoint(x, y), b = Math.max(54, Math.round(cam.s0 * 1.2)), w = b * 4 + 18, h = b + 18;
+    const left = Math.min(Math.max(8, p.x - w / 2), cam.W - w - 8);
+    const top = y === 0 ? p.y + p.s * 0.55 : p.y - p.s * 0.6 - h;
+    box.innerHTML = `<div class="promo-tray" style="left:${left}px;top:${Math.min(Math.max(4, top), cam.H - h - 4)}px;--b:${b}px">${order.map((t) => btn(t)).join('')}</div>`;
+  }
   box.classList.add('open');
   if (dropped) renderBoard();
   box.querySelector('button').focus({ preventScroll: true });
@@ -827,9 +911,11 @@ function closePromo() {
 function onPromoClick(e) {
   e.stopPropagation();
   const b = e.target.closest('button');
-  // A touch tap that opened the picker delivers its click afterwards, onto the picker's backdrop. That click
-  // isn't a "cancel": only a press that started on the picker can cancel it.
-  if (!b && !promoPress) return;
+  // A touch tap that opened the picker delivers its click afterwards, onto whatever is now under the finger: the
+  // backdrop, or in 2D the queen button over the square. That click is neither a cancel nor a choice. So a click
+  // counts only if its press started on the picker, except a button activated from the keyboard or VoiceOver when
+  // the picker was opened that way too.
+  if (!promoPress && (!b || promoPending?.byPointer)) return;
   suppressClickUntil = performance.now() + 400;
   const pend = promoPending;
   closePromo();
@@ -863,7 +949,13 @@ function onPointerMove(e) {
     if (Math.hypot(dx, dy) < 6) return;
     drag.started = true;
     halt(drag.item);
-    drag.item.el.classList.add('drag'); drag.item.sh.classList.add('drag');
+    drag.item.el.classList.remove('anim'); drag.item.el.classList.add('drag'); drag.item.sh?.classList.add('drag');
+  }
+  if (view === '2d') { // the first release: the piece follows the finger (held above it on touch), enlarged
+    const s = drag.rect.width / 8, x = e.clientX - drag.rect.left, y = e.clientY - drag.rect.top - (drag.touch ? s * 0.45 : 0);
+    drag.item.el.style.transform = `translate(${x - s / 2}px, ${y - s / 2}px) scale(${drag.touch ? 1.25 : 1.08})`;
+    hover(hitSq(x, y));
+    return;
   }
   const x = e.clientX - drag.rect.left, y = e.clientY - drag.rect.top - (drag.touch ? cam.s0 * 0.55 : 0);
   const fl = floorPoint(x, y);
@@ -872,12 +964,13 @@ function onPointerMove(e) {
   drag.item.el.style.transform = spriteAt(fl.fx - 0.5, fl.fy - 0.5, M.dragLift, g).t;
   drag.item.sh.style.transform = spriteAt(fl.fx - 0.5, fl.fy - 0.5, 0, 1.3).t;
   drag.item.sh.style.opacity = '0.45';
-  const over = fl.v >= 0 ? sqAt(fl.v) : -1;
-  if (over !== drag.hover) {
-    if (drag.hover >= 0) sqEls[visIndex(drag.hover)].classList.remove('hover');
-    drag.hover = over;
-    if (over >= 0) sqEls[visIndex(over)].classList.add('hover');
-  }
+  hover(fl.v >= 0 ? sqAt(fl.v) : -1);
+}
+function hover(over) {
+  if (over === drag.hover) return;
+  if (drag.hover >= 0) sqEls[visIndex(drag.hover)].classList.remove('hover');
+  drag.hover = over;
+  if (over >= 0) sqEls[visIndex(over)].classList.add('hover');
 }
 const visIndex = (sq) => { const { x, y } = visOf(sq); return y * 8 + x; };
 
@@ -887,9 +980,16 @@ function onPointerUp(e) {
   if (d.hover >= 0) sqEls[visIndex(d.hover)].classList.remove('hover');
   suppressClickUntil = performance.now() + 500;
   if (d.started) {
-    const to = d.hover, held = [d.item.el.style.transform, d.item.sh.style.transform, d.item.sh.style.opacity];
-    d.item.el.classList.remove('drag'); d.item.sh.classList.remove('drag');
-    if (e.type === 'pointerup' && to >= 0 && to !== d.sq && isTarget(d.sq, to)) {
+    const to = d.hover, legalDrop = e.type === 'pointerup' && to >= 0 && to !== d.sq && isTarget(d.sq, to);
+    d.item.el.classList.remove('drag');
+    if (view === '2d') { // the move puts it on its square; otherwise it slides back
+      place2d(d.item.el, d.sq, !legalDrop && motion());
+      if (legalDrop) tryMove(d.sq, to, true);
+      return;
+    }
+    const held = [d.item.el.style.transform, d.item.sh.style.transform, d.item.sh.style.opacity];
+    d.item.sh.classList.remove('drag');
+    if (legalDrop) {
       tryMove(d.sq, to, true); // the move places the piece on its square; it drops the last bit
       if (pcs.includes(d.item)) ease2(d.item, 110, ...held);
       return;
@@ -994,7 +1094,7 @@ function fillOptions() {
   $('opt-sound').checked = settings.sound;
   $('opt-legal').checked = settings.legal;
   for (const b of document.querySelectorAll('.themes button')) b.setAttribute('aria-checked', String(b.dataset.theme === settings.theme));
-  for (const b of document.querySelectorAll('.views button')) b.setAttribute('aria-checked', String(b.dataset.view === view));
+  for (const b of document.querySelectorAll('.views button')) b.setAttribute('aria-checked', String(b.dataset.view === viewWanted));
   $('opt-update').hidden = !updateWaiting;
   $('opt-flip').disabled = !game;
   $('opt-share').disabled = !game || !game.moves.length;
@@ -1168,7 +1268,7 @@ function wire() {
     b.addEventListener('click', () => {
       const th = b.dataset.theme;
       settings.theme = th; persistSettings(); fillOptions();
-      decodeAssets(themeFiles(th)).then(() => { if (settings.theme === th) applyTheme(); }); // swap once decoded
+      decodeAssets(view === '3d' ? themeFiles(th) : []).then(() => { if (settings.theme === th) applyTheme(); }); // 3D: swap once decoded
     });
   }
   $('opt-update').addEventListener('click', () => applyUpdateIfWaiting(true));
@@ -1226,15 +1326,26 @@ function wire() {
   reducedMotion.addEventListener?.('change', () => renderBoard());
 }
 
-function applyTheme() { document.documentElement.dataset.theme = settings.theme; setSoundMaterial(settings.theme); }
+function applyTheme() { document.documentElement.dataset.theme = settings.theme; setSoundMaterial(view === '3d' ? settings.theme : null); }
 
+// 3D <-> 2D. The choice is saved and shown at once; the 3D look waits until its images are decoded, then the board
+// is rebuilt in the other design.
 function setViewMode(v) {
-  if (v === view) return;
-  view = v;
-  store.savePref('view', { view });
-  layoutBoard();
+  if (v === viewWanted) return;
+  viewWanted = v;
+  store.savePref('view', { view: v });
   fillOptions();
-  if (motion()) $('scene').animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+  decodeAssets(v === '3d' ? [...themeFiles(settings.theme), ...SPRITES] : []).then(() => {
+    if (viewWanted !== v || view === v) return;
+    if (spinning) spinning.finish();
+    unzoom();
+    for (const it of pcs) { halt(it); it.el.remove(); it.sh?.remove(); }
+    pcs = [];
+    view = v;
+    layoutBoard(); applyTheme(); renderBoard();
+    if (promoPending) { const pp = promoPending; showPromo(pp.from, pp.to, pp.cands); }
+    if (motion()) $('scene').animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+  });
 }
 
 // Images are decoded off the main thread (img.decode) before anything paints them, so no tap or screen change
@@ -1251,6 +1362,11 @@ function decodeAssets(files) {
 }
 
 function installPieceStyles() {
+  let css = ''; // the 2D design's pieces: the first release's vector art
+  for (const c of 'wb') for (const t of 'pnbrqk') css += `:where([data-view="2d"]) .p-${c}${t}{background-image:${pieceUrl(c, t)}}`;
+  const style = document.createElement('style');
+  style.textContent = css;
+  document.head.append(style);
   $('brand-mark').className = 'brand-mark p-wn';
   for (const s of document.querySelectorAll('.seg-piece[data-piece]')) s.classList.add('p-' + s.dataset.piece);
 }
@@ -1270,6 +1386,12 @@ function exposeForTests() {
     hitName: (x, y) => { const o = origin(), sq = hitSq(x - o.left, y - o.top); return sq < 0 ? null : sqName(sq); },
     squareGeometry: () => {
       const o = origin();
+      if (view === '2d') {
+        return sqEls.map((el, v) => {
+          const r = el.getBoundingClientRect(), sq = sqAt(v), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+          return { name: sqName(sq), cx, cy, w: r.width, h: r.height, aim: pcs.some((p) => p.sq === sq) ? { x: cx, y: cy } : null };
+        });
+      }
       return sqEls.map((el, v) => {
         const vx = v & 7, vy = v >> 3, sq = sqAt(v);
         const P = (a, b) => proj([vx - 4 + a, 0, 4 - vy - b]);
@@ -1295,8 +1417,8 @@ function boot() {
   buildBoard();
   wire();
   const ready = () => document.documentElement.classList.add('assets-ready');
-  decodeAssets([...themeFiles(settings.theme), ...SPRITES]).then(ready);
-  setTimeout(ready, 2500); // never leave the board hidden
+  if (view === '2d') ready(); // the 2D design has nothing to decode
+  else { decodeAssets([...themeFiles(settings.theme), ...SPRITES]).then(ready); setTimeout(ready, 2500); } // never leave the board hidden
   layoutBoard();
   exposeForTests();
   $('about-version').textContent = VERSION.startsWith('__') ? 'dev' : VERSION;

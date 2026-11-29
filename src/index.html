@@ -15,6 +15,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
+<script>/* the chosen design (3D, or the first release's 2D) is set before the first paint; app.js reads it from here.
+   'flat' was the 3D build's top-down view, which 2D replaced. */
+try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(localStorage.getItem('neutrochess:v1:view')).data.view) ? '2d' : '3d'; } catch { document.documentElement.dataset.view = '3d'; }</script>
 <link rel="stylesheet" href="styles.css">
 <script type="module" src="app.js"></script>
 </head>
@@ -108,7 +111,7 @@
       <div class="row theme-row"><span id="view-label">View</span>
         <div class="views segmented small" role="radiogroup" aria-labelledby="view-label">
           <button role="radio" data-view="3d">3D</button>
-          <button role="radio" data-view="flat">Flat</button>
+          <button role="radio" data-view="2d">2D</button>
         </div>
       </div>
       <div class="row theme-row"><span id="theme-label">Board</span>
