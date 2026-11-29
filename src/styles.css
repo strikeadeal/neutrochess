@@ -149,13 +149,14 @@ svg { display: block; }
 .sq { position: relative; display: block; width: 100%; height: 100%; }
 :where([data-view="3d"]) .sq:focus-visible { outline: calc(var(--s0) * 0.07) solid #fff; outline-offset: calc(var(--s0) * -0.07); z-index: 1; }
 .sq::before, .sq::after { content: ""; position: absolute; pointer-events: none; }
+.sq.mark { background-image: linear-gradient(var(--mark), var(--mark)); } /* plan mode: a marked square */
 :where([data-view="3d"]) .sq.last::before { inset: 0; background: rgba(255, 190, 70, 0.34); }
 :where([data-view="3d"]) .sq.sel::before { inset: 0; background: rgba(255, 190, 70, 0.5); box-shadow: inset 0 0 0 calc(var(--s0) * 0.045) rgba(255, 215, 130, 0.95); }
 :where([data-view="3d"]) .sq.check::before { inset: -15%; background: radial-gradient(closest-side, rgba(255, 70, 45, 0.95), rgba(235, 40, 25, 0.55) 48%, rgba(220, 20, 10, 0) 100%); }
 :where([data-view="3d"]) .sq.hint::before { inset: 0; background: rgba(110, 185, 255, 0.42); }
 :where([data-view="3d"]) .sq.tgt::after { left: 50%; top: 50%; width: 30%; height: 30%; margin: -15% 0 0 -15%; border-radius: 50%; background: radial-gradient(circle at 50% 40%, rgba(255, 236, 190, 0.55), rgba(255, 200, 90, 0.75) 55%, rgba(120, 80, 20, 0.6) 100%); box-shadow: 0 0 calc(var(--s0) * 0.12) rgba(255, 200, 90, 0.55); }
 :where([data-view="3d"]) .sq.tgt.occ::after { inset: 4%; width: auto; height: auto; margin: 0; background: radial-gradient(circle, transparent 0 60%, rgba(255, 200, 90, 0.85) 62% 70%, transparent 72%); box-shadow: none; }
-:where([data-view="3d"]) .sq.hover::after { inset: 0; width: auto; height: auto; margin: 0; border-radius: 0; background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 calc(var(--s0) * 0.06) rgba(255, 255, 255, 0.85); }
+:where([data-view="3d"]) .sq.hover::after, :where([data-view="3d"]) .sq.pfrom::after { inset: 0; width: auto; height: auto; margin: 0; border-radius: 0; background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 calc(var(--s0) * 0.06) rgba(255, 255, 255, 0.85); }
 :where([data-view="3d"]) .sq .cr, :where([data-view="3d"]) .sq .cf { position: absolute; font-size: calc(var(--s0) * 0.22); font-weight: 750; line-height: 1; pointer-events: none; color: var(--coord-on-light); opacity: 0.85; transition: opacity 0.2s; }
 .sq.d .cr, .sq.d .cf { color: var(--coord-on-dark); }
 :where([data-view="3d"]) .sq .cr { left: 5%; top: 5%; }
@@ -207,7 +208,7 @@ svg { display: block; }
 
 /* Bottom actions */
 .actions {
-  flex: none; display: grid; grid-template-columns: repeat(4, 1fr);
+  flex: none; display: grid; grid-template-columns: repeat(5, 1fr);
   padding: 0 var(--safe-r) var(--safe-b) var(--safe-l);
   background: var(--bar); border-top: 1px solid var(--hair);
 }
@@ -215,6 +216,7 @@ svg { display: block; }
 .action svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .action:active:not(:disabled) { color: var(--text); background: rgba(255, 255, 255, 0.05); }
 .action:disabled { opacity: 0.35; }
+.action[aria-pressed="true"] { color: var(--accent); }
 .action.busy svg { animation: pulse 0.9s infinite alternate; }
 .action .badge { position: absolute; top: 10px; left: calc(50% + 10px); width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
 @keyframes pulse { from { opacity: 1; } to { opacity: 0.35; } }
@@ -341,6 +343,7 @@ svg { display: block; }
 :where([data-view="3d"]) .action { height: 56px; border-radius: 14px; background: linear-gradient(180deg, #3a3832, #2e2c28); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 3px 0 #151412, 0 5px 10px rgba(0, 0, 0, 0.3); color: #d6d1c5; transition: transform 0.08s, box-shadow 0.08s; }
 :where([data-view="3d"]) .action:active:not(:disabled) { transform: translateY(2px); background: linear-gradient(180deg, #34322d, #2a2824); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 0 #151412; color: var(--text); }
 :where([data-view="3d"]) .action:disabled { opacity: 0.4; }
+:where([data-view="3d"]) .action[aria-pressed="true"] { transform: translateY(2px); background: linear-gradient(180deg, #34322d, #2a2824); box-shadow: inset 0 0 0 1.5px rgba(242, 184, 75, 0.6), 0 1px 0 #151412; color: var(--accent); }
 :where([data-view="3d"]) .action svg { width: 24px; height: 24px; }
 
 /* Buttons with a lip */
@@ -443,7 +446,7 @@ svg { display: block; }
 :where([data-view="2d"]) .sq.hint::before { inset: 0; background: rgba(120, 190, 255, 0.45); }
 :where([data-view="2d"]) .sq.tgt::after { left: 50%; top: 50%; width: 30%; height: 30%; margin: -15% 0 0 -15%; border-radius: 50%; background: var(--dot); }
 :where([data-view="2d"]) .sq.tgt.occ::after { inset: 0; width: auto; height: auto; margin: 0; border-radius: 0; background: radial-gradient(circle, transparent 0 63%, var(--dot) 64%); }
-:where([data-view="2d"]) .sq.hover::after { inset: 0; width: auto; height: auto; margin: 0; border-radius: 0; background: none; box-shadow: inset 0 0 0 max(3px, calc(var(--board) * 0.009)) rgba(255, 255, 255, 0.75); }
+:where([data-view="2d"]) .sq.hover::after, :where([data-view="2d"]) .sq.pfrom::after { inset: 0; width: auto; height: auto; margin: 0; border-radius: 0; background: none; box-shadow: inset 0 0 0 max(3px, calc(var(--board) * 0.009)) rgba(255, 255, 255, 0.75); }
 :where([data-view="2d"]) .sq .cr, :where([data-view="2d"]) .sq .cf { position: absolute; font-size: max(9px, calc(var(--board) * 0.029)); font-weight: 700; line-height: 1; color: var(--coord-on-light); pointer-events: none; }
 :where([data-view="2d"]) .sq .cr { left: 3px; top: 3px; }
 :where([data-view="2d"]) .sq .cf { right: 3px; bottom: 2px; }

@@ -395,3 +395,30 @@ Measured with `tools/measure.mjs` (raw numbers in `review/before/` and `review/a
   - **Also, in both views:** the last captured-piece icon beside a name could be clipped by a few pixels.
 - **Found while testing the switch, fixed in both views:** in WebKit, a click on the Options sheet while it slid in scrolled `#app` (an `overflow: hidden` box can still be scrolled by script, focus and assistive tech), and the game moved up off the screen. `#app` is now `overflow: clip`, which can't scroll at all (Safari 16+). The switch test checks it, and fails 4 of 4 runs without the fix.
 - **What this costs:** about 1.5 KB gzipped (`pieces.js`) and a 55-line 2D block in the stylesheet. The redesign's tap-accuracy trade-off (§15) is now a real choice between the two designs people have actually seen.
+
+## 17. Plan mode: arrows and marked squares
+
+- **Asked for:** a "plan" mode for drawing arrows on the board while planning a move, looking like the reference screenshot (an analysis board with translucent orange arrows, knight moves drawn as an L, and a square marked red).
+- **Chosen:**
+  - **A Plan key** in the action bar, the fifth key (65 px wide on an SE; nothing clips at any size or in landscape). It shows pressed and amber while plan mode is on, and the board draws instead of moving.
+  - **Drag from square to square for an arrow; tap a square to mark it.** Doing either again removes it. That's the reference's right-drag and right-click, mapped to touch, since a phone has neither a right button nor a modifier key.
+  - **Keyboard and VoiceOver:** choose the start square, then the target; the same square twice marks it. Each step is announced, and the square labels say "arrow starts here" and "marked".
+  - **The look:**
+    - arrows run from the centre of the start square to the centre of the target: an 0.22-square shaft and a 0.56 × 0.46 head, `#ffaa00` at 80%;
+    - all arrows are one translucent group, so where they cross they don't darken;
+    - a knight's arrow takes its long leg first;
+    - a marked square is `rgba(235, 97, 80, 0.8)`.
+    
+    Every value is in `src/look.js` (`plan`).
+  - **3D and 2D.**
+    - **3D:** arrows are painted on the board plane, so pieces stand in front of them like real markings and perspective foreshortens them.
+    - **2D:** they're drawn over the pieces, as in the reference and as the first release drew its hint arrow.
+    
+    The Plan key is the one addition to the first release's interface in 2D.
+  - **A plan belongs to its position.** It's cleared when the position changes: your move, the reply, undo, stepping through the move list, or a new game. Leaving plan mode keeps it, so you can play the move you planned with the arrows still showing.
+  - **Nothing is saved.** The saved game keeps its shape.
+- **Rejected:**
+  - **Always-on gestures (no mode).** A drag already moves a piece and a tap selects one. On a phone, the mode is what keeps the normal input unchanged.
+  - **Long-press to draw.** It's slow, it fights with drag, and iOS shows its own long-press callouts.
+  - **Keeping arrows after the reply.** They would describe a position that no longer exists. Clearing them is also what the reference does.
+  - **A "clear all" control.** Arrows clear with the next move anyway, and each one toggles off. Add one if plans get long.

@@ -218,6 +218,7 @@ function newGame(oppId, chose) {
   store.loadGame(); // re-sync revision: starting fresh deliberately replaces whatever is stored
   game = g;
   persist();
+  if (planning) setPlanning(false, true);
   adopt(g);
   requestAnimationFrame(intro); // staged in the next frame (before it paints), so the tap that started the game returns at once
   say(opp().lines.hi);
@@ -318,6 +319,7 @@ function resign() {
 
 // ---------------------------------------------------------------- board rendering (3D: the camera is board3d.js; 2D below)
 const M = LOOK.motion;
+document.documentElement.style.setProperty('--mark', LOOK.plan.mark);
 const motion = () => !reducedMotion.matches;
 const staged = () => view === '3d' && motion(); // the 3D staging: effects, intro, mate zoom, flip orbit
 const later = (ms, fn) => (ms > 0 ? setTimeout(fn, ms) : fn());
@@ -413,6 +415,8 @@ function renderBoard({ animate = false, move = 0, dropped = false } = {}) {
   const lastFrom = last ? (last.charCodeAt(0) - 97) + 16 * (last.charCodeAt(1) - 49) : -1;
   const lastTo = last ? (last.charCodeAt(2) - 97) + 16 * (last.charCodeAt(3) - 49) : -1;
   const checkSq = p.inCheck() ? p.kings[p.side] : -1;
+  const key = `${game.id}:${ply}`;
+  if (marks.key !== key) { marks = { key, arrows: [], squares: new Set() }; planFrom = -1; } // a new position starts a clean plan
   const targets = new Map();
   if (selected >= 0) for (const m of legal) if (moveFrom(m) === selected) targets.set(moveTo(m), true);
   for (let v = 0; v < 64; v++) {
@@ -424,10 +428,14 @@ function renderBoard({ animate = false, move = 0, dropped = false } = {}) {
     cls.toggle('hint', !!hint && (sq === hint.from || sq === hint.to));
     cls.toggle('tgt', tgt && settings.legal);
     cls.toggle('occ', tgt && !!pc);
+    cls.toggle('mark', marks.squares.has(sq));
+    cls.toggle('pfrom', sq === planFrom);
     let label = sqName(sq) + (pc ? `, ${pc >> 3 ? 'black' : 'white'} ${PIECE_NAMES[pc & 7]}` : '');
     if (sq === selected) label += ', selected';
     if (tgt) label += pc ? ', capture' : ', move here';
     if (sq === checkSq) label += ', in check';
+    if (marks.squares.has(sq)) label += ', marked';
+    if (sq === planFrom) label += ', arrow starts here';
     el.setAttribute('aria-label', label);
   }
   // A king that was mated, or resigned, lies on its side while the game is over.
@@ -716,20 +724,36 @@ function flipBoard() {
 }
 
 function renderArrow() {
-  const svg = $('arrows');
-  if (!hint || viewPly !== null) { svg.innerHTML = ''; return; }
-  const a = visOf(hint.from), b = visOf(hint.to);
-  const x1 = a.x + 0.5, y1 = a.y + 0.5, x2 = b.x + 0.5, y2 = b.y + 0.5;
-  const len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len;
-  const ex = x2 - ux * 0.32, ey = y2 - uy * 0.32;
-  if (view === '2d') {
-    svg.innerHTML = `<defs><marker id="ah" viewBox="0 0 4 4" refX="1.2" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L4 2L0 4Z" fill="rgba(60,150,255,.85)"/></marker></defs>
-    <line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="rgba(60,150,255,.85)" stroke-width="0.17" stroke-linecap="round" marker-end="url(#ah)"/>`;
-    return;
-  }
-  svg.innerHTML = `<defs><marker id="ah" viewBox="0 0 4 4" refX="1.2" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L4 2L0 4Z" fill="#7cc4ff"/></marker></defs>
+  let html = '';
+  if (hint && viewPly === null) {
+    const a = visOf(hint.from), b = visOf(hint.to);
+    const x1 = a.x + 0.5, y1 = a.y + 0.5, x2 = b.x + 0.5, y2 = b.y + 0.5;
+    const len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+    const ex = x2 - ux * 0.32, ey = y2 - uy * 0.32;
+    html = view === '2d'
+      ? `<defs><marker id="ah" viewBox="0 0 4 4" refX="1.2" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L4 2L0 4Z" fill="rgba(60,150,255,.85)"/></marker></defs>
+    <line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="rgba(60,150,255,.85)" stroke-width="0.17" stroke-linecap="round" marker-end="url(#ah)"/>`
+      : `<defs><marker id="ah" viewBox="0 0 4 4" refX="1.2" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L4 2L0 4Z" fill="#7cc4ff"/></marker></defs>
     <path class="arrow-glow" d="M${x1} ${y1}L${ex} ${ey}"/>
     <line class="arrow" x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" marker-end="url(#ah)"/>`;
+  }
+  $('arrows').innerHTML = html + planSvg();
+}
+
+// Plan arrows, centre to centre; a knight's is an L, long leg first. One translucent group, so crossings don't darken.
+function planSvg() {
+  const P = LOOK.plan, list = pdrag && pdrag.to >= 0 && pdrag.to !== pdrag.from ? [...marks.arrows, [pdrag.from, pdrag.to]] : marks.arrows;
+  if (!list.length) return '';
+  const paths = list.map(([f, t]) => {
+    const a = visOf(f), b = visOf(t), pts = [[a.x + 0.5, a.y + 0.5]];
+    if (Math.abs(b.x - a.x) * Math.abs(b.y - a.y) === 2) pts.push(Math.abs(b.y - a.y) === 2 ? [a.x + 0.5, b.y + 0.5] : [b.x + 0.5, a.y + 0.5]);
+    const [px, py] = pts[pts.length - 1], ex = b.x + 0.5, ey = b.y + 0.5;
+    const len = Math.hypot(ex - px, ey - py), ux = (ex - px) / len, uy = (ey - py) / len;
+    const bx = ex - ux * P.headLength, by = ey - uy * P.headLength, w = P.head / 2;
+    return `<path d="M${pts.map((q) => q.join(' ')).join('L')}L${bx} ${by}" fill="none" stroke-width="${P.shaft}"/>`
+      + `<path d="M${ex} ${ey}L${bx - uy * w} ${by + ux * w}L${bx + uy * w} ${by - ux * w}Z" stroke="none"/>`;
+  }).join('');
+  return `<g class="plan" fill="${P.arrow}" stroke="${P.arrow}" opacity="${P.arrowOpacity}">${paths}</g>`;
 }
 
 // ---------------------------------------------------------------- other rendering
@@ -775,6 +799,7 @@ function renderButtons() {
   $('btn-hint').disabled = !live || !isPlayerTurn() || viewPly !== null;
   $('btn-hint').classList.toggle('busy', hintBusy);
   $('btn-undo').disabled = !canUndo();
+  $('btn-plan').disabled = !game;
   const n = game ? game.moves.length : 0, at = viewPly === null ? n : viewPly;
   $('prev-move').disabled = !game || at === 0;
   $('next-move').disabled = !game || viewPly === null;
@@ -835,6 +860,9 @@ function resultText() {
 
 // ---------------------------------------------------------------- input
 let drag = null, suppressClickUntil = 0, promoPress = false;
+// Plan mode (the Plan key): the board draws instead of moving. Arrows and marked squares belong to the position they
+// were drawn on (cleared in renderBoard when it changes); nothing is saved.
+let planning = false, planFrom = -1, pdrag = null, marks = { key: '', arrows: [], squares: new Set() };
 const canInteract = () => game && !readOnly && viewPly === null && isPlayerTurn() && !promoPending && !sheetOpen && !homeOpen;
 // A castle can also be entered as king onto its own rook (tap or drag), as most chess apps accept.
 const castleRook = (m) => moveTo(m) + (moveTo(m) > moveFrom(m) ? 1 : -2);
@@ -928,6 +956,7 @@ function onPointerDown(e) {
   if (e.button > 0 || promoPending) return;
   unlockAudio();
   if (spinning) spinning.finish();
+  if (planning) { planDown(e); return; }
   if (!canInteract()) return;
   const rect = $('board').getBoundingClientRect(), sq = hitSq(e.clientX - rect.left, e.clientY - rect.top);
   if (sq < 0) return;
@@ -943,6 +972,7 @@ function onPointerDown(e) {
 
 // While dragging, the piece is held up above the point it would land on, and its shadow falls on that square.
 function onPointerMove(e) {
+  if (pdrag) { planMove(e); return; }
   if (!drag || e.pointerId !== drag.id || !drag.item) return;
   const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
   if (!drag.started) {
@@ -975,6 +1005,7 @@ function hover(over) {
 const visIndex = (sq) => { const { x, y } = visOf(sq); return y * 8 + x; };
 
 function onPointerUp(e) {
+  if (pdrag) { planUp(e); return; }
   if (!drag || e.pointerId !== drag.id) return;
   const d = drag; drag = null;
   if (d.hover >= 0) sqEls[visIndex(d.hover)].classList.remove('hover');
@@ -1007,7 +1038,58 @@ function onSquareClick(e) {
   const b = e.target.closest('.sq');
   if (!b) return;
   unlockAudio();
+  if (planning) { if (canPlan()) planPick(sqAt(+b.dataset.v)); return; }
   tapSquare(sqAt(+b.dataset.v));
+}
+
+// ---- plan mode: drag from one square to another for an arrow, tap a square to mark it. Doing either again removes it.
+const canPlan = () => game && !promoPending && !sheetOpen && !homeOpen;
+function setPlanning(on, quietly = false) {
+  planning = on; planFrom = -1; pdrag = null;
+  $('btn-plan').setAttribute('aria-pressed', String(on));
+  if (on) { selected = -1; toast('Drag for arrows, tap to mark'); } // the toast is a live region too
+  else if (!quietly) announce('Plan mode off.');
+  if (game && !quietly) renderBoard(); // quietly: a new game is about to render its own board
+}
+function planDown(e) {
+  if (!canPlan()) return;
+  const rect = $('board').getBoundingClientRect(), sq = hitSq(e.clientX - rect.left, e.clientY - rect.top);
+  if (sq < 0) return;
+  suppressClickUntil = performance.now() + 700;
+  planFrom = -1;
+  pdrag = { from: sq, to: -1, id: e.pointerId, x0: e.clientX, y0: e.clientY, rect, started: false };
+  try { $('board').setPointerCapture(e.pointerId); } catch { /* not all pointers can be captured */ }
+}
+function planMove(e) {
+  if (e.pointerId !== pdrag.id || (!pdrag.started && Math.hypot(e.clientX - pdrag.x0, e.clientY - pdrag.y0) < 6)) return;
+  pdrag.started = true;
+  const x = e.clientX - pdrag.rect.left, y = e.clientY - pdrag.rect.top, fl = view === '3d' && floorPoint(x, y);
+  const to = view === '2d' ? hitSq(x, y) : fl && fl.v >= 0 ? sqAt(fl.v) : -1; // the tip follows the finger on the board
+  if (to !== pdrag.to) { pdrag.to = to; renderArrow(); }
+}
+function planUp(e) {
+  if (e.pointerId !== pdrag.id) return;
+  const d = pdrag; pdrag = null;
+  suppressClickUntil = performance.now() + 500;
+  if (e.type === 'pointerup' && !d.started) toggleMark(d.from);
+  else if (e.type === 'pointerup' && d.to >= 0 && d.to !== d.from) toggleArrow(d.from, d.to);
+  renderBoard();
+}
+// Keyboard and VoiceOver: choose the start square, then the target; the same square twice marks it.
+function planPick(sq) {
+  if (planFrom < 0) { planFrom = sq; announce(`Arrow from ${sqName(sq)}. Choose where it points, or ${sqName(sq)} again to mark it.`); }
+  else { if (planFrom === sq) toggleMark(sq); else toggleArrow(planFrom, sq); planFrom = -1; }
+  renderBoard();
+}
+function toggleArrow(from, to) {
+  const i = marks.arrows.findIndex(([f, t]) => f === from && t === to);
+  if (i >= 0) marks.arrows.splice(i, 1); else marks.arrows.push([from, to]);
+  announce(`${i >= 0 ? 'Arrow removed' : 'Arrow'}: ${sqName(from)} to ${sqName(to)}.`);
+}
+function toggleMark(sq) {
+  const had = marks.squares.delete(sq);
+  if (!had) marks.squares.add(sq);
+  announce(`${sqName(sq)} ${had ? 'unmarked' : 'marked'}.`);
 }
 
 // ---------------------------------------------------------------- review
@@ -1245,7 +1327,7 @@ function wire() {
   board.addEventListener('pointermove', onPointerMove);
   board.addEventListener('pointerup', onPointerUp);
   board.addEventListener('pointercancel', onPointerUp);
-  board.addEventListener('lostpointercapture', (e) => { if (drag && e.pointerId === drag.id) onPointerUp({ pointerId: e.pointerId, type: 'pointercancel' }); });
+  board.addEventListener('lostpointercapture', (e) => { const d = pdrag || drag; if (d && e.pointerId === d.id) onPointerUp({ pointerId: e.pointerId, type: 'pointercancel' }); });
   $('squares').addEventListener('click', onSquareClick);
   $('promo').addEventListener('click', onPromoClick);
   $('promo').addEventListener('pointerdown', (e) => { e.stopPropagation(); promoPress = true; });
@@ -1253,6 +1335,7 @@ function wire() {
   $('btn-options').addEventListener('click', () => openSheet('sheet-options'));
   $('btn-resign').addEventListener('click', () => openSheet('sheet-resign'));
   $('btn-hint').addEventListener('click', requestHint);
+  $('btn-plan').addEventListener('click', () => setPlanning(!planning));
   $('btn-undo').addEventListener('click', undo);
   $('resign-confirm').addEventListener('click', () => { closeSheet(false); resign(); });
   $('scrim').addEventListener('click', () => closeSheet());

@@ -14,6 +14,7 @@ A chess game for iPhone that you install from Safari. Play eight computer oppone
 - **Moving:** tap a piece, then tap where it should go, or drag it. Tap a piece where you see it: its head counts even where it overlaps the square behind. Amber dots show legal moves and rings show captures (you can turn these off in Options). When you drag, the piece is held up above your finger, and its shadow and an outline mark the square it will land on.
 - **Castling:** move the king two squares, or tap or drag it onto the rook.
 - **Promotion:** when a pawn reaches the last rank, choose a queen, knight, rook or bishop.
+- **Plan:** tap **Plan** to draw on the board while you think. Drag from one square to another for an arrow (a knight's arrow bends like its move), and tap a square to mark it; do either again to remove it. Pieces don't move while Plan is on: tap it again to play. The plan stays until the position changes. With VoiceOver or a keyboard, choose the start square, then the target; choose the same square twice to mark it.
 - **Hint:** an arrow shows the engine's best move for you. Hints are unlimited and counted on the result card and in the PGN.
 - **Undo:** takes back your last move and the computer's reply. It works while the computer is thinking, and after the game ends (the result is then removed from your record). Undos are also unlimited and counted.
 - **Resign:** asks for confirmation first, and counts as a loss.
@@ -81,6 +82,7 @@ CI=1 npx playwright test    # also Playwright WebKit (needs: npx playwright inst
 - **hit-testing in both designs:** every square's centre and every piece's body lands on the right square, in 3D and 2D, for both colours, at iPhone SE, 393×852 and Pro Max sizes. Real taps on every piece select and deselect it;
 - the 3D/2D view preference (its own storage key, kept across relaunch), switching mid-game and moving in each, the camera orbit on Flip (a tap mid-orbit finishes it), and reduced motion (nothing animates; the mated king is simply down);
 - the 2D view is the first release's design (its colours and vector pieces, no 3D images loaded), with three of its bugs fixed: flip now moves the pieces, the promotion picker shows its pieces, and a touch tap onto the promotion square no longer picks a queen by itself;
+- plan mode in both designs: arrows (a knight's as an L) and marked squares by drag, tap and keyboard/VoiceOver-style activation; nothing moves or is saved, and the plan clears when the position changes;
 - checkmate and resignation, and records;
 - resuming after a reload, including one in the middle of the computer's search;
 - two-tab safety, and refusing to overwrite a newer save;
