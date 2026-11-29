@@ -121,6 +121,11 @@ svg { display: block; }
 .moves .san span { display: inline-block; padding: 4px 7px; border-radius: 8px; }
 .moves .san[aria-current="true"] span { background: var(--bg-elev2); color: var(--text); }
 .moves .empty { color: var(--text-dim); font-size: 14px; }
+.moves .mk { color: #f5a524; margin-left: 1px; } /* review marks: ?? blunder, ? the rest */
+.moves .mk.blunder { color: #ff6b57; }
+.moves .san[aria-current="true"] .mk { color: inherit; }
+.key-btn { color: #f5a524; }
+.key-btn svg { stroke-width: 2; }
 .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; color: var(--text-dim); flex: none; }
 .icon-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .icon-btn:disabled { opacity: 0.3; }
@@ -165,6 +170,8 @@ svg { display: block; }
 .arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .arrows .arrow { stroke: #7cc4ff; stroke-width: 0.16; stroke-linecap: round; }
 .arrows .arrow-glow { stroke: rgba(124, 196, 255, 0.32); stroke-width: 0.44; stroke-linecap: round; fill: none; }
+.arrows.better .arrow { stroke: #7fdc8f; }
+.arrows.better .arrow-glow { stroke: rgba(127, 220, 143, 0.32); }
 
 /* Pieces: ray-traced sprites (tools/render-assets.mjs). One square = --s0 px; the window is 1.3 x 1.3 squares
    around the base point (LOOK.sprite.window), which is the transform origin. */

@@ -3,6 +3,7 @@
 // core next to a busy loop, so WebKit gets a slower-device squeeze too (see .github/workflows).
 import { test, expect } from '@playwright/test';
 import { seed, savedGame, waitState, move } from './helpers.js';
+import { Position } from '../../src/chess.js';
 
 // Budgets. 100 ms is the "feels instant" limit for a tap's handler and its visible response; the timer
 // probe's limit for any main-thread freeze is 250 ms (shared CI machines are noisy). Playwright's headless
@@ -105,6 +106,44 @@ test('engine search never blocks taps (full strength, throttled CPU)', async ({ 
   expect(worstDelay).toBeLessThan(BUDGET);
   expect(Math.max(...times)).toBeLessThan(BUDGET);
   expect(m.maxGap).toBeLessThan(GAP_BUDGET);
+});
+
+test('post-game analysis never blocks taps (throttled CPU)', async ({ page, browserName }) => {
+  await page.addInitScript(probe);
+  // A finished 39-move game (Game 3 in REVIEW.md); closing Home starts the analysis of all 79 positions.
+  const p = new Position(), moves = [];
+  for (const s of 'e4 Nc6 Nf3 e6 d4 Nf6 Nc3 Bb4 Bd3 d5 e5 Bxc3+ bxc3 Ne4 Bxe4 dxe4 Ng5 Qd5 Qh5 g6 Qh4 Qd8 Qxe4 Qd5 Qf3 Qxf3 Nxf3 a5 Ba3 b6 O-O h5 Nd2 a4 Ne4 Ba6 Nf6+ Kd8 Rfd1 Kc8 d5 Nxe5 dxe6 fxe6 Re1 Nc4 Bb4 c5 Rxe6 cxb4 cxb4 Rd8 Ne4 Bb7 Nc3 g5 Rh6 h4 Rh5 Rg8 Rd1 Kc7 Rd4 Na3 Rd2 Rad8 Re2 Rd7 f3 Rgg7 Ne4 Bxe4 fxe4 Rd1+ Kf2 Rf7+ Ke3 Nc4#'.split(' ')) {
+    const m = p.moveFromSan(s); moves.push(p.uci(m)); p.make(m);
+  }
+  await seed(page, savedGame({ opp: 'ofori', moves, result: { result: '0-1', reason: 'checkmate' }, endedAt: Date.now() }), SOUND_OFF);
+  await throttle(page, browserName);
+  await page.goto('./');
+  await settled(page);
+  await page.click('#home-close');
+  await expect(page.locator('#moves .mk').first()).toBeAttached({ timeout: 60000 });
+  const t0 = Date.now();
+  await resetGap(page);
+  const times = [];
+  for (let i = 0; i < 4; i++) {
+    await page.click('#btn-options', { timeout: 5000 });
+    await expect(page.locator('#sheet-options')).toHaveClass(/open/, { timeout: 3000 });
+    times.push(await responseTime(page, 'btn-options', 'sheet-options', true));
+    await page.click('#sheet-options [data-close]', { timeout: 5000 });
+    await expect(page.locator('#sheet-options')).not.toHaveClass(/open/, { timeout: 3000 });
+  }
+  await page.click('#moves .san >> nth=20'); // review while marks are still arriving
+  await expect(page.locator('#return-live')).toBeVisible({ timeout: 3000 });
+  await page.click('#next-mark');
+  await page.click('#return-live');
+  const m = await metrics(page), busy = Date.now() - t0;
+  const worstDelay = Math.max(...m.input.map((i) => i.delay));
+  console.log(`[${browserName}] during analysis (${busy} ms of taps): worst input delay ${worstDelay.toFixed(1)}ms, worst response ${Math.max(...times).toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
+  expect(worstDelay).toBeLessThan(BUDGET);
+  expect(Math.max(...times)).toBeLessThan(BUDGET);
+  expect(m.maxGap).toBeLessThan(GAP_BUDGET);
+  // Analysis was still running for these taps (Next key moment needs a mark; the last ones come later).
+  await expect(page.locator('#moves .san[data-ply="75"] .mk')).toBeAttached({ timeout: 120000 });
+  console.log(`[${browserName}] all 79 positions analysed ${((Date.now() - t0) / 1000).toFixed(1)} s after the first mark`);
 });
 
 test('buttons work immediately after every screen change', async ({ page, browserName }) => {

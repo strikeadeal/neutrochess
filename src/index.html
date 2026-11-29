@@ -36,6 +36,7 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
 
       <nav class="movebar" aria-label="Moves">
         <ol class="moves" id="moves"></ol>
+        <button class="icon-btn key-btn" id="next-mark" aria-label="Next key moment" hidden><svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6l1-7z"/></svg></button>
         <button class="icon-btn" id="prev-move" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
         <button class="icon-btn" id="next-move" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       </nav>
@@ -149,6 +150,7 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
     <h2 id="over-title">Game over</h2>
     <p class="sheet-text" id="over-reason"></p>
     <p class="over-stats" id="over-stats"></p>
+    <p class="over-stats" id="over-marks"></p>
     <div class="btn-pair"><button class="secondary" id="over-review">Review</button><button class="primary" id="over-rematch">Rematch</button></div>
     <div class="btn-pair"><button class="secondary" id="over-share">Share PGN</button><button class="secondary" id="over-new">New opponent</button></div>
   </section>
