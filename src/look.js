@@ -70,5 +70,6 @@ export const LOOK = {
     shaft: 0.22, // shaft width
     head: 0.56, // arrowhead width
     headLength: 0.46, // arrowhead length; the tip is at the target square's centre
+    eraseReach: 0.45, // Erase: a tap or swipe this near (in squares) to an arrow's centre line removes it
   },
 };

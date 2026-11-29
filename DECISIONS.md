@@ -421,4 +421,27 @@ Measured with `tools/measure.mjs` (raw numbers in `review/before/` and `review/a
   - **Always-on gestures (no mode).** A drag already moves a piece and a tap selects one. On a phone, the mode is what keeps the normal input unchanged.
   - **Long-press to draw.** It's slow, it fights with drag, and iOS shows its own long-press callouts.
   - **Keeping arrows after the reply.** They would describe a position that no longer exists. Clearing them is also what the reference does.
-  - **A "clear all" control.** Arrows clear with the next move anyway, and each one toggles off. Add one if plans get long.
+  - **A "clear all" control.** Arrows clear with the next move anyway, and each one toggles off. *(Superseded: Erase, below.)*
+
+### Erase (added after plan mode shipped)
+
+- **Asked for:** a way to remove lines while planning. Drawing the same arrow again to remove it worked, but nobody would guess it.
+- **Chosen: an Erase key.** While plan mode is on, the Undo key's place is taken by **Erase**. With it pressed:
+  - tap a line to remove it, or swipe across several;
+  - tapping a marked square unmarks it.
+  
+  When nothing is left, it goes back to drawing by itself, and it's disabled when there's nothing to erase.
+- **Why take Undo's place:**
+  - the bar stays at five keys;
+  - Undo is the one key that makes no sense mid-plan, since taking back a move would wipe the plan anyway;
+  - "erase" is what undo means while you're drawing.
+  
+  Leaving plan mode brings Undo back.
+- **Hit-testing:**
+  - A touch erases an arrow if it passes within 0.45 of a square of the arrow's centre line, including the knight's corner and the head (`LOOK.plan.eraseReach`). That's a band about twice the shaft's width, for a finger.
+  - It's measured on the board plane, ignoring pieces, because arrows are painted on the board in 3D.
+  - A swipe is filled in between pointer events every 0.2 squares, so a fast swipe can't jump over a line. A test swipes in three events and fails without the fill-in.
+- **Keyboard and VoiceOver:** while erasing, choosing a square erases its mark and the arrows that start or end there. Square labels now list their arrows ("arrow to d4", "arrow from d2"), so you can find them without seeing them.
+- **Rejected:**
+  - **Tap a line to remove it, with no separate tool.** A tap on a square an arrow passes through, its start square included, is also "mark this square". The two can't share one gesture.
+  - **A "clear all" button.** One swipe across the board does it, and a separate button would need a sixth key.

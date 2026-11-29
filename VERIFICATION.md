@@ -15,7 +15,7 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 9. **VoiceOver:** swipe across the board. Focus outlines now follow the tilted squares; check that they're where you'd expect.
 10. **The new icon:** add to the Home Screen again to see it.
 11. **2D** (Options → View → 2D): it should look and feel exactly like the first release. Then three things the first release got wrong on a phone: tap a pawn onto the last rank (the picker must stay open and show four pieces), and Flip (every piece must move to its new square). Switch back to 3D mid-game: the game shouldn't move off screen.
-12. **Plan** (the new key): tap Plan, then drag e2 → e4 and g1 → f3 (the knight's arrow should bend), and tap a square to mark it. No piece should move, and the page shouldn't scroll or zoom while you drag. The arrow's tip should follow your finger. Tap Plan again and play your move: the plan clears.
+12. **Plan** (the new key): tap Plan, then drag e2 → e4 and g1 → f3 (the knight's arrow should bend), and tap a square to mark it. No piece should move, and the page shouldn't scroll or zoom while you drag. The arrow's tip should follow your finger. Then tap **Erase** (in Undo's place): tap one arrow, and swipe quickly across the others. Each should disappear as your finger crosses it, and when nothing is left the key should let go. Tap Plan again and play your move: the plan clears.
 
 ## The 3D redesign: what was checked here
 
@@ -93,19 +93,20 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 
 ## Checked in Chromium (desktop Chromium, iPhone 13 emulation): not WebKit
 
-44 Playwright tests against the production build served under `/neutrochess/`, locally and in CI. The same suite runs in Playwright WebKit (below). All of the original 19 still pass unchanged on the 3D board; 25 are new for the 3D board, the 2D view and plan mode:
+46 Playwright tests against the production build served under `/neutrochess/`, locally and in CI. The same suite runs in Playwright WebKit (below). All of the original 19 still pass unchanged on the 3D board; 27 are new for the 3D board, the 2D view and plan mode:
 
 - **Hit-testing (12 tests):** iPhone SE, 393×852 and Pro Max; 3D and 2D; white and black; start position and a crowded middlegame. Every square's projected centre, points 30% of the way to its edges, and the centre of every piece's body each land on the right square. No square is narrower than 43 px or shallower than 36 px in 3D (46 px in 2D). Then real pointer taps on each of the player's pieces select it, and a second tap deselects it.
 - **View preference:** 2D is stored in its own key (`neutrochess:v1:view`), the settings key is byte-for-byte unchanged, a move works in 2D, and 2D survives a relaunch (set before the first paint).
 - **2D is the first release's design (3 tests):** its flat colours and vector pieces, with none of the 3D layers shown and no 3D image requested by the page; Flip puts every piece on its new square; switching 3D → 2D → 3D mid-game keeps the position, a move works in each, the game stays on screen, and 3D gets a shadow per piece back.
 - **Captured pieces** are drawn whole beside the name, in 3D and 2D (the last icon was clipped by a few pixels).
-- **Plan mode (3 tests):**
+- **Plan mode (5 tests):**
   - in 3D and 2D: a drag draws an arrow from centre to centre, a knight's is an L, and a tap marks a square;
   - drawing either again removes it, and nothing moves or is saved;
   - after leaving plan mode, the board moves pieces again, and the move clears the plan;
-  - by keyboard (VoiceOver's path): start square, then target, and the same square twice marks it.
+  - **Erase,** in 3D and 2D: while planning, Undo becomes Erase (disabled until there's something to erase). A tap on one shaft removes only that arrow, a three-event swipe along a rank removes the two arrows it crosses, and a tap on a marked square unmarks it. With nothing left, it goes back to drawing, and leaving plan mode brings Undo back;
+  - by keyboard (VoiceOver's path): start square, then target, and the same square twice marks it. Square labels list their arrows, and while erasing, choosing a square erases its mark and its arrows.
   
-  Mutation checks: the L test fails if knights draw straight, and the clearing test fails if plans outlive their position.
+  Mutation checks: the L test fails if knights draw straight, the clearing test fails if plans outlive their position, and the swipe test fails if a swipe isn't filled in between pointer events.
 - **Flip:** the camera orbits, a tap mid-orbit finishes it, and the board lands flipped and playable.
 - **Reduced motion:** nothing on the board animates; the mated king is down immediately and the result card opens.
 - **Promotion by touch, in 3D and 2D:** the picker stays open after the tap's trailing click (the bug fixed in this release), and every choice shows its piece.
@@ -170,7 +171,7 @@ The original 19:
   See DECISIONS.md §11.2.
 - **Remaining:** the first tap of a session stalls ~0.5 s while WebKitGTK starts its GStreamer audio backend (568 ms measured), with or without a sound server. This is Linux-specific plumbing. iOS uses CoreAudio, which I couldn't measure.
 
-**Final local run of every suite, with both views and plan mode:** `npm test` 44/44. Chromium e2e 44/44. WebKit e2e 43 passed, with the offline test skipped as before and no retries needed. (The run before the 2D view: 35/35 and 34 + 1 skipped.) While developing, the WebKit test "engine search never blocks taps" failed 1 time in 6. The cause was the Options sheet's blurred shadow slowing each open/close in this software-composited WebKit, so only 3 of the required 4 taps landed during the search. Without the shadow it passed 8 of 8 with no retries. The original release passed 6 of 6 on the same machine. The test itself is unchanged.
+**Final local run of every suite, with both views and plan mode (with Erase):** `npm test` 44/44. Chromium e2e 46/46. WebKit e2e 45 passed, with the offline test skipped as before and no retries needed. (The run before the 2D view: 35/35 and 34 + 1 skipped.) While developing, the WebKit test "engine search never blocks taps" failed 1 time in 6. The cause was the Options sheet's blurred shadow slowing each open/close in this software-composited WebKit, so only 3 of the required 4 taps landed during the search. Without the shadow it passed 8 of 8 with no retries. The original release passed 6 of 6 on the same machine. The test itself is unchanged.
 
 **Playwright WebKit (GitHub Actions, Ubuntu).** It runs the full suite at normal speed and gates deploys, with two exceptions:
 

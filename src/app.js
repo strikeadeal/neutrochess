@@ -416,7 +416,7 @@ function renderBoard({ animate = false, move = 0, dropped = false } = {}) {
   const lastTo = last ? (last.charCodeAt(2) - 97) + 16 * (last.charCodeAt(3) - 49) : -1;
   const checkSq = p.inCheck() ? p.kings[p.side] : -1;
   const key = `${game.id}:${ply}`;
-  if (marks.key !== key) { marks = { key, arrows: [], squares: new Set() }; planFrom = -1; } // a new position starts a clean plan
+  if (marks.key !== key) { marks = { key, arrows: [], squares: new Set() }; planFrom = -1; erasing = false; } // a new position starts a clean plan
   const targets = new Map();
   if (selected >= 0) for (const m of legal) if (moveFrom(m) === selected) targets.set(moveTo(m), true);
   for (let v = 0; v < 64; v++) {
@@ -436,6 +436,7 @@ function renderBoard({ animate = false, move = 0, dropped = false } = {}) {
     if (sq === checkSq) label += ', in check';
     if (marks.squares.has(sq)) label += ', marked';
     if (sq === planFrom) label += ', arrow starts here';
+    for (const [f, t] of marks.arrows) if (f === sq) label += `, arrow to ${sqName(t)}`; else if (t === sq) label += `, arrow from ${sqName(f)}`;
     el.setAttribute('aria-label', label);
   }
   // A king that was mated, or resigned, lies on its side while the game is over.
@@ -740,14 +741,20 @@ function renderArrow() {
   $('arrows').innerHTML = html + planSvg();
 }
 
-// Plan arrows, centre to centre; a knight's is an L, long leg first. One translucent group, so crossings don't darken.
+// A plan arrow's centre line in visual square units: start centre, a knight's corner (long leg first), target centre.
+function arrowPts(f, t) {
+  const a = visOf(f), b = visOf(t), pts = [[a.x + 0.5, a.y + 0.5]];
+  if (Math.abs(b.x - a.x) * Math.abs(b.y - a.y) === 2) pts.push(Math.abs(b.y - a.y) === 2 ? [a.x + 0.5, b.y + 0.5] : [b.x + 0.5, a.y + 0.5]);
+  pts.push([b.x + 0.5, b.y + 0.5]);
+  return pts;
+}
+// Plan arrows, one translucent group so crossings don't darken.
 function planSvg() {
   const P = LOOK.plan, list = pdrag && pdrag.to >= 0 && pdrag.to !== pdrag.from ? [...marks.arrows, [pdrag.from, pdrag.to]] : marks.arrows;
+  renderPlanKeys();
   if (!list.length) return '';
   const paths = list.map(([f, t]) => {
-    const a = visOf(f), b = visOf(t), pts = [[a.x + 0.5, a.y + 0.5]];
-    if (Math.abs(b.x - a.x) * Math.abs(b.y - a.y) === 2) pts.push(Math.abs(b.y - a.y) === 2 ? [a.x + 0.5, b.y + 0.5] : [b.x + 0.5, a.y + 0.5]);
-    const [px, py] = pts[pts.length - 1], ex = b.x + 0.5, ey = b.y + 0.5;
+    const pts = arrowPts(f, t), [ex, ey] = pts.pop(), [px, py] = pts[pts.length - 1];
     const len = Math.hypot(ex - px, ey - py), ux = (ex - px) / len, uy = (ey - py) / len;
     const bx = ex - ux * P.headLength, by = ey - uy * P.headLength, w = P.head / 2;
     return `<path d="M${pts.map((q) => q.join(' ')).join('L')}L${bx} ${by}" fill="none" stroke-width="${P.shaft}"/>`
@@ -862,7 +869,7 @@ function resultText() {
 let drag = null, suppressClickUntil = 0, promoPress = false;
 // Plan mode (the Plan key): the board draws instead of moving. Arrows and marked squares belong to the position they
 // were drawn on (cleared in renderBoard when it changes); nothing is saved.
-let planning = false, planFrom = -1, pdrag = null, marks = { key: '', arrows: [], squares: new Set() };
+let planning = false, erasing = false, planFrom = -1, pdrag = null, marks = { key: '', arrows: [], squares: new Set() };
 const canInteract = () => game && !readOnly && viewPly === null && isPlayerTurn() && !promoPending && !sheetOpen && !homeOpen;
 // A castle can also be entered as king onto its own rook (tap or drag), as most chess apps accept.
 const castleRook = (m) => moveTo(m) + (moveTo(m) > moveFrom(m) ? 1 : -2);
@@ -1043,25 +1050,43 @@ function onSquareClick(e) {
 }
 
 // ---- plan mode: drag from one square to another for an arrow, tap a square to mark it. Doing either again removes it.
+// While planning, the Undo key becomes Erase: tap or swipe over lines (and marked squares) to remove them.
 const canPlan = () => game && !promoPending && !sheetOpen && !homeOpen;
+const hasPlan = () => marks.arrows.length > 0 || marks.squares.size > 0;
 function setPlanning(on, quietly = false) {
-  planning = on; planFrom = -1; pdrag = null;
+  planning = on; erasing = false; planFrom = -1; pdrag = null;
   $('btn-plan').setAttribute('aria-pressed', String(on));
+  $('btn-undo').hidden = on; $('btn-erase').hidden = !on;
   if (on) { selected = -1; toast('Drag for arrows, tap to mark'); } // the toast is a live region too
   else if (!quietly) announce('Plan mode off.');
   if (game && !quietly) renderBoard(); // quietly: a new game is about to render its own board
 }
+function setErasing(on, why = '') {
+  erasing = on; planFrom = -1;
+  if (on) toast('Tap or swipe over lines to erase');
+  else announce(why || 'Drawing.');
+  renderBoard();
+}
+function renderPlanKeys() {
+  const b = $('btn-erase');
+  b.disabled = !hasPlan(); b.setAttribute('aria-pressed', String(erasing));
+}
+// Screen point (board-local px) -> visual square units on the board plane (pieces ignored), or null.
+const boardUnits = (x, y, rect) => (view === '2d' ? { fx: (x / rect.width) * 8, fy: (y / rect.height) * 8 } : floorPoint(x, y));
 function planDown(e) {
   if (!canPlan()) return;
-  const rect = $('board').getBoundingClientRect(), sq = hitSq(e.clientX - rect.left, e.clientY - rect.top);
-  if (sq < 0) return;
+  const rect = $('board').getBoundingClientRect(), x = e.clientX - rect.left, y = e.clientY - rect.top, sq = erasing ? -1 : hitSq(x, y);
+  if (!erasing && sq < 0) return;
   suppressClickUntil = performance.now() + 700;
   planFrom = -1;
-  pdrag = { from: sq, to: -1, id: e.pointerId, x0: e.clientX, y0: e.clientY, rect, started: false };
+  pdrag = { from: sq, to: -1, id: e.pointerId, x0: e.clientX, y0: e.clientY, rect, started: false, erase: erasing, last: null };
   try { $('board').setPointerCapture(e.pointerId); } catch { /* not all pointers can be captured */ }
+  if (erasing) eraseAlong(x, y);
 }
 function planMove(e) {
-  if (e.pointerId !== pdrag.id || (!pdrag.started && Math.hypot(e.clientX - pdrag.x0, e.clientY - pdrag.y0) < 6)) return;
+  if (e.pointerId !== pdrag.id) return;
+  if (pdrag.erase) { eraseAlong(e.clientX - pdrag.rect.left, e.clientY - pdrag.rect.top); return; }
+  if (!pdrag.started && Math.hypot(e.clientX - pdrag.x0, e.clientY - pdrag.y0) < 6) return;
   pdrag.started = true;
   const x = e.clientX - pdrag.rect.left, y = e.clientY - pdrag.rect.top, fl = view === '3d' && floorPoint(x, y);
   const to = view === '2d' ? hitSq(x, y) : fl && fl.v >= 0 ? sqAt(fl.v) : -1; // the tip follows the finger on the board
@@ -1071,12 +1096,43 @@ function planUp(e) {
   if (e.pointerId !== pdrag.id) return;
   const d = pdrag; pdrag = null;
   suppressClickUntil = performance.now() + 500;
+  if (d.erase) { if (!hasPlan()) setErasing(false, 'Nothing left to erase. Drawing.'); return; }
   if (e.type === 'pointerup' && !d.started) toggleMark(d.from);
   else if (e.type === 'pointerup' && d.to >= 0 && d.to !== d.from) toggleArrow(d.from, d.to);
   renderBoard();
 }
-// Keyboard and VoiceOver: choose the start square, then the target; the same square twice marks it.
+// Erasing: everything the finger passes over goes. Moves between pointer events are filled in, so a fast swipe
+// can't skip a line.
+const segDist = (p, [ax, ay], [bx, by]) => {
+  const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((p.fx - ax) * dx + (p.fy - ay) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(p.fx - ax - t * dx, p.fy - ay - t * dy);
+};
+function eraseAlong(x, y) {
+  const p = boardUnits(x, y, pdrag.rect);
+  if (!p) return;
+  const q = pdrag.last || p, n = Math.max(1, Math.ceil(Math.hypot(p.fx - q.fx, p.fy - q.fy) / 0.2));
+  pdrag.last = p;
+  for (let i = 1; i <= n; i++) {
+    const r = { fx: q.fx + ((p.fx - q.fx) * i) / n, fy: q.fy + ((p.fy - q.fy) * i) / n }, vx = Math.floor(r.fx), vy = Math.floor(r.fy);
+    const on = ([f, t]) => { const c = arrowPts(f, t); return c.slice(1).some((b, k) => segDist(r, c[k], b) <= LOOK.plan.eraseReach); };
+    erase(on, vx >= 0 && vx < 8 && vy >= 0 && vy < 8 ? sqAt(vy * 8 + vx) : -1);
+  }
+}
+function erase(hits, sq) {
+  const gone = marks.arrows.filter(hits).map(([f, t]) => `the arrow ${sqName(f)} to ${sqName(t)}`);
+  marks.arrows = marks.arrows.filter((a) => !hits(a));
+  if (sq >= 0 && marks.squares.delete(sq)) gone.push(`the mark on ${sqName(sq)}`);
+  if (gone.length) { announce(`Erased ${gone.join(', ')}.`); renderBoard(); }
+  return gone.length;
+}
+// Keyboard and VoiceOver: choose the start square, then the target; the same square twice marks it. While erasing,
+// choosing a square erases its mark and the arrows that start or end there.
 function planPick(sq) {
+  if (erasing) {
+    if (!erase(([f, t]) => f === sq || t === sq, sq)) announce(`Nothing to erase on ${sqName(sq)}.`);
+    if (!hasPlan()) setErasing(false, 'Nothing left to erase. Drawing.');
+    return;
+  }
   if (planFrom < 0) { planFrom = sq; announce(`Arrow from ${sqName(sq)}. Choose where it points, or ${sqName(sq)} again to mark it.`); }
   else { if (planFrom === sq) toggleMark(sq); else toggleArrow(planFrom, sq); planFrom = -1; }
   renderBoard();
@@ -1336,6 +1392,7 @@ function wire() {
   $('btn-resign').addEventListener('click', () => openSheet('sheet-resign'));
   $('btn-hint').addEventListener('click', requestHint);
   $('btn-plan').addEventListener('click', () => setPlanning(!planning));
+  $('btn-erase').addEventListener('click', () => setErasing(!erasing));
   $('btn-undo').addEventListener('click', undo);
   $('resign-confirm').addEventListener('click', () => { closeSheet(false); resign(); });
   $('scrim').addEventListener('click', () => closeSheet());
