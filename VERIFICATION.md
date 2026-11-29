@@ -19,10 +19,11 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 
 ## Checked in Chromium (desktop Chromium, iPhone 13 emulation): not WebKit
 
-16 Playwright tests against the production build served under `/neutrochess/`, locally and in CI:
+19 Playwright tests against the production build served under `/neutrochess/`, locally and in CI:
 
 - **First launch:** pick an opponent, tap moves, the computer replies, and both moves are announced.
 - **Drag and drop:** an illegal drop snaps back.
+- **Castling:** king two squares, or onto its rook by tap or drag, for both colours.
 - **Promotion picker:** all four pieces.
 - **Hint, undo, and undo during a search:** a stale reply never lands.
 - **Checkmate and resignation:** the result card and records.
@@ -78,7 +79,7 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 ## What I could not verify (needs a real iPhone)
 
 - **Add to Home Screen:** the icon, the name ("NeutroChess") and a full-screen launch.
-- **The standalone viewport:** whether there's a dead band at the top or bottom, and how it handles the notch, Dynamic Island and home indicator. The code measures `screen.height` and uses `env(safe-area-inset-*)`, but only a device shows what iOS actually reports.
+- **The standalone viewport:** whether there's a dead band at the top or bottom, and how it handles the notch, Dynamic Island and home indicator. The code measures `screen.height` and uses `env(safe-area-inset-*)`, but only a device shows what iOS actually reports. A first on-device check (iOS 26, 393×852) found the bottom 59 pt cut off; fixed by sizing the document to the measured app height (DECISIONS.md §11.1). That fix still needs confirming on the device.
 - **iOS Web Audio:**
   - the unlock on the first tap and how long it takes;
   - whether the silent switch is respected (via `navigator.audioSession.type = 'ambient'`, iOS 16.4+);

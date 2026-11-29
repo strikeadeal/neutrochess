@@ -33,7 +33,9 @@
 :root[data-theme="slate"] { --light: #dfe5ec; --dark: #62799a; --coord-on-light: #4d6582; --coord-on-dark: #ffffff; --dot: rgba(14, 24, 40, 0.25); }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; background: var(--bg); overscroll-behavior: none; touch-action: manipulation; }
+/* iOS 26 installed apps (translucent status bar) can report a viewport one status bar short, and only paint
+   what the document covers: the bottom of the app was cut off. The document takes the app's measured height. */
+html, body { margin: 0; height: var(--app-h, 100%); background: var(--bg); overscroll-behavior: none; touch-action: manipulation; }
 body {
   font: 16px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
   color: var(--text);

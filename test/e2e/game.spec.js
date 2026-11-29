@@ -58,6 +58,57 @@ test('promotion offers queen, knight, rook and bishop', async ({ page }) => {
   expect((await moves(page))[0]).toBe('a8=N');
 });
 
+test('castling: king to g1, or king onto its rook by tap or drag (both colours)', async ({ page }) => {
+  // The game from the bug report: 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 4.d3 d5 5.exd5 Nxd5, White to move.
+  const italian = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'g8f6', 'd2d3', 'd7d5', 'e4d5', 'f6d5'];
+  await seed(page, savedGame({ opp: 'aiko', moves: italian }));
+  await page.goto('./');
+  // Queenside isn't legal here (b1-d1 occupied): king then a1 just selects the rook.
+  await move(page, 'e1', 'a1');
+  await expect(sq(page, 'a1')).toHaveClass(/sel/);
+  expect((await moves(page)).length).toBe(10);
+  await move(page, 'e1', 'h1');
+  await expect(sq(page, 'g1')).toHaveAttribute('aria-label', /white king/);
+  await expect(sq(page, 'f1')).toHaveAttribute('aria-label', /white rook/);
+  expect((await moves(page))[10]).toBe('O-O');
+});
+
+test('castling queenside as Black by dragging the king onto the rook (flipped board)', async ({ page }) => {
+  const london = ['d2d4', 'd7d5', 'b1c3', 'b8c6', 'c1f4', 'c8f5', 'd1d2', 'd8d7', 'e2e3'];
+  await seed(page, savedGame({ opp: 'aiko', color: 'b', chose: 'b', moves: london }));
+  await page.goto('./');
+  const from = await sq(page, 'e8').boundingBox(), to = await sq(page, 'a8').boundingBox();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect(sq(page, 'c8')).toHaveAttribute('aria-label', /black king/);
+  await expect(sq(page, 'd8')).toHaveAttribute('aria-label', /black rook/);
+  expect((await moves(page))[9]).toBe('O-O-O');
+});
+
+test.describe('installed app on iOS 26: viewport reported one status bar short', () => {
+  // The state from the bug report: 852 pt screen, 793 pt viewport, standalone. iOS only paints what the
+  // document covers, so the document must span the whole app frame (Chromium can't reproduce the clipping).
+  test.use({ viewport: { width: 393, height: 793 } });
+  test('the document covers the full-height app frame', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'standalone', { value: true });
+      Object.defineProperty(screen, 'height', { get: () => 852 }); // mobile emulation pins screen to the viewport
+    });
+    await seed(page, savedGame());
+    await page.goto('./');
+    const h = await page.evaluate(() => ({
+      app: document.getElementById('app').getBoundingClientRect().bottom,
+      doc: document.documentElement.getBoundingClientRect().bottom,
+      bar: document.querySelector('.actions').getBoundingClientRect().bottom,
+    }));
+    expect(h.app).toBe(852);
+    expect(h.bar).toBe(852);
+    expect(h.doc).toBeGreaterThanOrEqual(h.app);
+  });
+});
+
 test('hint shows a move; undo takes back your move and the reply', async ({ page }) => {
   await seed(page, savedGame({ opp: 'rosa' }));
   await page.goto('./');

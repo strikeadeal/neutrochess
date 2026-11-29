@@ -11,6 +11,7 @@ A chess game for iPhone that you install from Safari. Play eight computer oppone
 ## How to play
 
 - **Moving:** tap a piece, then tap where it should go, or drag it. Dots show legal moves and rings show captures (you can turn these off in Options). When you drag, the piece lifts above your finger and the target square is outlined.
+- **Castling:** move the king two squares, or tap or drag it onto the rook.
 - **Promotion:** when a pawn reaches the last rank, choose a queen, knight, rook or bishop.
 - **Hint:** an arrow shows the engine's best move for you. Hints are unlimited and counted on the result card and in the PGN.
 - **Undo:** takes back your last move and the computer's reply. It works while the computer is thinking, and after the game ends (the result is then removed from your record). Undos are also unlimited and counted.
@@ -74,7 +75,7 @@ CI=1 npx playwright test    # also Playwright WebKit (needs: npx playwright inst
 ```
 
 **What the end-to-end tests cover:**
-- tap and drag moves, promotion, hint and undo (including undo mid-search);
+- tap and drag moves, castling (incl. king onto rook), promotion, hint and undo (including undo mid-search);
 - checkmate and resignation, and records;
 - resuming after a reload, including one in the middle of the computer's search;
 - two-tab safety, and refusing to overwrite a newer save;

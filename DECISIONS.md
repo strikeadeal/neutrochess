@@ -42,6 +42,7 @@ Short entries: what was decided, what else was considered, why. Written before t
 ## 5. Move input
 
 - **Tap-to-select / tap-to-move and drag-and-drop both work.** A dragged piece is lifted above the finger so it isn't hidden. Every move can be made by taps alone, which VoiceOver also needs.
+- **Castling:** move the king two squares, or onto its own rook (tap or drag), as most chess apps accept. The first release only took the two-square form, and on an iPhone that read as "can't castle": tapping the rook just selected the rook.
 - **Shown:**
   - legal-move dots and capture rings (can be turned off);
   - last-move and selected-square highlights;
@@ -100,6 +101,7 @@ Short entries: what was decided, what else was considered, why. Written before t
 1. **Standalone viewport dead band.**
    - The root is `position: fixed; inset: 0` with the background on `html` too, so any band iOS leaves would be the same colour as the app.
    - In standalone mode the app measures `screen.height`/`screen.width`. If iOS reports `innerHeight` short of the screen (the translucent-status-bar bug), the root height is set from the screen measurement.
+   - **Found on a real iPhone (iOS 26, 393×852):** the app frame was the right height, but nothing below ~793 pt was painted, so the bottom 59 pt (the action labels, the bottom of Play) were cut off. In that state iOS only paints what the *document* covers, and `html`/`body` at `height: 100%` resolve to the short viewport. They now take the same measured height as the app frame (`--app-h`). Others reporting the bug fixed it the same way, with `min-height: min(100lvh, calc(100% + env(safe-area-inset-top)))`. An e2e test emulates the short-viewport state and fails if the document doesn't cover the app frame. It can't reproduce iOS's clipping itself.
    - Safe areas come from `env(safe-area-inset-*)` with `viewport-fit=cover`: the top bar sits below the notch or Dynamic Island, and the action bar sits above the home indicator.
    - A debug parameter (`?debugsafe=59,34`) fakes insets so the layout can be screenshot-tested at Pro Max/SE sizes off-device.
 2. **Buttons dead after a screen change.**

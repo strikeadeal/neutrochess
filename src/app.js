@@ -540,7 +540,10 @@ function resultText() {
 // ---------------------------------------------------------------- input
 let drag = null, suppressClickUntil = 0;
 const canInteract = () => game && !readOnly && viewPly === null && isPlayerTurn() && !promoPending && !sheetOpen && !homeOpen;
-const isTarget = (from, to) => legal.some((m) => moveFrom(m) === from && moveTo(m) === to);
+// A castle can also be entered as king onto its own rook (tap or drag), as most chess apps accept.
+const castleRook = (m) => moveTo(m) + (moveTo(m) > moveFrom(m) ? 1 : -2);
+const reaches = (m, from, to) => moveFrom(m) === from && (moveTo(m) === to || ((m & FLAG_CASTLE) && castleRook(m) === to));
+const isTarget = (from, to) => legal.some((m) => reaches(m, from, to));
 const own = (sq) => pos.board[sq] && (pos.board[sq] >> 3) === playerSide();
 
 function sqFromPoint(x, y, rect) {
@@ -560,7 +563,7 @@ function tapSquare(sq) {
 }
 
 function tryMove(from, to, dropped = false) {
-  const cands = legal.filter((m) => moveFrom(m) === from && moveTo(m) === to);
+  const cands = legal.filter((m) => reaches(m, from, to));
   if (!cands.length) return false;
   if (cands.length > 1) { showPromo(from, to, cands, dropped); return true; }
   applyMove(cands[0], { dropped });
