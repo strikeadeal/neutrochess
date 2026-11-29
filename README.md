@@ -30,14 +30,14 @@ A chess game for iPhone that you install from Safari. Play eight computer oppone
 
 | | Opponent | Rating* | Style |
 |---|---|---|---|
-| 1 | Pip | ~250 | Just learned the moves; hangs pieces often |
-| 2 | Rosa | ~500 | Plays for fun, loves trades |
-| 3 | Marco | ~750 | Attacks early, forgets to defend |
-| 4 | Priya | ~1000 | Punishes loose pieces |
-| 5 | Tomasz | ~1300 | Patient, positional |
-| 6 | Aiko | ~1600 | Sharp tactician |
-| 7 | Dr. Ofori | ~1900 | Converts small edges |
-| 8 | Neutro | ~2200+ | The engine at full strength |
+| 1 | Pip | ~200 | Just learned the moves; hangs pieces, often misses mate-in-1 |
+| 2 | Rosa | ~400 | Plays for fun, loves trades |
+| 3 | Marco | ~600 | Attacks early, forgets to defend |
+| 4 | Priya | ~800 | Punishes loose pieces |
+| 5 | Tomasz | ~1100 | Patient, positional |
+| 6 | Aiko | ~1500 | Sharp tactician |
+| 7 | Dr. Ofori | ~2000 | Converts small edges |
+| 8 | Neutro | ~2400 | The engine at full strength |
 
 \*These are approximate. See [DECISIONS.md §12](DECISIONS.md#12-calibration-measured) for how they were measured and how reliable they are. Your win/draw/loss record against each opponent is shown on the opponent list.
 

@@ -409,7 +409,7 @@ function negamax(pos, alpha, beta, depth, ply, allowNull) {
 // Calibration notes and measurements: DECISIONS.md §12.
 export const LEVELS = [
   { depth: 1, nodes: 3000, temp: 300, top: 99, blunder: 0.4 },
-  { depth: 1, nodes: 5000, temp: 200, top: 8, blunder: 0.22 },
+  { depth: 1, nodes: 5000, temp: 230, top: 8, blunder: 0.3 },
   { depth: 2, nodes: 10000, temp: 160, top: 7, blunder: 0.18 },
   { depth: 2, nodes: 15000, temp: 80, top: 5, blunder: 0.09 },
   { depth: 3, nodes: 30000, temp: 55, top: 4, blunder: 0.045 },
@@ -462,7 +462,10 @@ export function think(pos, opts) {
       const m = ranked[i].m;
       pos.make(m);
       let s;
-      if (i === 0) s = -negamax(pos, -INF, INF, depth - 1, 1, true);
+      // Mate/stalemate right after a root move is exact at any depth (depth-1 levels would otherwise
+      // drop into quiescence, which can't see checkmate, and never finish a won game).
+      if (!pos.hasLegalMove()) s = pos.inCheck() ? MATE - 1 : 0;
+      else if (i === 0) s = -negamax(pos, -INF, INF, depth - 1, 1, true);
       else {
         const low = Math.max(-INF + 1, best - margin);
         s = -negamax(pos, -low - 1, -low, depth - 1, 1, true);

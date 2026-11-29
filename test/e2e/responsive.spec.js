@@ -60,15 +60,17 @@ async function hitTestActions(page) {
 async function settled(page) {
   await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller !== null, null, { timeout: 20000 });
   await page.waitForTimeout(500);
-  // Warm-up tap: the first tap starts audio. Linux WebKit's GStreamer backend takes ~0.5 s to start, which
-  // says nothing about iOS (CoreAudio); it's measured separately and listed for on-device checking.
-  await page.click('#status');
 }
+
+// All three run with sound off. On Linux WebKit, starting Web Audio (first tap) makes GStreamer stall the
+// main thread for ~0.5-1 s, asynchronously; that measures Linux audio plumbing, not this app, and says
+// nothing about iOS (CoreAudio). It is reported separately (tools/webkit-check.mjs, VERIFICATION.md).
+const SOUND_OFF = { 'neutrochess:v1:settings': JSON.stringify({ schema: 1, rev: 1, data: { sound: false } }) };
 
 test('engine search never blocks taps (full strength, throttled CPU)', async ({ page, browserName }) => {
   await page.addInitScript(probe);
   // A busy middlegame against Neutro (level 8): after our move it thinks for seconds.
-  await seed(page, savedGame({ opp: 'neutro', color: 'w', moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5a4', 'g8f6', 'e1g1', 'f8e7', 'f1e1', 'b7b5', 'a4b3', 'd7d6', 'c2c3', 'e8g8', 'h2h3', 'c6a5', 'b3c2', 'c7c5'] }));
+  await seed(page, savedGame({ opp: 'neutro', color: 'w', moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5a4', 'g8f6', 'e1g1', 'f8e7', 'f1e1', 'b7b5', 'a4b3', 'd7d6', 'c2c3', 'e8g8', 'h2h3', 'c6a5', 'b3c2', 'c7c5'] }), SOUND_OFF);
   await throttle(page, browserName);
   await page.goto('./');
   await waitState(page, 'player');
@@ -99,7 +101,7 @@ test('engine search never blocks taps (full strength, throttled CPU)', async ({ 
 
 test('buttons work immediately after every screen change', async ({ page, browserName }) => {
   await page.addInitScript(probe);
-  await seed(page, savedGame({ opp: 'pip', moves: ['e2e4', 'e7e5'] }));
+  await seed(page, savedGame({ opp: 'pip', moves: ['e2e4', 'e7e5'] }), SOUND_OFF);
   await throttle(page, browserName);
   await page.goto('./');
   await waitState(page, 'player');
@@ -139,8 +141,7 @@ test('buttons work immediately after every screen change', async ({ page, browse
 
 test('first tap after launch responds immediately', async ({ page, browserName }) => {
   await page.addInitScript(probe);
-  // Sound off: this measures the app's own launch work, not the audio backend (see the warm-up note).
-  await seed(page, null, { 'neutrochess:v1:settings': JSON.stringify({ schema: 1, rev: 1, data: { sound: false } }) });
+  await seed(page, null, SOUND_OFF);
   await throttle(page, browserName);
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await page.click('#play', { timeout: 5000 }); // as soon as it's there

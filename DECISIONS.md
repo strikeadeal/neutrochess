@@ -124,10 +124,6 @@ Short entries: what was decided, what else was considered, why. Written before t
    - On return from the background (`visibilitychange`/`pageshow`), the app re-reads storage and re-issues the computer's search if one was lost.
    - A watchdog restarts a search that hasn't answered within its time cap plus a margin.
 
-## 12. Calibration (measured)
-
-_Filled in after the calibration runs; see the end of this file._
-
 **A known limit: audio start-up.** iOS only allows Web Audio to start inside a tap, so the first tap of a session calls `AudioContext.resume()`.
 
 - **On WebKitGTK** (Linux), that call stalls the main thread for ~0.5 s while GStreamer starts, with or without a sound server.
@@ -135,6 +131,66 @@ _Filled in after the calibration runs; see the end of this file._
 - **Not deferred:** moving the call to a timer risks a silent app on iOS.
 - **Turning Sound off** skips audio entirely.
 - **It's the first item** in the on-device checks (VERIFICATION.md).
+
+## 12. Calibration (measured)
+
+**Method.** Calibration used `tools/calibrate.mjs`, the same engine code that ships, run in Node. Because strength comes from node budgets, these results carry over to the phone; only the thinking time differs. Two independent measurements were used:
+
+1. **Ladder:** each level against the one below, over 16–20 games from 8–12 varied openings with colours alternated. A drawn-out bot-vs-bot game where one side is a rook or more up is scored as a win for that side, so weak levels that can't checkmate don't hide the gap. Humans still have to mate them.
+2. **Anchors:** the top levels against Stockfish 16's strength-limited mode (`UCI_LimitStrength` / `UCI_Elo`) at 1 s per move. Stockfish documents that scale as calibrated to engine-rating lists. That's a usable anchor, but it isn't a FIDE or chess.com rating.
+
+**Ladder, final settings:**
+
+| Pair | Score | ≈ Elo gap |
+|---|---|---|
+| L2 v L1 | 95% (+18 =2) | +510 |
+| L3 v L2 | 98% (+19 =1) | +640 |
+| L4 v L3 | 90% (+18 −2) | +380 |
+| L5 v L4 | 94% (+15 −1) | +470 |
+| L6 v L5 | 88% (+14 −2) | +340 |
+| L7 v L6 | 78% (+12 =1 −3) | +220 |
+
+The bottom two rows were re-run after level 1–2 gained exact mate detection. They're the noisiest numbers here. After a small retune, L3 v L2 swung from 63% to 98%, so weak-versus-weak bot games are both very decisive and very noisy, and they overstate the gaps a human feels.
+
+For the beginner levels, the better yardstick is tactical awareness, measured over many trials in fixed positions:
+
+| Level | Plays a mate-in-one | Takes a free queen |
+|---|---|---|
+| L1 | 36% | 47% |
+| L2 | 64% | 82% |
+| L3 | 77% | 100% |
+| L4 | 90% | 100% |
+
+**Anchors:**
+
+| Level | Opponent | Result | Reading |
+|---|---|---|---|
+| L8 Neutro | Stockfish `UCI_Elo` 2400 | 75% (6–2) | ≈ 2590 on that scale |
+| L7 Dr. Ofori | Stockfish 2000 | 50% (4–4) | ≈ 2000 |
+| L6 Aiko | Stockfish 1600 | 30% (6–14, two runs) | ≈ 1450 |
+| L5 Tomasz | Stockfish 1320 | 10% (1–9) | ≈ 940. The ladder from L6 says ≈ 1100 |
+
+**Labels shown in the app:** 200 / 400 / 600 / 800 / 1100 / 1500 / 2000 / 2400.
+
+- **Levels 5–8** follow the anchors. Neutro is labelled conservatively; Tomasz splits the anchor and the ladder.
+- **Levels 1–4 are below Stockfish's floor (1320),** so their labels are spaced evenly below Tomasz to match the tactical-awareness ramp. They're the least reliable numbers here.
+
+**What I'm confident of:**
+
+- **Every level is clearly stronger than the one below,** with a 78–98% score in direct matches.
+- **Level 1 is beatable by a beginner.** It picks almost freely among plausible moves at depth 1, and 40% of its moves come from "tunnel vision", which ignores recaptures. It hangs material routinely, takes a free queen only about half the time, and finds a mate-in-one about a third of the time.
+- **Level 8 is a real challenge:** it beat Stockfish's 2400 setting 6–2.
+
+**What I'm not confident of:**
+
+- **Exact human ratings,** especially at levels 1–4.
+- **Whether the step into the strong levels is too steep for players.** By the anchors, L6→L7 is ~550 points, though they score 78% head to head. The first knobs to tune are each level's `temp`/`blunder`/`nodes` in `src/engine.js`; each level is a single line there.
+
+**Think time.**
+
+- **Levels 1–6** finish their search in under ~0.2 s. A short "thinking" pause of 0.5–0.7 s is added so replies don't feel robotic.
+- **Level 7** searches 200k nodes. That takes ~0.5 s here; it should be about the same on a recent iPhone.
+- **Level 8** searches 1.2M nodes, which takes ~2.5–3 s here. It's capped at 6 s, so older phones play slightly weaker rather than stalling.
 
 ## 13. Updates and offline
 

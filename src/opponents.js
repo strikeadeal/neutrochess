@@ -3,42 +3,42 @@
 
 export const OPPONENTS = [
   {
-    id: 'pip', name: 'Pip', level: 1, thinkMs: 700, rating: 250, blurb: 'Just learned how the horsey moves.',
+    id: 'pip', name: 'Pip', level: 1, thinkMs: 700, rating: 200, blurb: 'Just learned how the horsey moves.',
     look: { bg: '#f4c64e', skin: '#f2c7a5', shirt: '#e35d4f', hair: 'cap', hairColor: '#3b6fd8' },
     lines: { hi: 'Hi! Is it my turn yet?', win: 'Wait… I won?!', lose: 'Good game! You’re really good.', draw: 'A tie! I’ll take it.' },
   },
   {
-    id: 'rosa', name: 'Rosa', level: 2, thinkMs: 700, rating: 500, blurb: 'Plays for fun and loves to trade pieces.',
+    id: 'rosa', name: 'Rosa', level: 2, thinkMs: 700, rating: 400, blurb: 'Plays for fun and loves to trade pieces.',
     look: { bg: '#f08d6e', skin: '#c98e66', shirt: '#2f6f73', hair: 'bun', hairColor: '#3a2419' },
     lines: { hi: 'Let’s swap some pieces!', win: 'Yes! Rematch?', lose: 'You got me. Nice!', draw: 'Even-steven.' },
   },
   {
-    id: 'marco', name: 'Marco', level: 3, thinkMs: 700, rating: 750, blurb: 'Attacks early. Forgets to defend.', style: { aggression: 1.7 },
+    id: 'marco', name: 'Marco', level: 3, thinkMs: 700, rating: 600, blurb: 'Attacks early. Forgets to defend.', style: { aggression: 1.7 },
     look: { bg: '#79b8e8', skin: '#e9b48e', shirt: '#f2a33a', hair: 'curly', hairColor: '#2c1d14' },
     lines: { hi: 'Charge!', win: 'Attack always works!', lose: 'Too much attacking, not enough defending…', draw: 'Hmm. A draw.' },
   },
   {
-    id: 'priya', name: 'Priya', level: 4, thinkMs: 650, rating: 1000, blurb: 'Solid club newcomer. Punishes loose pieces.',
+    id: 'priya', name: 'Priya', level: 4, thinkMs: 650, rating: 800, blurb: 'Solid club newcomer. Punishes loose pieces.',
     look: { bg: '#b39ddb', skin: '#a86f4c', shirt: '#2d3a6b', hair: 'long', hairColor: '#1d1512', glasses: true },
     lines: { hi: 'Watch your pieces.', win: 'Careful with those loose pieces.', lose: 'Well played. I missed that.', draw: 'Fair result.' },
   },
   {
-    id: 'tomasz', name: 'Tomasz', level: 5, thinkMs: 600, rating: 1300, blurb: 'Patient and positional. Likes long games.', style: { aggression: 0.8 },
+    id: 'tomasz', name: 'Tomasz', level: 5, thinkMs: 600, rating: 1100, blurb: 'Patient and positional. Likes long games.', style: { aggression: 0.8 },
     look: { bg: '#5fb3a1', skin: '#efc3a0', shirt: '#7a4b8c', hair: 'short', hairColor: '#8a5a2b', beard: '#7a4e25' },
     lines: { hi: 'No rush. Let’s build.', win: 'Slow and steady.', lose: 'Impressive. You earned that.', draw: 'A balanced game.' },
   },
   {
-    id: 'aiko', name: 'Aiko', level: 6, thinkMs: 500, rating: 1600, blurb: 'Sharp tactician. Sees forks you don’t.', style: { aggression: 1.3 },
+    id: 'aiko', name: 'Aiko', level: 6, thinkMs: 500, rating: 1500, blurb: 'Sharp tactician. Sees forks you don’t.', style: { aggression: 1.3 },
     look: { bg: '#e57fa6', skin: '#f1cfb0', shirt: '#24252b', hair: 'bob', hairColor: '#17161a' },
     lines: { hi: 'Mind the forks.', win: 'Tactics decide games.', lose: 'Ooh, sharp play. Respect.', draw: 'Neither of us blinked.' },
   },
   {
-    id: 'ofori', name: 'Dr. Ofori', level: 7, thinkMs: 400, rating: 1900, blurb: 'Endgame specialist. Converts small edges.',
+    id: 'ofori', name: 'Dr. Ofori', level: 7, thinkMs: 400, rating: 2000, blurb: 'Endgame specialist. Converts small edges.',
     look: { bg: '#a3a85a', skin: '#6e4632', shirt: '#e9e2d0', hair: 'grey', hairColor: '#d8d6d0', glasses: true, beard: '#cfcdc6' },
     lines: { hi: 'Every pawn matters.', win: 'The endgame rarely forgives.', lose: 'Excellent technique. Congratulations.', draw: 'A well-fought draw.' },
   },
   {
-    id: 'neutro', name: 'Neutro', level: 8, thinkMs: 300, rating: 2200, blurb: 'The house engine at full strength.',
+    id: 'neutro', name: 'Neutro', level: 8, thinkMs: 300, rating: 2400, blurb: 'The house engine at full strength.',
     look: { bg: '#2f3640', robot: true },
     lines: { hi: 'Engine online.', win: 'Calculation complete.', lose: 'Unexpected. Well played, human.', draw: 'Equilibrium reached.' },
   },
