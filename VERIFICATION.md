@@ -19,18 +19,42 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 
 ## Move feedback (DECISIONS.md §20)
 
+**Revised: the rating moved from the opponent's bubble to a line of its own** above the opponent, because players couldn't see it in the bubble.
+
+**Board size with the line** (WebKit, a game with feedback on against the same game with it off; a1 / h8 square in px, width × height):
+
+| Viewport | View | Feedback off | Feedback on |
+|---|---|---|---|
+| SE, 375×667 | 3D | 46.7×41.7 / 44.0×37.1 | the same |
+| SE, 375×667 | 2D | 46.9 | the same |
+| 375×812 | 3D | 46.7×41.7 / 44.0×37.1 | the same |
+| 375×812 | 2D | 46.9 | the same |
+| Pro Max, 430×932 | 3D | 53.5×47.8 / 50.5×42.5 | the same |
+| Pro Max, 430×932 | 2D | 53.8 | the same |
+| SE in Safari with toolbars, 375×548 | 3D | 45.1×40.3 / 42.5×35.8 | 40.9×36.5 / 38.6×32.5 |
+| SE in Safari with toolbars, 375×548 | 2D | 43.6 | 39.1 |
+| SE landscape, 667×375 | 3D | 48.8×43.5 / 46.0×38.7 | the same |
+| SE landscape, 667×375 | 2D | 44.9 | the same |
+
+2D squares are square, so one number. In 2D on the toolbar SE, the line first overflowed the screen by 2 px, because the 2D board's size didn't count the gap above the line; fixed. The line adds no overflow anywhere. (In 3D landscape the game screen's content measures taller than the viewport with or without the line. The app clips it, and it was like that before.)
+
+**Long lines** (WebKit, the line's content width against its box):
+- **Fits an SE, nothing cut:** "23… Qxf7+?? Blunder / Nxe5 Best", "34… Rxe8+× Missed chance / Qxh7+ Best" and "41. exd8=Q+?! Inaccuracy / exd8=N+ Best".
+- **Before the 16 px size for narrow phones,** the last two overflowed an SE by 9–10 px.
+- **In landscape** they wrap onto two lines in the side column.
+
 **Behaviour, end-to-end** (`test/e2e/feedback.spec.js`, Chromium and WebKit, 3D and 2D). A saved game, 1.e4 e5 2.Nf3, you play Black against Rosa, with feedback on:
-- **Your earlier move is rated on load.** 1...e5's label is "Move 1, black: pawn to e5, book move." and the bubble reads "e5: book move.". White's 1.e4 isn't rated.
-- **A blunder is rated as you play.** 2...Qh4 gets `??`, the label "Move 2, black: queen to h4, blunder. Better was …", and the bubble "Qh4: blunder. … was better.". The announcer region receives the label, so VoiceOver hears it.
-- **The opponent's move isn't rated.** After Rosa replies, the bubble still shows your rating, and her move has no glyph or category.
-- **Tapping the move shows the best move.** The green arrow is drawn and the bubble reads "Blunder. … was better.". Back to the game removes the arrow.
-- **Undo takes it back.** The move and its rating go, and the bubble returns to "e5: book move.".
-- **Off, nothing changes during play.** No glyphs, no categories in the labels or the bubble.
+- **Your earlier move is rated on load.** 1...e5's label is "Move 1, black: pawn to e5, book move." and the line reads "1… e5 Book move", with no best move. The bubble shows no rating. White's 1.e4 isn't rated.
+- **A blunder is rated as you play.** 2...Qh4 gets `??`, the label "Move 2, black: queen to h4, blunder. Better was …", and the line "2… Qh4?? Blunder" and "… Best". The announcer region receives the label, so VoiceOver hears it.
+- **The opponent's move isn't rated.** After Rosa replies, the line still shows your rating, and her move has no glyph or category.
+- **Tapping the move shows the best move.** The green arrow is drawn and the bubble reads "Blunder. … was better.", naming the same move as the line. Back to the game removes the arrow.
+- **Undo takes it back.** The move and its rating go, and the line returns to "1… e5 Book move".
+- **Off, nothing changes during play.** No glyphs, no categories in the labels or the bubble, and no line: the layout is as before.
 - **The Home switch** starts a new game with feedback on (stored in the game) and is remembered in settings.
 
 **The named best move, in the screenshots:** Nc6, so the examples in DECISIONS §20 and the README match what the engine says.
 
-**Responsiveness** (`responsive.spec.js`, "engine search never blocks taps", now run with feedback off and on; budgets 100 ms input delay and response, 250 ms main-thread gap). Chromium is two clean runs on their own, 4× CPU throttle; WebKit is from the full run:
+**Responsiveness** (measured with the first version; the line adds no engine work. `responsive.spec.js`, "engine search never blocks taps", now run with feedback off and on; budgets 100 ms input delay and response, 250 ms main-thread gap). Chromium is two clean runs on their own, 4× CPU throttle; WebKit is from the full run:
 
 | Where | Feedback | Worst input delay | Worst response | Longest main-thread gap |
 |---|---|---|---|---|
@@ -49,9 +73,7 @@ With feedback on, both workers search at once. The longest gap grows a little in
 
 **Screenshots:** `review/key-moments/`, iPhone SE and Pro Max, 3D and 2D:
 - `*-01-home*`: the Move feedback switch on Home;
-- `*-23-feedback*`: 2...Qh4?? rated after Rosa's reply ("Qh4: blunder. Nc6 was better.").
-
-The bubble line fits in two lines at SE in both views.
+- `*-23-feedback*`: 2...Qh4?? rated after Rosa's reply: "2… Qh4?? Blunder" and "Nc6 Best" on the line above Rosa.
 
 **Not checked:** VoiceOver's actual speech, and whether two workers searching at once cause any hitch or heat on an older iPhone (item 8 of the on-device list).
 
@@ -398,7 +420,7 @@ The original 19:
    - With VoiceOver on, each move should be read with its category.
    - Is any category's wording or colour confusing?
 8. **Move feedback.** On Home, switch on **Move feedback** and start a game against Marco or stronger.
-   - After each of your moves, the bubble should show its rating within about a second, e.g. "Nf3: best move.", and name the better move when you slip.
+   - After each of your moves, the line above the opponent should show its rating within about a second, e.g. "2. Nf3 Best move", and the best move on the right when you slip. Can you read it at a glance, mid-game? Does the board stay put when it appears?
    - Tap one of your rated moves: the better move should be drawn in green. Then go back to the game.
    - Play quickly through the opening: taps should stay instant while the opponent thinks and your move is rated at the same time. Note whether the phone gets warm.
    - With VoiceOver on, each of your moves should be read with its rating.

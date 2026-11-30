@@ -567,8 +567,14 @@ Measured with `tools/measure.mjs` (raw numbers in `review/before/` and `review/a
   - **Your moves are rated, not the opponent's.** A `??` on the opponent's last move would point straight at the punishing reply, which spoils the point of finding it. The opponent's moves get their categories in the review when the game ends.
   - **Where the rating shows:**
     - **Move list:** the glyph on your move, as soon as it's rated.
-    - **Bubble:** "Qh4: blunder. Nc6 was better." It stays until your next move, so it can be read while the opponent thinks and after it replies.
-    - **Why short:** the bubble is narrow on an SE (§19), so the bubble line leaves out details such as "allows mate in 2".
+    - **Feedback line:** a line of its own above the opponent. On the left, your move with its glyph and its category in the category's colour ("2… Qh4?? Blunder"); on the right, the engine's move when yours wasn't it ("Nc6 Best"). It stays until your next move, so it can be read while the opponent thinks and after it replies.
+      - **Why a line of its own (revised after release):** the first version put "Qh4: blunder. Nc6 was better." in the opponent's bubble, and players couldn't see it. The bubble is small, it's also where the opponent chats and thinks, and the text was plain. The line follows the layout of the reference screenshots the players sent (move and category on the left, best move on the right, the category coloured) in this app's own type and colours.
+      - **Its room is kept for the whole game** when feedback is on, so the board never moves when a rating arrives; the 3D camera refits once, when the game starts. With feedback off the layout is unchanged.
+      - **Board size, measured in WebKit:** unchanged at SE (375×667), 375×812 and Pro Max, in both views, because those layouts had spare height. Only Safari with its toolbars on an SE (375×548) loses some: squares go from 45 to 41 px in 3D and from 44 to 39 px in 2D.
+      - **Long lines:** on phones 380 px wide or narrower the line is 16 px instead of 17. The longest realistic line ("34… Rxe8+× Missed chance", "Qxh7+ Best") fits an SE; anything longer cuts the left side with an ellipsis, never the best move. In landscape it wraps in the side column.
+      - **Short on purpose:** details such as "allows mate in 2" are left to VoiceOver and the tap-through caption.
+      - **The bubble is the opponent's again** during play: its lines and the thinking dots, as without feedback. Review captions still show there.
+      - **VoiceOver** doesn't read the line (`aria-hidden`); it already hears the rating, below.
     - **Tapping the move** opens review at that move: the full caption, plus the engine's move drawn as the green arrow (§18).
     - **VoiceOver** hears the rating when it arrives, with the detail and the better move: "Move 2, black: queen to h4, blunder. Better was knight to c6."
     - **⚡** also steps through your key moments during the game.
@@ -582,7 +588,8 @@ Measured with `tools/measure.mjs` (raw numbers in `review/before/` and `review/a
 - **This changes §18.** Before, post-game analysis ran on the opponent's worker, so any other engine request cancelled it implicitly. Now the coach worker is cancelled explicitly: undo trims it, Home pauses it, and a new or adopted game resets it. The §18 tests for pause, undo, new game and offline still pass unchanged.
 - **Measured:** see VERIFICATION.md, "Move feedback". Taps stay inside budget while both workers run (throttled Chromium).
 - **Rejected:**
-  - **A feedback panel under the move strip.** It would shrink the board on small phones, in both views, for one option.
+  - **The rating in the opponent's bubble** (the first version): players missed it, as above.
+  - **A bigger panel with the caption's details.** It would shrink the board on an SE; one line fits in the spare height.
   - **Retry (take back a bad move and try again).** Undo already does it in one tap.
   - **Running the rating on the opponent's worker, before its search.** It would delay every reply, and the two would share or clear each other's hash table. That changes playing strength, which the brief rules out.
   - **A bigger search budget for live ratings.** The opponent's think time would allow one, but then feedback and the review would disagree about the same move.

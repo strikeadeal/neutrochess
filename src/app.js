@@ -264,14 +264,19 @@ function caption(mk) {
   return `${head}.${mk.better ? ` ${mk.better.san} was ${bestOrBetter(mk)}.` : ''}`;
 }
 const sanHtml = (ply) => { const mk = markAt(ply), g = mk && KIND[mk.kind][1]; return `<span>${sans[ply - 1]}${g ? `<b class="mk k-${mk.kind}">${g}</b>` : ''}</span>`; };
-// Move feedback: the bubble rates your last move until you make the next one. Short, as the bubble is narrow on an
-// SE: tapping the move shows the full caption and the engine's move drawn on the board.
-function feedbackLine() {
-  if (!game || game.result || !game.feedback || viewPly !== null) return '';
-  let k = sans.length;
+// Move feedback: a line of its own above the opponent rates your last move until you make the next one, and names
+// the engine's move when yours wasn't it. Tapping the move shows the full caption and that move on the board.
+let fbShown = '';
+function renderFeedback() {
+  let k = game.feedback && !game.result ? sans.length : 0;
   while (k && moverAt(k - 1) !== playerSide()) k--;
-  const mk = k && markAt(k);
-  return mk ? `${sans[k - 1]}: ${KIND[mk.kind][0].toLowerCase()}.${mk.better ? ` ${mk.better.san} was ${bestOrBetter(mk)}.` : ''}` : '';
+  const mk = k && markAt(k), i = k - 1, n = Math.floor((i + startSide()) / 2) + 1, white = ((i + startSide()) & 1) === 0;
+  const html = !mk ? '' : `<span class="k-${mk.kind}">${n}${white ? '.' : '…'} ${sans[i]}${KIND[mk.kind][1] ? `<b>${KIND[mk.kind][1]}</b>` : ''} <b>${KIND[mk.kind][0]}</b></span>`
+    + (mk.better ? `<span class="k-best">${mk.better.san} <b>Best</b></span>` : '');
+  if (html === fbShown) return;
+  const el = $('feedback');
+  el.innerHTML = fbShown = html;
+  if (html && motion()) el.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' });
 }
 function showMark(ply) {
   const b = $('moves').querySelector(`[data-ply="${ply}"]`);
@@ -320,6 +325,9 @@ function adopt(g) {
   cancelEngine();
   stopAnalysis(); analysis = null;
   game = g;
+  // The feedback line takes its room for the whole game (DECISIONS §20); the 3D camera refits round it.
+  const root = document.documentElement;
+  if (root.classList.contains('fb') !== !!game.feedback) { root.classList.toggle('fb', !!game.feedback); layoutBoard(); }
   pos = new Position(game.fen);
   sans = [];
   const ok = [];
@@ -922,9 +930,10 @@ function quiet() { bubbleText = ''; renderStatus(); }
 function renderStatus() {
   if (!game) return;
   const bubble = $('opp-bubble');
-  const mk = markAt(shownPly()), fb = feedbackLine();
-  const line = fb || (mk ? caption(mk) : bubbleText); // the strip shows the move
-  bubble.classList.toggle('thinking', thinking && !fb);
+  const mk = markAt(shownPly());
+  const line = mk ? caption(mk) : bubbleText; // the strip shows the move
+  bubble.classList.toggle('thinking', thinking);
+  renderFeedback();
   bubble.classList.toggle('quiet', !thinking && !line);
   $('opp-say').textContent = line;
   const st = $('status');

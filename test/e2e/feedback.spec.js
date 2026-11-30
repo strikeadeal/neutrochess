@@ -1,11 +1,12 @@
-// Move feedback (DECISIONS §20): with it on, each of your moves is rated as you play and the bubble names the better
-// move; the opponent's moves wait for the review. Off, nothing changes during play.
+// Move feedback (DECISIONS §20): with it on, each of your moves is rated as you play on a line of its own, which
+// names the best move; the opponent's moves wait for the review. Off, nothing changes during play.
 import { test, expect } from '@playwright/test';
 import { seed, savedGame, move, waitState, stored, startGame } from './helpers.js';
 
 const SOUND_OFF = { 'neutrochess:v1:settings': JSON.stringify({ schema: 1, rev: 1, data: { sound: false } }) };
 const view = (v) => ({ ...SOUND_OFF, 'neutrochess:v1:view': JSON.stringify({ schema: 1, rev: 1, data: { view: v } }) });
 const san = (page, ply) => page.locator(`#moves .san[data-ply="${ply}"]`);
+const fb = (page, i) => page.locator(`#feedback > span:nth-child(${i})`); // 1: your move and its category; 2: the best move
 const RATED = /book|best|excellent|good|inaccuracy|mistake|missed|blunder|brilliant|great/;
 // 1.e4 e5 2.Nf3, you play Black: 2...Qh4?? hangs the queen to the knight, and the game goes on.
 const OPENING = ['e2e4', 'e7e5', 'g1f3'];
@@ -30,33 +31,37 @@ for (const v of ['3d', '2d']) {
     await waitState(page, 'player');
     // Your earlier move is rated on load; White's moves are not, during play.
     await expect(san(page, 2)).toHaveAttribute('aria-label', 'Move 1, black: pawn to e5, book move.', { timeout: 30000 });
-    await expect(page.locator('#opp-say')).toHaveText('e5: book move.');
+    await expect(fb(page, 1)).toHaveText('1… e5 Book move');
+    await expect(fb(page, 2)).toHaveCount(0);
+    await expect(page.locator('#opp-say')).not.toHaveText(RATED); // the bubble is the opponent's again
     await expect(san(page, 1)).not.toHaveAttribute('aria-label', RATED);
 
     await move(page, 'd8', 'h4');
     await expect(san(page, 4).locator('.mk')).toHaveText('??', { timeout: 30000 });
     await expect(san(page, 4)).toHaveAttribute('aria-label', /^Move 2, black: queen to h4, blunder\. Better was .+\.$/);
-    await expect(page.locator('#opp-say')).toHaveText(/^Qh4: blunder\. .+ was better\.$/);
+    await expect(fb(page, 1)).toHaveText('2… Qh4?? Blunder');
+    await expect(fb(page, 2)).toHaveText(/^\S+ Best$/);
+    const best = (await fb(page, 2).textContent()).split(' ')[0];
     const label = await san(page, 4).getAttribute('aria-label');
     await expect.poll(() => page.evaluate(() => window.__said)).toContain(label); // VoiceOver hears it
 
     // The opponent replies at its usual pace; the rating stays until your next move and theirs isn't rated.
     await waitState(page, 'player');
-    await expect(page.locator('#opp-say')).toHaveText(/^Qh4: blunder\./);
+    await expect(fb(page, 1)).toHaveText('2… Qh4?? Blunder');
     await expect(san(page, 5)).not.toHaveAttribute('aria-label', RATED);
     await expect(san(page, 5).locator('.mk')).toHaveCount(0);
 
     // Tapping the move shows the engine's move on the board, with the full caption.
     await san(page, 4).click();
     await expect(page.locator('#arrows.better line')).toHaveCount(1);
-    await expect(page.locator('#opp-say')).toHaveText(/^Blunder\. .+ was better\.$/);
+    await expect(page.locator('#opp-say')).toHaveText(`Blunder. ${best} was better.`); // the same move as the line names
     await page.click('#return-live');
     await expect(page.locator('#arrows line')).toHaveCount(0);
 
-    // Undo takes the move and its rating back; the bubble goes back to your previous move.
+    // Undo takes the move and its rating back; the line goes back to your previous move.
     await page.click('#btn-undo');
     await expect(san(page, 4)).toHaveCount(0);
-    await expect(page.locator('#opp-say')).toHaveText('e5: book move.');
+    await expect(fb(page, 1)).toHaveText('1… e5 Book move');
   });
 }
 
@@ -70,6 +75,7 @@ test('without move feedback nothing is rated during play', async ({ page }) => {
   await expect(page.locator('#moves .mk')).toHaveCount(0);
   await expect(san(page, 4)).not.toHaveAttribute('aria-label', RATED);
   await expect(page.locator('#opp-say')).not.toHaveText(RATED);
+  await expect(page.locator('#feedback')).toBeHidden(); // and the layout is as before
 });
 
 test('the Move feedback switch on Home applies to new games and is remembered', async ({ page }) => {
@@ -80,7 +86,7 @@ test('the Move feedback switch on Home applies to new games and is remembered', 
   await startGame(page, 'Pip', 'White');
   expect((await stored(page)).data.feedback).toBe(true);
   await move(page, 'e2', 'e4');
-  await expect(page.locator('#opp-say')).toHaveText('e4: book move.', { timeout: 30000 });
+  await expect(fb(page, 1)).toHaveText('1. e4 Book move', { timeout: 30000 });
   const settings = await page.evaluate(() => JSON.parse(localStorage.getItem('neutrochess:v1:settings')).data);
   expect(settings.feedback).toBe(true);
 });
