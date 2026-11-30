@@ -24,3 +24,7 @@ Everything here was produced by the tools in `tools/`; nothing in this folder sh
 | 06–07 | capture (mid, after) | 18 | playing Black |
 | 08 | check | 19 | Options |
 | 09–10 | checkmate, game-over card | | |
+
+## Pass-and-play (`duo/`)
+
+`tools/duo-shots.mjs`: Chromium stills at device scale 2, `{se,promax}-{3d,2d}-NN-*.jpg`. 01 Home's Two players tab, 02 the start, 03 White to move, 04 a handover (the board mid-turn), 05 Black to move, 06 check, 07 checkmate, 08 result card, 09 game report, 10 a key moment in review, 11 End the game?

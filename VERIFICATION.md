@@ -21,7 +21,40 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 
 ### Checked here
 
-_Results are added once the full Chromium and WebKit runs finish._
+- **Unit tests (Node):** 57 pass. New: two-player saves are envelope schema 2 with `mode: 'duo'` and solo saves keep schema 1 and their exact shape; **`store.js` as it shipped before pass-and-play** (kept as `test/fixtures/store-v1.js`) refuses a two-player save (won't load it, won't overwrite it) while still reading and writing the settings, records and preferences the new code writes; a schema-2 game save that isn't a two-player game is refused as newer; two-player records stay in their own key.
+- **End to end:** Chromium (iPhone 13 emulation) 76 of 76; Playwright WebKit 26.6 74 passed, 2 skipped (the two offline-reload tests, which Playwright's WebKit can't run, as before). The new `test/e2e/duo.spec.js` plays complete games through the UI:
+
+  | Game | View, board | Input | Motion |
+  |---|---|---|---|
+  | Scholar's mate (White mates), started from Home with names | 2D, Walnut | VoiceOver path | normal |
+  | Fool's mate (Black mates) | 3D, Sage | touch | normal |
+  | Loyd's stalemate | 3D, Slate | VoiceOver path | reduced |
+  | Threefold repetition | 2D, Sage | touch | reduced |
+  | Draw by agreement | 2D, Slate | touch | normal |
+  | Castling, en passant and promotion (to queen and knight), both sides | 3D, Walnut / 2D, Slate | touch / VoiceOver path | normal / reduced |
+  | Mate, rematch with colours swapped, resignation, the review | 3D, Walnut | taps | normal |
+  | Undo (one move each way, after mate), hints per player | 3D | taps | normal |
+
+  Before every move it checks that the board faces the player to move (or stays put on a fixed board), that the bottom panel is theirs, and the status. It also covers plan mode and review orientation, the PGN, the update flow in a two-player game, and the engine never being asked to move: either side to move, after a reload and backgrounding, after the watchdog's retry for a solo game a two-player game replaced, and from a stale tab that was searching. Removing the two engine guards makes all three engine tests fail (checked).
+- **Handovers (`responsive.spec.js`), 8 per view, keys tapped straight after each move and a tap on the board mid-turn:**
+
+  | | worst input delay | worst response | longest main-thread gap | long tasks during turns | turn frames p95 |
+  |---|---|---|---|---|---|
+  | Chromium, 4× throttle, 3D | 25–46 ms | 22–34 ms | 57–128 ms | none | 16.8 ms |
+  | Chromium, 4× throttle, 2D | 17–39 ms | 15–21 ms | 49–73 ms | none | 16.8 ms |
+  | Playwright WebKit, 3D | 19 ms | 17 ms | 34 ms | (no API) | 149 ms |
+  | Playwright WebKit, 2D | 13 ms | 13 ms | 158 ms | (no API) | 162 ms |
+
+  One Chromium run of the 3D check failed out of 11; it was while I had another browser running alongside the suite, and the next 10 passed. **The WebKit frame figures miss the budget.** That's Playwright's WebKit painting perspective layers in software at the emulated iPhone's 3× scale. Measured alone at 1× (SE size), the 3D turn is p95 33 ms, and the **existing** Flip orbit measures 45 ms the same way; the 2D turn is 17 ms and a move 17 ms. So the turn is no worse than the orbit that already shipped, but how smooth it is on an iPhone (which composites on the GPU) is unverified, and it's on the list above.
+- **Older code, for real:** I built the previous release (`ef71300`) and opened it on a two-player save written by this code. It showed "A newer version is open elsewhere. Reload to continue.", opened Home, and after tapping **Play** the save was byte-for-byte unchanged. No computer move was made.
+- **Screenshots:** `review/duo/` (`tools/duo-shots.mjs`), Chromium at device scale 2: Home's Two players tab, the start, White and Black to move, a handover mid-turn, check, checkmate, the result card, the game report, a key moment in review and **End the game?**, in 3D and 2D, at iPhone SE (375×667) and Pro Max (430×932).
+
+### Not verified
+
+- **How a handover feels with two people and a real phone:** timing, whether the orbit after every move tires, whether a tap while receiving the phone ever lands wrongly.
+- **The iOS keyboard on Home's name fields** in the installed app: that the page isn't left shifted after it closes (§11.1). Leaving a field scrolls the window back, but I couldn't reproduce iOS's behaviour.
+- **Turn smoothness on an SE-class iPhone** (above), and VoiceOver's actual speech of the new announcements.
+- **WebKitGTK (`tools/webkit-check.mjs`)** wasn't re-run for this release; Playwright's WebKit was.
 
 ## The 3D redesign: what to look at first on your iPhone (about 10 minutes)
 
