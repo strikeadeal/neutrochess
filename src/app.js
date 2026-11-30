@@ -42,11 +42,13 @@ if (safe) {
 
 // ---------------------------------------------------------------- state
 const store = createStore();
-const settings = { sound: true, legal: true, theme: 'sage', flip: false, opp: 'pip', color: 'w', feedback: false, ...store.loadSettings() };
+// mode: the Home tab ('solo' or 'duo'); names: two-player names (Player 1, Player 2); turn: the board turns to the player to move.
+const settings = { sound: true, legal: true, theme: 'sage', flip: false, opp: 'pip', color: 'w', feedback: false, mode: 'solo', names: ['', ''], turn: true, ...store.loadSettings() };
 // '3d' (the redesign) or '2d' (the first release's design). Own key, neutrochess:v1:view, read by index.html before
 // the first paint. viewWanted runs ahead of view while a switch to 3D waits for its images to decode.
 let view = document.documentElement.dataset.view === '2d' ? '2d' : '3d', viewWanted = view;
 let game = null;          // persisted: { id, opp, color, chose, fen, moves[], result, hints, undos, startedAt, endedAt, feedback? }
+                          // two-player (§21): { id, mode: 'duo', players: { w, b }, chose, fen, moves[], result, hints, undos, hintsBy, undosBy, ... }
 let pos = null;           // live Position
 let sans = [];
 let viewPly = null;       // null = live, else ply being reviewed
@@ -62,7 +64,13 @@ let sheetOpen = null;
 let lastFocus = null;
 let promoPending = null;
 
-const playerSide = () => (game.color === 'w' ? WHITE : BLACK);
+// Pass-and-play (DECISIONS §21): two people on one phone. The computer never moves in a two-player game.
+const duo = () => !!game && game.mode === 'duo';
+const COLOUR = ['White', 'Black'];
+const nameOf = (side) => (game.players && game.players['wb'[side]]) || COLOUR[side];
+const cleanName = (t) => String(t || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 20);
+// In a two-player game "the player" is whoever is to move.
+const playerSide = () => (duo() ? pos.side : game.color === 'w' ? WHITE : BLACK);
 const startSide = () => (game.fen.split(' ')[1] === 'b' ? BLACK : WHITE);
 const moverAt = (ply) => (startSide() + ply) & 1;
 const isPlayerTurn = () => game && !game.result && pos.side === playerSide();
@@ -141,7 +149,7 @@ function cancelEngine() {
 let engineHold = true; // released after the first paint, so launch work never competes with a search
 function maybeEngineMove(retries = 2) {
   // Hidden tabs don't search; returning to the foreground (onVisible -> resync) restarts it.
-  if (engineHold || readOnly || document.hidden || !game || game.result || pos.side === playerSide()) return;
+  if (engineHold || readOnly || document.hidden || !game || duo() || game.result || pos.side === playerSide()) return;
   const token = ++engineToken, o = opp(), t0 = performance.now();
   const gid = game.id, ply = game.moves.length;
   thinking = true;
@@ -150,7 +158,7 @@ function maybeEngineMove(retries = 2) {
     .then((r) => {
       const wait = Math.max(0, o.thinkMs * (0.7 + Math.random() * 0.6) - (performance.now() - t0));
       setTimeout(() => {
-        if (token !== engineToken || game.id !== gid || game.moves.length !== ply || game.result) return;
+        if (token !== engineToken || game.id !== gid || game.moves.length !== ply || game.result || duo()) return;
         thinking = false;
         const m = r.move && pos.moveFromUci(r.move);
         if (m) applyMove(m);
@@ -179,6 +187,7 @@ function requestHint() {
         const san = pos.san(m);
         hint = { from: moveFrom(m), to: moveTo(m), spoken: spoken(san) };
         game.hints++;
+        if (duo()) game.hintsBy[pos.side]++;
         persist();
         announce(`Hint: ${hint.spoken}`);
       }
@@ -224,7 +233,7 @@ function analyse() {
     analyse();
   };
   // The final position needs no search: mate and the draws are exact.
-  if (i === n && game.result && game.result.reason !== 'resign') { got({ score: game.result.reason === 'checkmate' ? -MATE : 0, move: null }); return; }
+  if (i === n && game.result && !['resign', 'agreed'].includes(game.result.reason)) { got({ score: game.result.reason === 'checkmate' ? -MATE : 0, move: null }); return; }
   const epoch = a.epoch, live = () => analysis === a && a.epoch === epoch;
   a.busy = true;
   // Its own memory: the game's searches were scored with the opponent's style.
@@ -301,13 +310,15 @@ function fillMarks() {
   if (readOnly || (a && a.fails > 2)) { $('over-marks').textContent = ''; return; }
   if (!reviewDone(a)) { $('over-marks').textContent = 'Checking the game for key moments…'; return; }
   const acc = accuracies();
-  $('over-marks').textContent = `Accuracy: you ${pct(acc[playerSide()])}, ${opp().name} ${pct(acc[playerSide() ^ 1])}.`;
+  $('over-marks').textContent = duo() ? `Accuracy: ${nameOf(WHITE)} ${pct(acc[WHITE])}, ${nameOf(BLACK)} ${pct(acc[BLACK])}.`
+    : `Accuracy: you ${pct(acc[playerSide()])}, ${opp().name} ${pct(acc[playerSide() ^ 1])}.`;
 }
 // The game report: accuracy and how many moves of each kind, per side. Fills in as the analysis runs.
 function fillReport() {
-  const a = reviewOf(), me = playerSide(), done = reviewDone(a), acc = done ? accuracies() : [null, null];
+  const a = reviewOf(), me = duo() ? WHITE : playerSide(), done = reviewDone(a), acc = done ? accuracies() : [null, null]; // two players: White, then Black
   const count = (kind, side) => { let c = 0; for (let k = 1; k <= sans.length; k++) if (moverAt(k - 1) === side && markAt(k)?.kind === kind) c++; return c; };
-  $('report-opp').textContent = opp().name;
+  $('report-me').textContent = duo() ? nameOf(WHITE) : 'You';
+  $('report-opp').textContent = duo() ? nameOf(BLACK) : opp().name;
   $('report-status').textContent = readOnly || (a && a.fails > 2) ? 'The game couldn\'t be checked. Try again later.'
     : !done ? `Checking move ${Math.min(a ? a.evals.length : 0, sans.length)} of ${sans.length}…`
       : 'Accuracy is how close each side\'s moves came to the engine\'s, out of 100.';
@@ -316,7 +327,7 @@ function fillReport() {
 }
 function startReview() { // your first key moment, else the game's first, else the first move
   closeSheet(false);
-  const k = keyMoments(), first = k.find((x) => moverAt(x - 1) === playerSide()) ?? k[0] ?? (sans.length ? 1 : null);
+  const k = keyMoments(), first = (duo() ? undefined : k.find((x) => moverAt(x - 1) === playerSide())) ?? k[0] ?? (sans.length ? 1 : null);
   if (first) setView(first); else unzoom();
 }
 function nextKeyMoment() {
@@ -331,7 +342,10 @@ function nextKeyMoment() {
 function adopt(g) {
   cancelEngine();
   stopAnalysis(); analysis = null;
+  if (spinning) spinning.finish();
+  clearTimeout(turnTimer); turnTimer = 0;
   game = g;
+  if (duo()) { game.players ||= { w: '', b: '' }; game.hintsBy ||= [0, 0]; game.undosBy ||= [0, 0]; }
   // The feedback line takes its room for the whole game (DECISIONS §20); the 3D camera refits round it.
   const root = document.documentElement;
   if (root.classList.contains('fb') !== !!game.feedback) { root.classList.toggle('fb', !!game.feedback); layoutBoard(); }
@@ -344,6 +358,7 @@ function adopt(g) {
     sans.push(pos.san(m)); pos.make(m); ok.push(u);
   }
   game.moves = ok;
+  seat = game.result ? pos.side ^ 1 : pos.side; // two players: facing the player to move (a finished game: the last mover)
   viewPly = null; selected = -1; hint = null; promoPending = null;
   unzoom();
   computeLegal();
@@ -360,7 +375,7 @@ function newGame(oppId, chose) {
     opp: oppId, color, chose, fen: START_FEN, moves: [], result: null, hints: 0, undos: 0, startedAt: Date.now(), endedAt: null,
     feedback: !!settings.feedback,
   };
-  settings.opp = oppId; settings.color = chose; settings.flip = false;
+  settings.opp = oppId; settings.color = chose; settings.flip = false; settings.mode = 'solo';
   persistSettings();
   store.loadGame(); // re-sync revision: starting fresh deliberately replaces whatever is stored
   game = g;
@@ -373,6 +388,32 @@ function newGame(oppId, chose) {
   applyUpdateIfWaiting();
 }
 
+// A two-player game. players: { w, b } names ('' = the colour). Rematch swaps them; Home places Player 1 by `chose`.
+function newDuo(players, chose) {
+  cancelEngine();
+  const g = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    mode: 'duo', players, chose, fen: START_FEN, moves: [], result: null, hints: 0, undos: 0, hintsBy: [0, 0], undosBy: [0, 0],
+    startedAt: Date.now(), endedAt: null,
+  };
+  settings.mode = 'duo'; settings.color = chose; settings.flip = false;
+  persistSettings();
+  store.loadGame(); // re-sync revision: starting fresh deliberately replaces whatever is stored
+  game = g;
+  persist();
+  if (planning) setPlanning(false, true);
+  bubbleText = ''; // no opponent's lines
+  adopt(g);
+  requestAnimationFrame(intro);
+  announce(`New game. ${nameOf(WHITE)} plays white, ${nameOf(BLACK)} plays black. ${nameOf(WHITE)} to move.`);
+  applyUpdateIfWaiting();
+}
+function startFromHome() {
+  if (homeMode !== 'duo') { newGame(homeOpp, homeColor); return; }
+  const [p1, p2] = settings.names.map(cleanName), first = homeColor === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : homeColor;
+  newDuo(first === 'w' ? { w: p1, b: p2 } : { w: p2, b: p1 }, homeColor);
+}
+
 function computeLegal() {
   legal = isPlayerTurn() && viewPly === null ? pos.legalMoves() : [];
 }
@@ -380,7 +421,7 @@ function computeLegal() {
 function applyMove(m, { dropped = false } = {}) {
   const san = pos.san(m), uci = pos.uci(m);
   const captured = pos.board[moveTo(m)] || (m & FLAG_EP);
-  const byPlayer = pos.side === playerSide();
+  const byPlayer = pos.side === playerSide(), mover = pos.side, g = game;
   pos.make(m);
   game.moves.push(uci); sans.push(san);
   if (byPlayer) ratePly = game.moves.length;
@@ -389,6 +430,7 @@ function applyMove(m, { dropped = false } = {}) {
   const st = pos.status();
   if (st) { game.result = st; game.endedAt = Date.now(); }
   persist();
+  if (game !== g) return; // another tab's newer game was adopted instead
   if (st) recordResult();
   computeLegal();
   const land = viewPly === null ? renderBoard({ animate: !dropped, move: m, dropped }) : 0;
@@ -396,7 +438,7 @@ function applyMove(m, { dropped = false } = {}) {
   if (byPlayer) quiet();
   const check = pos.inCheck(), kingSq = pos.kings[pos.side], gid = game.id;
   later(land, () => { // sounds and effects land with the piece
-    if (st) sound.end(outcome());
+    if (st) sound.end(duo() ? (st.result === '1/2-1/2' ? 'draw' : 'win') : outcome());
     else if (check) sound.check();
     else if (m & FLAG_CASTLE) sound.castle();
     else if (captured) sound.capture();
@@ -405,9 +447,10 @@ function applyMove(m, { dropped = false } = {}) {
     if (check && !st) fx('check', kingSq);
     if (st && st.reason === 'checkmate') { fx('mate', kingSq); later(Math.round(M.mate * 0.5), () => { if (game.id === gid && game.result && viewPly === null) zoomTo(kingSq); }); }
   });
-  announce(`${byPlayer ? 'You played' : opp().name + ' played'} ${spoken(san)}.${st ? ' ' + resultText().title + ', ' + resultText().reason + '.' : ''}`);
-  if (st) { say(opp().lines[outcome() === 'win' ? 'lose' : outcome() === 'loss' ? 'win' : 'draw']); setTimeout(() => { if (game.result && !sheetOpen && !homeOpen) openSheet('sheet-over'); analyse(); }, staged() ? land + M.mate + 500 : 750); }
-  else { maybeEngineMove(); analyse(); }
+  const who = duo() ? nameOf(mover) + ' played' : byPlayer ? 'You played' : opp().name + ' played';
+  announce(`${who} ${spoken(san)}.${st ? ' ' + resultText().title + ', ' + resultText().reason + '.' : duo() ? ` ${nameOf(pos.side)} to move.` : ''}`);
+  if (st) { if (!duo()) say(opp().lines[outcome() === 'win' ? 'lose' : outcome() === 'loss' ? 'win' : 'draw']); setTimeout(() => { if (game.result && !sheetOpen && !homeOpen) openSheet('sheet-over'); analyse(); }, staged() ? land + M.mate + 500 : 750); }
+  else { maybeEngineMove(); analyse(); turnSoon(land); }
 }
 
 function outcome() {
@@ -418,11 +461,13 @@ function outcome() {
 
 function recordResult() {
   const g = game;
-  store.updateRecords((recs) => { recs[g.id] = { opp: g.opp, res: outcome(), color: g.color, plies: g.moves.length, at: g.endedAt }; });
+  if (duo()) store.updateRecords((recs) => { recs[g.id] = { w: g.players.w, b: g.players.b, res: g.result.result, reason: g.result.reason, plies: g.moves.length, at: g.endedAt }; }, 'duo-records');
+  else store.updateRecords((recs) => { recs[g.id] = { opp: g.opp, res: outcome(), color: g.color, plies: g.moves.length, at: g.endedAt }; });
 }
 
 function canUndo() {
   if (!game || readOnly) return false;
+  if (duo()) return game.moves.length > 0; // two players: the last move, whoever made it
   for (let i = 0; i < game.moves.length; i++) if (moverAt(i) === playerSide()) return true;
   return false;
 }
@@ -433,37 +478,46 @@ function undo() {
   closeAllSheets();
   if (game.result) {
     const id = game.id;
-    store.updateRecords((recs) => { delete recs[id]; });
+    store.updateRecords((recs) => { delete recs[id]; }, duo() ? 'duo-records' : 'records');
     game.result = null; game.endedAt = null;
   }
   const pop = () => { game.moves.pop(); sans.pop(); pos.unmake(); };
-  while (game.moves.length && moverAt(game.moves.length - 1) !== playerSide()) pop();
-  if (game.moves.length) pop();
+  if (duo()) { game.undosBy[moverAt(game.moves.length - 1)]++; pop(); } // one move; the turn goes back to whoever made it
+  else {
+    while (game.moves.length && moverAt(game.moves.length - 1) !== playerSide()) pop();
+    if (game.moves.length) pop();
+  }
   trimAnalysis();
   game.undos++;
   viewPly = null; selected = -1; hint = null;
   unzoom();
   persist();
   computeLegal();
-  renderBoard({ animate: true }); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
+  const land = renderBoard({ animate: true }); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
   quiet();
-  announce('Move taken back. Your move.');
+  announce(duo() ? `Move taken back. ${nameOf(pos.side)} to move.` : 'Move taken back. Your move.');
   maybeEngineMove();
   analyse();
+  turnSoon(land);
 }
 
-function resign() {
+// side: who resigns (solo: you). A two-player game can also end in a draw by agreement.
+function resign(side = playerSide()) { endGame({ result: side === WHITE ? '0-1' : '1-0', reason: 'resign' }, duo() ? `${nameOf(side)} resigned. ${nameOf(side ^ 1)} won.` : 'You resigned.'); }
+function agreeDraw() { endGame({ result: '1/2-1/2', reason: 'agreed' }, 'Draw agreed.'); }
+function endGame(result, said) {
   if (!game || game.result) return;
   cancelEngine();
-  game.result = { result: game.color === 'w' ? '0-1' : '1-0', reason: 'resign' };
+  if (spinning) spinning.finish();
+  clearTimeout(turnTimer); turnTimer = 0;
+  game.result = result;
   game.endedAt = Date.now();
   persist();
   recordResult();
   computeLegal();
   renderOpponent(); renderBoard({ animate: true }); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
-  say(opp().lines.win);
-  sound.end('loss');
-  announce('You resigned.');
+  if (!duo()) say(opp().lines.win);
+  sound.end(!duo() ? 'loss' : result.reason === 'agreed' ? 'draw' : 'win');
+  announce(said);
   openSheet('sheet-over');
   analyse();
 }
@@ -478,7 +532,11 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const sqEls = [], sideEls = [];
 let pcs = []; // { el, sh, sq, code, lift, fallen, x, y, s }: x, y, s = where the sprite stands now (hit-testing)
 let spinning = null;
-const flipped = () => (game ? (game.color === 'b') !== settings.flip : settings.flip);
+// Two-player games (§21): with Turn the board on, the side at the bottom (`seat`) follows the player to move once
+// each move lands; with it off, the board is fixed (White at the bottom, and Flip works as usual).
+let seat = WHITE;
+const flipped = () => (!game ? settings.flip : duo() ? (settings.turn ? seat === BLACK : settings.flip) : (game.color === 'b') !== settings.flip);
+const bottomSide = () => (flipped() ? BLACK : WHITE);
 const sqAt = (v) => (flipped() ? (v >> 3) * 16 + (7 - (v & 7)) : (7 - (v >> 3)) * 16 + (v & 7));
 const visOf = (sq) => (flipped() ? { x: 7 - (sq & 7), y: sq >> 4 } : { x: sq & 7, y: 7 - (sq >> 4) });
 
@@ -594,7 +652,7 @@ function renderBoard({ animate = false, move = 0, dropped = false } = {}) {
   let fallen = -1;
   const r = game.result;
   if (view === '2d') { syncPieces2d(p.board, animate && motion(), move, dropped); renderArrow(); return 0; }
-  if (viewPly === null && r && (r.reason === 'checkmate' || r.reason === 'resign')) fallen = p.kings[r.reason === 'resign' ? playerSide() : p.side];
+  if (viewPly === null && r && (r.reason === 'checkmate' || r.reason === 'resign')) fallen = p.kings[r.reason === 'resign' ? (r.result === '1-0' ? BLACK : WHITE) : p.side];
   const land = syncPieces(p.board, animate && motion(), move, dropped, fallen);
   renderArrow();
   return land;
@@ -848,11 +906,16 @@ function zoomTo(sq) {
 let zoomAnim = null;
 function unzoom() { if (zoomAnim) { zoomAnim.cancel(); zoomAnim = null; } }
 
-// Flip: the camera orbits the board, rising a little on the way round.
+// Flip: the camera orbits the board, rising a little on the way round. In a two-player game with Turn the board on,
+// it turns the board until the next move turns it to that player.
 function flipBoard() {
   selected = -1;
-  const done = () => { settings.flip = !settings.flip; persistSettings(); coordKey = ''; renderBoard(); renderSeats(); };
+  const done = () => { if (duo() && settings.turn) seat ^= 1; else { settings.flip = !settings.flip; persistSettings(); } reoriented(); };
   if (!staged() || !game) { done(); return; }
+  orbit(M.flip, done);
+}
+function reoriented() { coordKey = ''; renderBoard(); renderOpponent(); renderCaptures(); renderStatus(); }
+function orbit(ms, done) {
   unzoom();
   renderBoard();
   const t0 = performance.now(), base = LOOK.camera.elevation, b = $('board');
@@ -865,7 +928,7 @@ function flipBoard() {
     resetAngles(); b.classList.remove('spinning'); applyCamera(); done();
   };
   const step = (now) => {
-    const t = Math.min(1, (now - t0) / M.flip), e = ease(t);
+    const t = Math.min(1, (now - t0) / ms), e = ease(t);
     setSpin(Math.PI * e, base + (Math.max(base, 82) - base) * Math.sin(Math.PI * e));
     applyCamera();
     for (const it of pcs) place(it, 0);
@@ -873,6 +936,49 @@ function flipBoard() {
   };
   spinning = { finish: end };
   raf = requestAnimationFrame(step);
+}
+// 2D: the board rotates half a turn as one layer while each piece counter-rotates, so pieces stay upright and end
+// exactly where the turned board draws them. Compositor-only (transforms), and any tap finishes it at once.
+function turn2d(ms, done) {
+  const b = $('board'), easing = 'cubic-bezier(.45,0,.25,1)';
+  const anims = [$('scene').animate([{ transform: 'none' }, { transform: 'rotate(90deg) scale(0.72)' }, { transform: 'rotate(180deg)' }], { duration: ms, easing })]; // smaller mid-turn, so its corners stay inside the frame
+  for (const it of pcs) anims.push(it.el.animate([{ transform: it.el.style.transform }, { transform: `${it.el.style.transform} rotate(-180deg)` }], { duration: ms, easing }));
+  b.classList.add('spinning');
+  const end = () => { if (!spinning) return; spinning = null; for (const a of anims) a.cancel(); b.classList.remove('spinning'); done(); };
+  spinning = { finish: end };
+  anims[0].onfinish = end;
+}
+// Turn the board to `side` (two players, Turn the board on): an orbit in 3D, a half turn in 2D, a fade with reduced motion.
+function turnTo(side) {
+  if (seat === side) return;
+  if (spinning) spinning.finish();
+  const done = () => { seat = side; reoriented(); };
+  if (!motion()) { done(); $('scene').animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); }
+  else if (view === '3d') orbit(M.turn, done);
+  else turn2d(M.turn2d, done);
+}
+// After a move (or an undo) lands, the board turns to the player to move. Not while a finger is on the board or the
+// promotion picker is open: then it waits for them.
+let turnTimer = 0;
+function turnSoon(land) {
+  clearTimeout(turnTimer); turnTimer = 0;
+  if (!duo() || !settings.turn) return;
+  const gid = game.id, ply = game.moves.length;
+  const go = () => {
+    turnTimer = 0;
+    if (!game || game.id !== gid || game.moves.length !== ply || game.result || viewPly !== null) return;
+    if (drag || pdrag || promoPending) { turnTimer = setTimeout(go, 150); return; }
+    turnTo(pos.side);
+  };
+  if (!land && view === '2d' && motion()) land = 170; // the 2D slide (--move-ms)
+  turnTimer = setTimeout(go, land + (motion() ? M.turnPause : 450));
+}
+function setTurn(on) { // the Turn the board switch, on Home or in Options: the board stays where it is now
+  const cur = game ? bottomSide() : WHITE;
+  settings.turn = on;
+  if (duo()) { if (on) seat = game.result ? cur : pos.side; else settings.flip = cur === BLACK; }
+  persistSettings();
+  if (duo()) reoriented();
 }
 
 function renderArrow() {
@@ -923,17 +1029,36 @@ function renderAll() {
 
 function renderOpponent() {
   if (!game) return;
-  const o = opp();
-  $('opp-avatar').innerHTML = avatarSvg(o);
-  $('opp-name').textContent = o.name;
-  $('opp-rating').textContent = `Level ${o.level} · ${o.rating}`;
-  $('me-dot').className = 'side-dot ' + game.color;
+  const chip = $('opp-rating');
+  if (duo()) { // the top panel is the player at the top, the bottom panel the player at the bottom
+    const bot = bottomSide(), top = bot ^ 1;
+    $('opp-avatar').innerHTML = `<span class="seat-king p-${'wb'[top]}k"></span>`;
+    $('opp-name').textContent = nameOf(top);
+    chip.textContent = COLOUR[top]; chip.hidden = nameOf(top) === COLOUR[top];
+    $('me-name').textContent = nameOf(bot);
+    $('me-dot').className = 'side-dot ' + 'wb'[bot];
+    $('opp-panel').setAttribute('aria-label', `${nameOf(top)}, ${COLOUR[top].toLowerCase()}`);
+    $('me-panel').setAttribute('aria-label', `${nameOf(bot)}, ${COLOUR[bot].toLowerCase()}`);
+  } else {
+    const o = opp();
+    $('opp-avatar').innerHTML = avatarSvg(o);
+    $('opp-name').textContent = o.name;
+    chip.textContent = `Level ${o.level} · ${o.rating}`; chip.hidden = false;
+    $('me-name').textContent = 'You';
+    $('me-dot').className = 'side-dot ' + game.color;
+    $('opp-panel').setAttribute('aria-label', 'Opponent');
+    $('me-panel').setAttribute('aria-label', 'You');
+  }
+  // Two players: every move is announced with the names, so the status line isn't a second live region.
+  $('status').setAttribute('aria-live', duo() ? 'off' : 'polite');
   renderSeats();
 }
 // The panel beside each army belongs to that side (B5): when the board shows the opponent's colour at the bottom,
 // the two panels swap places, in both views. Only their order changes, so the board keeps its size.
 function renderSeats() {
-  document.documentElement.classList.toggle('swap', !!game && (flipped() ? BLACK : WHITE) !== playerSide());
+  const root = document.documentElement;
+  root.classList.toggle('swap', !!game && !duo() && bottomSide() !== playerSide()); // two players: the panels are seats
+  root.classList.toggle('duo', duo());
 }
 
 let bubbleText = '';
@@ -944,7 +1069,7 @@ function renderStatus() {
   if (!game) return;
   const bubble = $('opp-bubble');
   const mk = markAt(shownPly());
-  const line = mk ? caption(mk) : bubbleText; // the strip shows the move
+  const line = mk ? caption(mk) : duo() ? '' : bubbleText; // the strip shows the move; two players: review captions only
   bubble.classList.toggle('thinking', thinking);
   renderFeedback();
   bubble.classList.toggle('quiet', !thinking && !line);
@@ -954,9 +1079,16 @@ function renderStatus() {
   if (viewPly !== null) text = `Move ${viewPly} of ${game.moves.length}`;
   else if (game.result) text = resultText().title;
   else if (thinking) text = `${opp().name} is thinking…`;
+  else if (duo()) { // the player at the bottom is "you"; on a fixed board the one at the top may be to move
+    const chk = pos.inCheck();
+    text = `${chk ? 'Check! ' : ''}${pos.side === bottomSide() ? 'Your move' : nameOf(pos.side) + ' to move'}`; alert = chk;
+  }
   else if (pos.side === playerSide()) { const chk = pos.inCheck(); text = chk ? 'Check! Your move' : 'Your move'; alert = chk; }
   st.textContent = text;
   st.classList.toggle('alert', alert);
+  const turnTop = duo() && !game.result && pos.side !== bottomSide(); // whose move it is, on the panels too
+  $('opp-panel').classList.toggle('to-move', turnTop);
+  $('me-panel').classList.toggle('to-move', duo() && !game.result && !turnTop);
   $('return-live').hidden = viewPly === null;
   st.hidden = viewPly !== null;
   document.body.dataset.state = !game ? 'none' : game.result ? 'over' : thinking ? 'thinking' : isPlayerTurn() ? 'player' : 'waiting';
@@ -1015,16 +1147,18 @@ function renderCaptures() {
     const adv = (bySide === WHITE ? wm - bm : bm - wm);
     return s + (adv > 0 ? `<span class="adv">+${adv}</span>` : '');
   };
-  $('me-captures').innerHTML = html(playerSide());
-  $('opp-captures').innerHTML = html(playerSide() ^ 1);
+  const me = duo() ? bottomSide() : playerSide();
+  $('me-captures').innerHTML = html(me);
+  $('opp-captures').innerHTML = html(me ^ 1);
 }
 
 function resultText() {
-  const r = game.result, o = outcome();
+  const r = game.result, o = duo() ? null : outcome();
   const reasons = {
     checkmate: 'by checkmate', resign: 'by resignation', stalemate: 'by stalemate', threefold: 'by threefold repetition',
-    fifty: 'by the fifty-move rule', insufficient: 'by insufficient material',
+    fifty: 'by the fifty-move rule', insufficient: 'by insufficient material', agreed: 'by agreement',
   };
+  if (duo()) return { title: r.result === '1/2-1/2' ? 'Draw' : `${nameOf(r.result === '1-0' ? WHITE : BLACK)} won`, reason: reasons[r.reason] || '' };
   return { title: o === 'win' ? 'You won' : o === 'loss' ? 'You lost' : 'Draw', reason: reasons[r.reason] || '' };
 }
 
@@ -1084,7 +1218,7 @@ function tryMove(from, to, dropped = false) {
 
 function showPromo(from, to, cands, dropped) {
   promoPending = { from, to, cands, byPointer: performance.now() < suppressClickUntil }; promoPress = false; // opened by a press on the board?
-  const box = $('promo'), { x, y } = visOf(to), col = game.color;
+  const box = $('promo'), { x, y } = visOf(to), col = pos.side === WHITE ? 'w' : 'b';
   const order = [5, 2, 4, 3]; // queen, knight, rook, bishop
   const btn = (t, style = '') => `<button data-pr="${t}"${style} class="p-${col}${' pnbrqk'[t]}" aria-label="Promote to ${PIECE_NAMES[t]}"></button>`;
   if (view === '2d') box.innerHTML = order.map((t, i) => btn(t, ` style="left:${x * 12.5}%;top:${(y === 0 ? i : 7 - i) * 12.5}%"`)).join(''); // a column over the file
@@ -1208,8 +1342,10 @@ function onSquareClick(e) {
   const b = e.target.closest('.sq');
   if (!b) return;
   unlockAudio();
-  if (planning) { if (canPlan()) planPick(sqAt(+b.dataset.v)); return; }
-  tapSquare(sqAt(+b.dataset.v));
+  const sq = sqAt(+b.dataset.v); // the square this button is labelled as now, then any turn of the board finishes
+  if (spinning) spinning.finish();
+  if (planning) { if (canPlan()) planPick(sq); return; }
+  tapSquare(sq);
 }
 
 // ---- plan mode: drag from one square to another for an arrow, tap a square to mark it. Doing either again removes it.
@@ -1338,6 +1474,7 @@ function openSheet(id) {
   if (id === 'sheet-options') fillOptions();
   if (id === 'sheet-over') fillGameOver();
   if (id === 'sheet-report') fillReport();
+  if (id === 'sheet-end') { $('end-resign-w').textContent = `${nameOf(WHITE)} resigns`; $('end-resign-b').textContent = `${nameOf(BLACK)} resigns`; }
   $(id).classList.add('open');
   $('scrim').classList.add('open');
   updateInert();
@@ -1359,6 +1496,7 @@ function openHome(focus = true) {
   closeSheet(false);
   stopAnalysis(); // paused: closing Home resumes it
   homeOpen = true;
+  if (game) homeMode = duo() ? 'duo' : 'solo'; // the tab of the game in progress
   renderHome();
   $('home').classList.add('open');
   $('home-close').hidden = !game;
@@ -1374,8 +1512,32 @@ function closeHome() {
   analyse();
 }
 
-let homeOpp = settings.opp, homeColor = settings.color;
+let homeOpp = settings.opp, homeColor = settings.color, homeMode = settings.mode === 'duo' ? 'duo' : 'solo';
+// Two players: the head-to-head for the names entered, in either colour (unnamed games aren't tallied).
+function headToHead(a, b) {
+  const k = (t) => cleanName(t).toLowerCase();
+  if (!k(a) || !k(b) || k(a) === k(b)) return '';
+  let wa = 0, wb = 0, d = 0;
+  for (const r of Object.values(store.loadRecords('duo-records'))) {
+    const W = k(r.w), B = k(r.b);
+    if (!((W === k(a) && B === k(b)) || (W === k(b) && B === k(a)))) continue;
+    if (r.res === '1/2-1/2') d++; else if ((r.res === '1-0' ? W : B) === k(a)) wa++; else wb++;
+  }
+  return wa + wb + d ? `${cleanName(a)} ${wa} · ${cleanName(b)} ${wb} · ${d} draw${d === 1 ? '' : 's'}` : '';
+}
+function renderDuoHome() {
+  $('duo-h2h').textContent = headToHead(...settings.names);
+}
 function renderHome() {
+  const isDuo = homeMode === 'duo';
+  for (const b of $('mode-pick').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.mode === homeMode));
+  $('solo-setup').hidden = isDuo; $('duo-setup').hidden = !isDuo;
+  $('home-fb-row').hidden = isDuo; // move feedback is off in two-player games
+  $('color-label').hidden = !isDuo;
+  $('color-pick').setAttribute('aria-label', isDuo ? 'Player 1 plays' : 'Play as');
+  $('name-1').value = settings.names[0]; $('name-2').value = settings.names[1];
+  $('home-turn').checked = settings.turn;
+  renderDuoHome();
   const list = $('opponents');
   if (!list.children.length) { // built once; later opens only update records and selection
     list.innerHTML = OPPONENTS.map((o) => `<li><button class="opp-card" role="radio" data-opp="${o.id}">
@@ -1401,6 +1563,8 @@ function fillOptions() {
   for (const b of document.querySelectorAll('.themes button')) b.setAttribute('aria-checked', String(b.dataset.theme === settings.theme));
   for (const b of document.querySelectorAll('.views button')) b.setAttribute('aria-checked', String(b.dataset.view === viewWanted));
   $('opt-update').hidden = !updateWaiting;
+  $('opt-turn-row').hidden = !duo();
+  $('opt-turn').checked = settings.turn;
   $('opt-flip').disabled = !game;
   $('opt-share').disabled = !game || !game.moves.length;
   $('opt-report').disabled = !game || !game.result || readOnly;
@@ -1408,6 +1572,19 @@ function fillOptions() {
 
 function fillGameOver() {
   if (!game || !game.result) return;
+  $('over-say').hidden = duo();
+  $('over-new').textContent = duo() ? 'New game' : 'New opponent';
+  $('over-rematch').setAttribute('aria-label', duo() ? 'Rematch, with colours swapped' : 'Rematch');
+  if (duo()) {
+    const r = game.result, t = resultText(), win = r.result === '1-0' ? WHITE : r.result === '0-1' ? BLACK : -1;
+    $('over-avatar').innerHTML = `<span class="seat-king ${win < 0 ? 'half' : `p-${'wb'[win]}k`}"></span>`;
+    $('over-title').textContent = t.title;
+    $('over-reason').textContent = r.reason === 'resign' ? `${nameOf(win ^ 1)} resigned.` : `${t.reason[0].toUpperCase()}${t.reason.slice(1)}.`;
+    const moves = Math.ceil(game.moves.length / 2), each = (a) => `${nameOf(WHITE)} ${a[WHITE]}, ${nameOf(BLACK)} ${a[BLACK]}`;
+    $('over-stats').textContent = `${moves} move${moves === 1 ? '' : 's'} · ${game.hints || game.undos ? `hints: ${each(game.hintsBy)} · takebacks: ${each(game.undosBy)}` : 'no hints or takebacks'}`;
+    fillMarks();
+    return;
+  }
   const o = opp(), t = resultText(), oc = outcome();
   $('over-avatar').innerHTML = avatarSvg(o);
   $('over-say').textContent = o.lines[oc === 'win' ? 'lose' : oc === 'loss' ? 'win' : 'draw'];
@@ -1420,14 +1597,15 @@ function fillGameOver() {
 
 // ---------------------------------------------------------------- PGN / share
 function pgn() {
-  const o = opp(), d = new Date(game.startedAt);
+  const o = duo() ? null : opp(), d = new Date(game.startedAt);
   const date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
   const res = game.result ? game.result.result : '*';
-  const them = `${o.name} (Level ${o.level})`;
-  const tags = [['Event', 'Casual game'], ['Site', 'NeutroChess'], ['Date', date], ['White', game.color === 'w' ? 'You' : them], ['Black', game.color === 'b' ? 'You' : them], ['Result', res]];
+  const them = o && `${o.name} (Level ${o.level})`, tag = (v) => v.replace(/[\\"]/g, '\\$&'), plain = (v) => v.replace(/[{}]/g, '');
+  const tags = [['Event', 'Casual game'], ['Site', 'NeutroChess'], ['Date', date], ['White', duo() ? tag(nameOf(WHITE)) : game.color === 'w' ? 'You' : them], ['Black', duo() ? tag(nameOf(BLACK)) : game.color === 'b' ? 'You' : them], ['Result', res]];
   if (game.result) tags.push(['Termination', resultText().reason.replace(/^by /, '')]);
   if (game.fen !== START_FEN) tags.push(['SetUp', '1'], ['FEN', game.fen]);
-  let body = `{Hints: ${game.hints}, takebacks: ${game.undos}} `, start = startSide();
+  const each = (a) => `${plain(nameOf(WHITE))} ${a[WHITE]}, ${plain(nameOf(BLACK))} ${a[BLACK]}`;
+  let body = duo() ? `{Pass and play. Hints: ${each(game.hintsBy)}; takebacks: ${each(game.undosBy)}} ` : `{Hints: ${game.hints}, takebacks: ${game.undos}} `, start = startSide();
   sans.forEach((s, i) => {
     const white = ((i + start) & 1) === 0, no = Math.floor((i + start) / 2) + 1;
     if (white) body += `${no}. `; else if (i === 0) body += `${no}... `;
@@ -1559,7 +1737,10 @@ function wire() {
   $('promo').addEventListener('pointerdown', (e) => { e.stopPropagation(); promoPress = true; });
 
   $('btn-options').addEventListener('click', () => openSheet('sheet-options'));
-  $('btn-resign').addEventListener('click', () => openSheet('sheet-resign'));
+  $('btn-resign').addEventListener('click', () => openSheet(duo() ? 'sheet-end' : 'sheet-resign'));
+  $('end-resign-w').addEventListener('click', () => { closeSheet(false); resign(WHITE); });
+  $('end-resign-b').addEventListener('click', () => { closeSheet(false); resign(BLACK); });
+  $('end-draw').addEventListener('click', () => { closeSheet(false); agreeDraw(); });
   $('btn-hint').addEventListener('click', requestHint);
   $('btn-plan').addEventListener('click', () => setPlanning(!planning));
   $('btn-erase').addEventListener('click', () => setErasing(!erasing));
@@ -1587,7 +1768,10 @@ function wire() {
   $('over-review').addEventListener('click', () => { unzoom(); openSheet('sheet-report'); });
   $('opt-report').addEventListener('click', () => openSheet('sheet-report'));
   $('report-start').addEventListener('click', startReview);
-  $('over-rematch').addEventListener('click', () => { closeSheet(false); newGame(game.opp, game.chose || game.color); });
+  $('over-rematch').addEventListener('click', () => { // two players: colours swap, names stay with the people
+    closeSheet(false);
+    if (duo()) newDuo({ w: game.players.b, b: game.players.w }, game.chose); else newGame(game.opp, game.chose || game.color);
+  });
   $('over-new').addEventListener('click', () => openHome());
   $('over-share').addEventListener('click', shareGame);
 
@@ -1612,9 +1796,24 @@ function wire() {
   $('play').addEventListener('click', () => {
     unlockAudio();
     if (game && !game.result && game.moves.length) { openSheet('sheet-abandon'); return; }
-    closeHome(); newGame(homeOpp, homeColor);
+    closeHome(); startFromHome();
   });
-  $('abandon-confirm').addEventListener('click', () => { closeSheet(false); closeHome(); newGame(homeOpp, homeColor); });
+  $('abandon-confirm').addEventListener('click', () => { closeSheet(false); closeHome(); startFromHome(); });
+  $('mode-pick').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    homeMode = settings.mode = b.dataset.mode; persistSettings();
+    renderHome();
+  });
+  for (const [i, id] of [[0, 'name-1'], [1, 'name-2']]) {
+    const el = $(id);
+    el.addEventListener('input', () => { settings.names[i] = cleanName(el.value); persistSettings(); renderDuoHome(); });
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (i === 0) $('name-2').focus(); else el.blur(); } });
+    // iOS can leave a standalone app scrolled after its keyboard closes (§11.1): put the window back.
+    el.addEventListener('blur', () => { el.value = settings.names[i]; requestAnimationFrame(() => { if (scrollY) scrollTo(0, 0); }); });
+  }
+  $('home-turn').addEventListener('change', (e) => setTurn(e.target.checked));
+  $('opt-turn').addEventListener('change', (e) => setTurn(e.target.checked));
   $('home-close').addEventListener('click', closeHome);
   $('home-feedback').addEventListener('change', (e) => { settings.feedback = e.target.checked; persistSettings(); });
 
@@ -1720,6 +1919,8 @@ function exposeForTests() {
       return { minW: +Math.min(...boxes.map((b) => b.w)).toFixed(1), minH: +small.h.toFixed(1), smallest: small.code };
     },
     camera: () => ({ ...cam }),
+    facing: () => (game && !spinning && !turnTimer ? 'wb'[bottomSide()] : null), // the colour at the bottom, once settled
+    failEngine: () => engine.fail('timeout'), // the watchdog firing
   };
 }
 
@@ -1742,7 +1943,7 @@ function boot() {
   document.documentElement.classList.add('booting');
   if (saved) adopt(saved);
   if (!saved || saved.result) openHome(false);
-  else if (!saved.moves.length) say(opp().lines.hi);
+  else if (!saved.moves.length && !duo()) say(opp().lines.hi);
   // Everything heavy-ish (engine worker, a pending computer move, service worker) starts only after
   // the first frame is on screen and has settled, so the first taps after launch are never starved.
   requestAnimationFrame(() => requestAnimationFrame(() => {

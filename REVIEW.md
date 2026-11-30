@@ -570,6 +570,8 @@ How I ranked them: the impact on the players the game is built for (learners at 
 
 ### 11. Pass-and-play
 
+**Done** (DECISIONS.md §21), after B5. The board turns to the player to move, undo takes back one move, hints are for both and counted per player, live feedback is off and both sides are reviewed after the game, and two-player records have their own key. A two-player save is envelope schema 2, which older code refuses.
+
 - **What / problem.** README #1: two players sharing one phone.
 - **Evidence.** None from this review: I played solo. I'm ranking it on inference, below the items that play showed are needed.
 - **Who benefits.** Pairs at home; parents and children.
@@ -578,7 +580,7 @@ How I ranked them: the impact on the players the game is built for (learners at 
   - **The mode itself.** A new mode with its own records rule, a flip-per-move option, and the panel names. B5 shows the panels already don't follow a flip.
   - **Test surface.** It has its own test surface (DECISIONS §7).
 - **Risk.** Saves need a new game type, and undo has new semantics.
-- **Recommended direction.** Do it after 1–8. Fix B5 first.
+- **Recommended direction.** Do it after 1–8. Fix B5 first. *(Done in that order; see the note above.)*
 
 ### 12. Optional time controls
 
