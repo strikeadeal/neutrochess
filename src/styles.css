@@ -119,7 +119,13 @@ svg { display: block; }
 .feedback span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* a very long line never hides the best move */
 .feedback span + span { flex: none; }
 .feedback b { color: var(--k); font-weight: 750; }
-@media (max-width: 380px) { :root.fb .feedback { font-size: 16px; padding: 0 14px; gap: 10px; } }
+.feedback .kdot { margin: -2px 5px 0 0; }
+.feedback .fb-n { font-style: normal; }
+@media (max-width: 410px) { /* the move list just below has the move number */
+  :root.fb .feedback { padding: 0 14px; gap: 10px; }
+  :root.fb .feedback .fb-n { display: none; }
+}
+@media (max-width: 380px) { :root.fb .feedback { font-size: 16px; } }
 
 /* Move list */
 .movebar { display: flex; align-items: center; height: var(--moves-h); flex: none; padding-right: 4px; }
@@ -137,8 +143,9 @@ svg { display: block; }
 .moves .empty { color: var(--text-dim); font-size: 14px; }
 .moves .mk { color: var(--k); margin-left: 1px; } /* review glyphs: !! ! ?! ? × ?? */
 /* Move categories (DECISIONS §19): cool for the good ones, warm for the errors. */
-.k-brilliant { --k: #c39bff; } .k-great { --k: #7cc4ff; } .k-best { --k: #7fdc8f; } .k-excellent { --k: #b5e3a1; } .k-good { --k: #d9d5cb; }
-.k-book { --k: #a9a395; } .k-inaccuracy { --k: #f2d14b; } .k-mistake { --k: #f5a524; } .k-miss { --k: #ff8f5a; } .k-blunder { --k: #ff6b57; }
+/* Brilliant light blue, Great a deeper blue; Good, Excellent and Best light to dark green; Book brown. */
+.k-brilliant { --k: #8fd8ff; } .k-great { --k: #5a9cf0; } .k-best { --k: #46a352; } .k-excellent { --k: #79c96c; } .k-good { --k: #b9e8a6; }
+.k-book { --k: #c08a5a; } .k-inaccuracy { --k: #f2d14b; } .k-mistake { --k: #f5a524; } .k-miss { --k: #ff8f5a; } .k-blunder { --k: #ff6b57; }
 .moves .san[aria-current="true"] .mk { color: inherit; }
 .key-btn { color: #f5a524; }
 .key-btn svg { stroke-width: 2; }
@@ -326,8 +333,10 @@ svg { display: block; }
 .report tbody th { text-align: left; font-weight: 600; }
 .report td { text-align: right; width: 26%; }
 .report .acc th, .report .acc td { font-size: 20px; font-weight: 750; padding: 6px 4px; }
-.kdot { display: inline-grid; place-items: center; min-width: 28px; height: 18px; margin-right: 10px; border-radius: 9px; background: var(--k); color: #1f1e1b; font: 800 12px/1 system-ui, sans-serif; vertical-align: middle; }
-.kdot:empty { min-width: 12px; height: 12px; margin: 0 18px 0 8px; }
+/* Category icons: dark ink on the category's colour (DECISIONS §19, §20) */
+.kdot { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 10px; border-radius: 50%; background: var(--k); color: #1f1e1b; font: 800 12.5px/1 system-ui, sans-serif; letter-spacing: -0.03em; vertical-align: middle; }
+.kdot::after { content: attr(data-g); }
+.kdot svg { width: 15px; height: 15px; fill: currentColor; }
 .about p { margin: 0 0 10px; }
 .about .dim { font-size: 13px; }
 

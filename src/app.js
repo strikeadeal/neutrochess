@@ -238,6 +238,15 @@ const KIND = {
   brilliant: ['Brilliant', '!!'], great: ['Great move', '!'], best: ['Best move', ''], excellent: ['Excellent', ''], good: ['Good', ''],
   book: ['Book move', ''], inaccuracy: ['Inaccuracy', '?!'], mistake: ['Mistake', '?'], miss: ['Missed chance', '×'], blunder: ['Blunder', '??'],
 };
+// Each category's icon: a symbol on the category's colour. Book, best, excellent and good are pictures (drawn here,
+// on a 24-unit grid); the rest are their annotation glyphs. Decorative: the category's name is always beside it.
+const PICTURE = {
+  book: '<path d="M2.5 6.2c2.7-1.3 6.1-1.2 8.6.5v12.6c-2.5-1.5-5.9-1.6-8.6-.4zM21.5 6.2c-2.7-1.3-6.1-1.2-8.6.5v12.6c2.5-1.5 5.9-1.6 8.6-.4z"/>',
+  best: '<path d="M12 2.8l2.6 6.1 6.6.5-5 4.3 1.6 6.5L12 16.7l-5.8 3.5 1.6-6.5-5-4.3 6.6-.5z"/>',
+  excellent: '<path d="M3 10h3.6v10H3zM8.6 10l3.3-6.3c.4-.8 1.4-1.1 2.2-.7.9.5 1.3 1.6 1 2.6L14.3 9h4.9c1.3 0 2.2 1.2 2 2.4l-1.3 6.9c-.2 1-1 1.7-2 1.7H8.6z"/>',
+  good: '<path d="M4.8 12.6l4.6 4.6 9.8-10" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>',
+};
+const kicon = (k) => `<i class="kdot k-${k}" aria-hidden="true"${PICTURE[k] ? `><svg viewBox="0 0 24 24">${PICTURE[k]}</svg>` : ` data-g="${KIND[k][1]}">`}</i>`;
 const NAMES_BETTER = ['excellent', 'good', 'inaccuracy', 'mistake', 'miss', 'blunder']; // these show the engine's move
 // The category of the move that reached `ply`: { kind, detail?, better? } (better: the engine's move, if it names one).
 function markAt(ply) {
@@ -271,8 +280,8 @@ function renderFeedback() {
   let k = game.feedback && !game.result ? sans.length : 0;
   while (k && moverAt(k - 1) !== playerSide()) k--;
   const mk = k && markAt(k), i = k - 1, n = Math.floor((i + startSide()) / 2) + 1, white = ((i + startSide()) & 1) === 0;
-  const html = !mk ? '' : `<span class="k-${mk.kind}">${n}${white ? '.' : '…'} ${sans[i]}${KIND[mk.kind][1] ? `<b>${KIND[mk.kind][1]}</b>` : ''} <b>${KIND[mk.kind][0]}</b></span>`
-    + (mk.better ? `<span class="k-best">${mk.better.san} <b>Best</b></span>` : '');
+  const html = !mk ? '' : `<span class="k-${mk.kind}"><i class="fb-n">${n}${white ? '.' : '…'} </i>${sans[i]} ${kicon(mk.kind)}<b>${KIND[mk.kind][0]}</b></span>`
+    + (mk.better ? `<span class="k-best">${mk.better.san} ${kicon('best')}<b>Best</b></span>` : '');
   if (html === fbShown) return;
   $('feedback').innerHTML = fbShown = html; // no fade-in: in WebKit it slowed the first tap after your move by ~100 ms
 }
@@ -303,7 +312,7 @@ function fillReport() {
     : !done ? `Checking move ${Math.min(a ? a.evals.length : 0, sans.length)} of ${sans.length}…`
       : 'Accuracy is how close each side\'s moves came to the engine\'s, out of 100.';
   $('report-rows').innerHTML = `<tr class="acc"><th scope="row">Accuracy</th><td>${done ? pct(acc[me]).replace('%', '') : '…'}</td><td>${done ? pct(acc[me ^ 1]).replace('%', '') : '…'}</td></tr>`
-    + CATEGORIES.map((k) => `<tr><th scope="row"><i class="kdot k-${k}" aria-hidden="true">${KIND[k][1]}</i>${KIND[k][0]}</th><td>${count(k, me)}</td><td>${count(k, me ^ 1)}</td></tr>`).join('');
+    + CATEGORIES.map((k) => `<tr><th scope="row">${kicon(k)}${KIND[k][0]}</th><td>${count(k, me)}</td><td>${count(k, me ^ 1)}</td></tr>`).join('');
 }
 function startReview() { // your first key moment, else the game's first, else the first move
   closeSheet(false);

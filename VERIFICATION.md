@@ -19,7 +19,7 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 
 ## Move feedback (DECISIONS.md §20)
 
-**Revised: the rating moved from the opponent's bubble to a line of its own** above the opponent, because players couldn't see it in the bubble.
+**Revised: the rating moved from the opponent's bubble to a line of its own** above the opponent, because players couldn't see it in the bubble. **Then category icons were added** (a round icon per category, in the line and the game report). They sit inside the line's fixed 32 px height, so the board sizes below didn't change.
 
 **Board size with the line** (WebKit, a game with feedback on against the same game with it off; a1 / h8 square in px, width × height):
 
@@ -38,10 +38,15 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 
 2D squares are square, so one number. In 2D on the toolbar SE, the line first overflowed the screen by 2 px, because the 2D board's size didn't count the gap above the line; fixed. The line adds no overflow anywhere. (In 3D landscape the game screen's content measures taller than the viewport with or without the line. The app clips it, and it was like that before.)
 
-**Long lines** (WebKit, the line's content width against its box):
-- **Fits an SE, nothing cut:** "23… Qxf7+?? Blunder / Nxe5 Best", "34… Rxe8+× Missed chance / Qxh7+ Best" and "41. exd8=Q+?! Inaccuracy / exd8=N+ Best".
-- **Before the 16 px size for narrow phones,** the last two overflowed an SE by 9–10 px.
-- **In landscape** they wrap onto two lines in the side column.
+**Long lines** (WebKit, the line's content width against its box, with the icons):
+- **Nothing is cut at 375, 390, 393, 402 or 430 px:** "Qxf7+ (??) Blunder / Nxe5 (★) Best", "Rxe8+ (×) Missed chance / Qxh7+ (★) Best", "exd8=Q+ (?!) Inaccuracy / exd8=N+ (★) Best", "Nbd2 (👍) Excellent / Rxe5 (★) Best" and "Rf7+ (!) Great move".
+- **How:**
+  - The icons add about 55 px.
+  - Without changes, the two longest lines overflowed by 17–18 px at 375 px and by 20–30 px at 390–402 px.
+  - So at 410 px and narrower the line drops the move number; the move list below shows it.
+  - At 380 px and narrower the text is also 16 px, as before.
+- **Pro Max** keeps the move number.
+- **In landscape** the lines wrap onto two lines in the side column.
 
 **Responsiveness with the line** (WebKit, "engine search never blocks taps, move feedback on", run alone without retries):
 - **A fade-in on the line was tried and removed.** It made the first tap after your move about 100 ms slower to open and close Options: 470–590 ms against 390–440 ms on main. That's because it coincides with the sheet's slide in WebKit's software compositor. Without it, timings match main.
@@ -49,7 +54,7 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 
 **Behaviour, end-to-end** (`test/e2e/feedback.spec.js`, Chromium and WebKit, 3D and 2D). A saved game, 1.e4 e5 2.Nf3, you play Black against Rosa, with feedback on:
 - **Your earlier move is rated on load.** 1...e5's label is "Move 1, black: pawn to e5, book move." and the line reads "1… e5 Book move", with no best move. The bubble shows no rating. White's 1.e4 isn't rated.
-- **A blunder is rated as you play.** 2...Qh4 gets `??`, the label "Move 2, black: queen to h4, blunder. Better was …", and the line "2… Qh4?? Blunder" and "… Best". The announcer region receives the label, so VoiceOver hears it.
+- **A blunder is rated as you play.** 2...Qh4 gets `??`, the label "Move 2, black: queen to h4, blunder. Better was …", and the line "2… Qh4 Blunder" with the `??` icon, and "… Best" with the star. The announcer region receives the label, so VoiceOver hears it.
 - **The opponent's move isn't rated.** After Rosa replies, the line still shows your rating, and her move has no glyph or category.
 - **Tapping the move shows the best move.** The green arrow is drawn and the bubble reads "Blunder. … was better.", naming the same move as the line. Back to the game removes the arrow.
 - **Undo takes it back.** The move and its rating go, and the line returns to "1… e5 Book move".
@@ -75,10 +80,12 @@ With feedback on, both workers search at once. The longest gap grows a little in
 - `npm test`: 53 of 53 pass.
 - `CI=1 npx playwright test`: Chromium 56 of 56 pass. WebKit 54 pass, with 2 skipped (the offline-reload tests Playwright WebKit can't run).
 - **With the line** (full run before the fade-in was removed, then the feedback, review and responsiveness specs again after): everything passes. The only failure was the flaky WebKit check above, which passed on retry.
+- **With the icons** (full run, on its own): 109 passed, 2 skipped, 1 flaky. The flaky test is WebKit's "switching 3D → 2D → 3D mid-game", which expects 32 pieces after Pip's second reply. Pip sometimes captures there (e.g. 2.d4 exd4). That game has no feedback, so this change isn't involved.
 
 **Screenshots:** `review/key-moments/`, iPhone SE and Pro Max, 3D and 2D:
 - `*-01-home*`: the Move feedback switch on Home;
-- `*-23-feedback*`: 2...Qh4?? rated after Rosa's reply: "2… Qh4?? Blunder" and "Nc6 Best" on the line above Rosa.
+- `*-23-feedback*`: 2...Qh4?? rated after Rosa's reply: Qh4 (??) Blunder and Nc6 (★) Best on the line above Rosa;
+- `*-22-report*`: the game report with each category's icon.
 
 **Not checked:** VoiceOver's actual speech, and whether two workers searching at once cause any hitch or heat on an older iPhone (item 8 of the on-device list).
 
