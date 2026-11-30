@@ -26,7 +26,7 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
   <main id="game" class="game" aria-label="Game">
     <div class="stage">
       <div class="feedback" id="feedback" aria-hidden="true"></div>
-      <section class="player opp" id="opp-panel" aria-label="Opponent">
+      <section class="player opp" aria-label="Opponent">
         <div class="avatar" id="opp-avatar"></div>
         <div class="who">
           <div class="name-row"><span class="name" id="opp-name">Opponent</span><span class="chip" id="opp-rating"></span></div>
@@ -62,9 +62,9 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
         <p id="board-help" class="sr-only">Tap a piece, then tap a square to move it. Pieces can also be dragged.</p>
       </div>
 
-      <section class="player me" id="me-panel" aria-label="You">
+      <section class="player me" aria-label="You">
         <div class="who">
-          <div class="name-row"><span class="side-dot" id="me-dot"></span><span class="name" id="me-name">You</span></div>
+          <div class="name-row"><span class="side-dot" id="me-dot"></span><span class="name">You</span></div>
           <div class="captures" id="me-captures" aria-hidden="true"></div>
         </div>
         <div class="status" id="status" role="status"></div>
@@ -88,28 +88,11 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
         <div class="brand"><span class="brand-mark" id="brand-mark" aria-hidden="true"></span><h1 id="home-title">NeutroChess</h1></div>
         <button class="pill" id="home-close" hidden>Back to game</button>
       </header>
-      <div class="segmented small mode-pick" id="mode-pick" role="radiogroup" aria-label="Game type">
-        <button role="radio" data-mode="solo">Computer</button>
-        <button role="radio" data-mode="duo">Two players</button>
-      </div>
-      <div id="solo-setup">
-        <h2 class="section-title">Choose your opponent</h2>
-        <ul class="opponents" id="opponents" role="radiogroup" aria-label="Opponent"></ul>
-      </div>
-      <div id="duo-setup" hidden>
-        <h2 class="section-title">Two players, one phone</h2>
-        <div class="duo-card">
-          <label class="name-field"><span>Player 1</span><input id="name-1" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" placeholder="Name (optional)"></label>
-          <label class="name-field"><span>Player 2</span><input id="name-2" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Name (optional)"></label>
-          <p class="duo-h2h" id="duo-h2h"></p>
-          <label class="row toggle"><span>Turn the board<small>After each move, so the player to move has their pieces at the bottom</small></span><input type="checkbox" id="home-turn" role="switch"></label>
-          <p class="duo-help">Pass the phone after each move. Hints and takebacks are for both players and are counted; both players' moves are rated after the game.</p>
-        </div>
-      </div>
+      <h2 class="section-title">Choose your opponent</h2>
+      <ul class="opponents" id="opponents" role="radiogroup" aria-label="Opponent"></ul>
     </div>
     <div class="home-foot">
-      <label class="row toggle home-feedback" id="home-fb-row"><span>Move feedback<small>Rates each of your moves as you play, and shows the best one</small></span><input type="checkbox" id="home-feedback" role="switch"></label>
-      <p class="seg-label" id="color-label" aria-hidden="true" hidden>Player 1 plays</p>
+      <label class="row toggle home-feedback"><span>Move feedback<small>Rates each of your moves as you play, and shows the best one</small></span><input type="checkbox" id="home-feedback" role="switch"></label>
       <div class="segmented" id="color-pick" role="radiogroup" aria-label="Play as">
         <button role="radio" data-color="w"><span class="seg-piece" data-piece="wk"></span>White</button>
         <button role="radio" data-color="r"><span class="seg-piece half"></span>Random</button>
@@ -127,7 +110,6 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
     <div class="list">
       <button class="row" id="opt-new"><span>New game</span></button>
       <button class="row" id="opt-flip"><span>Flip board</span></button>
-      <label class="row toggle" id="opt-turn-row" hidden><span>Turn the board<small>To the player to move, after each move</small></span><input type="checkbox" id="opt-turn" role="switch"></label>
       <button class="row" id="opt-share"><span>Share game (PGN)</span></button>
       <button class="row" id="opt-report"><span>Game report</span></button>
       <label class="row toggle"><span>Sound</span><input type="checkbox" id="opt-sound" role="switch"></label>
@@ -158,14 +140,6 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
     <div class="btn-pair"><button class="secondary" data-close>Keep playing</button><button class="danger" id="resign-confirm">Resign</button></div>
   </section>
 
-  <section class="sheet" id="sheet-end" role="dialog" aria-modal="true" aria-labelledby="end-title">
-    <div class="grabber" aria-hidden="true"></div>
-    <h2 id="end-title">End the game?</h2>
-    <p class="sheet-text">Either player can resign, or you can agree a draw.</p>
-    <div class="btn-pair"><button class="secondary" data-close>Keep playing</button><button class="secondary" id="end-draw">Agree a draw</button></div>
-    <div class="btn-pair"><button class="danger wrap" id="end-resign-w">White resigns</button><button class="danger wrap" id="end-resign-b">Black resigns</button></div>
-  </section>
-
   <section class="sheet" id="sheet-abandon" role="dialog" aria-modal="true" aria-labelledby="abandon-title">
     <div class="grabber" aria-hidden="true"></div>
     <h2 id="abandon-title">Start a new game?</h2>
@@ -189,7 +163,7 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
     <h2 id="report-title">Game report</h2>
     <p class="sheet-text" id="report-status"></p>
     <table class="report">
-      <thead><tr><th scope="col"><span class="sr-only">Move type</span></th><th scope="col" id="report-me">You</th><th scope="col" id="report-opp"></th></tr></thead>
+      <thead><tr><th scope="col"><span class="sr-only">Move type</span></th><th scope="col">You</th><th scope="col" id="report-opp"></th></tr></thead>
       <tbody id="report-rows"></tbody>
     </table>
     <div class="btn-pair"><button class="secondary" data-close>Close</button><button class="primary" id="report-start">Start review</button></div>
@@ -199,7 +173,7 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
     <div class="grabber" aria-hidden="true"></div>
     <h2 id="about-title">NeutroChess</h2>
     <div class="sheet-text about">
-      <p>Chess against eight computer opponents, or pass and play with a friend on one phone. Works offline once installed.</p>
+      <p>Chess against eight computer opponents. Works offline once installed.</p>
       <p>Code, engine, the 3D pieces and board materials (rendered for this app), characters, icons and sounds are original to this project and released under the MIT licence. No third-party code or assets are included, except the game review's opening book: the move orders of the named openings in lichess-org/chess-openings, which are in the public domain (CC0).</p>
       <p>Opponent ratings are approximate. Ratings are calibrated against Stockfish’s strength-limited mode and engine-accuracy measurements; see DECISIONS.md in the repository.</p>
       <p class="dim">Version <span id="about-version"></span></p>

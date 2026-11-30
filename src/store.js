@@ -6,14 +6,8 @@
 // - rev/tab: optimistic concurrency. A tab may only overwrite the game if the stored revision is
 //   the one it last saw (or wrote). Otherwise another tab moved on; the caller adopts that state.
 // Records are a map keyed by game id and merged, so two tabs can't lose each other's results.
-//
-// A two-player game (mode 'duo', DECISIONS §21) is saved with envelope schema 2. Code from before pass-and-play only
-// understands schema 1, so it refuses to load or overwrite one (it goes read-only) instead of loading it as a game
-// against the computer. Everything else (solo games, records, settings, preferences) is still written as schema 1.
 
-export const SCHEMA = 2; // the newest schema this code understands
-export const DUO_SCHEMA = 2;
-const BASE = 1; // what every other save is written as
+export const SCHEMA = 1;
 const PREFIX = 'neutrochess:v1:';
 const MAX_RECORDS = 500;
 
@@ -44,20 +38,18 @@ export function createStore(ls = globalThis.localStorage, tab = Math.random().to
       if (newer(env)) return { ok: false, reason: 'newer-schema' };
       if (env && (env.rev || 0) !== seenRev && env.tab !== tab) return { ok: false, reason: 'conflict', current: env.data };
       const rev = (env ? env.rev || 0 : 0) + 1;
-      const schema = game && game.mode === 'duo' ? DUO_SCHEMA : BASE;
-      if (!write('game', { schema, rev, tab, at: Date.now(), data: game })) return { ok: false, reason: 'storage' };
+      if (!write('game', { schema: SCHEMA, rev, tab, at: Date.now(), data: game })) return { ok: false, reason: 'storage' };
       seenRev = rev;
       return { ok: true };
     },
 
-    // 'records': games against the computer. 'duo-records': two-player games (§21), the same rules in their own key.
-    loadRecords(key = 'records') {
-      const env = read(key);
+    loadRecords() {
+      const env = read('records');
       return env && !newer(env) && env.data && env.data.games ? env.data.games : {};
     },
 
-    updateRecords(fn, key = 'records') {
-      const env = read(key);
+    updateRecords(fn) {
+      const env = read('records');
       if (newer(env)) return false;
       const games = (env && env.data && env.data.games) || {};
       fn(games);
@@ -66,7 +58,7 @@ export function createStore(ls = globalThis.localStorage, tab = Math.random().to
         ids.sort((a, b) => (games[a].at || 0) - (games[b].at || 0));
         for (const id of ids.slice(0, ids.length - MAX_RECORDS)) delete games[id];
       }
-      return write(key, { schema: BASE, rev: ((env && env.rev) || 0) + 1, tab, at: Date.now(), data: { games } });
+      return write('records', { schema: SCHEMA, rev: ((env && env.rev) || 0) + 1, tab, at: Date.now(), data: { games } });
     },
 
     loadSettings() {
@@ -83,13 +75,13 @@ export function createStore(ls = globalThis.localStorage, tab = Math.random().to
     savePref(key, data) {
       const env = read(key);
       if (newer(env)) return false;
-      return write(key, { schema: BASE, rev: ((env && env.rev) || 0) + 1, tab, at: Date.now(), data });
+      return write(key, { schema: SCHEMA, rev: ((env && env.rev) || 0) + 1, tab, at: Date.now(), data });
     },
 
     saveSettings(settings) {
       const env = read('settings');
       if (newer(env)) return false;
-      return write('settings', { schema: BASE, rev: ((env && env.rev) || 0) + 1, tab, at: Date.now(), data: settings });
+      return write('settings', { schema: SCHEMA, rev: ((env && env.rev) || 0) + 1, tab, at: Date.now(), data: settings });
     },
   };
 }

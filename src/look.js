@@ -58,9 +58,6 @@ export const LOOK = {
     dragLift: 0.55, // a dragged piece is held this high
     capture: 300, // the captured piece tips over and fades
     flip: 900, // camera orbit when the board is flipped
-    turn: 700, // two-player games: the camera orbit that turns the board to the player to move (3D)
-    turn2d: 420, // the same in 2D: the board rotates half a turn, the pieces stay upright
-    turnPause: 120, // after the moved piece lands, before the board turns (reduced motion: 450, then a fade)
     intro: 650, // pieces settle onto the board at game start
     mate: 900, // the mated king topples
     zoomMate: 0.05, // camera push-in at checkmate (fraction)

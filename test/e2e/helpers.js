@@ -15,7 +15,7 @@ export async function seed(page, game, extra = {}) {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
     localStorage.clear();
-    if (g) localStorage.setItem('neutrochess:v1:game', JSON.stringify({ schema: g.mode === 'duo' ? 2 : 1, rev: 1, tab: 'seed', at: 0, data: g })); // two-player games are schema 2
+    if (g) localStorage.setItem('neutrochess:v1:game', JSON.stringify({ schema: 1, rev: 1, tab: 'seed', at: 0, data: g }));
     for (const [k, v] of Object.entries(ex)) localStorage.setItem(k, v);
   }, [game, extra]);
 }
@@ -44,12 +44,4 @@ export async function startGame(page, opp = 'Pip', color = 'White') {
   await page.locator('#color-pick button', { hasText: color }).click();
   await page.click('#play');
   await expect(page.locator('#home')).not.toHaveClass(/open/);
-}
-
-// A two-player game (DECISIONS §21), as the app saves it.
-export function duoGame(extra = {}) {
-  return {
-    id: 'd-' + Math.random().toString(36).slice(2), mode: 'duo', players: { w: '', b: '' }, chose: 'w', fen: START, moves: [], result: null,
-    hints: 0, undos: 0, hintsBy: [0, 0], undosBy: [0, 0], startedAt: Date.now(), endedAt: null, ...extra,
-  };
 }

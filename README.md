@@ -1,6 +1,6 @@
 # NeutroChess
 
-A chess game for iPhone that you install from Safari. Play eight computer opponents, or a friend on the same phone, from a beginner who still hangs pieces to a full-strength engine, on a 3D board: a framed, inlaid board on a lit table, with a turned ivory-and-ebony piece set (brass details) ray-traced for this app. Everything runs on the phone: there's no account, no server and no network needed after the first launch.
+A chess game for iPhone that you install from Safari. Play eight computer opponents, from a beginner who still hangs pieces to a full-strength engine, on a 3D board: a framed, inlaid board on a lit table, with a turned ivory-and-ebony piece set (brass details) ray-traced for this app. Everything runs on the phone: there's no account, no server and no network needed after the first launch.
 
 <p>
 <img src="docs/game.jpg" width="200" alt="A game in progress against Priya on the 3D board, with legal moves shown for the selected queen">
@@ -30,13 +30,6 @@ A chess game for iPhone that you install from Safari. Play eight computer oppone
   - legal-move hints;
   - three boards, as real materials: **Sage** (green-dyed and natural sycamore in oak), **Walnut** (walnut and maple), **Slate** (slate and limestone);
   - about and licences.
-- **Two players (pass and play):** on Home, choose **Two players**, type your names if you like (they default to White and Black), choose which colour Player 1 plays, and tap **Play**. Pass the phone after each move.
-  - **The board turns to whoever is to move** when each move lands: the camera orbits round in 3D, and the board turns half a turn in 2D. A tap while it turns finishes it at once. With reduced motion it simply changes sides with a short fade. Switch **Turn the board** off (on Home, or in Options) to keep White at the bottom; Flip still works.
-  - **Whose move it is** is always shown: the player to move is the bottom panel ("Your move"), or, on a fixed board, their panel is marked in amber and the status names them. VoiceOver says each move with the names ("Alice played knight to f3. Bob to move.").
-  - **Undo** takes back the last move, whoever made it, and the board turns back to that player. **Hints** work for both players. Both are counted per player on the result card and in the PGN.
-  - **Resign** opens **End the game?**: either player can resign, or you can agree a draw.
-  - **After the game:** both players' moves are rated and each player's accuracy is shown by name (move feedback during play is off in two-player games, because rating one player's move would hint to the other). **Rematch** swaps colours. Home shows your head-to-head for the names entered, for example "Alice 3 · Bob 2 · 1 draw". Two-player games never count in the records against the computer.
-  - The computer never moves in a two-player game. DECISIONS.md §21 has the rules and why.
 - **Game rules:** the full rules, including castling, en passant and every promotion. Draws are applied automatically: stalemate, threefold repetition, the fifty-move rule and insufficient material.
 
 ### Opponents
@@ -93,7 +86,6 @@ CI=1 npx playwright test    # also Playwright WebKit (needs: npx playwright inst
 - the 2D view is the first release's design (its colours and vector pieces, no 3D images loaded), with three of its bugs fixed: flip now moves the pieces, the promotion picker shows its pieces, and a touch tap onto the promotion square no longer picks a queen by itself;
 - plan mode in both designs: arrows (a knight's as an L) and marked squares by drag, tap and keyboard/VoiceOver-style activation, and erasing them by tap, swipe and square; nothing moves or is saved, and the plan clears when the position changes;
 - checkmate and resignation, and records;
-- **pass-and-play:** complete two-player games in both views and all three themes, by touch and the VoiceOver path, with and without reduced motion: checkmate for each colour, stalemate, threefold repetition, resignation, a draw by agreement, castling, en passant and promotion for both sides, undo, a rematch with colours swapped and the review. The board turns to the player to move and the panels follow (B5 too). The computer never asks for or makes a move in a two-player game, including after a reload, the watchdog and a stale tab. Two-player saves are told apart from solo saves, and the store as it shipped before pass-and-play refuses them (unit test). Every handover passes the dead-button checks, and the turn adds no long tasks (throttled Chromium);
 - move feedback in both designs: your moves are rated as you play (glyph, feedback line, VoiceOver), the opponent's aren't, the rating stays after the reply, tapping the move draws the better move, undo takes the rating back, the Home switch starts games with it and is remembered, and with it off nothing is rated during play;
 - the post-game review in both designs: categories arrive after the game, the result card shows accuracy, the game report counts every move of both sides, Start review and ⚡ jump to key moments, the better move is drawn and the caption and VoiceOver text are right (Game 3's 38.Kf2); Home pauses the analysis, undo and a new game cancel it, and it works offline;
 - resuming after a reload, including one in the middle of the computer's search;
@@ -108,7 +100,6 @@ CI=1 npx playwright test    # also Playwright WebKit (needs: npx playwright inst
 
 - **`tools/render-assets.mjs`:** ray-traces the piece sprites, shadows, fallen kings and board materials into `src/assets/` (a GLSL ray marcher in headless Chromium), and writes `src/silhouettes.js`. Re-run it after changing a value marked BAKED in `src/look.js`. `tools/preview-assets.mjs` lays the sprites out on squares for a quick look.
 - **`tools/make-icons.mjs`:** the app icons, from the ray-traced knight (`node tools/render-assets.mjs --only=icon` first).
-- **`tools/duo-shots.mjs`:** pass-and-play screenshots (start, each player to move, a handover mid-turn, check, mate, result card, review) in both views at SE and Pro Max sizes, into `review/duo/`.
 - **`tools/review.mjs`:** every screen and moment from the redesign brief, at iPhone SE, 393×852 and Pro Max sizes, plus short recordings. `--2d` captures the 2D view; `--frames` takes WebKit stills from its compositor (see VERIFICATION.md for why); `--moments=20,21,22,23` picks moments (those are the post-game review and move feedback, in `review/key-moments/`).
 - **`tools/make-book.mjs`:** rebuilds `src/book.js`, the review's opening book, from a clone of lichess-org/chess-openings (CC0).
 - **`tools/measure.mjs`:** launch-to-first-tap, frame intervals during moves and captures, square and piece sizes, and simulated finger-tap accuracy on every square.
@@ -149,7 +140,7 @@ src/            the app as deployed (plain ES modules, no framework)
   pieces.js       the 2D view's vector pieces (the first release's piece set)
   silhouettes.js  generated: each sprite's 32x32 silhouette, for tapping a piece where it's drawn
   assets/         generated: ray-traced piece sprites and shadows, board materials (WebP)
-  store.js        versioned, tab-safe localStorage (two-player games are envelope schema 2)
+  store.js        versioned, tab-safe localStorage
   opponents.js    characters, avatars (SVG), lines
   sound.js        synthesised sounds (Web Audio)
   sw.js           offline cache; version stamped by the build
@@ -179,21 +170,19 @@ The design follows the familiar layout of mobile chess apps, but it doesn't use 
 
 ## What's next, and what was left out
 
-**Done:** pass-and-play on one phone (DECISIONS.md §21).
-
 **Next, in order:**
 
-1. PGN/FEN import, and play from any position.
-2. Puzzles drawn from your own blunders (the post-game review already finds them).
-3. An evaluation graph in the game report, tappable to jump to a move.
-4. Optional time controls against the computer (and a chess clock for two players).
-5. A face-to-face layout for two players with the device flat on a table, in 2D on iPad (DECISIONS.md §21 explains why not on a phone or in 3D).
+1. Pass-and-play on one phone.
+2. Optional time controls against the computer.
+3. PGN/FEN import, and play from any position.
+4. Puzzles drawn from your own blunders (the post-game review already finds them).
+5. An evaluation graph in the game report, tappable to jump to a move.
 6. Haptics, if iOS ever exposes them to the web.
 7. A captured-pieces tray beside the board in the same 3D style.
 
 **Deliberately left out:**
 
-- **Online play and accounts:** these need a server, which is outside the brief. Pass-and-play is local only.
+- **Online play and accounts:** these need a server, which is outside the brief.
 - **Premoves:** the games are untimed and the computer replies in about a second.
 - **A Stockfish-class engine:** GPL, multi-megabyte, and it can't play like a beginner.
 - **Many board and piece themes:** three boards and one well-made piece set beat a long list.
