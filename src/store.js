@@ -26,6 +26,8 @@ export function createStore(ls = globalThis.localStorage, tab = Math.random().to
     try { ls.setItem(PREFIX + key, JSON.stringify(env)); return true; } catch { return false; }
   };
   const newer = (env) => env && env.schema > SCHEMA;
+  // A game save at schema 2 must be a two-player game; anything else there is from a version this code doesn't know.
+  const newerGame = (env) => newer(env) || (!!env && env.schema === DUO_SCHEMA && !(env.data && env.data.mode === 'duo'));
 
   return {
     tab,
@@ -33,7 +35,7 @@ export function createStore(ls = globalThis.localStorage, tab = Math.random().to
 
     loadGame() {
       const env = read('game');
-      if (!env || newer(env)) return { game: null, newer: newer(env) };
+      if (!env || newerGame(env)) return { game: null, newer: newerGame(env) };
       seenRev = env.rev || 0;
       return { game: env.data, rev: seenRev };
     },
@@ -41,7 +43,7 @@ export function createStore(ls = globalThis.localStorage, tab = Math.random().to
     // Returns { ok } or { ok: false, reason: 'newer-schema' | 'conflict' | 'storage', current }
     saveGame(game) {
       const env = read('game');
-      if (newer(env)) return { ok: false, reason: 'newer-schema' };
+      if (newerGame(env)) return { ok: false, reason: 'newer-schema' };
       if (env && (env.rev || 0) !== seenRev && env.tab !== tab) return { ok: false, reason: 'conflict', current: env.data };
       const rev = (env ? env.rev || 0 : 0) + 1;
       const schema = game && game.mode === 'duo' ? DUO_SCHEMA : BASE;
