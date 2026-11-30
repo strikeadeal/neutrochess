@@ -48,7 +48,7 @@ Short entries: what was decided, what else was considered, why. Written before t
   - last-move and selected-square highlights;
   - a red glow on a king in check;
   - a promotion picker over the promotion square, offering all four pieces.
-- **Board orientation:** the player's colour is at the bottom, with Flip in Options.
+- **Board orientation:** the player's colour is at the bottom, with Flip in Options. The player panels follow a flip (B5, fixed with §21). In two-player games the board turns to whoever is to move (§21).
 - **No premoves.** Games against the computer are untimed and the computer replies within about a second. Premoves would add a second input state machine for no real benefit.
 
 ## 6. Help features
@@ -68,7 +68,7 @@ Short entries: what was decided, what else was considered, why. Written before t
   - three board themes;
   - sound;
   - resume-anything persistence.
-- **Out (deliberately):** pass-and-play, time controls, puzzles, FEN/PGN import, full engine analysis/review, online play, premoves. Each is a good feature, but each needs its own polish and test surface. See README "Next".
+- **Out (deliberately):** pass-and-play *(added later: §21)*, time controls, puzzles, FEN/PGN import, full engine analysis/review, online play, premoves. Each is a good feature, but each needs its own polish and test surface. See README "Next".
 
 ## 8. Visual design
 
@@ -599,3 +599,62 @@ Measured with `tools/measure.mjs` (raw numbers in `review/before/` and `review/a
   - **Retry (take back a bad move and try again).** Undo already does it in one tap.
   - **Running the rating on the opponent's worker, before its search.** It would delay every reply, and the two would share or clear each other's hash table. That changes playing strength, which the brief rules out.
   - **A bigger search budget for live ratings.** The opponent's think time would allow one, but then feedback and the review would disagree about the same move.
+
+## 21. Pass-and-play: two people, one phone
+
+- **Asked for:** README "Next" #1 and REVIEW.md item 11. Two people play each other on one phone, handing it over between moves, in both views, with optional names. Solo games, the engine, calibration and records against the computer don't change. B5 (panels don't follow a flip) was fixed first, in its own commit.
+
+### Orientation and the handover
+
+- **Default: the board turns to face whoever is to move.** When a move lands, the board turns half a turn so the next player's army is at the bottom, and both panels follow (the player to move is always the bottom panel).
+  - **3D:** the camera orbits round the board, the same orbit as Flip but quicker (`LOOK.motion.turn`, 700 ms against Flip's 900).
+  - **2D:** the board itself rotates half a turn (`LOOK.motion.turn2d`, 420 ms) while each piece counter-rotates, so the pieces stay upright and land on their new squares. The first release had no animation for this, so there was nothing to keep.
+  - **Reduced motion:** no orbit or rotation. The board changes orientation at once and fades in over 200 ms, in both views.
+  - **It starts when the piece lands,** not when it's played, so the move itself is seen in the mover's orientation. A move's flight and the orbit never overlap.
+  - **It never costs a tap or blocks one.** A tap during the turn finishes it at once (as Flip already did), and is then handled on the finished board. Keyboard and VoiceOver activations go to the square they name.
+  - **The game-ending move doesn't turn the board:** the mate zoom and the fallen king are seen from the side that delivered it.
+- **The other choice: a fixed board** (White at the bottom). Switch **Turn the board** off on Home or in Options; Flip still works on a fixed board. It's remembered (`settings.turn`). On a fixed board the player to move may be at the top, so their panel is marked (amber name and a "to move" dot) as well as named in the status.
+- **No handover screen.** A "Pass to Bob" screen would cost a tap on every move (40 a game) and protects nothing: in chess both players see the whole board. The cue is the turn itself, the status ("Bob to move", or "Check! Bob to move"), the amber panel, and VoiceOver's announcement ("Alice played knight to f3. Bob to move.").
+- **Rejected: face-to-face** (the phone flat on a table, Black's side upside down for Black).
+  - The 3D view is drawn for one seat: the camera, the light rig and the ray-traced sprites all assume a viewer on one side. From the other side every piece would stand upside down. Doing it properly means a second sprite set and a second camera seat.
+  - Half the interface faces one way whatever the board does: the move list, the action bar, every sheet and the promotion tray.
+  - On a phone the far player would read 13–16 px text upside down at arm's length. It's an iPad feature; it's listed in README "Next".
+- **Rejected: turning only in 3D.** The 2D view is a full design in its own right (§16), and two people pass a phone in either.
+
+### Identity
+
+- **Home has two tabs: Computer and Two players.** Two players shows two optional name fields (Player 1, Player 2), the **Turn the board** switch, and the head-to-head record for the names entered. The colour control below becomes "Player 1 plays: White / Random / Black". The tab, the names and the colour choice are remembered.
+- **Names default to the colour** ("White", "Black"). A name is trimmed, control characters are removed, and it's at most 20 characters. Names only ever reach the page as text (`textContent`), never as HTML, and the PGN escapes `"` and `\`.
+- **The name fields are at the top of the screen** so the iPhone keyboard never needs to scroll the page to show them. Leaving a field scrolls the window back to 0, against iOS leaving a standalone app shifted after the keyboard closes (§11.1). That's an on-device check.
+- **What replaces the opponent card:** the top panel is the player at the top: a disc with their king, their name, a chip with their colour (left out when the name *is* the colour), and their captures. There's no rating and no personality lines; the bubble shows only the review's captions. The bottom panel is the player at the bottom: colour dot, name, captures and the status.
+- **Rematch swaps colours,** keeping the names with the people, and says so ("Bob plays White"). A new game from Home uses the colour control.
+
+### Undo, hints, feedback and records
+
+- **Undo takes back one move: the last one, whoever made it.** The turn goes back to that player, and with Turn the board on, the board turns back to them. No confirmation: the phone is shared, so the person pressing Undo is either the player who just moved (still holding it), or the opponent agreeing to a takeback by pressing it themselves. A dialog would add a tap to the common "oops" case and settle nothing the two can't settle by talking. Takebacks are counted per player (the player whose move it was), shown on the result card and written in the PGN. Undo after the game ends works as in solo play and removes the game's record.
+  - **Rejected: undoing a move pair**, as in solo play. With two humans that would take back the *other* player's move too.
+  - **Rejected: a "request takeback" prompt.** It's for players on two devices.
+- **Hints: available to both, counted per player.** It's the solo rule (§6: unlimited, counted, because limits punish learners and protect nothing), made fair: both players have the same button, each player's count is on the result card and in the PGN, and both are sitting at the same phone. A parent playing a child is the case it serves. No setup switch: it would be a setup decision every game for the rare pair who'd want hints off, and they can simply not press it.
+- **Move feedback (§20) is off in two-player games,** and the Home switch is hidden in that tab. Rating White's move on screen tells Black that White just blundered, which is a hint for Black. Both players' moves are rated after the game instead.
+- **The post-game review (§18, §19) covers both players equally:** the result card gives each player's accuracy by name ("Accuracy: Alice 84.1%, Bob 77.0%."), the game report's columns are the two names (White first), and **Start review** goes to the game's first key moment, whoever played it. Plan mode and review keep the board where it was, facing the player holding the phone.
+- **Resign and draw:** the Resign key opens **End the game?** with "Alice resigns", "Bob resigns", "Agree a draw" and "Keep playing". Either player can resign at any time (it doesn't have to be their turn), and the sheet is the confirmation, as in solo play. A draw is agreed when both are at the phone, so one tap on "Agree a draw" is the agreement. The automatic draws (§3) apply as in solo play.
+- **Records:** two-player games never touch the records against the computer. They're kept in their own key, `neutrochess:v1:duo-records` (names, result, reason, length, date), with the same merge-by-game-id rules as `records` (§11.4). Home shows the head-to-head for the two names entered, in either colour: "Alice 3 · Bob 2 · 1 draw". Unnamed games are kept but not tallied, because "White" and "Black" are seats, not people, and swap with every rematch.
+- **Sound:** unchanged, except the end of a decisive game plays the winning chime rather than the solo loss chime (someone at the phone won). No new sounds: the turn is already marked by the move's own sound.
+
+### Saves, and the guard against older code
+
+- **A two-player game is the same `neutrochess:v1:game` key with `mode: 'duo'` in the game and envelope `schema: 2`.** Both are always set together (`store.saveGame` chooses the schema from the mode). Solo games keep `schema: 1` and their exact shape, so everything saved before this release loads unchanged, and a solo game saved now still loads in older code.
+  - **Why the schema, and not just the new field:** older code ignores unknown fields, so `mode: 'duo'` alone would be loaded as a solo game against whoever `opp` named, and the computer would start moving for Black. Older code refuses to load or write any envelope with a schema newer than its own (§11.4). So an older tab, or an installed app that hasn't updated yet, that meets a two-player game goes read-only ("A newer version is open elsewhere. Reload to continue.") and can't overwrite it, move in it, or start a game over it. Reloading picks up the update.
+  - **New fields in a two-player game:** `mode`, `players: { w, b }` (the names; empty means the colour), `hintsBy` and `undosBy` (`[white, black]`). It has no `opp` or `color`. `hints` and `undos` keep their meaning as totals.
+  - **New settings fields:** `mode` (the Home tab), `names` and `turn`. Older code keeps settings as a spread object and writes back every field, so it preserves them.
+  - **New key:** `duo-records` (above). Older code never reads it.
+  - **`store.js`'s `SCHEMA` is now the newest it understands (2).** Records, settings and preferences are still written with schema 1, so older code keeps reading them.
+- **The computer never moves in a two-player game.** `maybeEngineMove` returns before asking the engine when the game is two-player, and the reply path checks it again before applying a move. That one function is the only way an engine move is ever requested or applied: on launch, on resume (`resync`), after the watchdog's retry (§11.5), and after the player's move. A search started for a solo game is cancelled by `adopt()` when a two-player game replaces it (from another tab, say), and its reply is dropped by the game-id and token checks. The tests watch every message sent to the engine worker and fail if a two-player game ever requests a move.
+- **Hints and the review still use the engine** (hint searches and the analysis worker), but neither can make a move.
+
+### Alternatives rejected (beyond those above)
+
+- **A separate save key for two-player games** (`neutrochess:v1:duo-game`). Older code would never meet it, which is simpler for the guard, but there would be two "current games" and a third key to say which one is open, and every tab-sync rule (§11.4) would apply twice. One key with a schema bump uses the guard that already exists and is already tested.
+- **Recording two-player games in `records`** with `opp: 'duo'`. Older code would ignore them on the opponent list, but they'd share its 500-game cap with games against the computer.
+- **Per-player hint and feedback switches** (for a handicap). Hints already work for either player on demand; a per-player matrix of switches is setup screen weight for a rare need.
+- **A blocking "Pass to Bob" screen.** Above: a tap per move.
