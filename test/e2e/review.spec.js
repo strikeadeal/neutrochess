@@ -54,7 +54,9 @@ for (const v of ['3d', '2d']) {
     const rows = page.locator('#report-rows tr');
     await expect(rows).toHaveCount(11);
     await expect(rows.nth(0)).toHaveText(/^Accuracy\d+\.\d\d+\.\d$/);
-    await expect(rows.nth(10).locator('th')).toHaveText('??Blunder');
+    await expect(rows.nth(10).locator('th')).toHaveText('Blunder');
+    await expect(rows.nth(10).locator('.kdot.k-blunder')).toHaveAttribute('data-g', '??'); // its icon
+    await expect(rows.nth(3).locator('.kdot.k-best svg')).toHaveCount(1); // the pictures: best, excellent, good, book
     const total = await rows.evaluateAll((trs) => trs.slice(1).map((tr) => [...tr.querySelectorAll('td')].map((td) => +td.textContent)));
     expect(total.reduce((a, [me]) => a + me, 0)).toBe(39); // every one of Black's 39 moves has a category
     expect(total.reduce((a, [, them]) => a + them, 0)).toBe(39);

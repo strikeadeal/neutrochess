@@ -32,6 +32,7 @@ for (const v of ['3d', '2d']) {
     // Your earlier move is rated on load; White's moves are not, during play.
     await expect(san(page, 2)).toHaveAttribute('aria-label', 'Move 1, black: pawn to e5, book move.', { timeout: 30000 });
     await expect(fb(page, 1)).toHaveText('1… e5 Book move');
+    await expect(fb(page, 1).locator('.kdot.k-book svg')).toHaveCount(1); // its icon
     await expect(fb(page, 2)).toHaveCount(0);
     await expect(page.locator('#opp-say')).not.toHaveText(RATED); // the bubble is the opponent's again
     await expect(san(page, 1)).not.toHaveAttribute('aria-label', RATED);
@@ -39,15 +40,17 @@ for (const v of ['3d', '2d']) {
     await move(page, 'd8', 'h4');
     await expect(san(page, 4).locator('.mk')).toHaveText('??', { timeout: 30000 });
     await expect(san(page, 4)).toHaveAttribute('aria-label', /^Move 2, black: queen to h4, blunder\. Better was .+\.$/);
-    await expect(fb(page, 1)).toHaveText('2… Qh4?? Blunder');
+    await expect(fb(page, 1)).toHaveText('2… Qh4 Blunder');
+    await expect(fb(page, 1).locator('.kdot.k-blunder')).toHaveAttribute('data-g', '??');
     await expect(fb(page, 2)).toHaveText(/^\S+ Best$/);
+    await expect(fb(page, 2).locator('.kdot.k-best svg')).toHaveCount(1);
     const best = (await fb(page, 2).textContent()).split(' ')[0];
     const label = await san(page, 4).getAttribute('aria-label');
     await expect.poll(() => page.evaluate(() => window.__said)).toContain(label); // VoiceOver hears it
 
     // The opponent replies at its usual pace; the rating stays until your next move and theirs isn't rated.
     await waitState(page, 'player');
-    await expect(fb(page, 1)).toHaveText('2… Qh4?? Blunder');
+    await expect(fb(page, 1)).toHaveText('2… Qh4 Blunder');
     await expect(san(page, 5)).not.toHaveAttribute('aria-label', RATED);
     await expect(san(page, 5).locator('.mk')).toHaveCount(0);
 
