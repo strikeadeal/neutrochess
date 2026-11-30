@@ -42,11 +42,11 @@ if (safe) {
 
 // ---------------------------------------------------------------- state
 const store = createStore();
-const settings = { sound: true, legal: true, theme: 'sage', flip: false, opp: 'pip', color: 'w', ...store.loadSettings() };
+const settings = { sound: true, legal: true, theme: 'sage', flip: false, opp: 'pip', color: 'w', feedback: false, ...store.loadSettings() };
 // '3d' (the redesign) or '2d' (the first release's design). Own key, neutrochess:v1:view, read by index.html before
 // the first paint. viewWanted runs ahead of view while a switch to 3D waits for its images to decode.
 let view = document.documentElement.dataset.view === '2d' ? '2d' : '3d', viewWanted = view;
-let game = null;          // persisted: { id, opp, color, chose, fen, moves[], result, hints, undos, startedAt, endedAt }
+let game = null;          // persisted: { id, opp, color, chose, fen, moves[], result, hints, undos, startedAt, endedAt, feedback? }
 let pos = null;           // live Position
 let sans = [];
 let viewPly = null;       // null = live, else ply being reviewed
@@ -187,41 +187,51 @@ function requestHint() {
     .catch(() => { if (token === engineToken) { hintBusy = false; renderButtons(); } });
 }
 
-// ---------------------------------------------------------------- post-game review (DECISIONS §18-19)
-// Once a game is over the worker scores every position, one small search at a time, and each move gets its category
-// as the scores arrive. Any other engine request (a new game, an undo) cancels it; leaving the game pauses it.
+// ---------------------------------------------------------------- move analysis: feedback and review (DECISIONS §18-20)
+// A second worker (`coach`, with its own engine memory) scores every position, one small search at a time, and each
+// move gets its category as the scores arrive. With move feedback on it keeps up with the game as it's played;
+// otherwise it starts when the game ends, and the review carries on from wherever feedback got to. It never touches
+// the opponent's worker, so the opponent's strength and timing are unchanged. Undo drops the positions it took back;
+// leaving the game pauses it.
 // Per position i: evals (score for the side to move), best (the engine's move, UCI), better ({ san, from, to } of
-// it), second (the next move's score), book; per move: info (moveInfo). `a` is what classify() reads.
-let analysis = null;
-const reviewOf = () => (analysis && game && game.result && analysis.gid === game.id && analysis.n === game.moves.length ? analysis : null);
-const reviewDone = (a = reviewOf()) => !!a && a.evals.length > a.n;
+// it), second (the next move's score), book; per move: info (moveInfo). With the game's moves, that's what classify() reads.
+const coach = new EngineClient();
+let analysis = null, ratePly = 0; // ratePly: your move played this session, whose rating VoiceOver hears
+const analysisOf = () => (analysis && game && analysis.gid === game.id ? analysis : null);
+const reviewOf = () => (game && game.result ? analysisOf() : null);
+const reviewDone = (a = reviewOf()) => !!a && a.evals.length > game.moves.length;
+function stopAnalysis() { if (analysis) { analysis.busy = false; analysis.epoch++; } coach.cancel(); }
+function trimAnalysis() { // after undo: the scores for positions that no longer exist
+  const a = analysisOf(), n = game.moves.length;
+  stopAnalysis();
+  if (!a || a.evals.length <= n + 1) return;
+  for (const k of ['evals', 'best', 'better', 'second', 'book']) a[k].length = n + 1;
+  a.info.length = n;
+}
 function analyse() {
-  if (engineHold || readOnly || document.hidden || homeOpen || !game || !game.result) return;
-  const a = reviewOf() || (analysis = { gid: game.id, n: game.moves.length, moves: game.moves, evals: [], best: [], better: [], second: [], book: [], info: [], token: 0, fails: 0 });
-  if (reviewDone(a) || a.token === engineToken || a.fails > 2) return; // done, running, or given up
-  const token = a.token = ++engineToken, p = new Position(game.fen);
-  for (let i = 0; i < a.evals.length; i++) p.make(p.moveFromUci(game.moves[i]));
+  if (engineHold || readOnly || document.hidden || homeOpen || !game || !(game.result || game.feedback)) return;
+  const a = analysisOf() || (analysis = { gid: game.id, evals: [], best: [], better: [], second: [], book: [], info: [], busy: false, epoch: 0, fails: 0 });
+  const i = a.evals.length, n = game.moves.length;
+  if (a.busy || a.fails > 2 || i > n) return; // running, given up, or up to date
+  const p = new Position(game.fen);
+  for (let j = 0; j < i; j++) p.make(p.moveFromUci(game.moves[j]));
   const got = (r) => {
-    const i = a.evals.length, m = r.move && p.moveFromUci(r.move);
+    const m = r.move && p.moveFromUci(r.move);
     a.evals.push(r.score); a.best.push(r.move); a.second.push(r.second ?? null); a.book.push(!!r.book);
     a.better.push(m ? { san: p.san(m), from: moveFrom(m), to: moveTo(m) } : null);
-    if (i < a.n) { const played = p.moveFromUci(game.moves[i]); a.info.push(moveInfo(p, played)); p.make(played); }
+    if (i < n) a.info.push(moveInfo(p, p.moveFromUci(game.moves[i])));
     if (i) showMark(i);
+    analyse();
   };
-  const step = () => {
-    const i = a.evals.length;
-    if (token !== engineToken || i > a.n) return;
-    if (document.hidden) { a.token = 0; return; } // onVisible -> resync picks it up again
-    // The final position needs no search: mate and the draws are exact.
-    if (i === a.n && game.result.reason !== 'resign') { got({ score: game.result.reason === 'checkmate' ? -MATE : 0, move: null }); return step(); }
-    // Its own memory: the game's searches were scored with the opponent's style.
-    engine.search({ game: a.gid + ':review', fen: game.fen, moves: game.moves.slice(0, i), opts: { analyse: true } }, 10000)
-      .then((r) => { if (token === engineToken) { got(r); step(); } })
-      .catch(() => { if (token === engineToken) { a.token = 0; a.fails++; setTimeout(analyse, 1000); } });
-  };
-  step();
+  // The final position needs no search: mate and the draws are exact.
+  if (i === n && game.result && game.result.reason !== 'resign') { got({ score: game.result.reason === 'checkmate' ? -MATE : 0, move: null }); return; }
+  const epoch = a.epoch, live = () => analysis === a && a.epoch === epoch;
+  a.busy = true;
+  // Its own memory: the game's searches were scored with the opponent's style.
+  coach.search({ game: a.gid + ':review', fen: game.fen, moves: game.moves.slice(0, i), opts: { analyse: true } }, 10000)
+    .then((r) => { if (live()) { a.busy = false; got(r); } })
+    .catch(() => { if (live()) { a.busy = false; a.fails++; setTimeout(analyse, 1000); } });
 }
-function pauseAnalysis() { if (analysis && analysis.token === engineToken) cancelEngine(); }
 
 // Names and glyphs. Only the moves worth a second look get a glyph in the move list.
 const KIND = {
@@ -231,7 +241,11 @@ const KIND = {
 const NAMES_BETTER = ['excellent', 'good', 'inaccuracy', 'mistake', 'miss', 'blunder']; // these show the engine's move
 // The category of the move that reached `ply`: { kind, detail?, better? } (better: the engine's move, if it names one).
 function markAt(ply) {
-  const a = reviewOf(), c = a && ply >= 1 && classify(a, ply);
+  const a = analysisOf();
+  // During play only your own moves are rated, and only with move feedback on: the opponent's wait for the review.
+  if (!a || ply < 1 || (!game.result && (!game.feedback || moverAt(ply - 1) !== playerSide()))) return null;
+  a.moves = game.moves;
+  const c = classify(a, ply);
   if (!c) return null;
   return { ...c, better: NAMES_BETTER.includes(c.kind) ? a.better[ply - 1] : null };
 }
@@ -250,11 +264,21 @@ function caption(mk) {
   return `${head}.${mk.better ? ` ${mk.better.san} was ${bestOrBetter(mk)}.` : ''}`;
 }
 const sanHtml = (ply) => { const mk = markAt(ply), g = mk && KIND[mk.kind][1]; return `<span>${sans[ply - 1]}${g ? `<b class="mk k-${mk.kind}">${g}</b>` : ''}</span>`; };
+// Move feedback: the bubble rates your last move until you make the next one. Short, as the bubble is narrow on an
+// SE: tapping the move shows the full caption and the engine's move drawn on the board.
+function feedbackLine() {
+  if (!game || game.result || !game.feedback || viewPly !== null) return '';
+  let k = sans.length;
+  while (k && moverAt(k - 1) !== playerSide()) k--;
+  const mk = k && markAt(k);
+  return mk ? `${sans[k - 1]}: ${KIND[mk.kind][0].toLowerCase()}.${mk.better ? ` ${mk.better.san} was ${bestOrBetter(mk)}.` : ''}` : '';
+}
 function showMark(ply) {
   const b = $('moves').querySelector(`[data-ply="${ply}"]`);
   if (b) { b.innerHTML = sanHtml(ply); b.setAttribute('aria-label', plyText(ply)); } // in place: keeps focus and scroll
-  renderButtons();
-  if (shownPly() === ply) { renderArrow(); renderStatus(); }
+  renderButtons(); renderStatus();
+  if (shownPly() === ply) renderArrow();
+  if (ply === ratePly && !game.result && markAt(ply)) { ratePly = 0; announce(plyText(ply)); }
   if (sheetOpen === 'sheet-over') fillMarks();
   if (sheetOpen === 'sheet-report') fillReport();
 }
@@ -294,6 +318,7 @@ function nextKeyMoment() {
 // ---------------------------------------------------------------- game lifecycle
 function adopt(g) {
   cancelEngine();
+  stopAnalysis(); analysis = null;
   game = g;
   pos = new Position(game.fen);
   sans = [];
@@ -318,6 +343,7 @@ function newGame(oppId, chose) {
   const g = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     opp: oppId, color, chose, fen: START_FEN, moves: [], result: null, hints: 0, undos: 0, startedAt: Date.now(), endedAt: null,
+    feedback: !!settings.feedback,
   };
   settings.opp = oppId; settings.color = chose; settings.flip = false;
   persistSettings();
@@ -342,6 +368,7 @@ function applyMove(m, { dropped = false } = {}) {
   const byPlayer = pos.side === playerSide();
   pos.make(m);
   game.moves.push(uci); sans.push(san);
+  if (byPlayer) ratePly = game.moves.length;
   hint = null; selected = -1;
   if (byPlayer && hintBusy) cancelEngine();
   const st = pos.status();
@@ -365,7 +392,7 @@ function applyMove(m, { dropped = false } = {}) {
   });
   announce(`${byPlayer ? 'You played' : opp().name + ' played'} ${spoken(san)}.${st ? ' ' + resultText().title + ', ' + resultText().reason + '.' : ''}`);
   if (st) { say(opp().lines[outcome() === 'win' ? 'lose' : outcome() === 'loss' ? 'win' : 'draw']); setTimeout(() => { if (game.result && !sheetOpen && !homeOpen) openSheet('sheet-over'); analyse(); }, staged() ? land + M.mate + 500 : 750); }
-  else maybeEngineMove();
+  else { maybeEngineMove(); analyse(); }
 }
 
 function outcome() {
@@ -397,6 +424,7 @@ function undo() {
   const pop = () => { game.moves.pop(); sans.pop(); pos.unmake(); };
   while (game.moves.length && moverAt(game.moves.length - 1) !== playerSide()) pop();
   if (game.moves.length) pop();
+  trimAnalysis();
   game.undos++;
   viewPly = null; selected = -1; hint = null;
   unzoom();
@@ -406,6 +434,7 @@ function undo() {
   quiet();
   announce('Move taken back. Your move.');
   maybeEngineMove();
+  analyse();
 }
 
 function resign() {
@@ -893,9 +922,9 @@ function quiet() { bubbleText = ''; renderStatus(); }
 function renderStatus() {
   if (!game) return;
   const bubble = $('opp-bubble');
-  const mk = markAt(shownPly());
-  const line = mk ? caption(mk) : bubbleText; // the strip shows the move
-  bubble.classList.toggle('thinking', thinking);
+  const mk = markAt(shownPly()), fb = feedbackLine();
+  const line = fb || (mk ? caption(mk) : bubbleText); // the strip shows the move
+  bubble.classList.toggle('thinking', thinking && !fb);
   bubble.classList.toggle('quiet', !thinking && !line);
   $('opp-say').textContent = line;
   const st = $('status');
@@ -1306,7 +1335,7 @@ function closeAllSheets() { closeSheet(false); }
 
 function openHome(focus = true) {
   closeSheet(false);
-  pauseAnalysis();
+  stopAnalysis(); // paused: closing Home resumes it
   homeOpen = true;
   renderHome();
   $('home').classList.add('open');
@@ -1332,6 +1361,7 @@ function renderHome() {
       <span class="info"><span class="top"><span class="nm">${o.name}</span><span class="rt">Level ${o.level} · ${o.rating}</span></span><span class="blurb">${o.blurb}</span></span>
       <span class="rec"></span></button></li>`).join('');
   }
+  $('home-feedback').checked = settings.feedback;
   const recs = Object.values(store.loadRecords());
   for (const b of list.querySelectorAll('.opp-card')) {
     const o = opponentById(b.dataset.opp), mine = recs.filter((r) => r.opp === o.id);
@@ -1564,6 +1594,7 @@ function wire() {
   });
   $('abandon-confirm').addEventListener('click', () => { closeSheet(false); closeHome(); newGame(homeOpp, homeColor); });
   $('home-close').addEventListener('click', closeHome);
+  $('home-feedback').addEventListener('change', (e) => { settings.feedback = e.target.checked; persistSettings(); });
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;

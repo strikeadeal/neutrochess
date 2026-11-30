@@ -555,3 +555,34 @@ Measured with `tools/measure.mjs` (raw numbers in `review/before/` and `review/a
   - **A game rating** (an Elo estimate from accuracy). There's no published, defensible mapping, and a number that swings 300 points between games would mislead learners.
   - **An eval graph.** It's useful, but it's a separate feature: a chart, plus tapping the chart to jump to a move. It's a good next step.
   - **Copying the reference app's definitions.** They aren't published. The rules above are stated, tested and adjustable in one file.
+
+## 20. Move feedback while you play
+
+- **Asked for:** an option, when starting a game, to have each move rated as it's played and to show the best move, like the reference app's move feedback.
+- **Chosen:**
+  - **A Move feedback switch on Home,** above White/Random/Black: "Rates each of your moves as you play, and shows the best one".
+    - It's off by default and remembered in settings.
+    - Each game keeps the choice it started with (`game.feedback`). Games saved before this release don't have the field, so feedback is off for them.
+    - There's no switch mid-game: it's a choice made when starting.
+  - **Your moves are rated, not the opponent's.** A `??` on the opponent's last move would point straight at the punishing reply, which spoils the point of finding it. The opponent's moves get their categories in the review when the game ends.
+  - **Where the rating shows:**
+    - **Move list:** the glyph on your move, as soon as it's rated.
+    - **Bubble:** "Qh4: blunder. Nc6 was better." It stays until your next move, so it can be read while the opponent thinks and after it replies.
+    - **Why short:** the bubble is narrow on an SE (§19), so the bubble line leaves out details such as "allows mate in 2".
+    - **Tapping the move** opens review at that move: the full caption, plus the engine's move drawn as the green arrow (§18).
+    - **VoiceOver** hears the rating when it arrives, with the detail and the better move: "Move 2, black: queen to h4, blunder. Better was knight to c6."
+    - **⚡** also steps through your key moments during the game.
+  - **The best move isn't drawn on the live board.** The rating is for the position before your move. An arrow from it, drawn after you've moved, often starts from an empty square, and once the opponent replies it would read as a hint for the next move. Tapping your move shows it in the right context.
+  - **A second engine worker** (`coach` in `src/app.js`) does all the move analysis: live feedback and the post-game review alike.
+    - It has its own engine memory. The opponent's worker, its memory, its strength and its think time are untouched.
+    - The opponent's search and the rating run side by side: the rating takes about 0.1–0.4 s, while the opponent thinks for 0.5 s or more.
+    - The cost is one more worker, with a 6 MB hash table. It's started only when something needs analysing, so a game without feedback doesn't start it until the game ends.
+  - **The review reuses the live ratings.** With feedback on, the analysis has kept up with the game, so at the end only the final position is left (and it's exact unless you resigned). The result card's accuracy and the report appear at once, and they agree with what feedback said during the game.
+  - **Undo** drops the positions it took back and keeps the rest. Leaving for Home pauses the analysis, and a new game or a game adopted from another tab starts it fresh.
+- **This changes §18.** Before, post-game analysis ran on the opponent's worker, so any other engine request cancelled it implicitly. Now the coach worker is cancelled explicitly: undo trims it, Home pauses it, and a new or adopted game resets it. The §18 tests for pause, undo, new game and offline still pass unchanged.
+- **Measured:** see VERIFICATION.md, "Move feedback". Taps stay inside budget while both workers run (throttled Chromium).
+- **Rejected:**
+  - **A feedback panel under the move strip.** It would shrink the board on small phones, in both views, for one option.
+  - **Retry (take back a bad move and try again).** Undo already does it in one tap.
+  - **Running the rating on the opponent's worker, before its search.** It would delay every reply, and the two would share or clear each other's hash table. That changes playing strength, which the brief rules out.
+  - **A bigger search budget for live ratings.** The opponent's think time would allow one, but then feedback and the review would disagree about the same move.

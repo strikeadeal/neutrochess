@@ -86,6 +86,13 @@ const MOMENTS = [
     await p.click('#btn-options'); await settle(p, 400); await p.click('#opt-report');
     await p.waitForFunction(() => /^Accuracy is/.test(document.getElementById('report-status').textContent), null, { timeout: 120000 }); await settle(p, 600);
   }],
+  // Move feedback: 2...Qh4?? rated as you play; Rosa has replied and the rating stays.
+  ['23-feedback', game({ opp: 'rosa', color: 'b', chose: 'b', moves: ['e2e4', 'e7e5', 'g1f3'], hints: 0, feedback: true }), {}, async (p) => {
+    await p.waitForSelector('#moves .san[data-ply="2"][aria-label$="book move."]', { timeout: 60000 });
+    await tap(p, 'd8'); await settle(p, 300); await tap(p, 'h4');
+    await p.waitForSelector('#moves .san[data-ply="4"] .mk', { timeout: 60000 });
+    await p.waitForFunction(() => document.body.dataset.state === 'player', null, { timeout: 60000 }); await settle(p, 1200);
+  }],
 ];
 const V2D = process.argv.includes('--2d'); // the same moments in the 2D view (the first release's design)
 

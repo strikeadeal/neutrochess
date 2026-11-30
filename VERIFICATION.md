@@ -17,6 +17,44 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 11. **2D** (Options → View → 2D): it should look and feel exactly like the first release. Then three things the first release got wrong on a phone: tap a pawn onto the last rank (the picker must stay open and show four pieces), and Flip (every piece must move to its new square). Switch back to 3D mid-game: the game shouldn't move off screen.
 12. **Plan** (the new key): tap Plan, then drag e2 → e4 and g1 → f3 (the knight's arrow should bend), and tap a square to mark it. No piece should move, and the page shouldn't scroll or zoom while you drag. The arrow's tip should follow your finger. Then tap **Erase** (in Undo's place): tap one arrow, and swipe quickly across the others. Each should disappear as your finger crosses it, and when nothing is left the key should let go. Tap Plan again and play your move: the plan clears.
 
+## Move feedback (DECISIONS.md §20)
+
+**Behaviour, end-to-end** (`test/e2e/feedback.spec.js`, Chromium and WebKit, 3D and 2D). A saved game, 1.e4 e5 2.Nf3, you play Black against Rosa, with feedback on:
+- **Your earlier move is rated on load.** 1...e5's label is "Move 1, black: pawn to e5, book move." and the bubble reads "e5: book move.". White's 1.e4 isn't rated.
+- **A blunder is rated as you play.** 2...Qh4 gets `??`, the label "Move 2, black: queen to h4, blunder. Better was …", and the bubble "Qh4: blunder. … was better.". The announcer region receives the label, so VoiceOver hears it.
+- **The opponent's move isn't rated.** After Rosa replies, the bubble still shows your rating, and her move has no glyph or category.
+- **Tapping the move shows the best move.** The green arrow is drawn and the bubble reads "Blunder. … was better.". Back to the game removes the arrow.
+- **Undo takes it back.** The move and its rating go, and the bubble returns to "e5: book move.".
+- **Off, nothing changes during play.** No glyphs, no categories in the labels or the bubble.
+- **The Home switch** starts a new game with feedback on (stored in the game) and is remembered in settings.
+
+**The named best move, in the screenshots:** Nc6, so the examples in DECISIONS §20 and the README match what the engine says.
+
+**Responsiveness** (`responsive.spec.js`, "engine search never blocks taps", now run with feedback off and on; budgets 100 ms input delay and response, 250 ms main-thread gap). Chromium is two clean runs on their own, 4× CPU throttle; WebKit is from the full run:
+
+| Where | Feedback | Worst input delay | Worst response | Longest main-thread gap |
+|---|---|---|---|---|
+| Chromium, 4× throttle | off | 12.5 / 9.8 ms | 29.7 / 24.3 ms | 53.2 / 75.9 ms |
+| Chromium, 4× throttle | on | 13.9 / 13.8 ms | 33.2 / 39.3 ms | 60.9 / 99.3 ms |
+| WebKit | off | 4.0 ms | 15.0 ms | 16.0 ms |
+| WebKit | on | 4.0 ms | 10.0 ms | 19.0 ms |
+
+With feedback on, both workers search at once. The longest gap grows a little in Chromium (up to 99 ms against 76 ms), still well within budget. Post-game analysis, which now runs on the same second worker, measured 11.0–12.3 ms worst input delay and 73–94 ms longest gap in Chromium, and 8.0 ms and 40.0 ms in WebKit.
+
+**Post-game timing** (Game 3, 79 positions, feedback off, so the review analyses the whole game): WebKit 3.8 s (3D) and 5.0 s (2D); Chromium 4.3 s and 5.3 s. Moving the analysis to its own worker didn't slow it.
+
+**Full suites:**
+- `npm test`: 53 of 53 pass.
+- `CI=1 npx playwright test`: Chromium 56 of 56 pass. WebKit 54 pass, with 2 skipped (the offline-reload tests Playwright WebKit can't run).
+
+**Screenshots:** `review/key-moments/`, iPhone SE and Pro Max, 3D and 2D:
+- `*-01-home*`: the Move feedback switch on Home;
+- `*-23-feedback*`: 2...Qh4?? rated after Rosa's reply ("Qh4: blunder. Nc6 was better.").
+
+The bubble line fits in two lines at SE in both views.
+
+**Not checked:** VoiceOver's actual speech, and whether two workers searching at once cause any hitch or heat on an older iPhone (item 8 of the on-device list).
+
 ## Move categories and accuracy (DECISIONS.md §19)
 
 **Categories: the REVIEW.md games plus Légal's mate** (`npm test`, `test/review.test.mjs`). Every position is scored at the shipping budget, the way the app does.
@@ -359,4 +397,9 @@ The original 19:
    - Tap ⚡ to step through the key moments.
    - With VoiceOver on, each move should be read with its category.
    - Is any category's wording or colour confusing?
-8. **Update.** Push any small change to `main` and wait for the deploy. Open the installed app mid-game: it shouldn't change, and Options shows "Update ready". Finish the game and tap **New opponent**: About should now show the new version.
+8. **Move feedback.** On Home, switch on **Move feedback** and start a game against Marco or stronger.
+   - After each of your moves, the bubble should show its rating within about a second, e.g. "Nf3: best move.", and name the better move when you slip.
+   - Tap one of your rated moves: the better move should be drawn in green. Then go back to the game.
+   - Play quickly through the opening: taps should stay instant while the opponent thinks and your move is rated at the same time. Note whether the phone gets warm.
+   - With VoiceOver on, each of your moves should be read with its rating.
+9. **Update.** Push any small change to `main` and wait for the deploy. Open the installed app mid-game: it shouldn't change, and Options shows "Update ready". Finish the game and tap **New opponent**: About should now show the new version.
