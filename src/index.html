@@ -91,6 +91,7 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
       <ul class="opponents" id="opponents" role="radiogroup" aria-label="Opponent"></ul>
     </div>
     <div class="home-foot">
+      <label class="row toggle home-feedback"><span>Move feedback<small>Rates each of your moves as you play, and shows the best one</small></span><input type="checkbox" id="home-feedback" role="switch"></label>
       <div class="segmented" id="color-pick" role="radiogroup" aria-label="Play as">
         <button role="radio" data-color="w"><span class="seg-piece" data-piece="wk"></span>White</button>
         <button role="radio" data-color="r"><span class="seg-piece half"></span>Random</button>

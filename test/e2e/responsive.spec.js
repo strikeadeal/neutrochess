@@ -76,10 +76,11 @@ async function settled(page) {
 // nothing about iOS (CoreAudio). It is reported separately (tools/webkit-check.mjs, VERIFICATION.md).
 const SOUND_OFF = { 'neutrochess:v1:settings': JSON.stringify({ schema: 1, rev: 1, data: { sound: false } }) };
 
-test('engine search never blocks taps (full strength, throttled CPU)', async ({ page, browserName }) => {
+// With move feedback the coach worker rates every position of the game alongside the opponent's search.
+for (const feedback of [false, true]) test(`engine search never blocks taps (full strength, throttled CPU${feedback ? ', move feedback on' : ''})`, async ({ page, browserName }) => {
   await page.addInitScript(probe);
   // A busy middlegame against Neutro (level 8): after our move it thinks for seconds.
-  await seed(page, savedGame({ opp: 'neutro', color: 'w', moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5a4', 'g8f6', 'e1g1', 'f8e7', 'f1e1', 'b7b5', 'a4b3', 'd7d6', 'c2c3', 'e8g8', 'h2h3', 'c6a5', 'b3c2', 'c7c5'] }), SOUND_OFF);
+  await seed(page, savedGame({ opp: 'neutro', color: 'w', feedback, moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5a4', 'g8f6', 'e1g1', 'f8e7', 'f1e1', 'b7b5', 'a4b3', 'd7d6', 'c2c3', 'e8g8', 'h2h3', 'c6a5', 'b3c2', 'c7c5'] }), SOUND_OFF);
   await throttle(page, browserName);
   await page.goto('./');
   await waitState(page, 'player');
@@ -102,7 +103,8 @@ test('engine search never blocks taps (full strength, throttled CPU)', async ({ 
   const during = m.input.filter((i) => i.t === 'click' && i.state === 'thinking').length;
   expect(during, 'taps landed while the engine was searching').toBeGreaterThanOrEqual(4);
   const worstDelay = Math.max(...m.input.map((i) => i.delay));
-  console.log(`[${browserName}] during search: worst input delay ${worstDelay.toFixed(1)}ms, worst response ${Math.max(...times).toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
+  if (feedback) await expect(page.locator('#moves .san[data-ply="21"]')).toHaveAttribute('aria-label', /^Move 11, white: pawn to d4, \w/, { timeout: 30000 }); // d4 was rated
+  console.log(`[${browserName}${feedback ? ' feedback' : ''}] during search: worst input delay ${worstDelay.toFixed(1)}ms, worst response ${Math.max(...times).toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
   expect(worstDelay).toBeLessThan(BUDGET);
   expect(Math.max(...times)).toBeLessThan(BUDGET);
   expect(m.maxGap).toBeLessThan(GAP_BUDGET);

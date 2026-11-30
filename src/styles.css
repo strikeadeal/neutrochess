@@ -264,6 +264,8 @@ svg { display: block; }
 :where([data-view="3d"]) .seg-piece { width: 26px; height: 30px; background-size: 150% auto; background-position: 50% 30%; }
 .seg-piece.half { border-radius: 50%; width: 18px; height: 18px; background: linear-gradient(90deg, #f4f1e8 50%, #2b2926 50%); box-shadow: 0 0 0 2px #8c877c; }
 .home-foot { padding: 10px 16px calc(12px + var(--safe-b)); background: var(--bg); border-top: 1px solid var(--hair); display: flex; flex-direction: column; gap: 10px; }
+.home-feedback { min-height: 44px; border-bottom: 0; gap: 12px; }
+.home-feedback small { display: block; font-size: 13px; color: var(--text-dim); margin-top: 1px; }
 
 /* ---------- Buttons ---------- */
 .primary, .secondary, .danger { height: 52px; border-radius: 14px; font-weight: 700; font-size: 16px; width: 100%; }
