@@ -25,6 +25,7 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
 <div id="app">
   <main id="game" class="game" aria-label="Game">
     <div class="stage">
+      <div class="feedback" id="feedback" aria-hidden="true"></div>
       <section class="player opp" aria-label="Opponent">
         <div class="avatar" id="opp-avatar"></div>
         <div class="who">
