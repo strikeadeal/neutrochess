@@ -2,6 +2,27 @@
 
 What was checked, where, and what still needs a real iPhone. No iOS Simulator was available: the work was done in a Linux container, and the Simulator needs macOS and Xcode. So **nothing here was run on iOS itself.** The closest stand-ins were real WebKit on Linux (Playwright's WebKit 26.6, and WebKitGTK) and Chromium with iPhone emulation.
 
+## Pass-and-play (DECISIONS.md §21)
+
+**Nothing here was run on an iPhone or in the Simulator.** In particular I couldn't check how the handover *feels* when two people actually pass a phone: whether the turn arrives at the right moment, whether 0.7 s of orbit after every move gets tiresome over a 40-move game, and whether "Your move" in the bottom panel is enough of a cue at arm's length. Those are the first things to judge.
+
+### What to try first on your iPhone (about 10 minutes, with a second person if you can)
+
+1. **Start a game:** Home → **Two players**, type two names, tap **Play**. When the keyboard closes, the screen should be exactly where it was: no band, nothing shifted up (the iOS standalone keyboard is the riskiest part of this release).
+2. **Pass the phone for ten moves.** After each move the board should turn to the next player once the piece lands. Does it feel right, too slow, or too much? (`LOOK.motion.turn`, `turn2d` and `turnPause` in `src/look.js`.) Tap straight away as you receive the phone: the turn should finish at once and your tap should count.
+3. **Whose move:** at a glance, is it obvious who is to move? Then switch **Turn the board** off (Options) and play a few moves: the player at the top should be marked in amber and named in the status.
+4. **2D:** Options → View → 2D, and pass a few moves: the board should turn half a turn, pieces staying upright.
+5. **Undo, hint, resign and draw:** Undo after a move (the board turns back), a Hint each, then Resign → **Agree a draw**. Check the result card's counts and both accuracies.
+6. **Rematch:** colours should swap, with the names staying with the people.
+7. **Interruptions:** mid-game, lock and unlock, then swipe the app away and relaunch: same position, facing the player to move, and the computer must never move.
+8. **VoiceOver:** each move should be read with the name and whose move is next ("Alice played knight to f3. Bob to move.").
+9. **Reduced motion** (Settings → Accessibility → Motion): the board should change sides with a short fade, no orbit.
+10. **Smoothness on an SE-class phone:** the orbit after every move, especially in a busy middlegame.
+
+### Checked here
+
+_Results are added once the full Chromium and WebKit runs finish._
+
 ## The 3D redesign: what to look at first on your iPhone (about 10 minutes)
 
 1. **Does it look 3D, and sharp?** Open a game in progress. The board should tilt away from you with a lit front edge, the far rank slightly narrower. Pieces should look solid, with soft shadows falling back and to the right. Then check the **Slate** board up close: the far squares should be crisp, not blurry.
