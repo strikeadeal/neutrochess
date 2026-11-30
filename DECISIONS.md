@@ -610,7 +610,7 @@ Measured with `tools/measure.mjs` (raw numbers in `review/before/` and `review/a
   - **3D:** the camera orbits round the board, the same orbit as Flip but quicker (`LOOK.motion.turn`, 700 ms against Flip's 900).
   - **2D:** the board itself rotates half a turn (`LOOK.motion.turn2d`, 420 ms) while each piece counter-rotates, so the pieces stay upright and land on their new squares. The first release had no animation for this, so there was nothing to keep.
   - **Reduced motion:** no orbit or rotation. The board changes orientation at once and fades in over 200 ms, in both views.
-  - **It starts when the piece lands,** not when it's played, so the move itself is seen in the mover's orientation. A move's flight and the orbit never overlap.
+  - **It starts when the piece lands,** plus a short pause (`LOOK.motion.turnPause`, 120 ms; 450 ms with reduced motion), not when it's played, so the move itself is seen in the mover's orientation. A move's flight and the orbit never overlap. If a finger is on the board or the promotion picker is open when it's due, it waits.
   - **It never costs a tap or blocks one.** A tap during the turn finishes it at once (as Flip already did), and is then handled on the finished board. Keyboard and VoiceOver activations go to the square they name.
   - **The game-ending move doesn't turn the board:** the mate zoom and the fallen king are seen from the side that delivered it.
 - **The other choice: a fixed board** (White at the bottom). Switch **Turn the board** off on Home or in Options; Flip still works on a fixed board. It's remembered (`settings.turn`). On a fixed board the player to move may be at the top, so their panel is marked (amber name and a "to move" dot) as well as named in the status.
@@ -627,7 +627,7 @@ Measured with `tools/measure.mjs` (raw numbers in `review/before/` and `review/a
 - **Names default to the colour** ("White", "Black"). A name is trimmed, control characters are removed, and it's at most 20 characters. Names only ever reach the page as text (`textContent`), never as HTML, and the PGN escapes `"` and `\`.
 - **The name fields are at the top of the screen** so the iPhone keyboard never needs to scroll the page to show them. Leaving a field scrolls the window back to 0, against iOS leaving a standalone app shifted after the keyboard closes (§11.1). That's an on-device check.
 - **What replaces the opponent card:** the top panel is the player at the top: a disc with their king, their name, a chip with their colour (left out when the name *is* the colour), and their captures. There's no rating and no personality lines; the bubble shows only the review's captions. The bottom panel is the player at the bottom: colour dot, name, captures and the status.
-- **Rematch swaps colours,** keeping the names with the people, and says so ("Bob plays White"). A new game from Home uses the colour control.
+- **Rematch swaps colours,** keeping the names with the people. The new game's panels show it at once (Bob, with the white dot, at the bottom and to move), VoiceOver hears "New game. Bob plays white, Alice plays black. Bob to move.", and the button's accessible name says the colours swap. A new game from Home uses the colour control.
 
 ### Undo, hints, feedback and records
 

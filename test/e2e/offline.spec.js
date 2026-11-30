@@ -1,7 +1,7 @@
 // Offline launch and the update flow, against the real service worker.
 import { test, expect } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { seed, savedGame, move, waitState, moves } from './helpers.js';
+import { seed, savedGame, duoGame, move, waitState, moves } from './helpers.js';
 
 const dist = new URL('../../dist/', import.meta.url).pathname;
 const controlled = (page) => page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 15000 });
@@ -59,6 +59,36 @@ test('an update never interrupts a game; it installs between games and the game 
     await page.waitForFunction(() => document.getElementById('about-version').textContent === 'v2test0000', null, { timeout: 15000 });
     // The finished game and its record survived the update.
     await expect(page.locator('.opp-card', { hasText: 'Pip' })).toContainText('0W 0D 1L');
+  } finally {
+    files.forEach((f, i) => writeFileSync(dist + f, saved[i]));
+  }
+});
+
+test('an update never interrupts a two-player game either; it installs between games and the game survives', async ({ page }) => {
+  const files = ['sw.js', 'app.js'], saved = files.map((f) => readFileSync(dist + f, 'utf8'));
+  try {
+    await seed(page, duoGame({ players: { w: 'Alice', b: 'Bob' } }));
+    await page.goto('./');
+    await controlled(page);
+    const v1 = await version(page);
+    await move(page, 'e2', 'e4');
+    await waitState(page, 'player');
+    files.forEach((f, i) => writeFileSync(dist + f, saved[i].replaceAll(v1, 'v2test0001')));
+    await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+    await expect(page.locator('#update-dot')).toBeVisible({ timeout: 15000 });
+    await page.waitForTimeout(1000);
+    expect(await version(page)).toBe(v1);
+    expect((await moves(page)).length).toBe(1);
+    await page.click('#btn-resign');
+    await page.click('#end-resign-b');
+    await page.click('#over-new');
+    await page.waitForFunction(() => document.getElementById('about-version').textContent === 'v2test0001', null, { timeout: 15000 });
+    // The finished game, its record and the Home tab survived the update.
+    const g = await page.evaluate(() => JSON.parse(localStorage.getItem('neutrochess:v1:game')));
+    expect(g.schema).toBe(2);
+    expect(g.data.result).toEqual({ result: '1-0', reason: 'resign' });
+    await expect(page.locator('#mode-pick [data-mode="duo"]')).toHaveAttribute('aria-checked', 'true');
+    expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('neutrochess:v1:duo-records')).data.games))).toEqual([g.data.id]);
   } finally {
     files.forEach((f, i) => writeFileSync(dist + f, saved[i]));
   }

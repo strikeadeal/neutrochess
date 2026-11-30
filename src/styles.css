@@ -288,7 +288,36 @@ svg { display: block; }
 .seg-piece.half { border-radius: 50%; width: 18px; height: 18px; background: linear-gradient(90deg, #f4f1e8 50%, #2b2926 50%); box-shadow: 0 0 0 2px #8c877c; }
 .home-foot { padding: 10px 16px calc(12px + var(--safe-b)); background: var(--bg); border-top: 1px solid var(--hair); display: flex; flex-direction: column; gap: 10px; }
 .home-feedback { min-height: 44px; border-bottom: 0; gap: 12px; }
-.home-feedback small { display: block; font-size: 13px; color: var(--text-dim); margin-top: 1px; }
+.home-feedback small, .toggle small { display: block; font-size: 13px; color: var(--text-dim); margin-top: 1px; }
+.toggle { gap: 12px; }
+
+/* ---------- Two players (DECISIONS §21) ---------- */
+.mode-pick { margin: 2px 0 4px; }
+.mode-pick button { flex: 1; min-height: 44px; }
+.duo-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: var(--bg-elev); }
+.name-field { display: flex; align-items: center; gap: 12px; }
+.name-field span { flex: none; width: 70px; font-weight: 650; color: var(--text-dim); font-size: 15px; }
+.name-field input { /* 17px: iOS zooms into a field with text under 16px */
+  flex: 1; min-width: 0; height: 46px; padding: 0 12px; border-radius: 12px; border: 0; font: inherit; font-size: 17px; color: var(--text);
+  background: rgba(0, 0, 0, 0.28); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4); -webkit-user-select: text; user-select: text;
+}
+.name-field input::placeholder { color: #8f8a7f; }
+.name-field input:focus-visible { outline: 3px solid var(--accent); outline-offset: 0; }
+.duo-h2h { margin: 0 2px; min-height: 0; font-weight: 650; color: var(--accent); font-variant-numeric: tabular-nums; }
+.duo-h2h:empty { display: none; }
+.duo-card .row { border-bottom: 0; padding: 0; }
+.duo-help { margin: 0 2px; font-size: 13.5px; color: var(--text-dim); }
+.seg-label { margin: 0 4px -4px; font-size: 13px; font-weight: 700; color: var(--text-dim); }
+/* A seat's king where the opponent's avatar was, and on the result card */
+.seat-king { display: block; width: 100%; height: 100%; background-position: 50% 30%; background-size: 135% auto; background-repeat: no-repeat; } /* longhands: the piece classes set the image */
+:where([data-view="2d"]) .seat-king { background-size: 80%; background-position: 50% 50%; }
+.seat-king.half { background: linear-gradient(90deg, #f4f1e8 50%, #2b2926 50%); border-radius: 50%; transform: scale(0.5); box-shadow: 0 0 0 3px #8c877c; }
+:root.duo .player.opp .bubble.quiet { display: none; }
+.name-row .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Whose move it is: the panel of the player to move (on a fixed board that can be the top one) */
+.player.to-move .name { color: var(--accent); }
+.player.opp.to-move .name::after { content: ""; display: inline-block; width: 8px; height: 8px; margin: 0 0 2px 7px; border-radius: 50%; background: var(--accent); }
+.btn-pair .wrap { height: auto; min-height: 52px; padding: 6px 10px; line-height: 1.2; overflow-wrap: anywhere; }
 
 /* ---------- Buttons ---------- */
 .primary, .secondary, .danger { height: 52px; border-radius: 14px; font-weight: 700; font-size: 16px; width: 100%; }
