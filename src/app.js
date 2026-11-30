@@ -274,9 +274,7 @@ function renderFeedback() {
   const html = !mk ? '' : `<span class="k-${mk.kind}">${n}${white ? '.' : '…'} ${sans[i]}${KIND[mk.kind][1] ? `<b>${KIND[mk.kind][1]}</b>` : ''} <b>${KIND[mk.kind][0]}</b></span>`
     + (mk.better ? `<span class="k-best">${mk.better.san} <b>Best</b></span>` : '');
   if (html === fbShown) return;
-  const el = $('feedback');
-  el.innerHTML = fbShown = html;
-  if (html && motion()) el.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' });
+  $('feedback').innerHTML = fbShown = html; // no fade-in: in WebKit it slowed the first tap after your move by ~100 ms
 }
 function showMark(ply) {
   const b = $('moves').querySelector(`[data-ply="${ply}"]`);

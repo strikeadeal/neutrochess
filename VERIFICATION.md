@@ -43,6 +43,10 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 - **Before the 16 px size for narrow phones,** the last two overflowed an SE by 9–10 px.
 - **In landscape** they wrap onto two lines in the side column.
 
+**Responsiveness with the line** (WebKit, "engine search never blocks taps, move feedback on", run alone without retries):
+- **A fade-in on the line was tried and removed.** It made the first tap after your move about 100 ms slower to open and close Options: 470–590 ms against 390–440 ms on main. That's because it coincides with the sheet's slide in WebKit's software compositor. Without it, timings match main.
+- **A pre-existing flaky check.** The test asks for at least 4 taps to land during the opponent's search. In unthrottled WebKit, with feedback on, the search lasts about 1.3–1.5 s, which is just 4 taps. So the check fails now and then on main too (2 of 14 runs), the same as on this branch after the fix (2 of 14). The timing budgets themselves always passed. CI retries once.
+
 **Behaviour, end-to-end** (`test/e2e/feedback.spec.js`, Chromium and WebKit, 3D and 2D). A saved game, 1.e4 e5 2.Nf3, you play Black against Rosa, with feedback on:
 - **Your earlier move is rated on load.** 1...e5's label is "Move 1, black: pawn to e5, book move." and the line reads "1… e5 Book move", with no best move. The bubble shows no rating. White's 1.e4 isn't rated.
 - **A blunder is rated as you play.** 2...Qh4 gets `??`, the label "Move 2, black: queen to h4, blunder. Better was …", and the line "2… Qh4?? Blunder" and "… Best". The announcer region receives the label, so VoiceOver hears it.
@@ -70,6 +74,7 @@ With feedback on, both workers search at once. The longest gap grows a little in
 **Full suites:**
 - `npm test`: 53 of 53 pass.
 - `CI=1 npx playwright test`: Chromium 56 of 56 pass. WebKit 54 pass, with 2 skipped (the offline-reload tests Playwright WebKit can't run).
+- **With the line** (full run before the fade-in was removed, then the feedback, review and responsiveness specs again after): everything passes. The only failure was the flaky WebKit check above, which passed on retry.
 
 **Screenshots:** `review/key-moments/`, iPhone SE and Pro Max, 3D and 2D:
 - `*-01-home*`: the Move feedback switch on Home;
