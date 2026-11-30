@@ -851,7 +851,7 @@ function unzoom() { if (zoomAnim) { zoomAnim.cancel(); zoomAnim = null; } }
 // Flip: the camera orbits the board, rising a little on the way round.
 function flipBoard() {
   selected = -1;
-  const done = () => { settings.flip = !settings.flip; persistSettings(); coordKey = ''; renderBoard(); };
+  const done = () => { settings.flip = !settings.flip; persistSettings(); coordKey = ''; renderBoard(); renderSeats(); };
   if (!staged() || !game) { done(); return; }
   unzoom();
   renderBoard();
@@ -928,6 +928,12 @@ function renderOpponent() {
   $('opp-name').textContent = o.name;
   $('opp-rating').textContent = `Level ${o.level} · ${o.rating}`;
   $('me-dot').className = 'side-dot ' + game.color;
+  renderSeats();
+}
+// The panel beside each army belongs to that side (B5): when the board shows the opponent's colour at the bottom,
+// the two panels swap places, in both views. Only their order changes, so the board keeps its size.
+function renderSeats() {
+  document.documentElement.classList.toggle('swap', !!game && (flipped() ? BLACK : WHITE) !== playerSide());
 }
 
 let bubbleText = '';

@@ -706,6 +706,8 @@ Ordered by severity. Every one was reproduced in play, and the causes are from r
 
 ### B5. Flip doesn't swap the player panels (both views)
 
+**Fixed** (before pass-and-play, in its own commit). When the board shows the opponent's colour at the bottom, the two panels swap places (CSS `order`, and the grid rows in landscape), in both views. Only their order changes, so the board keeps its size. Test: `board3d.spec.js`, "the player panels follow the board's orientation", which fails without the fix.
+
 1. Any game.
 2. Options → Flip board.
 
