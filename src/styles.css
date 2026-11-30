@@ -143,8 +143,9 @@ svg { display: block; }
 .moves .empty { color: var(--text-dim); font-size: 14px; }
 .moves .mk { color: var(--k); margin-left: 1px; } /* review glyphs: !! ! ?! ? × ?? */
 /* Move categories (DECISIONS §19): cool for the good ones, warm for the errors. */
-.k-brilliant { --k: #c39bff; } .k-great { --k: #7cc4ff; } .k-best { --k: #7fdc8f; } .k-excellent { --k: #b5e3a1; } .k-good { --k: #d9d5cb; }
-.k-book { --k: #a9a395; } .k-inaccuracy { --k: #f2d14b; } .k-mistake { --k: #f5a524; } .k-miss { --k: #ff8f5a; } .k-blunder { --k: #ff6b57; }
+/* Brilliant light blue, Great a deeper blue; Good, Excellent and Best light to dark green; Book brown. */
+.k-brilliant { --k: #8fd8ff; } .k-great { --k: #5a9cf0; } .k-best { --k: #46a352; } .k-excellent { --k: #79c96c; } .k-good { --k: #b9e8a6; }
+.k-book { --k: #c08a5a; } .k-inaccuracy { --k: #f2d14b; } .k-mistake { --k: #f5a524; } .k-miss { --k: #ff8f5a; } .k-blunder { --k: #ff6b57; }
 .moves .san[aria-current="true"] .mk { color: inherit; }
 .key-btn { color: #f5a524; }
 .key-btn svg { stroke-width: 2; }
