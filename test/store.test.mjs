@@ -137,3 +137,12 @@ test('two-player records live in their own key and never touch the records again
   assert.deepEqual(Object.keys(a.loadRecords()), ['s1']);
   assert.equal(JSON.parse(ls.getItem('neutrochess:v1:duo-records')).schema, 1);
 });
+
+test('a schema-2 game save that is not a two-player game is treated as newer and never overwritten', () => {
+  const ls = fakeLS();
+  ls.setItem('neutrochess:v1:game', JSON.stringify({ schema: 2, rev: 3, tab: 'X', data: { future: true } }));
+  const s = createStore(ls, 'A');
+  assert.equal(s.loadGame().newer, true);
+  assert.equal(s.saveGame(SOLO).reason, 'newer-schema');
+  assert.equal(JSON.parse(ls.getItem('neutrochess:v1:game')).data.future, true);
+});

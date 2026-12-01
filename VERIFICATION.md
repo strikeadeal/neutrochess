@@ -2,6 +2,60 @@
 
 What was checked, where, and what still needs a real iPhone. No iOS Simulator was available: the work was done in a Linux container, and the Simulator needs macOS and Xcode. So **nothing here was run on iOS itself.** The closest stand-ins were real WebKit on Linux (Playwright's WebKit 26.6, and WebKitGTK) and Chromium with iPhone emulation.
 
+## Pass-and-play (DECISIONS.md §21)
+
+**Nothing here was run on an iPhone or in the Simulator.** In particular I couldn't check how the handover *feels* when two people actually pass a phone: whether the turn arrives at the right moment, whether 0.7 s of orbit after every move gets tiresome over a 40-move game, and whether "Your move" in the bottom panel is enough of a cue at arm's length. Those are the first things to judge.
+
+### What to try first on your iPhone (about 10 minutes, with a second person if you can)
+
+1. **Start a game:** Home → **Two players**, type two names, tap **Play**. When the keyboard closes, the screen should be exactly where it was: no band, nothing shifted up (the iOS standalone keyboard is the riskiest part of this release).
+2. **Pass the phone for ten moves.** After each move the board should turn to the next player once the piece lands. Does it feel right, too slow, or too much? (`LOOK.motion.turn`, `turn2d` and `turnPause` in `src/look.js`.) Tap straight away as you receive the phone: the turn should finish at once and your tap should count.
+3. **Whose move:** at a glance, is it obvious who is to move? Then switch **Turn the board** off (Options) and play a few moves: the player at the top should be marked in amber and named in the status.
+4. **2D:** Options → View → 2D, and pass a few moves: the board should turn half a turn, pieces staying upright.
+5. **Undo, hint, resign and draw:** Undo after a move (the board turns back), a Hint each, then Resign → **Agree a draw**. Check the result card's counts and both accuracies.
+6. **Rematch:** colours should swap, with the names staying with the people.
+7. **Interruptions:** mid-game, lock and unlock, then swipe the app away and relaunch: same position, facing the player to move, and the computer must never move.
+8. **VoiceOver:** each move should be read with the name and whose move is next ("Alice played knight to f3. Bob to move.").
+9. **Reduced motion** (Settings → Accessibility → Motion): the board should change sides with a short fade, no orbit.
+10. **Smoothness on an SE-class phone:** the orbit after every move, especially in a busy middlegame.
+
+### Checked here
+
+- **Unit tests (Node):** 57 pass. New: two-player saves are envelope schema 2 with `mode: 'duo'` and solo saves keep schema 1 and their exact shape; **`store.js` as it shipped before pass-and-play** (kept as `test/fixtures/store-v1.js`) refuses a two-player save (won't load it, won't overwrite it) while still reading and writing the settings, records and preferences the new code writes; a schema-2 game save that isn't a two-player game is refused as newer; two-player records stay in their own key.
+- **End to end:** Chromium (iPhone 13 emulation) 76 of 76; Playwright WebKit 26.6 74 passed, 2 skipped (the two offline-reload tests, which Playwright's WebKit can't run, as before). The new `test/e2e/duo.spec.js` plays complete games through the UI:
+
+  | Game | View, board | Input | Motion |
+  |---|---|---|---|
+  | Scholar's mate (White mates), started from Home with names | 2D, Walnut | VoiceOver path | normal |
+  | Fool's mate (Black mates) | 3D, Sage | touch | normal |
+  | Loyd's stalemate | 3D, Slate | VoiceOver path | reduced |
+  | Threefold repetition | 2D, Sage | touch | reduced |
+  | Draw by agreement | 2D, Slate | touch | normal |
+  | Castling, en passant and promotion (to queen and knight), both sides | 3D, Walnut / 2D, Slate | touch / VoiceOver path | normal / reduced |
+  | Mate, rematch with colours swapped, resignation, the review | 3D, Walnut | taps | normal |
+  | Undo (one move each way, after mate), hints per player | 3D | taps | normal |
+
+  Before every move it checks that the board faces the player to move (or stays put on a fixed board), that the bottom panel is theirs, and the status. It also covers plan mode and review orientation, the PGN, the update flow in a two-player game, and the engine never being asked to move: either side to move, after a reload and backgrounding, after the watchdog's retry for a solo game a two-player game replaced, and from a stale tab that was searching. Removing the two engine guards makes all three engine tests fail (checked).
+- **Handovers (`responsive.spec.js`), 8 per view, keys tapped straight after each move and a tap on the board mid-turn:**
+
+  | | worst input delay | worst response | longest main-thread gap | long tasks during turns | turn frames p95 |
+  |---|---|---|---|---|---|
+  | Chromium, 4× throttle, 3D | 25–46 ms | 22–34 ms | 57–128 ms | none | 16.8 ms |
+  | Chromium, 4× throttle, 2D | 17–39 ms | 15–21 ms | 49–73 ms | none | 16.8 ms |
+  | Playwright WebKit, 3D | 19 ms | 17 ms | 34 ms | (no API) | 149 ms |
+  | Playwright WebKit, 2D | 13 ms | 13 ms | 158 ms | (no API) | 162 ms |
+
+  One Chromium run of the 3D check failed out of 11; it was while I had another browser running alongside the suite, and the next 10 passed. **The WebKit frame figures miss the budget.** That's Playwright's WebKit painting perspective layers in software at the emulated iPhone's 3× scale. Measured alone at 1× (SE size), the 3D turn is p95 33 ms, and the **existing** Flip orbit measures 45 ms the same way; the 2D turn is 17 ms and a move 17 ms. So the turn is no worse than the orbit that already shipped, but how smooth it is on an iPhone (which composites on the GPU) is unverified, and it's on the list above.
+- **Older code, for real:** I built the previous release (`ef71300`) and opened it on a two-player save written by this code. It showed "A newer version is open elsewhere. Reload to continue.", opened Home, and after tapping **Play** the save was byte-for-byte unchanged. No computer move was made.
+- **Screenshots:** `review/duo/` (`tools/duo-shots.mjs`), Chromium at device scale 2: Home's Two players tab, the start, White and Black to move, a handover mid-turn, check, checkmate, the result card, the game report, a key moment in review and **End the game?**, in 3D and 2D, at iPhone SE (375×667) and Pro Max (430×932).
+
+### Not verified
+
+- **How a handover feels with two people and a real phone:** timing, whether the orbit after every move tires, whether a tap while receiving the phone ever lands wrongly.
+- **The iOS keyboard on Home's name fields** in the installed app: that the page isn't left shifted after it closes (§11.1). Leaving a field scrolls the window back, but I couldn't reproduce iOS's behaviour.
+- **Turn smoothness on an SE-class iPhone** (above), and VoiceOver's actual speech of the new announcements.
+- **WebKitGTK (`tools/webkit-check.mjs`)** wasn't re-run for this release; Playwright's WebKit was.
+
 ## The 3D redesign: what to look at first on your iPhone (about 10 minutes)
 
 1. **Does it look 3D, and sharp?** Open a game in progress. The board should tilt away from you with a lit front edge, the far rank slightly narrower. Pieces should look solid, with soft shadows falling back and to the right. Then check the **Slate** board up close: the far squares should be crisp, not blurry.
