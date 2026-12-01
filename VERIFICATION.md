@@ -2,6 +2,143 @@
 
 What was checked, where, and what still needs a real iPhone. No iOS Simulator was available: the work was done in a Linux container, and the Simulator needs macOS and Xcode. So **nothing here was run on iOS itself.** The closest stand-ins were real WebKit on Linux (Playwright's WebKit 26.6, and WebKitGTK) and Chromium with iPhone emulation.
 
+## Puzzles (DECISIONS.md §22)
+
+**Nothing here was run on an iPhone or in the Simulator.** Everything below is Playwright's WebKit 26.6 and Chromium (iPhone 13 emulation) in a Linux container, and Node. What I most want you to judge is the *pace*: whether puzzle after puzzle feels quick, whether the "Checking…" pause on a wrong move is noticeable on your phone, and whether the hints and verdicts read clearly at a glance.
+
+### What to try first on your iPhone (about 10 minutes)
+
+1. **Start:** Home → **Puzzles** → **Start**. The board should show the position, then the opponent's move a moment later, with the goal at the top right ("Mate in 2", "Find the win") and your side at the bottom. Solve five or so, with **Next** between them. Is the pace right? (`LOOK.puzzle` in `src/look.js`: `firstMove` 500 ms, `reply` 320 ms, `takeback` 850 ms.)
+2. **A wrong move, on purpose:** the status says "Checking…" while the engine judges it. Then the line above the board names it (for example `??` Blunder), the square turns red with a low knock, and the move slides back. **Note how long "Checking…" shows on your phone:** here it was about 0.3 s (0.9 s at worst, the first time). The engine's limit is 2 × 0.5 s, and after 6 s the watchdog calls the move wrong.
+3. **Hints:** tap **Hint** three times on one puzzle. You should get the nudge in the opponent's bubble, then the piece's square, then the arrow. Then tap **Solution** on another puzzle, then **Retry** and **Next**.
+4. **Mates:** on a mate in 1 with more than one mate, play the one that isn't obvious. It should count ("Best move", "Solved").
+5. **Interruptions:** mid-puzzle, lock and unlock; then swipe the app away and relaunch. You should be back on the same puzzle, at the same move. Try it straight after a right move too, before the reply: the reply should play after the relaunch.
+6. **Your game stays put:** with a game against the computer in progress, open Puzzles and solve one, then Options → New game → **Computer** → **Back to game**.
+7. **Offline:** turn on Airplane Mode, relaunch, then Puzzles → Start, and play a wrong move. The engine should judge it offline too.
+8. **VoiceOver:** the goal should be spoken when a puzzle opens ("Puzzle, rated 1,450. Black played queen takes d4. White to play: mate in 2."), then each move and verdict, then the result with the rating change. Do the double-tap moves feel right, and is anything missing?
+9. **The theme picker** is the native iOS picker. Check that it opens, and that the screen isn't left shifted after it closes (§11.1).
+10. **Reduced motion:** pieces should land at once; the tints and sounds stay.
+
+### Checked here
+
+- **Unit tests (Node): 75 pass** (57 before, and 18 new in `test/puzzles.test.mjs`):
+  - **The subset script,** on a fixture of real database rows plus deliberately broken copies. It checks:
+    - the filters: equality, too long, unpopular, unsure rating, rarely played;
+    - the rules-core checks: an illegal move, a mate theme without a mate, the fifty-move rule mid-line;
+    - the daily flag, theme codes and opening names;
+    - reading Lichess's pzstd framing (with frames split mid-line) and plain zstd.
+  - **The shipped set:**
+    - all 3,000 puzzles are checked with the rules core;
+    - independently, the first move is the opponent's (the side to move in the FEN) and the solver is the other side;
+    - every move is legal, and mate puzzles end in mate;
+    - every puzzle is 1–3 moves;
+    - the 365 dailies are in order;
+    - every practice theme has at least 150 puzzles.
+  - **The solving rule:**
+    - the line's move, and any other mate (rules core);
+    - the engine's judgement on crafted positions: another mate in 2 is accepted, a slower mate is a missed chance, another capture is as good, and a quiet move is a blunder;
+    - the thresholds and the "sees the point" condition.
+  - **Rating and progress:**
+    - Glicko's direction and sizes, and the deviation floor;
+    - progress computed from first attempts only, and independent of the order they were recorded;
+    - the score table, streaks, the puzzle of the day and days in a row.
+  - **Choosing:** near the target for each difficulty, in the theme, unseen first, widening the window, repeats when exhausted, and never the same puzzle twice in a row.
+  - **Saves:**
+    - the puzzle key's own revision guard (a stale tab gets the newer puzzle back);
+    - the game key untouched;
+    - progress merged across two tabs;
+    - newer schemas refused;
+    - **`store.js` as it shipped before pass-and-play** reads the game and writes settings over puzzle data without losing anything.
+- **Mutation checks** (each run, then reverted):
+  - if the rules core stops accepting other mates, a unit test and the two-mates e2e test fail;
+  - if the engine may vouch for a move while it can't see the point, the thresholds test fails;
+  - if every alternative is accepted, two unit tests and the wrong-move e2e test fail.
+- **End to end:**
+  - **Chromium: 92 of 92.** 76 tests from before, unchanged, and 16 new.
+  - **Playwright WebKit: 89 passed, 3 skipped.** The skipped ones are the two offline-reload tests (as before) and the new offline puzzle test, for the same reason.
+  - No retries, and no console errors.
+  - **One flaky existing test, not caused by puzzles.** A second full Chromium run, on the final code, passed 91 of 92. The failure was "switching 3D → 2D → 3D mid-game", which plays against Pip (level 1, close to random). Pip answered 2.d4 with 2…Bb4+, so the test's next move, Nf3, was illegal. That test is already listed as flaky below (in WebKit, Pip sometimes captures). It then passed 5 of 5 on its own, and CI retries once. Making it choose a legal move would fix it; I left it alone, because existing tests were to stay as they are.
+  
+  The new `test/e2e/puzzles.spec.js`:
+
+  | Puzzle | View, board | Input | Motion |
+  |---|---|---|---|
+  | From Home: Start (a puzzle near 1,100), solve, the rating saved, Next; the game in progress untouched | 3D, Sage | touch | normal |
+  | Mate in 1 with two mates: the other one accepted, no engine asked | 2D, Walnut | VoiceOver path | reduced |
+  | Mate in 3 (Lichess Pkr3J): replies from the line, each spoken; the mated king falls | 3D, Slate | touch | normal |
+  | Promotion as Black (us82F), as White (9OVqg); a castling mate (YYFFU) | 2D Slate / 3D Walnut / 2D Sage | VoiceOver path / touch / taps | normal |
+  | A wrong move: judged, "Blunder", red, spoken, counted at once, taken back; then solved, "Solved −N" | 3D, Sage | taps | normal |
+  | An alternative the engine accepts: on the last move (solved), and earlier (taken back, no penalty) | 2D Slate / 3D Sage | taps | normal |
+  | Hints (nudge, piece, move; the next move starts from the piece), Retry unrated, the nudge alone is half, Solution | 3D Walnut / 2D | taps | normal / reduced |
+  | Quitting: reloads mid-puzzle, with a reply due, and with a wrong move pending; Home → Back to game → Continue | 3D | taps | normal |
+  | Puzzle of the day, theme practice and difficulty (remembered) | 3D | taps | normal |
+  | Engine watchdog: no verdict is a miss, and the board is never stuck | 2D | taps | normal |
+  | Two tabs: both tabs' results kept | 2D | taps | normal |
+
+  `offline.spec.js` adds two puzzle tests:
+  - **offline:** the set and the engine's judging come from the offline cache (Chromium);
+  - **the update flow:** an update waits through a puzzle in progress and installs on **Next**, straight onto the next puzzle. The puzzle left is counted.
+
+  The `responsive.spec.js` tests are below.
+- **Responsiveness** (`responsive.spec.js`; budgets 100 ms input delay and response, 250 ms main-thread gap). The test plays four wrong moves, each judged by the engine while Options opens and closes. Then it taps Next, Solution, Retry and Next, each followed at once by Options and a check that nothing invisible covers the keys:
+
+  | Where | Worst input delay | Worst response | Longest main-thread gap |
+  |---|---|---|---|
+  | Chromium, 4× throttle, 3D | 18.7 ms | 31.2 ms | 49.2 ms |
+  | Chromium, 4× throttle, 2D | 13.7 ms | 15.8 ms | 35.5 ms |
+  | Playwright WebKit, 3D | 12.0 ms | 11.0 ms | 26.0 ms |
+  | Playwright WebKit, 2D | 8.0 ms | 19.0 ms | 155.0 ms |
+
+  The 155 ms gap in WebKit 2D came back on a second run (150 ms). It isn't in Chromium or 3D, and I didn't find its cause. It's within the budget.
+- **Time to the first puzzle** (Home → Puzzles → Start, with nothing saved):
+
+  | | Home closes after the tap | Ready to solve |
+  |---|---|---|
+  | Chromium, 4× throttle | 67 ms | 669 ms |
+  | Playwright WebKit | 14 ms | 730 ms |
+
+  Of the time to "ready", 500 ms is the deliberate pause before the opponent's move, and most of the rest is its flight. Resuming a puzzle in progress needs no file at all.
+- **Engine work while solving.** Measured with a one-off script (not kept), from the move to the verdict on screen, for 5 wrong moves in each of two puzzles:
+
+  | Where | Simple position | Middlegame (Lichess 00sJb) |
+  |---|---|---|
+  | Chromium, 4× throttle (the worker isn't throttled) | 424, 310, 69, 327, 342 ms | 414, 360, 338, 178, 293 ms |
+  | Playwright WebKit | 866, 298, 57, 293, 343 ms | 463, 297, 281, 149, 259 ms |
+
+  The slowest is the first judgement after launch, while the engine warms up. In Node, the same searches take 90 ms each at the median and 127 ms at the 95th percentile (DECISIONS §22).
+- **The set on the main thread:**
+
+  | | Parse all 3,000 puzzles | Choose one |
+  |---|---|---|
+  | Chromium, 4× throttle | 15.2 ms | 2.7 ms |
+  | Playwright WebKit | 4.0 ms | 1.0 ms |
+
+  It's parsed once, 300 ms after the Puzzles tab is shown.
+- **Download:** +143 KB over the wire (the set 133 KB, code 14 KB). The first install goes from 448 KB to 591 KB; DECISIONS §22 has why.
+- **Older code, for real.** I built the previous release (`b733b07`) and opened it, in one browser profile, on saves written by this release:
+  - a game against Pip in progress;
+  - a puzzle in progress, and puzzle progress;
+  - settings with `mode: 'puzzle'`, `pdiff` and `ptheme`.
+
+  **What the old release did:**
+  - it opened the game (not Home, and with two tabs), with no console errors;
+  - I played a move and changed a setting;
+  - the puzzle and progress keys were byte-for-byte unchanged, and the settings kept `mode`, `pdiff` and `ptheme`.
+
+  **Then this release, on what the old one left:** it resumed the puzzle at the same move (the nudge still shown), and **Back to game** restored the game, with the old release's move in it.
+- **Screenshots:** `review/puzzles/` (`tools/puzzle-shots.mjs`), Chromium at device scale 2. Home's Puzzles tab, a puzzle as it opens, a right move, a wrong move, the hints, solved (a mate) and a move the engine accepted, in 3D and 2D, at iPhone SE (375×667) and Pro Max (430×932).
+
+### Not verified
+
+- **Anything on an iPhone:**
+  - the pace;
+  - how long a verdict takes on an SE- or 8-class phone (bounded by the engine's two 0.5 s caps; the watchdog calls the move wrong after 6 s);
+  - the new sounds through iOS audio;
+  - the native theme picker;
+  - VoiceOver's actual speech.
+- **WebKitGTK (`tools/webkit-check.mjs`)** wasn't re-run; Playwright's WebKit was.
+- **The rule on every puzzle.** The engine study covers 300 of the 3,000 puzzles, and the three most plausible other moves at each step (DECISIONS §22). A move outside that set that the engine wrongly vouches for is possible; it would be accepted as "Excellent".
+
 ## Pass-and-play (DECISIONS.md §21)
 
 **Nothing here was run on an iPhone or in the Simulator.** In particular I couldn't check how the handover *feels* when two people actually pass a phone: whether the turn arrives at the right moment, whether 0.7 s of orbit after every move gets tiresome over a 40-move game, and whether "Your move" in the bottom panel is enough of a cue at arm's length. Those are the first things to judge.

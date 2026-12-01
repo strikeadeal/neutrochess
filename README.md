@@ -1,6 +1,6 @@
 # NeutroChess
 
-A chess game for iPhone that you install from Safari. Play eight computer opponents, or a friend on the same phone, from a beginner who still hangs pieces to a full-strength engine, on a 3D board: a framed, inlaid board on a lit table, with a turned ivory-and-ebony piece set (brass details) ray-traced for this app. Everything runs on the phone: there's no account, no server and no network needed after the first launch.
+A chess game for iPhone that you install from Safari. Play eight computer opponents, or a friend on the same phone, from a beginner who still hangs pieces to a full-strength engine, or solve puzzles, on a 3D board: a framed, inlaid board on a lit table, with a turned ivory-and-ebony piece set (brass details) ray-traced for this app. Everything runs on the phone: there's no account, no server and no network needed after the first launch.
 
 <p>
 <img src="docs/game.jpg" width="200" alt="A game in progress against Priya on the 3D board, with legal moves shown for the selected queen">
@@ -37,6 +37,13 @@ A chess game for iPhone that you install from Safari. Play eight computer oppone
   - **Resign** opens **End the game?**: either player can resign, or you can agree a draw.
   - **After the game:** both players' moves are rated and each player's accuracy is shown by name (move feedback during play is off in two-player games, because rating one player's move would hint to the other). **Rematch** swaps colours. Home shows your head-to-head for the names entered, for example "Alice 3 · Bob 2 · 1 draw". Two-player games never count in the records against the computer.
   - The computer never moves in a two-player game. DECISIONS.md §21 has the rules and why.
+- **Puzzles:** on Home, choose **Puzzles** and tap **Start**. Each puzzle opens on the position before your opponent's move; that move plays, and then it's your turn to find the best move (or the whole line), with the goal shown above the board ("Mate in 2", "Find the win"). The board is always from your side.
+  - **Your moves:** play them on the board as usual. The opponent's replies play by themselves. Each move gets a verdict above the board, with the category icons from move feedback: ★ **Best move** to go on, or a wrong move named (for example `??` **Blunder**), which is taken back so you can try again. Any checkmate counts, even if it isn't the puzzle's own. Another move that the engine finds just as good is accepted too: on the last move it solves the puzzle; earlier, it's taken back without a penalty ("That works too, but the puzzle has another line").
+  - **Hint** goes one step further each time: a nudge (the idea, such as "Look for a fork"), then the piece to move, then the move. **Solution** plays the rest of the line. **Retry** plays the puzzle again; **Next** goes straight to another.
+  - **Rating:** you have a puzzle rating, and each puzzle is chosen near it: **Easier**, **Normal** or **Harder**. A clean solve raises it; a wrong move, the piece or the move shown, or the solution lowers it; solving after just the nudge counts as half. Only the first try at a puzzle counts. Home shows your rating, streak and puzzles solved.
+  - **Themes:** practise one theme (mate in 1, 2 or 3, fork, pin, skewer, discovered attack, hanging piece, sacrifice, back-rank mate, promotion, endgame or opening).
+  - **Puzzle of the day:** the same one for everyone each day, with a tick when done and your days in a row.
+  - A puzzle in progress is kept when you leave it (and a game in progress is kept while you solve puzzles: **Back to game** on the Computer tab). The 3,000 puzzles come from the Lichess puzzle database and work offline. DECISIONS.md §22 has the rules and why.
 - **Game rules:** the full rules, including castling, en passant and every promotion. Draws are applied automatically: stalemate, threefold repetition, the fifty-move rule and insufficient material.
 
 ### Opponents
@@ -93,6 +100,7 @@ CI=1 npx playwright test    # also Playwright WebKit (needs: npx playwright inst
 - the 2D view is the first release's design (its colours and vector pieces, no 3D images loaded), with three of its bugs fixed: flip now moves the pieces, the promotion picker shows its pieces, and a touch tap onto the promotion square no longer picks a queen by itself;
 - plan mode in both designs: arrows (a knight's as an L) and marked squares by drag, tap and keyboard/VoiceOver-style activation, and erasing them by tap, swipe and square; nothing moves or is saved, and the plan clears when the position changes;
 - checkmate and resignation, and records;
+- **puzzles:** puzzles solved end to end in both views and all three themes, by touch and the VoiceOver path, with and without reduced motion: one-move and three-move puzzles, mates, promotion for both colours, a castling mate, another mate accepted, a move the engine accepts (on the last move, and taken back earlier without a penalty), a wrong move, every kind of help, Retry, Next, the puzzle of the day, theme practice and difficulty, quitting and resuming (including mid-reply and with a verdict pending), the engine watchdog, two tabs, offline (the set and the engine's judging from the offline cache) and the update flow (never mid-puzzle). Every change of puzzle passes the dead-button checks, and judging adds no main-thread stalls (throttled Chromium);
 - **pass-and-play:** complete two-player games in both views and all three themes, by touch and the VoiceOver path, with and without reduced motion: checkmate for each colour, stalemate, threefold repetition, resignation, a draw by agreement, castling, en passant and promotion for both sides, undo, a rematch with colours swapped and the review. The board turns to the player to move and the panels follow (B5 too). The computer never asks for or makes a move in a two-player game, including after a reload, the watchdog and a stale tab. Two-player saves are told apart from solo saves, and the store as it shipped before pass-and-play refuses them (unit test). Every handover passes the dead-button checks, and the turn adds no long tasks (throttled Chromium);
 - move feedback in both designs: your moves are rated as you play (glyph, feedback line, VoiceOver), the opponent's aren't, the rating stays after the reply, tapping the move draws the better move, undo takes the rating back, the Home switch starts games with it and is remembered, and with it off nothing is rated during play;
 - the post-game review in both designs: categories arrive after the game, the result card shows accuracy, the game report counts every move of both sides, Start review and ⚡ jump to key moments, the better move is drawn and the caption and VoiceOver text are right (Game 3's 38.Kf2); Home pauses the analysis, undo and a new game cancel it, and it works offline;
@@ -108,6 +116,11 @@ CI=1 npx playwright test    # also Playwright WebKit (needs: npx playwright inst
 
 - **`tools/render-assets.mjs`:** ray-traces the piece sprites, shadows, fallen kings and board materials into `src/assets/` (a GLSL ray marcher in headless Chromium), and writes `src/silhouettes.js`. Re-run it after changing a value marked BAKED in `src/look.js`. `tools/preview-assets.mjs` lays the sprites out on squares for a quick look.
 - **`tools/make-icons.mjs`:** the app icons, from the ray-traced knight (`node tools/render-assets.mjs --only=icon` first).
+- **`tools/make-puzzles.mjs`:** builds `src/puzzles.txt`, the 3,000 puzzles the game ships, from the Lichess puzzle database (DECISIONS.md §22). To rebuild from a newer download:
+  1. Download `https://database.lichess.org/lichess_db_puzzle.csv.zst` (about 300 MB) somewhere outside the repository.
+  2. Run `node tools/make-puzzles.mjs path/to/lichess_db_puzzle.csv.zst` (about 20 s; Node 22.15 or later reads the `.zst` directly, otherwise decompress it with `zstd -d` and pass the `.csv`). `--count=3000` and `--daily=365` change the size.
+  3. Run `npm test`: it checks every puzzle in the new file with the app's rules core.
+- **`tools/puzzle-shots.mjs`:** puzzle screenshots (Home's Puzzles tab, a puzzle, a right move, a wrong move, a hint, solved, a move the engine accepted) in both views at SE and Pro Max sizes, into `review/puzzles/`.
 - **`tools/duo-shots.mjs`:** pass-and-play screenshots (start, each player to move, a handover mid-turn, check, mate, result card, review) in both views at SE and Pro Max sizes, into `review/duo/`.
 - **`tools/review.mjs`:** every screen and moment from the redesign brief, at iPhone SE, 393×852 and Pro Max sizes, plus short recordings. `--2d` captures the 2D view; `--frames` takes WebKit stills from its compositor (see VERIFICATION.md for why); `--moments=20,21,22,23` picks moments (those are the post-game review and move feedback, in `review/key-moments/`).
 - **`tools/make-book.mjs`:** rebuilds `src/book.js`, the review's opening book, from a clone of lichess-org/chess-openings (CC0).
@@ -150,6 +163,8 @@ src/            the app as deployed (plain ES modules, no framework)
   silhouettes.js  generated: each sprite's 32x32 silhouette, for tapping a piece where it's drawn
   assets/         generated: ray-traced piece sprites and shadows, board materials (WebP)
   store.js        versioned, tab-safe localStorage (two-player games are envelope schema 2)
+  puzzle.js       puzzles: the set's format, checking, choosing, rating, hints, the solving rule (no DOM, no engine)
+  puzzles.txt     generated: the 3,000 puzzles (tools/make-puzzles.mjs)
   opponents.js    characters, avatars (SVG), lines
   sound.js        synthesised sounds (Web Audio)
   sw.js           offline cache; version stamped by the build
@@ -163,8 +178,9 @@ test/           unit tests (node --test) and e2e/ (Playwright)
 
 - **The 2D view's vector pieces** (`src/pieces.js`) are the first release's original artwork.
 - **The 3D pieces, board materials and app icon** are rendered by this project's own ray marcher (`tools/render-assets.mjs`) from models and materials written for it. They're original and MIT too.
-- **Nothing third-party is bundled or served, with one exception.** There are no fonts (it uses the iPhone's system font), no audio files, no 3D libraries and no CDNs.
-- **The exception is the opening book** (`src/book.js`): the move orders of the named openings in [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), which is public-domain data (CC0 1.0). No names or other content are included. CC0 requires nothing, but the source is credited here and in About.
+- **Nothing third-party is bundled or served, with two exceptions.** There are no fonts (it uses the iPhone's system font), no audio files, no 3D libraries and no CDNs.
+- **The first exception is the opening book** (`src/book.js`): the move orders of the named openings in [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), which is public-domain data (CC0 1.0). No names or other content are included. CC0 requires nothing, but the source is credited here and in About.
+- **The second is the puzzles** (`src/puzzles.txt`): 3,000 puzzles chosen from the [Lichess puzzle database](https://database.lichess.org/#puzzles), also released under CC0. Each keeps its Lichess id, position, moves, rating, the themes the app uses and its opening family's name. The game never contacts Lichess. Credited here and in About.
 - **The MIT licence requires** keeping the copyright and licence notice with copies of the code. Nothing else is required of this repository.
 
 **Development-only tools (not distributed with the app):**
@@ -179,21 +195,23 @@ The design follows the familiar layout of mobile chess apps, but it doesn't use 
 
 ## What's next, and what was left out
 
-**Done:** pass-and-play on one phone (DECISIONS.md §21).
+**Done:** pass-and-play on one phone (DECISIONS.md §21); puzzles from the Lichess database (§22).
 
 **Next, in order:**
 
 1. PGN/FEN import, and play from any position.
-2. Puzzles drawn from your own blunders (the post-game review already finds them).
-3. An evaluation graph in the game report, tappable to jump to a move.
-4. Optional time controls against the computer (and a chess clock for two players).
-5. A face-to-face layout for two players with the device flat on a table, in 2D on iPad (DECISIONS.md §21 explains why not on a phone or in 3D).
-6. Haptics, if iOS ever exposes them to the web.
-7. A captured-pieces tray beside the board in the same 3D style.
+2. Puzzles drawn from your own blunders (the post-game review already finds them), in the same puzzle flow.
+3. A bigger puzzle set, downloaded on demand once you've seen most of the 3,000 near your rating, and per-theme progress on Home.
+4. An evaluation graph in the game report, tappable to jump to a move.
+5. Optional time controls against the computer (and a chess clock for two players).
+6. A face-to-face layout for two players with the device flat on a table, in 2D on iPad (DECISIONS.md §21 explains why not on a phone or in 3D).
+7. Haptics, if iOS ever exposes them to the web.
+8. A captured-pieces tray beside the board in the same 3D style.
 
 **Deliberately left out:**
 
-- **Online play and accounts:** these need a server, which is outside the brief. Pass-and-play is local only.
+- **Online play and accounts:** these need a server, which is outside the brief. Pass-and-play is local only, and so are puzzles: no leaderboards, and the puzzle of the day is the same for everyone only because it's chosen by date.
+- **Timed puzzles (a rush or a storm):** they reward speed over finding the move, which is the opposite of what the hints and verdicts are for. They'd fit on top of the same flow later.
 - **Premoves:** the games are untimed and the computer replies in about a second.
 - **A Stockfish-class engine:** GPL, multi-megabyte, and it can't play like a beginner.
 - **Many board and piece themes:** three boards and one well-made piece set beat a long list.
