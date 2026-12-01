@@ -2,6 +2,63 @@
 
 What was checked, where, and what still needs a real iPhone. No iOS Simulator was available: the work was done in a Linux container, and the Simulator needs macOS and Xcode. So **nothing here was run on iOS itself.** The closest stand-ins were real WebKit on Linux (Playwright's WebKit 26.6, and WebKitGTK) and Chromium with iPhone emulation.
 
+## Home and its navigation (DECISIONS.md §23)
+
+**Nothing here was run on an iPhone or in the Simulator.** Everything below is Playwright's WebKit 26.6 (real WebKit, on Linux) and Chromium with iPhone 13 emulation, in a Linux container. What I most want you to judge is whether Home now reads at a glance: what you can do, what's chosen, and what the big button will start, and whether it looks like part of the same game as the board.
+
+### What to try first on your iPhone (about 10 minutes)
+
+1. **First look.** Open the app with no game in progress. Within a few seconds, can you say what you can do? You should see the three ways to play as seats, all eight opponents with one chosen, and a button at the bottom that names it ("Play Marco as White", "Move feedback off" under it). Records and Settings are at the top right.
+2. **Choose and play.** Tap a different opponent, then Random, then switch Move feedback on: the nameplate and the button should change as you tap. Tap the button: the game should be exactly what it said.
+3. **Back and forth.** Mid-game, **Options → Home**, then the game's card at the top (with its little board): one tap back, nothing changed. Do it again during the computer's thought.
+4. **Settings before a game.** Delete the app's data (or install fresh), open it, and go to **Settings** before playing anything: sound, legal moves, 3D/2D and the board should all work and stick.
+5. **Two players.** **Two players**, type two names: the head-to-head, the "Alice plays" label and the button ("Play Alice v Bob", with who plays White and whether the board turns) should follow your typing. When the keyboard closes, nothing should be left shifted (§11.1).
+6. **A puzzle and a game at once.** Start a puzzle while a game is in progress, then **Options → Home**: both should be at the top, the puzzle first. Each is one tap.
+7. **Large text.** Settings → Accessibility → Display & Text Size → Larger Text, at the largest size before the accessibility sizes, then at the first accessibility size. Home, Records, Settings and Options should grow and wrap without anything cut off. **This is the main unknown:** it relies on `font: -apple-system-body`, which I couldn't run on iOS (below).
+8. **VoiceOver.** Swipe through Home: the game card ("Continue your game against Marco. Move 4 · Your move."), the tabs ("Computer, tab, 1 of 3, selected"), the opponents (name, level, rating, style and record), the colour, the button. Then Records: the table should read by row and column.
+9. **Reduced motion.** Home, Records and Settings should appear in place, with no slide.
+10. **The look, on the real screen.** New York (the serif) for names and titles, and the brass plates for what's chosen. Does it feel like the same game as the 3D board, and does anything look like a keyboard focus ring when it isn't?
+
+### Checked here
+
+- **Screenshots** in `review/home/` (`tools/home-shots.mjs`), from Playwright's WebKit at device scale 2, at iPhone SE (375×667), 393×852 and Pro Max (430×932), each with normal text and with large text (a 28 px root: iOS's first accessibility size). `before/` is the previous release, `after/` this one. Moments that show the 3D board are also taken in Chromium (`*-chromium.jpg`), because Playwright's WebKit screenshots flatten CSS 3D (§15); Home itself is flat, so its WebKit stills are exact. Before: first launch, the Computer tab (and scrolled), Two players, Puzzles, a game in progress, Home over it, a puzzle in progress, Home over it, Options. After: the same, plus Records, Settings, Options scrolled, Records over the game, and the 2D view's Home and Settings.
+- **Measured on the old Home** (WebKit): the fixed footer was 212 px of an SE's 667 and 246 px of a 393×852; 3 of 8 opponents showed in full on an SE, 4 on 393×852, 6 on a Pro Max. With the large-text root, the old Home's screenshots were pixel-identical to normal text: it ignored text size entirely.
+- **Unit tests (Node): 75 pass,** unchanged (no rules, engine, store or puzzle code changed).
+- **End to end: Chromium 106 of 106; Playwright WebKit 103 passed, 3 skipped** (the three offline-reload tests Playwright's WebKit can't run, as before). 92 tests from before and 14 new. In the full WebKit run one new test failed: it reloaded the page while the post-game review's worker was still loading, and WebKit logs that cancelled load as a console error. The test now waits for the review to finish first, and `home.spec.js` then passed 26 of 26 in both browsers. No retries were needed otherwise. Existing tests that targeted the old Home were moved to the new one, keeping every assertion's intent: records are now checked on the opponent's VoiceOver label, the nameplate **and** the Records table; "Back to game/puzzle" became the In progress cards, with their order and labels checked; the tab is checked by `aria-selected`; the start button by what it says. One addition to the update test: mid-game, **Update ready** is reachable from Home → Settings, with the dot on Settings, and opening Home doesn't install it.
+
+  The new `test/e2e/home.spec.js`:
+
+  | Test | What it covers |
+  |---|---|
+  | First launch | Every way in labelled; the tabs are a tablist and the opponents a radio group, all 8 in view; the chosen opponent's plate; the start button names opponent, colour and feedback, and starts exactly that; **Settings before any game** (sound, legal moves, board, view; About over it; back to Home with focus restored); Records before any game; Escape is back |
+  | Saved choices carry over | Settings written exactly as the previous release wrote them (tab, names, colour, opponent, feedback, board turning, difficulty, theme) all show, in the right tab; the file is written back with the same fields and shape; the tab is remembered across a reload |
+  | Resuming | A game from Home in one tap (focus lands on it; its little board has all 32 pieces), a finished game ("Last game"), Records over the game (back says "Game" and returns there, focus on Options) |
+  | Two-player records | Every named pair, in any case or colour, most recent first; unnamed games not tallied |
+  | Keyboard and VoiceOver paths | Arrow keys through the tabs and the opponents (wrapping, selection follows focus, roving tab stop); activation by Enter; the focus ring is a 3 px ivory outline and an unchosen option has no fill, while the chosen one is a brass fill with no outline; dialog labels, headings, and the Records table's row and column headers |
+  | Large text, SE and 393×852 | Every tab (top and bottom), Records, Settings and Options: nothing clips or scrolls sideways, and every control on screen is at least 44×44 and receives taps at its centre |
+  | Normal text, SE | With nothing in progress, the start button, the colour, Move feedback, all eight opponents, Records, Settings and the tabs are all on the first screen |
+  | Reduced motion | Home, Records and Settings are in place at once (0 s transitions) |
+  | **Complete flows** ×4 (touch, the VoiceOver path, each with and without reduced motion) | A game against **each of the eight opponents** from Home (replacing the last after the confirmation), a move each, Home and back with the game intact; the puzzle in progress resumed, a move, Home, the game behind it, the puzzle again; a two-player game started and resumed; **every setting** from Home's Settings and from Options; Records from Options and back, and the board answers at once |
+
+- **Dead buttons** (`responsive.spec.js`, new test; budgets 100 ms response, 250 ms main-thread gap): Options → Home, each tab, an opponent, Records, back, Settings, About over it, a setting under it, back, Continue, Hint, then Options → Records → back → Undo, each tapped the moment the last change happened, with a check after each that every control on screen receives a tap at its centre:
+
+  | | Worst input delay | Worst response | Longest main-thread gap | Slowest change |
+  |---|---|---|---|---|
+  | Chromium, 4× CPU throttle | 12.2 ms | 38.2 ms | 70.9 ms | opening Home, 37 ms (43–77 ms across 6 runs) |
+  | Playwright WebKit | 8.0 ms | 34.0 ms | 39.0 ms | opening Home, 34 ms |
+
+  The existing screen-change test (which now opens the new Home) measured 42.9 ms worst response in throttled Chromium, against about 38 ms before. Records' tables are built in the frame after the screen opens: that took Records from 30–87 ms to 13–29 ms. First tap after launch: 31.7 ms (Chromium, throttled), 8 ms (WebKit).
+- **Found by the flow tests and fixed:** opening Home while a two-player board was about to turn left it turning behind Home, so the first tap on coming back aimed at a moving square. Leaving the board now finishes the turn (DECISIONS §23).
+- **Older code, for real.** I served the previous release (`3911065`) on the same origin, with the localStorage this build left after I used the new Home (an opponent, Black, feedback on, two names, board turning off, Harder, Fork, sound off, Slate, then a game against Aiko). The old release opened the game against Aiko with its move, and its own Home showed every one of those choices; after it wrote its settings back, every field was kept and the game was byte-for-byte unchanged. No console errors.
+
+### Not verified
+
+- **Dynamic Type on iOS.** The root follows `font: -apple-system-body` only where `-webkit-touch-callout` is supported (iOS Safari and Home Screen apps). Linux WebKit supports neither, so large text was emulated with a 28 px root. That the iPhone's setting reaches the page, and at what sizes, is unverified.
+- **The serif.** On iPhone `ui-serif` is New York; the screenshots show Charter (Linux's fallback), which is close but not the same.
+- **VoiceOver's actual speech** of the tabs, the radio groups and the Records table; and whether the In progress cards' labels are the right length to hear every time Home opens.
+- **The keyboard on the name fields** in the installed app (unchanged from §21, but the fields moved down the screen).
+- **WebKitGTK (`tools/webkit-check.mjs`)** wasn't re-run; Playwright's WebKit was.
+
 ## Puzzles (DECISIONS.md §22)
 
 **Nothing here was run on an iPhone or in the Simulator.** Everything below is Playwright's WebKit 26.6 and Chromium (iPhone 13 emulation) in a Linux container, and Node. What I most want you to judge is the *pace*: whether puzzle after puzzle feels quick, whether the "Checking…" pause on a wrong move is noticeable on your phone, and whether the hints and verdicts read clearly at a glance.

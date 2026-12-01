@@ -791,3 +791,146 @@ Measured with `tools/measure.mjs` (raw numbers in `review/before/` and `review/a
 - **Elo with a fixed K.** It adapts too slowly at first and too much later; Glicko's deviation does both, in a few lines.
 - **Limiting hints, or a timer.** Both punish learners (§6). Hints cost rating instead, in proportion to how much they give away.
 - **Showing the puzzle's themes before it's solved.** The theme is the nudge, so it's the first hint instead.
+
+## 23. Home and the navigation around it
+
+- **Asked for:** players said Home was hard to navigate and looked machine-made. Redesign Home and the navigation around it so it's easy to use and looks made for this game, without losing or slowing any feature, changing gameplay, or breaking saved data. Written after a diagnosis on the shipped build and before the code; the measured parts (screenshots, tap counts, tests) were filled in at the end.
+
+### Diagnosis (the shipped build, in Playwright's WebKit at SE, 393×852 and Pro Max: `review/home/before/`)
+
+- **One long form.** Three tabs swapped the content, the opponent list scrolled in the middle, and a fixed footer (move feedback, White/Random/Black, Play) took 212 px of an SE's 667 (32%) and 246 px of a 393×852 (29%). Measured: an SE showed 3 of the 8 opponents in full, a 393×852 4, and a Pro Max 6; on the first two the next one was cut off behind the footer, with nothing to say the list scrolls.
+- **Play didn't say what it would start,** and in the list no opponent looked chosen unless it was in view.
+- **A choice looked like keyboard focus.** Chosen opponents, tabs and colours were all a 2 px amber outline, and the focus ring was a 3 px amber outline. The mode tabs and the colour control were the same component, so "where am I" and "what have I picked" looked identical.
+- **Everything had the same weight.** Every element was the same dark rounded card; every opponent row had the same layout, a wrapping two-line description, and "Beaten ✓" plus "5W 0D 1L"; an uppercase tracked label; a settings switch with a long sentence; amber pills. Nothing led the eye, and nothing looked like the 3D board waiting behind it.
+- **"Back to game" was a pill in the brand's row,** so the most likely action when Home is opened from a game looked like a header ornament.
+- **Settings and progress were scattered.** Sound, view and board lived only in the in-game Options sheet, so on a first launch there was **no way to reach settings at all** until a game was started. Records were on the opponent list, puzzle stats on the Puzzles tab, the head-to-head only after typing both names.
+- **Large text did nothing.** Every size was in px, so iOS's text size setting never reached Home (WebKit, 28 px root: pixel-identical screenshots).
+
+### Benchmarks
+
+I couldn't install apps here; I read what the makers and reviewers publish.
+
+- **Chess.com (iOS/Android, v4 onwards):** a bottom navigation bar that is always visible; Home is "shortcuts to features and your stats"; a bot game is **Play Bots** on Home, then a scrolling bot list, then colour "just above the Play button". Takeaway: what's in progress and your stats belong on the first screen, and the colour is chosen next to the start button. ([v4 announcement](https://www.chess.com/news/view/chesscom-v4-ios-android), [Play bots help](https://support.chess.com/en/articles/8614091-how-can-i-play-against-the-chess-com-bots))
+- **Lichess mobile:** sections grouped by a nav bar (home/play, learn, profile), a customisable home, and a puzzle of the day surfaced outside the puzzle screen. A design critique counted "twelve various ways to launch a game" on its home: a warning against too many entry points. ([Pratt IXD critique, 2024](https://ixd.prattsi.org/2024/09/design-critique-lichess-ios-app/), [changelog, May 2026](https://lichess.org/forum/lichess-feedback/lichess-changelog-may-2026))
+- **Apple's Human Interface Guidelines** (platform convention rather than a game): tabs switch between peer sections of the same level; selection follows focus in a tab bar or segmented control; back buttons name where they go.
+
+Nothing is copied: no layout, artwork, wording or colour from either app.
+
+### Navigation model
+
+**One Home screen, in three parts, top to bottom, plus two screens of its own:**
+
+1. **In progress:** a card per thing you can go back to (the game, the puzzle, or both), each showing the actual position on a small board. The one on screen comes first. One tap goes back.
+2. **The table:** three seats, **Computer**, **Two players** and **Puzzles**, as tabs. Each panel has everything that mode needs, visible at once: all eight opponents as a line-up, with the chosen one's nameplate; the two names; the puzzle rating and today's puzzle.
+3. **The start button,** always in reach at the bottom, saying exactly what it starts and with what: "Play Marco as White · Move feedback off", "Play Alice v Bob · Alice plays White · the board turns", "Start a puzzle · Normal · any theme".
+
+**Records** and **Settings** are screens of their own, from two labelled buttons in Home's header. They slide in from the side over Home, or, from the in-game **Options** sheet, straight over the game; their back button says where it goes ("Home" or "Game").
+
+**The game, Home and Options:** Home is a screen over the game, as before. Options keeps everything about this game (Flip, Turn the board, Share, Game report) and the settings, and gains **Home** and **Records** at the top. **Settings is one list:** the same element moves between the Options sheet and the Settings screen, so the two can never disagree and every id, test and label stays the same.
+
+**Leaving the board settles it.** Opening Home, Records or Settings while a two-player board is about to turn, or turning, finishes the turn at once (the turn itself is §21's). Found by the flow tests: otherwise you came back to a board still turning, and the first tap was aimed at a square that was moving.
+
+**Why tabs, and not a hub with a screen per mode.** I sketched both and counted taps on every common path (table below). A hub (Continue, three mode cards, Records, Settings) reads beautifully, but every mode is then one level down: from a two-player or puzzle setup, a new game against a different opponent goes from 3 taps to 4, and switching between Two players and Puzzles from 2 to 3. Embedding the computer setup in the hub fixed that only by making the hub the old long form again. Tabs keep every mode one tap from every other, which is what made the old Home fast; what was wrong was what was inside them and how it looked.
+
+### Visual direction: the same room as the board
+
+- **Warm charcoal room, lacquered trays, brass.** Home has the game's background (a pool of light from above), and its panels are the game's lacquered trays. **Brass** (the amber of the pieces' beads) is used for exactly two things: the start button, and whatever is chosen.
+- **A choice is a brass plate; focus is an ivory ring.** The chosen opponent's name sits on a brass plate and its portrait gets a brass ring; the chosen colour, difficulty, view and board are brass-filled. Focus everywhere is a 3 px ivory outline (was amber). They differ in shape, fill and colour, so neither depends on colour alone and they can't be confused. The tabs say "you are here" differently again: a lit seat with a brass bar under it.
+- **Imagery from the game itself.** The Continue card is the real position on a small board in your board's colours, with the 3D view's ray-traced pieces (the 2D view's vector pieces in 2D). The seats are the chosen opponent's portrait, the two kings, and a knight with the "best move" star. The colour buttons show the kings.
+- **The opponents are characters, not rows.** All eight portraits in a 4 × 2 line-up in order of strength (fewer columns with large text), a small tick on the ones you've beaten. The chosen one gets a **nameplate**, the same tray as the opponent's panel in a game: name, level and rating, eight pips for strength, their style in one line, and your record in words.
+- **Type.** Display type is the system serif (New York on iPhone; Charter on the Linux machine the screenshots come from), like a chess book's headings: the wordmark, names, titles and the rating. Everything else stays SF. Sizes are in em from one root, so **Home, Records, Settings and the sheets follow the iPhone's text size** (`font: -apple-system-body`, on iOS only), capped at 30 px so the largest sizes still lay out; the game screen keeps its fixed sizes.
+- **Words.** Short and specific: "You play", "Move feedback: rates your moves as you play", "The player to move sits at the bottom". The opponents' descriptions now share one voice, how they play in two short sentences ("Brand new to chess. Leaves pieces hanging.", "The house engine. Full strength, every move."); their spoken lines in the game were already consistent and are unchanged. The long puzzle rules are behind **How your rating changes** (a native disclosure).
+- **Motion and sound.** Home still rises over the game; Records and Settings come in from the side (0.3 s, `transform` only), and both are instant with reduced motion. No idle animation and no new sounds: Home is quiet, the board is where things happen.
+- **Kept:** the warm charcoal, the amber accent, the eight characters, the three boards, the 2D view. **Changed:** amber as an outline for selection (now a fill) and for focus (now ivory). **Home is one design in both views,** with each view's pieces in its pictures: §16 keeps the first release's game screen for 2D, but navigation isn't part of the board's design, and two Homes would double every test.
+
+### Mock-ups (settled before building; the screenshots in `review/home/after/` are the result)
+
+```
+Home, a game in progress (393×852)          Options (in a game)
+┌─────────────────────────────────────┐     ┌─────────────────────────────────────┐
+│ ♞ NeutroChess        🏆Records ⚙Settings│     │ Options                             │
+│ ┌───┐ Your game                       │     │ [⌂ Home           ] [🏆 Records     ]│
+│ │▦▦▦│ against Marco            ( ▶ )  │     │   New game, puzzles    Your results │
+│ └───┘ Move 4 · Your move              │     │ This game                           │
+│ [ ☺ Computer ][ ♔♚ Two players ][ ♞★ Puzzles ]│ │ Flip board                          │
+│      ▔▔▔▔                              │     │ Share game (PGN)                    │
+│  (Pip)✓ (Rosa)✓ ((Marco)) (Priya)✓     │     │ Game report                         │
+│  (Tomasz)✓ (Aiko) (Dr. Ofori) (Neutro) │     │ Settings                            │
+│ ┌─────────────────────────────────┐  │     │ Sound                         (○ )  │
+│ │(☺) Marco  [Level 3 · 600]        │  │     │ Show legal moves              ( ●)  │
+│ │    Attacks early. Forgets to …   │  │     │ View                     [3D] 2D    │
+│ │    ■■■□□□□□  1 loss              │  │     │ Board          [Sage] Walnut Slate  │
+│ └─────────────────────────────────┘  │     │ About & licences                    │
+│ You play  [♔ White] ◐ Random  ♚ Black │     │ [            Close             ]    │
+│ Move feedback                  (○ )  │     └─────────────────────────────────────┘
+│ [   Play Marco as White           ]  │
+│ [   Move feedback off             ]  │     Records (from Home or Options)
+└─────────────────────────────────────┘     ‹ Home
+                                            Records
+Two players tab                             Against the computer   11 games, 8 wins.
+┌ Player 1 [Alice          ] ┐                 Opponent        W  D  L
+│     v                      │                 (☺) Pip  Level 1 · 200 · beaten   5  0  1
+│ Player 2 [Bob            ] │                 …
+│ Alice 1 · Bob 1 · 1 draw   │             Puzzles   1,405  Streak 4 · Best 4 · Solved 11
+└────────────────────────────┘             Two players   Alice 1 · Bob 1 · 1 draw
+Alice plays [♔ White] ◐ Random ♚ Black
+Turn the board                  ( ●)
+[ Play Alice v Bob · Alice plays White · the board turns ]
+```
+
+### Every control, old place → new place
+
+| Before | After |
+|---|---|
+| Brand and title | Home's header (serif wordmark and the knight) |
+| **Back to game** / **Back to puzzle** pill | **In progress** cards at the top of every tab: the game (`#continue-game`) and the puzzle (`#continue-puzzle`), with the position, who, and whose move; a finished game is "Last game" |
+| Tabs Computer / Two players / Puzzles (`#mode-pick`, radios) | The same three, as seats (`#mode-pick`, now `tablist`/`tab`, arrow keys); remembered as before (`settings.mode`) |
+| Opponent list: name, level, rating, description, record, Beaten ✓ | Line-up of 8 portraits (`#opponents .opp-card`, radios, arrow keys) with a tick for beaten; the chosen one's **nameplate**: name, level, rating, strength pips, description, record; **Records** has every record |
+| Move feedback switch (footer) | Computer panel (`#home-feedback`), and named on the start button |
+| White / Random / Black (footer) | "You play" in the Computer panel, "Alice plays" in the Two players panel: one control (`#color-pick`) and one remembered choice, as before; named on the start button |
+| **Play** / **Start** / **Continue** (footer) | The start button (`#play`), naming what it starts and with what |
+| Two players: names, head-to-head, Turn the board, help | Two players panel, same ids; help shortened; every pair's head-to-head also in **Records** |
+| Puzzles: rating, streak, best, solved | Puzzles panel, and **Records** (with days in a row) |
+| Puzzle of the day, Theme, Easier/Normal/Harder | Puzzles panel (same ids); difficulty and theme named on the start button |
+| Puzzle rules paragraph | **How your rating changes** (disclosure) |
+| Options → **New game** | Options → **Home** (`#opt-home`), on the tab for what's on screen, as before |
+| — | Options → **Records** (`#opt-records`) |
+| Options: Flip, Turn the board, Share, Game report | Options, under **This game** (unchanged) |
+| Options: Sound, Show legal moves, View, Board, Update ready, About | Options, under **Settings**, **and** Home → **Settings**: one list, moved between them; the update dot also shows on Home's Settings button |
+| Result card: Rematch, Review, Share, New opponent / New game | Unchanged (New opponent opens Home on the Computer tab) |
+
+### Tap counts, before and after
+
+From launch with nothing in progress, Home opens on the tab you used last, as it always has; with a game or puzzle in progress the app opens on the board (0 taps, unchanged). "From a game" starts on the board.
+
+| Path | Before | After |
+|---|---|---|
+| Resume a game, from Home | 1 (Back to game) | 1 (the game's card) |
+| Resume a puzzle, from Home over a game | 2 (Puzzles, Continue) | **1** (the puzzle's card) |
+| Back to a game, from a puzzle | 3 (Options, New game, Back to game) | 3 (Options, Home, the game's card) |
+| Rematch the last opponent | 1 from the result card; 1 at launch (Play) | 1; 1 |
+| Today's puzzle, from launch | 2 (Puzzles, Puzzle of the day); 1 on the Puzzles tab | 2; 1 |
+| Today's puzzle, from a game | 4 (Options, New game, Puzzles, Puzzle of the day) | 4 (Options, Home, Puzzles, Puzzle of the day) |
+| New game against a chosen opponent | 2 at launch; 5 from a game in progress (Options, New game, opponent, Play, confirm); 3 from the result card | 2; 5; 3 |
+| Two-player game / a puzzle, from the Computer tab | 2 | 2 |
+| Change colour or feedback, then play | +1 each | +1 each |
+| A setting (sound, view, board), from launch | **impossible before a game** | **2** (Settings, the setting) |
+| A setting, from a game | 2 (Options, the setting) | 2 |
+| All your records | records on the list (scrolling); puzzle stats 1 tap; head-to-head only by typing both names | **1** (Records) from Home; **2** (Options, Records) from a game |
+
+Nothing is slower. The e2e tests walk these paths with these taps (`home.spec.js`, `puzzles.spec.js`, `game.spec.js`).
+
+### Saved data
+
+Nothing new is stored. Settings keep every field and its shape (`mode` is still the remembered tab; `opp`, `color`, `feedback`, `names`, `turn`, `pdiff`, `ptheme`, `sound`, `legal`, `theme`, `flip`), `view` keeps its key, and games, puzzles, records and two-player records are read exactly as before. The schema-2 two-player rule and the tab guards are untouched (no store code changed). A test loads settings written by the previous release and checks that every choice shows and that the file is written back with the same fields.
+
+### Alternatives rejected
+
+- **A hub with a screen per mode** (above): one more tap on two common paths.
+- **A bottom tab bar** (Computer, Two players, Puzzles, Records, Settings): the most iPhone-like, but it adds a second permanent bar under the start button (about 19% of a 393×852 screen together), and Home would end in a bar of keys just like the game screen's, for a different purpose.
+- **Sheets** for each mode's setup over a menu: every setup would be a modal over a modal (Home is already over the game), and VoiceOver users would lose their place twice.
+- **A horizontal carousel of opponents:** one at a time looks rich, but hides seven of eight, the same problem as the cut-off list.
+- **Records and stats beside every opponent:** the clutter the brief named. The line-up shows only who you've beaten; the numbers are on the nameplate and in Records.
+- **One-tap quick starts on every mode** (Play with Alice and Bob, Next puzzle) on a hub: duplicates of the start button, and each would need the mode's choices repeated beside it.
+- **A new display font file:** the system serif costs nothing and is New York on iPhone; a downloaded face would add weight and a licence.
+- **Settings only in the Settings screen:** changing view or board mid-game would go from 2 taps to 4.
