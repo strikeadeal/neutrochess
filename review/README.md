@@ -28,3 +28,7 @@ Everything here was produced by the tools in `tools/`; nothing in this folder sh
 ## Pass-and-play (`duo/`)
 
 `tools/duo-shots.mjs`: Chromium stills at device scale 2, `{se,promax}-{3d,2d}-NN-*.jpg`. 01 Home's Two players tab, 02 the start, 03 White to move, 04 a handover (the board mid-turn), 05 Black to move, 06 check, 07 checkmate, 08 result card, 09 game report, 10 a key moment in review, 11 End the game?
+
+## Puzzles (`puzzles/`)
+
+`tools/puzzle-shots.mjs`: Chromium stills at device scale 2, `{se,promax}-{3d,2d}-NN-*.jpg`. 01 Home's Puzzles tab (with some progress), 02 a puzzle as it opens (after the opponent's move), 03 a right move (★ Best move, green square), 04 a wrong move (`??` Blunder, red square, before it's taken back), 05 the hints (the nudge in the bubble, the move's arrow), 06 solved (a mate in 3), 07 a move the engine accepted as good as the puzzle's (Excellent, solved). The puzzle in 02–06 is Lichess's Pkr3J (CC0); 07's is crafted.

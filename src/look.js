@@ -75,4 +75,11 @@ export const LOOK = {
     headLength: 0.46, // arrowhead length; the tip is at the target square's centre
     eraseReach: 0.45, // Erase: a tap or swipe this near (in squares) to an arrow's centre line removes it
   },
+  puzzle: {
+    // RUNTIME. Puzzles (DECISIONS §22): the pace of the flow, in ms.
+    firstMove: 500, // a new puzzle shows the position, then the opponent's move that set it up
+    reply: 320, // after your right move lands, before the opponent's reply
+    takeback: 850, // a wrong move stays on the board this long, then it's taken back
+    solution: 650, // between moves when Solution plays the line
+  },
 };

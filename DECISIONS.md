@@ -658,3 +658,136 @@ Measured with `tools/measure.mjs` (raw numbers in `review/before/` and `review/a
 - **Recording two-player games in `records`** with `opp: 'duo'`. Older code would ignore them on the opponent list, but they'd share its 500-game cap with games against the computer.
 - **Per-player hint and feedback switches** (for a handicap). Hints already work for either player on demand; a per-player matrix of switches is setup screen weight for a rare need.
 - **A blocking "Pass to Bob" screen.** Above: a tap per move.
+
+## 22. Puzzles
+
+- **Asked for:** puzzles from the Lichess puzzle database, shipped as a subset with the build, solved on the real board in either view, with the opponent's replies played automatically, a clear verdict on every move, difficulty that suits the player and a reason to come back. Games against the computer and pass-and-play don't change. Written before the code; the measured numbers were filled in afterwards.
+
+### The source, and reading it correctly
+
+- **The Lichess puzzle database** (database.lichess.org, `lichess_db_puzzle.csv.zst`, CC0). The download used here was last modified on 1 November 2026: 6,193,530 puzzles.
+- **Columns:** `PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags,DailyDate`.
+- **The format, as documented:** the FEN is the position *before the opponent's move*; the first UCI move in `Moves` is that opponent move, and the puzzle is presented after it; the player's solution starts with the second move. Every player move is an "only move" (anything else is considerably worse), except that on a mate in one any checkmate wins.
+- **The file is pzstd-framed:** every zstd frame is preceded by a skippable frame holding its size. Node's streaming zstd decoder stops at the first skippable frame ("Unknown frame descriptor"), so the script reads frame by frame. It also takes a plain `.csv`.
+- **The game never contacts Lichess.** The subset is a file in `src/`, precached like every other file.
+
+### The subset (`tools/make-puzzles.mjs` → `src/puzzles.txt`)
+
+- **Size: 3,000 puzzles:** 290 KB as text, 133 KB over the wire (gzip), about 44 bytes a puzzle. See "Performance" for why this size.
+- **Quality filters,** on every puzzle in the file:
+  - **rating confident:** RatingDeviation ≤ 90;
+  - **liked and proven:** Popularity ≥ 85 and NbPlays ≥ 500;
+  - **suits a phone:** at most 3 moves to find (Moves ≤ 6), so no `veryLong` lines;
+  - **a clear goal:** no `equality` puzzles ("hold the draw" is a different task from "find the win", and mixing them makes the goal line ambiguous). That leaves mates (`mate`, `mateIn1`–`mateIn3`) and winning lines (`crushing`, `advantage`).
+- **Validated with the app's own rules core** (`src/chess.js`): the FEN loads, the first move is legal for the side to move, every following move is legal, nothing on the way is a draw by the app's automatic rules (a FEN with a high halfmove clock can hit the fifty-move rule mid-line), a mate puzzle's last move checkmates (and only a mate puzzle's does), and mate in N takes N moves. Anything that fails is dropped and counted. On the November 2026 file, of the 2,135,198 puzzles that pass the filters, every one the selection reached was sound (none dropped); the test fixture's deliberately broken rows show the checks work.
+- **Spread over ratings, weighted toward where players are:** bands of 100 points from 400 to 2,900, each with a quota: full weight from 700 to 2,000, 60% for 500–600 and 2,100–2,300, 30% for 400 and 2,400–2,600, 15% above. The database itself has few puzzles below 600.
+- **Spread over themes inside each band:** picks go round a cycle of the 13 practice themes (below) and three "any theme" turns, each taking the best remaining puzzle with that theme. Rare themes (skewer is 2% of the database) get as many turns as common ones, so theme practice has enough to work with at every level.
+- **"Best"** is Popularity plus 5 × log10(NbPlays), ties broken by PuzzleId. The selection has no randomness, so the same download always gives the same file.
+- **Daily puzzles:** 365 of the selected puzzles are ones Lichess featured as its daily puzzle (`DailyDate`), rated 1,000–2,000: the nearest to each of 365 evenly spaced ratings in that range. Lichess's own daily puzzles sit mostly at 1,700–1,900 (only about 35 of the 1,335 that pass the filters are below 1,600), so in practice the puzzle of the day is a stretch for most players. That was kept rather than faked: hints are there, and a daily done with help still counts as done. They're flagged in the file and drawn from in Lichess's date order.
+- **What's kept per puzzle:** id, FEN, moves, rating, the themes the app uses (as one-character codes from a table in the file's header) and the opening family from `OpeningTags` (as an index into a table of names). Game URLs, deviations, play counts and popularity are left out.
+- **Rebuilding** from a newer download is one command (README, "Dev-only tools"). `--count` changes the size.
+
+### What counts as solving
+
+- **A move is right if:**
+  1. it's the puzzle's move; or
+  2. it checkmates (any mate, at any point in the line: on a mate in one there can be several, and an early mate beats the line); or
+  3. the engine finds it as good as the puzzle's move. This is checked only for moves that are neither of the above, in the worker. **As good** means:
+     - in a puzzle that ends in mate: it still forces mate in no more moves than the line has left;
+     - otherwise: the solver's win chance after it is within 0.04 of the win chance after the puzzle's move (the "Excellent" margin of §19, about 0.2 pawns in a level game), both scored by the same search; and the engine sees the puzzle's own move as clearly winning, so it understands the position well enough to judge (see "Search budget" for why this condition is there).
+- **What happens next:**
+  - **The puzzle's move:** the opponent's reply from the line plays, or the puzzle is solved if the line is done.
+  - **A checkmate:** solved.
+  - **As good, on the line's last move:** solved ("Excellent").
+  - **As good, earlier in the line:** not failed. The move is taken back with "That works too, but the puzzle has another line. Try again." The line can't continue from a different move, and following it with engine replies would turn a puzzle into an engine game. By the database's own construction (every player move is an only move, checked by Stockfish at 40 million nodes), this case should be close to non-existent; when it does happen it's more likely this engine's horizon than a real second solution, so taking it back without a penalty is the safe answer.
+  - **Anything else:** wrong. The verdict names how much worse it is, with §19's categories: Missed chance (×, when the puzzle had a mate and the move gives it up), Blunder (a drop of 0.30 or more), Mistake (0.20) or Inaccuracy (anything less that isn't as good). The move stays on the board for a moment, then it's taken back and you can try again.
+- **The engine check never blocks a tap or acts on the wrong position.** It's an ordinary request to the existing engine worker (which has nothing else to do in a puzzle), with the request's puzzle and ply checked on return, as §11's stale-reply guard does. The watchdog applies: if no verdict arrives in time, the move is judged wrong, as the database's "only moves" guarantee says it almost certainly is. While it's checking, the status reads "Checking…" and the board waits.
+- **Search budget: 100,000 nodes or 0.5 s per search** (`PUZZLE` in `src/engine.js`), two searches per judged move. Chosen by measuring the rule on the shipped set in Node: 300 puzzles, every solver move (703), and for each the three most plausible other moves (checks and captures first; 2,091 in all):
+  - **every mate in the lines was found** (312 of 312), at 50,000 nodes too;
+  - **the first version of the rule accepted 11 of the 2,091** (without the "sees" condition below). In each, the engine couldn't see the puzzle's combination: it scored the puzzle's own move at up to −4.4 pawns and preferred something else. That's this engine's horizon, not a second solution;
+  - **so the engine only vouches for a move when it sees the puzzle's own move as clearly winning** (a win chance of 0.5 or more, about +3 pawns; `SEES` in `src/puzzle.js`). With that, **0 of the 2,091 were accepted**, at both budgets. Mate lines don't need it: a forced mate found by the search is a proof;
+  - **it sees the point in about half the winning lines** (315 of 612 steps; 141 of 245 last moves). In the other half, a different move is judged wrong, which is what the database says anyway;
+  - **time:** 90 ms per search at the median and 127 ms at the 95th percentile in Node (167 ms at worst), so a verdict is normally under 0.3 s.
+
+### Difficulty and progress
+
+- **A puzzle rating for the player,** Glicko (Glickman's original system), with each first attempt as a game against the puzzle at the puzzle's rating (puzzle deviation taken as 80). It starts at 1,200 with a deviation of 250, so it finds its level within about ten puzzles, and shows a "?" until then (while the deviation is above 110). A deviation of 350 was tried first: one missed puzzle at the start cost 233 points, which is a discouraging first experience; at 250 it's about 155, and a first solve gains about 90. The deviation never drops below 60, so the rating keeps moving.
+- **Only a puzzle's first attempt counts.** Retries and repeats are unrated.
+- **How the result is scored:**
+
+  | | Rating | Streak |
+  |---|---|---|
+  | Solved, no help | a win | +1 |
+  | Solved after the first hint (the nudge) | half a win | unchanged |
+  | Solved after the piece or the move was shown | a loss | reset |
+  | A wrong move (counted the moment it's played; you can still finish) | a loss | reset |
+  | Solution shown | a loss | reset |
+  | Next before finishing, after a move or a hint | a loss | reset |
+  | Next before touching it | nothing | nothing |
+  | "That works too" taken back | nothing | nothing |
+
+- **Choosing the next puzzle:** the target is your rating plus the difficulty offset: **Easier −300, Normal −100, Harder +100.** By the Glicko expectation, those are about 85%, 64% and 36% to solve: Normal is set to succeed more often than not, because a casual player who fails half their puzzles stops playing. It picks at random among unseen puzzles (in the chosen theme) within 75 points of the target, widening the window until something is found. Once every puzzle in reach has been seen, repeats come back, unrated.
+- **Theme practice:** Any, Mate in 1, Mate in 2, Mate in 3, Fork, Pin, Skewer, Discovered attack, Hanging piece, Sacrifice, Back-rank mate, Promotion, Endgame, Opening (puzzles from the first 20 moves, the ones Lichess tags with an opening). It's a native picker on Home.
+- **Streak:** clean solves in a row, with your best. Shown on Home and after each puzzle.
+- **Puzzle of the day:** the same puzzle for everyone on a given date (from the daily pool, in order, repeating yearly), with a tick once done and a count of days in a row. A reason to open the app daily that doesn't depend on rating.
+- **After solving:** the bubble names the puzzle's themes and opening ("Fork · Italian Game"), and the status shows the rating change ("Solved +14").
+
+### Help
+
+- **Hint** (the Hint key) goes one step further each press:
+  1. **a nudge:** the puzzle's main idea in words, from its most specific theme ("Look for a fork: one piece attacking two."), or the goal for mates ("There's a forced mate.");
+  2. **the piece:** the square of the piece to move is highlighted;
+  3. **the move:** the hint arrow, as in games.
+  
+  Steps 2 and 3 are for the current move; the next move starts again from the piece. Each step is announced.
+- **Solution** (in Resign's place) plays the rest of the line, one move at a time. Counted as a loss.
+- **Retry** (Solution's place once the puzzle is over) starts the same puzzle again, unrated.
+- **Next** (in Undo's place) goes straight to the next puzzle. It's the key you press most, so it's last in the bar, nearest the thumb, and it's highlighted once a puzzle is over.
+- **Plan** works as in games: drawing arrows is how people calculate.
+- **Undo isn't offered:** a wrong move is taken back by itself, and taking back a right move would just replay the line.
+
+### The flow
+
+- **Start:** Home has a third tab, **Puzzles**: your rating, streak and puzzles solved; the puzzle of the day; the theme picker; Easier/Normal/Harder in the colour control's place; and **Start** (or **Continue** with a puzzle in progress). One tap from Home to the board.
+- **On the board:**
+  - **Orientation:** always from the solver's side. Flip works for a look from the other side and resets with the next puzzle (it doesn't touch the game's Flip setting).
+  - **What just happened:** the puzzle opens on the position before the opponent's move, and that move is played a moment later (`LOOK.puzzle.firstMove`), with its sound and the last-move highlight. It's announced: "Puzzle, rated 1,450. Black played queen takes d4. White to play: mate in 2."
+  - **The goal** stays on the feedback line's right side ("Mate in 2", "Find the win"), with the colour to play on its left until your first move ("White to play"); the status says "Your move".
+  - **Each move's verdict** is on the feedback line (§20's line, its room kept for the whole puzzle): your move, the category's icon and name ("Qh7+ ★ Best move", "Nf3 ? Mistake"), with the target square tinted green or red. The opponent's reply follows after `LOOK.puzzle.reply`. VoiceOver hears "You played queen to h7, check. Best move. Black played king to f8. Your move."
+  - **The result:** "Solved" or "Missed" on the line, with the rating change in the status; a mate ends with the king falling over, as in games.
+  - **What's next:** **Next** is highlighted. Tapping it loads the next puzzle at once (no sheet, no confirmation).
+- **The top panel** is the puzzle: the opponent's king, "Puzzle", the rating chip. **The bottom panel** is you.
+- **Sound and motion,** within the existing look: a right move lands with a soft rising two-note chime and a green tint (and in 3D, a ring on the board plane); a wrong one with a low knock and a red tint before it slides back; solving plays the winning chime. With reduced motion, nothing moves except the pieces, which land at once (as in games); the tints and sounds stay. Timings are in `LOOK.puzzle`.
+
+### Saves
+
+- **Two new keys,** both envelope schema 1. Code from before this release never reads them.
+  - **`neutrochess:v1:puzzle`: the puzzle in progress,** saved after every step, with the same revision and tab guard as the game (§11.4): a stale tab adopts the newer puzzle instead of overwriting it. It holds the whole puzzle (FEN, line, rating, themes), so a puzzle in progress resumes even if a later build drops it from the set. A move still waiting for the engine's verdict isn't saved: after an interruption you play it again.
+  - **`neutrochess:v1:puzzles`: progress,** a map of first attempts by puzzle id (time, score, the puzzle's rating) plus a map of daily results by date. The rating, the streak and the days in a row are all *computed* from it, so two tabs' attempts merge (as records do) and nothing derived can disagree with them. It's bounded by the number of distinct puzzles, so it needs no cap: 3,000 attempts are about 100 KB.
+- **The game key is never touched by puzzles.** A game in progress against the computer or between two players stays saved while you solve, and comes back with **Back to game**. The schema-2 two-player rule (§21) is unchanged.
+- **New settings fields:** `mode` can now be `'puzzle'` (the Home tab, and what to resume at launch), `pdiff` and `ptheme`. Older code keeps settings as a spread object and writes every field back, so it keeps them; and it reads `mode: 'puzzle'` as "not two-player", which opens the Computer tab.
+- **Launching** with `mode: 'puzzle'` resumes the puzzle in progress exactly where it was (an opponent move that was due plays again), or opens Home on the Puzzles tab. Closing Home sets `mode` to whatever is then on screen, so a launch always comes back to what you were last doing.
+- **Updates** never interrupt a puzzle in progress: a waiting update is applied between puzzles, after **Next** has saved the next puzzle, so the reload opens straight onto it.
+
+### Performance
+
+- **Download: +143 KB over the wire.** The set is 133 KB (gzip) and the code 14 KB (`app.js` +6.7 KB, the new `puzzle.js` 5.4 KB, the rest under 1 KB each). The first install goes from 448 KB to 591 KB (every precached file, gzip; WebP as is).
+  - **That breaks §15's 500 KB first-install budget, on purpose.** The budget was set for the 3D assets, against the 51 KB first release. 143 KB is about a tenth of a second on a 4G connection, once, and the alternatives are worse: 2,000 puzzles would have fitted (just), but theme practice would then have 5–10 puzzles per theme near a given rating; and downloading puzzles on first use breaks "works offline straight away".
+  - **The offline cache** holds 290 KB more as stored (uncompressed), about 1 MB in all. WebKit's per-site quota was about 1 GB before Safari 17 and is up to about 60% of the disk since, and a Home Screen web app gets the same quota as Safari ([WebKit, "Updates to Storage Policy"](https://webkit.org/?p=14403); [MDN, storage quotas](https://developer.mozilla.org/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)). So size isn't the limit here; eviction is (WebKit deletes a whole site's data, least recently used first), and that was already true before puzzles.
+  - **localStorage:** progress is about 35 bytes per puzzle tried, so about 100 KB after all 3,000, against the 5 MB a site gets.
+- **Loading the set:** `puzzles.txt` is fetched (from the offline cache) and parsed 300 ms after the Puzzles tab is shown, not at launch. Start waits for it if it isn't there yet (it normally is), so the board never shows an empty position. Choosing a puzzle filters 3,000 small objects. Resuming a puzzle in progress doesn't need the file at all.
+- **The engine:** only the "as good" check, in the worker, never on the main thread. Everything else is the rules core on one position, as in games.
+- **Measured in browsers:** see VERIFICATION.md, "Puzzles".
+
+### Alternatives rejected
+
+- **Puzzles in the game key** (a third mode next to two-player). It would discard the game in progress for every puzzle, and older code would read a puzzle as a solo game. A separate key costs nothing.
+- **Following an alternative with engine replies** (above). It's an engine game, not a puzzle, for a case the database construction rules out.
+- **Accepting every engine-approved alternative as solved, at any point.** This engine is far weaker than the one that built the database; when they disagree, it's more often this one that's wrong.
+- **Ignoring alternatives entirely** (Lichess's own rule: the line or a mate). It's almost always right here, but the brief asks that a move as good isn't failed, and the check is cheap.
+- **A bigger set** (all 2.5 million that pass the filters, or 10,000+). Every puzzle in the set is downloaded on first install, even by players who never open puzzles. 3,000 is weeks of daily play at any level; a larger, downloadable set is in README "Next".
+- **Downloading puzzles on first use instead of precaching them.** Then puzzles wouldn't work offline for anyone who hadn't opened them while online.
+- **A separate puzzle screen with its own board.** Two board renderers (§16) are already enough; puzzles reuse the game screen, both views, every input path and plan mode.
+- **Elo with a fixed K.** It adapts too slowly at first and too much later; Glicko's deviation does both, in a few lines.
+- **Limiting hints, or a timer.** Both punish learners (§6). Hints cost rating instead, in proportion to how much they give away.
+- **Showing the puzzle's themes before it's solved.** The theme is the nudge, so it's the first hint instead.

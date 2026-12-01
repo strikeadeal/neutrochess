@@ -423,6 +423,20 @@ export const HINT = { depth: 64, nodes: 600000, temp: 0, blunder: 0, maxMs: 2000
 // move is searched rather than played at once, so every score is a real one. margin: other moves within this many
 // centipawns of the best are scored exactly, so `second` tells whether the best move was the only good one.
 export const ANALYSE = { depth: 64, nodes: 50000, temp: 0, blunder: 0, maxMs: 400, exact: true, margin: 120 };
+// Puzzles (DECISIONS §22): a move the puzzle's line doesn't have is scored against the line's move, each by a search of
+// the position after it. Playing levels, hints and the review don't use this.
+export const PUZZLE = { depth: 64, nodes: 100000, temp: 0, blunder: 0, maxMs: 500, exact: true };
+// Scores for each UCI move from `pos`, from the mover's side (a checkmate is MATE - 1).
+export function judge(pos, moves, opts = PUZZLE) {
+  return moves.map((u) => {
+    const m = pos.moveFromUci(u);
+    if (!m) throw new Error('bad move ' + u);
+    pos.make(m);
+    const s = !pos.hasLegalMove() ? (pos.inCheck() ? MATE - 1 : 0) : -think(pos, opts).score;
+    pos.unmake();
+    return s;
+  });
+}
 
 // Opening-book positions, built on first use. The lines are sorted, so each one only replays from where it
 // leaves the previous one.
