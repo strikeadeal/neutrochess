@@ -121,7 +121,7 @@ test('post-game analysis never blocks taps (throttled CPU)', async ({ page, brow
   await throttle(page, browserName);
   await page.goto('./');
   await settled(page);
-  await page.click('#home-close');
+  await page.click('#continue-game');
   await expect(page.locator('#moves .mk').first()).toBeAttached({ timeout: 60000 });
   const t0 = Date.now();
   await resetGap(page);
@@ -166,12 +166,12 @@ test('buttons work immediately after every screen change', async ({ page, browse
   }
   // Options -> Home (screen change) -> pick an opponent at once -> back to game -> Hint at once
   await page.click('#btn-options');
-  await page.click('#opt-new');
-  times.push(await responseTime(page, 'opt-new', 'home', true));
+  await page.click('#opt-home');
+  times.push(await responseTime(page, 'opt-home', 'home', true));
   await page.locator('.opp-card', { hasText: 'Aiko' }).click({ timeout: 5000 });
   await expect(page.locator('.opp-card', { hasText: 'Aiko' })).toHaveAttribute('aria-checked', 'true', { timeout: 3000 });
-  await page.click('#home-close', { timeout: 5000 });
-  times.push(await responseTime(page, 'home-close', 'home', false));
+  await page.click('#continue-game', { timeout: 5000 });
+  times.push(await responseTime(page, 'continue-game', 'home', false));
   await page.click('#btn-hint', { timeout: 5000 });
   await expect(page.locator('#btn-hint')).toHaveClass(/busy/, { timeout: 3000 });
   await hitTestActions(page);
@@ -183,6 +183,75 @@ test('buttons work immediately after every screen change', async ({ page, browse
   const m = await metrics(page);
   const worstDelay = Math.max(...m.input.map((i) => i.delay));
   console.log(`[${browserName}] screen changes: worst input delay ${worstDelay.toFixed(1)}ms, worst response ${Math.max(...times).toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
+  expect(worstDelay).toBeLessThan(BUDGET);
+  expect(Math.max(...times)).toBeLessThan(BUDGET);
+  expect(m.maxGap).toBeLessThan(GAP_BUDGET);
+});
+
+// Home (DECISIONS §23): every move between Home's tabs, Records, Settings, a sheet over them and the game. After each, the
+// next tap is made at once, answers within the budget, and lands on what's under the finger (no screen or overlay left
+// behind, invisible, over the controls).
+async function hitTest(page, root) {
+  const misses = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} button, ${sel} [role="tab"]`)].filter((b) => {
+    const r = b.getBoundingClientRect();
+    if (!r.width || b.closest('[hidden]') || r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) return false; // on screen now (a screen may still be sliding in)
+    const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const foot = document.querySelector('.home-foot .primary');
+    return !b.contains(el) && !(foot && foot !== b && foot.contains(el)); // scrolled under the start button is fine
+  }).map((b) => b.id || b.textContent.trim()), root);
+  expect(misses, `${root} receives taps`).toEqual([]);
+}
+test('buttons work immediately after every Home screen change', async ({ page, browserName }) => {
+  await page.addInitScript(probe);
+  await seed(page, savedGame({ opp: 'pip', moves: ['e2e4', 'e7e5'] }), SOUND_OFF);
+  await throttle(page, browserName);
+  await page.goto('./');
+  await waitState(page, 'player');
+  await settled(page);
+  await resetGap(page);
+  const times = [], steps = [];
+  const open = async (click, target, isOpen = true) => {
+    await page.click(`#${click}`, { timeout: 5000 });
+    if (isOpen) await expect(page.locator(`#${target}`)).toHaveClass(/open/, { timeout: 3000 });
+    else await expect(page.locator(`#${target}`)).not.toHaveClass(/open/, { timeout: 3000 });
+    times.push(await responseTime(page, click, target, isOpen)); steps.push(`${click} ${times.at(-1).toFixed(0)}`);
+  };
+  await page.click('#btn-options');
+  await open('opt-home', 'home');
+  await hitTest(page, '#home');
+  for (const tab of ['tab-duo', 'tab-puzzle', 'tab-solo']) { // a tab change, then a tap in the new panel at once
+    await page.click(`#${tab}`, { timeout: 5000 });
+    await expect(page.locator(`#${tab}`)).toHaveAttribute('aria-selected', 'true', { timeout: 3000 });
+    await hitTest(page, '#home');
+  }
+  await page.locator('.opp-card', { hasText: 'Aiko' }).click({ timeout: 5000 });
+  await expect(page.locator('#play-label')).toHaveText('Play Aiko as White', { timeout: 3000 });
+  await open('go-records', 'records');
+  await hitTest(page, '#records');
+  await page.click('#records [data-back]', { timeout: 5000 });
+  await open('go-settings', 'settings'); // straight after a back
+  await hitTest(page, '#settings');
+  await open('opt-about', 'sheet-about');
+  await page.click('#sheet-about [data-close]', { timeout: 5000 });
+  await page.locator('#opt-legal').click({ timeout: 5000 }); // the screen under the sheet answers at once
+  await expect(page.locator('#opt-legal')).not.toBeChecked({ timeout: 3000 });
+  await page.click('#settings [data-back]', { timeout: 5000 });
+  await hitTest(page, '#home');
+  await open('continue-game', 'home', false);
+  await page.click('#btn-hint', { timeout: 5000 });
+  await expect(page.locator('#btn-hint')).toHaveClass(/busy/, { timeout: 3000 });
+  await hitTestActions(page);
+  // Options -> Records over the game -> back -> Undo at once.
+  await page.click('#btn-options');
+  await open('opt-records', 'records');
+  await page.click('#records [data-back]', { timeout: 5000 });
+  await hitTestActions(page);
+  await page.click('#btn-undo', { timeout: 5000 });
+  await expect(page.locator('#moves .san')).toHaveCount(0, { timeout: 3000 });
+  const m = await metrics(page);
+  const worstDelay = Math.max(...m.input.map((i) => i.delay));
+  console.log(`[${browserName}] Home screen changes (ms): ${steps.join(', ')}`);
+  console.log(`[${browserName}] Home screen changes: worst input delay ${worstDelay.toFixed(1)}ms, worst response ${Math.max(...times).toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
   expect(worstDelay).toBeLessThan(BUDGET);
   expect(Math.max(...times)).toBeLessThan(BUDGET);
   expect(m.maxGap).toBeLessThan(GAP_BUDGET);

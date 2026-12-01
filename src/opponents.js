@@ -3,12 +3,12 @@
 
 export const OPPONENTS = [
   {
-    id: 'pip', name: 'Pip', level: 1, thinkMs: 700, rating: 200, blurb: 'Just learned how the horsey moves.',
+    id: 'pip', name: 'Pip', level: 1, thinkMs: 700, rating: 200, blurb: 'Brand new to chess. Leaves pieces hanging.',
     look: { bg: '#f4c64e', skin: '#f2c7a5', shirt: '#e35d4f', hair: 'cap', hairColor: '#3b6fd8' },
     lines: { hi: 'Hi! Is it my turn yet?', win: 'Wait… I won?!', lose: 'Good game! You’re really good.', draw: 'A tie! I’ll take it.' },
   },
   {
-    id: 'rosa', name: 'Rosa', level: 2, thinkMs: 700, rating: 400, blurb: 'Plays for fun and loves to trade pieces.',
+    id: 'rosa', name: 'Rosa', level: 2, thinkMs: 700, rating: 400, blurb: 'Plays for fun. Trades whenever possible.',
     look: { bg: '#f08d6e', skin: '#c98e66', shirt: '#2f6f73', hair: 'bun', hairColor: '#3a2419' },
     lines: { hi: 'Let’s swap some pieces!', win: 'Yes! Rematch?', lose: 'You got me. Nice!', draw: 'Even-steven.' },
   },
@@ -18,7 +18,7 @@ export const OPPONENTS = [
     lines: { hi: 'Charge!', win: 'Attack always works!', lose: 'Too much attacking, not enough defending…', draw: 'Hmm. A draw.' },
   },
   {
-    id: 'priya', name: 'Priya', level: 4, thinkMs: 650, rating: 800, blurb: 'Solid club newcomer. Punishes loose pieces.',
+    id: 'priya', name: 'Priya', level: 4, thinkMs: 650, rating: 800, blurb: 'Club newcomer. Punishes loose pieces.',
     look: { bg: '#b39ddb', skin: '#a86f4c', shirt: '#2d3a6b', hair: 'long', hairColor: '#1d1512', glasses: true },
     lines: { hi: 'Watch your pieces.', win: 'Careful with those loose pieces.', lose: 'Well played. I missed that.', draw: 'Fair result.' },
   },
@@ -38,7 +38,7 @@ export const OPPONENTS = [
     lines: { hi: 'Every pawn matters.', win: 'The endgame rarely forgives.', lose: 'Excellent technique. Congratulations.', draw: 'A well-fought draw.' },
   },
   {
-    id: 'neutro', name: 'Neutro', level: 8, thinkMs: 300, rating: 2400, blurb: 'The house engine at full strength.',
+    id: 'neutro', name: 'Neutro', level: 8, thinkMs: 300, rating: 2400, blurb: 'The house engine. Full strength, every move.',
     look: { bg: '#2f3640', robot: true },
     lines: { hi: 'Engine online.', win: 'Calculation complete.', lose: 'Unexpected. Well played, human.', draw: 'Equilibrium reached.' },
   },

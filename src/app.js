@@ -425,8 +425,8 @@ function newDuo(players, chose) {
   announce(`New game. ${nameOf(WHITE)} plays white, ${nameOf(BLACK)} plays black. ${nameOf(WHITE)} to move.`);
   applyUpdateIfWaiting();
 }
-function startFromHome() {
-  if (homeMode !== 'duo') { newGame(homeOpp, homeColor); return; }
+function startFromHome(mode = homeMode) {
+  if (mode !== 'duo') { newGame(homeOpp, homeColor); return; }
   const [p1, p2] = settings.names.map(cleanName), first = homeColor === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : homeColor;
   newDuo(first === 'w' ? { w: p1, b: p2 } : { w: p2, b: p1 }, homeColor);
 }
@@ -596,7 +596,7 @@ async function startPuzzles(src = null) {
 // Start, Continue or the puzzle of the day on Home: Home stays up until the set is there (it's normally fetched while
 // the tab is shown), so the board never shows an empty position first.
 function fromHome(src = null) {
-  (puzzleSet ? Promise.resolve() : loadPuzzles()).then(() => { if (homeOpen) { closeHome(false); startPuzzles(src); } });
+  (puzzleSet ? Promise.resolve() : loadPuzzles()).then(() => { if (homeOpen) closeHome(() => startPuzzles(src)); });
 }
 
 // The next puzzle (Next, Start): near your rating plus the difficulty, in the theme, unseen first; or today's.
@@ -1270,12 +1270,21 @@ function turnSoon(land) {
   if (!land && view === '2d' && motion()) land = 170; // the 2D slide (--move-ms)
   turnTimer = setTimeout(go, land + (motion() ? M.turnPause : 450));
 }
+// Leaving the board for Home, Records or Settings: a turn that's due or under way is finished at once, so coming back finds
+// the board settled, facing the player to move, and the first tap lands where it's aimed.
+function settleTurn() {
+  if (spinning) spinning.finish();
+  if (!turnTimer) return;
+  clearTimeout(turnTimer); turnTimer = 0;
+  if (duo() && settings.turn && !game.result && seat !== pos.side) { seat = pos.side; reoriented(); }
+}
 function setTurn(on) { // the Turn the board switch, on Home or in Options: the board stays where it is now
   const cur = game ? bottomSide() : WHITE;
   settings.turn = on;
   if (duo()) { if (on) seat = game.result ? cur : pos.side; else settings.flip = cur === BLACK; }
   persistSettings();
   if (duo()) reoriented();
+  if (homeOpen) renderStart();
 }
 
 function renderArrow() {
@@ -1480,7 +1489,7 @@ let drag = null, suppressClickUntil = 0, promoPress = false;
 // Plan mode (the Plan key): the board draws instead of moving. Arrows and marked squares belong to the position they
 // were drawn on (cleared in renderBoard when it changes); nothing is saved.
 let planning = false, erasing = false, planFrom = -1, pdrag = null, marks = { key: '', arrows: [], squares: new Set() };
-const canInteract = () => game && !readOnly && viewPly === null && isPlayerTurn() && !promoPending && !sheetOpen && !homeOpen;
+const canInteract = () => game && !readOnly && viewPly === null && isPlayerTurn() && !promoPending && !sheetOpen && !homeOpen && !subOpen;
 // A castle can also be entered as king onto its own rook (tap or drag), as most chess apps accept.
 const castleRook = (m) => moveTo(m) + (moveTo(m) > moveFrom(m) ? 1 : -2);
 const reaches = (m, from, to) => moveFrom(m) === from && (moveTo(m) === to || ((m & FLAG_CASTLE) && castleRook(m) === to));
@@ -1663,7 +1672,7 @@ function onSquareClick(e) {
 
 // ---- plan mode: drag from one square to another for an arrow, tap a square to mark it. Doing either again removes it.
 // While planning, the Undo key becomes Erase: tap or swipe over lines (and marked squares) to remove them.
-const canPlan = () => game && !promoPending && !sheetOpen && !homeOpen;
+const canPlan = () => game && !promoPending && !sheetOpen && !homeOpen && !subOpen;
 const hasPlan = () => marks.arrows.length > 0 || marks.squares.size > 0;
 function setPlanning(on, quietly = false) {
   planning = on; erasing = false; planFrom = -1; pdrag = null;
@@ -1776,15 +1785,16 @@ function setView(ply) {
 
 // ---------------------------------------------------------------- sheets & screens
 function updateInert() {
-  $('game').inert = homeOpen || !!sheetOpen;
-  $('home').inert = !!sheetOpen;
+  $('game').inert = homeOpen || !!subOpen || !!sheetOpen;
+  $('home').inert = !!subOpen || !!sheetOpen;
+  for (const id of ['records', 'settings']) $(id).inert = id !== subOpen || !!sheetOpen;
 }
 
 function openSheet(id) {
   if (sheetOpen) closeSheet(false);
   lastFocus = document.activeElement;
   sheetOpen = id;
-  if (id === 'sheet-options') fillOptions();
+  if (id === 'sheet-options') { $(id).querySelector('[data-close]').before($('settings-list')); fillOptions(); }
   if (id === 'sheet-over') fillGameOver();
   if (id === 'sheet-report') fillReport();
   if (id === 'sheet-end') { $('end-resign-w').textContent = `${nameOf(WHITE)} resigns`; $('end-resign-b').textContent = `${nameOf(BLACK)} resigns`; }
@@ -1805,84 +1815,233 @@ function closeSheet(restore = true) {
 }
 function closeAllSheets() { closeSheet(false); }
 
+// ---- Home (DECISIONS §23): what's in progress, the three ways to play (tabs), and a start button that names what it
+// starts. Records and Settings are screens of their own, over Home or, from Options, straight over the game.
 // tab: which Home tab to show; by default the one for what's on the game screen.
 function openHome(focus = true, tab = null) {
   closeSheet(false);
+  closeSub(false);
   stopAnalysis(); // paused: closing Home resumes it
   clearTimeout(ptimer); ptimer = 0; // a puzzle's next step waits too
+  settleTurn();
   homeOpen = true;
   homeMode = tab || (game ? (duo() ? 'duo' : puzzled() ? 'puzzle' : 'solo') : homeMode);
   renderHome();
   $('home').classList.add('open');
+  $('home').querySelector('.screen-scroll').scrollTop = 0;
   updateInert();
-  if (focus) $('home').querySelector('[aria-checked="true"]')?.focus({ preventScroll: true });
+  if (focus) ($('home').querySelector('.resume-card:not([hidden])') || $('mode-pick').querySelector('[aria-selected="true"]')).focus({ preventScroll: true });
   applyUpdateIfWaiting();
 }
 
-// restore: go back to what the chosen tab has in progress (Back to game / Back to puzzle). Starting something new doesn't.
-function closeHome(restore = true) {
+// Back to the game screen. then: what to put on it first (resume the saved game or puzzle, or start a new one).
+function closeHome(then = null) {
   homeOpen = false;
   $('home').classList.remove('open');
   updateInert();
-  if (restore && homeMode === 'puzzle' && !puzzled() && puzzleInProgress()) startPuzzles();
-  else if (restore && homeMode !== 'puzzle' && puzzled()) { const { game: g } = store.loadGame(); if (g) adopt(g); }
+  if (then) then();
   // Launch resumes what was on screen last (§22), so the remembered tab follows it.
   const m = !game ? settings.mode : puzzled() ? 'puzzle' : duo() ? 'duo' : 'solo';
   if (settings.mode !== m) { settings.mode = m; persistSettings(); }
   if (puzzled()) puzzleStep();
   analyse();
 }
+// The Continue cards: the game (on screen, or saved while a puzzle is on screen) and the puzzle (on screen, or saved).
+const resumeGame = () => closeHome(() => { if (puzzled()) { const { game: g } = store.loadGame(); if (g) adopt(g); } });
+const resumePuzzle = () => closeHome(() => { if (!puzzled()) startPuzzles(); });
 
 let homeOpp = settings.opp, homeColor = settings.color, homeMode = ['duo', 'puzzle'].includes(settings.mode) ? settings.mode : 'solo';
 // Two players: the head-to-head for the names entered, in either colour (unnamed games aren't tallied).
+const nameKey = (t) => cleanName(t).toLowerCase();
 function headToHead(a, b) {
-  const k = (t) => cleanName(t).toLowerCase();
-  if (!k(a) || !k(b) || k(a) === k(b)) return '';
+  if (!nameKey(a) || !nameKey(b) || nameKey(a) === nameKey(b)) return '';
   let wa = 0, wb = 0, d = 0;
   for (const r of Object.values(store.loadRecords('duo-records'))) {
-    const W = k(r.w), B = k(r.b);
-    if (!((W === k(a) && B === k(b)) || (W === k(b) && B === k(a)))) continue;
-    if (r.res === '1/2-1/2') d++; else if ((r.res === '1-0' ? W : B) === k(a)) wa++; else wb++;
+    const W = nameKey(r.w), B = nameKey(r.b);
+    if (!((W === nameKey(a) && B === nameKey(b)) || (W === nameKey(b) && B === nameKey(a)))) continue;
+    if (r.res === '1/2-1/2') d++; else if ((r.res === '1-0' ? W : B) === nameKey(a)) wa++; else wb++;
   }
   return wa + wb + d ? `${cleanName(a)} ${wa} · ${cleanName(b)} ${wb} · ${d} draw${d === 1 ? '' : 's'}` : '';
 }
 function renderDuoHome() {
   $('duo-h2h').textContent = headToHead(...settings.names);
+  if (homeMode === 'duo') renderStart();
 }
+const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const wdl = (opp, recs = Object.values(store.loadRecords())) => {
+  const mine = recs.filter((r) => r.opp === opp);
+  return { n: mine.length, w: mine.filter((r) => r.res === 'win').length, d: mine.filter((r) => r.res === 'draw').length, l: mine.filter((r) => r.res === 'loss').length };
+};
+const recText = (r) => (r.n ? `${plural(r.w, 'win')}, ${plural(r.d, 'draw')}, ${plural(r.l, 'loss', 'losses')}` : 'Not played yet'); // for VoiceOver
+
+// The start button says what it starts, and under that the choices it starts it with.
+function renderStart() {
+  const [a, b] = settings.names.map(cleanName), o = opponentById(homeOpp), p1 = a || 'Player 1';
+  const colour = { w: 'White', b: 'Black', r: 'a random colour' }[homeColor];
+  const [label, sub] = homeMode === 'puzzle'
+    ? [puzzleInProgress() ? 'Continue the puzzle' : 'Start a puzzle', `${{ easier: 'Easier', normal: 'Normal', harder: 'Harder' }[settings.pdiff] || 'Normal'} · ${PRACTICE[settings.ptheme] ? PRACTICE[settings.ptheme][0] : 'any theme'}`]
+    : homeMode === 'duo' ? [`Play ${p1} v ${b || 'Player 2'}`, `${p1} plays ${colour} · the board ${settings.turn ? 'turns' : 'stays put'}`]
+      : [`Play ${o.name} ${homeColor === 'r' ? 'with a random colour' : `as ${colour}`}`, `Move feedback ${settings.feedback ? 'on' : 'off'}`];
+  $('play-label').textContent = label; $('play-sub').textContent = sub;
+  $('play').setAttribute('aria-label', `${label}. ${sub}.`);
+  // The colour control's label names who it's for.
+  $('color-label').textContent = homeMode === 'duo' ? `${p1} plays` : 'You play';
+}
+
+// The selected opponent's nameplate (the same plate the game shows across the board).
+function renderPlate() {
+  const o = opponentById(homeOpp), r = wdl(o.id);
+  if ($('plate-avatar').dataset.opp !== o.id) { // only when it changes: Home opens at once
+    $('plate-avatar').dataset.opp = o.id;
+    $('plate-avatar').innerHTML = avatarSvg(o); $('seat-opp').innerHTML = avatarSvg(o);
+  }
+  $('plate-name').textContent = o.name;
+  $('plate-level').textContent = `Level ${o.level} · ${o.rating}`;
+  $('plate-blurb').textContent = o.blurb;
+  $('plate-pips').innerHTML = OPPONENTS.map((_, i) => `<i${i < o.level ? ' class="on"' : ''}></i>`).join('');
+  $('plate-rec').textContent = r.n ? [[r.w, 'win'], [r.d, 'draw'], [r.l, 'loss', 'losses']].filter(([n]) => n).map(([n, a, b]) => plural(n, a, b)).join(' · ') : 'Not played yet';
+  $('plate-rec').setAttribute('aria-label', r.n ? `Your record: ${recText(r)}.` : 'Not played yet.');
+}
+
 function renderHome() {
   const isDuo = homeMode === 'duo', isPz = homeMode === 'puzzle';
-  for (const b of $('mode-pick').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.mode === homeMode));
+  for (const b of $('mode-pick').querySelectorAll('[role="tab"]')) {
+    const on = b.dataset.mode === homeMode;
+    b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
+  }
   $('solo-setup').hidden = isDuo || isPz; $('duo-setup').hidden = !isDuo; $('puzzle-setup').hidden = !isPz;
-  $('home-fb-row').hidden = isDuo || isPz; // move feedback is off in two-player games
-  $('color-label').hidden = !isDuo;
-  $('color-pick').hidden = isPz; $('diff-pick').hidden = !isPz;
-  // Back: to the puzzle on screen, or to the game in progress (which isn't on screen while a puzzle is).
-  $('home-close').hidden = isPz ? !puzzled() : puzzled() ? !store.loadGame().game : !game;
-  $('home-close').textContent = isPz ? 'Back to puzzle' : 'Back to game';
-  $('play').textContent = isPz ? (puzzleInProgress() ? 'Continue' : 'Start') : 'Play';
+  // One colour control, one remembered choice: it sits in whichever panel needs it (move feedback is off in two-player games).
+  const cf = $('color-field');
+  if (isDuo && cf.parentNode !== $('duo-setup')) $('duo-setup').insertBefore(cf, $('duo-setup').querySelector('.toggle'));
+  else if (!isDuo && cf.parentNode !== $('solo-setup')) $('solo-setup').insertBefore(cf, $('home-fb-row'));
+  renderResume();
   if (isPz) renderPuzzleHome();
-  $('color-pick').setAttribute('aria-label', isDuo ? 'Player 1 plays' : 'Play as');
   $('name-1').value = settings.names[0]; $('name-2').value = settings.names[1];
   $('home-turn').checked = settings.turn;
-  renderDuoHome();
+  $('home-feedback').checked = settings.feedback;
+  $('duo-h2h').textContent = headToHead(...settings.names);
   const list = $('opponents');
   if (!list.children.length) { // built once; later opens only update records and selection
     list.innerHTML = OPPONENTS.map((o) => `<li><button class="opp-card" role="radio" data-opp="${o.id}">
-      <span class="avatar">${avatarSvg(o)}</span>
-      <span class="info"><span class="top"><span class="nm">${o.name}</span><span class="rt">Level ${o.level} · ${o.rating}</span></span><span class="blurb">${o.blurb}</span></span>
-      <span class="rec"></span></button></li>`).join('');
+      <span class="face"><span class="avatar">${avatarSvg(o)}</span><i class="won" aria-hidden="true"></i></span><span class="nm">${o.name}</span></button></li>`).join('');
   }
-  $('home-feedback').checked = settings.feedback;
   const recs = Object.values(store.loadRecords());
   for (const b of list.querySelectorAll('.opp-card')) {
-    const o = opponentById(b.dataset.opp), mine = recs.filter((r) => r.opp === o.id);
-    const w = mine.filter((r) => r.res === 'win').length, d = mine.filter((r) => r.res === 'draw').length, l = mine.filter((r) => r.res === 'loss').length;
+    const o = opponentById(b.dataset.opp), r = wdl(o.id, recs);
     b.setAttribute('aria-checked', String(o.id === homeOpp));
-    b.setAttribute('aria-label', `${o.name}, level ${o.level}, rating about ${o.rating}. ${o.blurb}${mine.length ? ` Your record: ${w} wins, ${d} draws, ${l} losses.` : ''}`);
-    b.querySelector('.rec').innerHTML = (w ? '<span class="beaten">Beaten ✓</span>' : '') + (mine.length ? `${w}W ${d}D ${l}L` : '');
+    b.tabIndex = o.id === homeOpp ? 0 : -1;
+    b.classList.toggle('beaten', r.w > 0);
+    b.setAttribute('aria-label', `${o.name}, level ${o.level} of 8, rating about ${o.rating}. ${o.blurb}${r.n ? ` Your record: ${recText(r)}.` : ''}`);
   }
   for (const b of $('color-pick').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.color === homeColor));
+  renderPlate();
+  renderStart();
 }
+
+// A small board with the position, from the player's side: decoration for the Continue cards (the text says it all).
+function thumb(g) {
+  const p = new Position(g.fen);
+  for (const u of g.moves) { const m = p.moveFromUci(u); if (!m) break; p.make(m); }
+  const flip = g.mode === 'duo' ? settings.turn && p.side === BLACK : g.color === 'b';
+  let html = '';
+  for (let v = 0; v < 64; v++) {
+    const x = flip ? 7 - (v & 7) : v & 7, y = flip ? v >> 3 : 7 - (v >> 3), pc = p.board[y * 16 + x];
+    html += `<i${(x + y) % 2 ? '' : ' class="d"'}>${pc ? `<b class="p-${code(pc)}"></b>` : ''}</i>`;
+  }
+  return { html, p };
+}
+function fillResume(el, g, kick, title, meta, label) {
+  const key = `${g.id} ${g.moves.length} ${view} ${settings.turn}`; // the board is rebuilt only when it changed
+  if (el.dataset.key !== key) { el.dataset.key = key; el.querySelector('.thumb').innerHTML = thumb(g).html; }
+  el.querySelector('.rc-kick').textContent = kick; el.querySelector('.rc-title').textContent = title; el.querySelector('.rc-meta').textContent = meta;
+  el.setAttribute('aria-label', label);
+  el.hidden = false;
+}
+function renderResume() {
+  const cg = $('continue-game'), cp = $('continue-puzzle');
+  cg.hidden = cp.hidden = true;
+  const g = puzzled() ? store.loadGame().game : game;
+  if (g) {
+    const p = new Position(g.fen); let n = 0;
+    for (const u of g.moves) { const m = p.moveFromUci(u); if (!m) break; p.make(m); n++; }
+    const no = Math.floor(n / 2) + 1, who = g.mode === 'duo' ? `${(g.players && g.players.w) || 'White'} v ${(g.players && g.players.b) || 'Black'}` : opponentById(g.opp).name;
+    const you = g.mode === 'duo' ? `${(g.players && g.players['wb'[p.side]]) || COLOUR[p.side]} to move` : p.side === (g.color === 'w' ? WHITE : BLACK) ? 'Your move' : `${opponentById(g.opp).name} to move`;
+    const res = g.result && (g.result.result === '1/2-1/2' ? 'Draw' : g.mode === 'duo' ? `${(g.players && g.players[g.result.result === '1-0' ? 'w' : 'b']) || (g.result.result === '1-0' ? 'White' : 'Black')} won`
+      : (g.result.result === '1-0') === (g.color === 'w') ? 'You won' : 'You lost');
+    const kick = g.result ? 'Last game' : 'Your game', title = g.mode === 'duo' ? who : `against ${who}`;
+    const meta = g.result ? `${res} · ${Math.ceil(n / 2)} moves` : n ? `Move ${no} · ${you}` : `Not started · ${you}`;
+    fillResume(cg, g, kick, title, meta, g.result ? `Back to your last game, ${title}. ${res}.` : `Continue ${g.mode === 'duo' ? '' : 'your game '}${title}. ${meta}.`);
+  }
+  const pz = puzzled() ? game : (() => { const s = store.loadGame('puzzle').game; return s && s.pz && !s.pz.done ? s : null; })();
+  if (pz) {
+    const P = pz.pz, done = P.done ? (P.done === 'solved' ? 'Solved' : 'Missed') : '';
+    const meta = done || `${goalOf({ ...P, fen: pz.fen })} · ${COLOUR[pz.color === 'w' ? WHITE : BLACK]} to play`;
+    fillResume(cp, pz, P.daily ? 'Puzzle of the day' : 'Your puzzle', `Rated ${P.rating}`, meta, `${done ? 'Back to' : 'Continue'} your puzzle, rated ${P.rating}. ${meta}.`);
+  }
+  // What's on screen comes first.
+  if (puzzled()) cp.after(cg); else cg.after(cp);
+  const shown = [...$('resume').querySelectorAll('.resume-card:not([hidden])')];
+  shown.forEach((el, i) => el.classList.toggle('minor', i > 0)); // the second is smaller
+  $('resume').hidden = !shown.length;
+}
+
+// ---- Records and Settings: a screen over Home (back to Home) or over the game (from Options: back to the game)
+let subOpen = null, subFocus = null;
+function openSub(id) {
+  const from = homeOpen ? 'Home' : 'Game';
+  closeSheet(false);
+  settleTurn();
+  if (subOpen) closeSub(false);
+  subFocus = homeOpen ? document.activeElement : $('btn-options');
+  subOpen = id;
+  if (id === 'settings') { $('settings-body').append($('settings-list')); fillOptions(); }
+  if (id === 'records') requestAnimationFrame(renderRecords); // the screen opens at once; its tables (eight portraits) follow in the next frame, while it slides in
+  const el = $(id);
+  el.querySelector('[data-back] span').textContent = from;
+  el.querySelector('[data-back]').setAttribute('aria-label', `Back to ${from.toLowerCase()}`);
+  el.querySelector('.screen-scroll').scrollTop = 0;
+  el.classList.add('open');
+  updateInert();
+  el.querySelector('[data-back]').focus({ preventScroll: true });
+}
+function closeSub(restore = true) {
+  if (!subOpen) return;
+  $(subOpen).classList.remove('open');
+  subOpen = null;
+  updateInert();
+  if (restore && subFocus && document.contains(subFocus)) subFocus.focus({ preventScroll: true });
+}
+
+function renderRecords() {
+  const recs = Object.values(store.loadRecords()), pr = puzzleProgress(puzzleData());
+  let wins = 0, games = 0;
+  const rows = OPPONENTS.map((o) => {
+    const r = wdl(o.id, recs); wins += r.w; games += r.n;
+    return `<tr${r.w ? ' class="beaten"' : ''}><th scope="row"><span class="rt"><span class="avatar" aria-hidden="true">${avatarSvg(o)}</span><span class="rt-name">${o.name}<small>Level ${o.level} · ${o.rating}${r.w ? ' · beaten' : ''}</small></span></span></th>`
+      + `<td>${r.w}</td><td>${r.d}</td><td>${r.l}</td></tr>`;
+  }).join('');
+  // Two players: each pair of names, in either colour, with its tally (unnamed games are kept but not tallied).
+  const pairs = new Map();
+  for (const r of Object.values(store.loadRecords('duo-records'))) {
+    const [a, b] = [r.w, r.b].map(cleanName);
+    if (!nameKey(a) || !nameKey(b) || nameKey(a) === nameKey(b)) continue;
+    const k = [nameKey(a), nameKey(b)].sort().join('\n');
+    if (!pairs.has(k)) pairs.set(k, { a, b, at: 0 });
+    pairs.get(k).at = Math.max(pairs.get(k).at, r.at || 0);
+  }
+  const duoRows = [...pairs.values()].sort((x, y) => y.at - x.at).map((p) => `<li>${esc(headToHead(p.a, p.b))}</li>`).join('');
+  $('records-body').innerHTML = `
+    <section aria-labelledby="rec-solo"><h3 class="rec-head" id="rec-solo">Against the computer</h3>
+      <p class="note">${games ? `${plural(games, 'game')}, ${plural(wins, 'win')}.` : 'No games finished yet.'}</p>
+      <table class="rec-table"><thead><tr><th scope="col">Opponent</th><th scope="col"><abbr title="Wins">W</abbr></th><th scope="col"><abbr title="Draws">D</abbr></th><th scope="col"><abbr title="Losses">L</abbr></th></tr></thead><tbody>${rows}</tbody></table></section>
+    <section aria-labelledby="rec-pz"><h3 class="rec-head" id="rec-pz">Puzzles</h3>
+      <div class="pz-card"><p class="pz-big"><b>${pr.rating.toLocaleString('en')}${pr.provisional ? '?' : ''}</b><span>Puzzle rating</span></p>
+      <div class="pz-stats"><p><b>${pr.streak}</b><span>Streak</span></p><p><b>${pr.best}</b><span>Best</span></p><p><b>${pr.solved}</b><span>Solved</span></p></div></div>
+      <p class="note">Puzzle of the day: ${pr.dailyDone ? 'done today' : 'not done today'}${pr.dailyRun ? ` · ${pr.dailyRun} day${pr.dailyRun === 1 ? '' : 's'} in a row` : ''}.</p></section>
+    <section aria-labelledby="rec-duo"><h3 class="rec-head" id="rec-duo">Two players</h3>
+      ${duoRows ? `<ul class="h2h-list">${duoRows}</ul>` : '<p class="note">Games between two named players show here.</p>'}</section>`;
+}
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 function fillOptions() {
   $('opt-sound').checked = settings.sound;
@@ -1998,7 +2157,7 @@ async function registerSW() {
   const onWaiting = () => {
     if (!swReg.waiting || !navigator.serviceWorker.controller) return;
     updateWaiting = true;
-    $('update-dot').hidden = false;
+    $('update-dot').hidden = false; $('settings-dot').hidden = false;
     if (sheetOpen === 'sheet-options') fillOptions();
     applyUpdateIfWaiting();
   };
@@ -2086,7 +2245,13 @@ function wire() {
   $('scrim').addEventListener('click', () => closeSheet());
   for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => closeSheet());
 
-  $('opt-new').addEventListener('click', () => openHome());
+  $('opt-home').addEventListener('click', () => openHome());
+  $('opt-records').addEventListener('click', () => openSub('records'));
+  $('go-records').addEventListener('click', () => openSub('records'));
+  $('go-settings').addEventListener('click', () => openSub('settings'));
+  for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', () => closeSub());
+  $('continue-game').addEventListener('click', resumeGame);
+  $('continue-puzzle').addEventListener('click', resumePuzzle);
   $('opt-flip').addEventListener('click', () => { closeSheet(); flipBoard(); });
   for (const b of document.querySelectorAll('.views button')) b.addEventListener('click', () => setViewMode(b.dataset.view));
   $('opt-share').addEventListener('click', shareGame);
@@ -2122,35 +2287,51 @@ function wire() {
     const b = e.target.closest('.opp-card');
     if (!b) return;
     homeOpp = b.dataset.opp;
-    for (const c of $('opponents').querySelectorAll('.opp-card')) c.setAttribute('aria-checked', String(c === b));
+    for (const c of $('opponents').querySelectorAll('.opp-card')) { c.setAttribute('aria-checked', String(c === b)); c.tabIndex = c === b ? 0 : -1; }
+    renderPlate(); renderStart();
   });
   $('color-pick').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     homeColor = b.dataset.color;
     for (const c of $('color-pick').querySelectorAll('button')) c.setAttribute('aria-checked', String(c === b));
+    renderStart();
   });
+  // Solo and two players start a game (replacing one in progress, after asking); puzzles leave the game saved.
+  let starting = 'solo';
   $('play').addEventListener('click', () => {
     unlockAudio();
-    if (homeMode === 'puzzle') { fromHome(); return; } // the game in progress stays saved
+    if (homeMode === 'puzzle') { fromHome(); return; }
+    starting = homeMode;
     const g = puzzled() ? store.loadGame().game : game; // while a puzzle is on screen, the game in progress is in storage
     if (g && !g.result && g.moves.length) { openSheet('sheet-abandon'); return; }
-    closeHome(false); startFromHome();
+    closeHome(() => startFromHome(starting));
   });
-  $('abandon-confirm').addEventListener('click', () => { closeSheet(false); closeHome(false); startFromHome(); });
+  $('abandon-confirm').addEventListener('click', () => { closeSheet(false); closeHome(() => startFromHome(starting)); });
   $('pz-daily').addEventListener('click', () => { unlockAudio(); fromHome('daily'); });
-  $('pz-theme').addEventListener('change', (e) => { settings.ptheme = e.target.value; persistSettings(); });
+  $('pz-theme').addEventListener('change', (e) => { settings.ptheme = e.target.value; persistSettings(); renderStart(); });
   $('diff-pick').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    settings.pdiff = b.dataset.diff; persistSettings(); renderPuzzleHome();
+    settings.pdiff = b.dataset.diff; persistSettings(); renderPuzzleHome(); renderStart();
   });
   $('mode-pick').addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
+    const b = e.target.closest('[role="tab"]');
+    if (!b || b.dataset.mode === homeMode) return;
     homeMode = settings.mode = b.dataset.mode; persistSettings();
     renderHome();
     if (homeMode === 'puzzle') loadPuzzles(); // in the background, so Start has it
+  });
+  // Arrow keys move through a radio group or the tabs, and choose as they go (selection follows focus).
+  document.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    const group = step && e.target.closest && e.target.closest('[role="radiogroup"], [role="tablist"]');
+    if (!group) return;
+    const items = [...group.querySelectorAll('[role="radio"], [role="tab"]')].filter((b) => !b.disabled);
+    const next = items[(items.indexOf(e.target) + step + items.length) % items.length];
+    if (!next) return;
+    e.preventDefault();
+    next.focus(); next.click();
   });
   for (const [i, id] of [[0, 'name-1'], [1, 'name-2']]) {
     const el = $(id);
@@ -2161,13 +2342,13 @@ function wire() {
   }
   $('home-turn').addEventListener('change', (e) => setTurn(e.target.checked));
   $('opt-turn').addEventListener('change', (e) => setTurn(e.target.checked));
-  $('home-close').addEventListener('click', closeHome);
-  $('home-feedback').addEventListener('change', (e) => { settings.feedback = e.target.checked; persistSettings(); });
+  $('home-feedback').addEventListener('change', (e) => { settings.feedback = e.target.checked; persistSettings(); renderStart(); });
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (promoPending) { closePromo(); selected = -1; renderBoard(); }
     else if (sheetOpen) closeSheet();
+    else if (subOpen) closeSub();
     else if (homeOpen && game) closeHome();
   });
   document.addEventListener('pointerdown', unlockAudio, { passive: true });
@@ -2229,7 +2410,7 @@ function installPieceStyles() {
   style.textContent = css;
   document.head.append(style);
   $('brand-mark').className = 'brand-mark p-wn';
-  for (const s of document.querySelectorAll('.seg-piece[data-piece]')) s.classList.add('p-' + s.dataset.piece);
+  for (const s of document.querySelectorAll('.seg-piece[data-piece], .pc-ico[data-piece]')) s.classList.add('p-' + s.dataset.piece);
 }
 
 // Geometry hooks for the e2e tests and tools/measure.mjs (automation only). Client coordinates.

@@ -52,6 +52,17 @@ test('an update never interrupts a game; it installs between games and the game 
     await page.waitForTimeout(1000);
     expect(await version(page)).toBe(v1);
     expect((await moves(page)).length).toBe(2);
+    // "Update ready" stays reachable from Home too: Settings carries the dot and the row. Opening Home mid-game doesn't install it.
+    await page.click('#btn-options');
+    await expect(page.locator('#opt-update')).toBeVisible();
+    await page.click('#opt-home');
+    await expect(page.locator('#settings-dot')).toBeVisible();
+    await page.click('#go-settings');
+    await expect(page.locator('#settings #opt-update')).toBeVisible();
+    await page.click('#settings [data-back]');
+    await page.click('#continue-game');
+    await page.waitForTimeout(500);
+    expect(await version(page)).toBe(v1);
 
     // Between games (New game -> opponent list) the update applies, and the app reloads into it.
     await page.click('#btn-resign');
@@ -59,7 +70,7 @@ test('an update never interrupts a game; it installs between games and the game 
     await page.click('#over-new');
     await page.waitForFunction(() => document.getElementById('about-version').textContent === 'v2test0000', null, { timeout: 15000 });
     // The finished game and its record survived the update.
-    await expect(page.locator('.opp-card', { hasText: 'Pip' })).toContainText('0W 0D 1L');
+    await expect(page.locator('.opp-card', { hasText: 'Pip' })).toHaveAttribute('aria-label', /Your record: 0 wins, 0 draws, 1 loss\./);
   } finally {
     files.forEach((f, i) => writeFileSync(dist + f, saved[i]));
   }
@@ -88,7 +99,7 @@ test('an update never interrupts a two-player game either; it installs between g
     const g = await page.evaluate(() => JSON.parse(localStorage.getItem('neutrochess:v1:game')));
     expect(g.schema).toBe(2);
     expect(g.data.result).toEqual({ result: '1-0', reason: 'resign' });
-    await expect(page.locator('#mode-pick [data-mode="duo"]')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('#mode-pick [data-mode="duo"]')).toHaveAttribute('aria-selected', 'true');
     expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('neutrochess:v1:duo-records')).data.games))).toEqual([g.data.id]);
   } finally {
     files.forEach((f, i) => writeFileSync(dist + f, saved[i]));

@@ -85,16 +85,16 @@ for (const v of ['3d', '2d']) {
 test('leaving the game pauses analysis; undo and a new game cancel it cleanly', async ({ page }) => {
   await seed(page, G3_OVER, SOUND_OFF);
   await page.goto('./');
-  await page.click('#home-close'); // a finished game opens on Home; closing it starts the analysis
+  await page.click('#continue-game'); // a finished game opens on Home; closing it starts the analysis
   await expect.poll(() => marks(page), { timeout: 60000 }).toBeGreaterThan(0);
   // Home pauses it...
-  await page.click('#btn-options'); await page.click('#opt-new');
+  await page.click('#btn-options'); await page.click('#opt-home');
   await expect(page.locator('#home')).toHaveClass(/open/);
   const paused = await page.evaluate(() => document.querySelectorAll('#moves .mk').length);
   await page.waitForTimeout(1500);
   expect(await marks(page)).toBe(paused);
   // ...and closing Home resumes it.
-  await page.click('#home-close');
+  await page.click('#continue-game');
   await expect(page.locator('#next-mark')).toBeVisible();
   // Undo after the game: the result and every mark go, and the game carries on.
   await page.click('#btn-undo');
@@ -105,7 +105,7 @@ test('leaving the game pauses analysis; undo and a new game cancel it cleanly', 
   await page.waitForTimeout(1000);
   expect(await marks(page)).toBe(0);
   // A new game starts clean.
-  await page.click('#btn-options'); await page.click('#opt-new');
+  await page.click('#btn-options'); await page.click('#opt-home');
   await page.click('#play'); await page.click('#abandon-confirm');
   await expect(page.locator('#moves .empty')).toBeVisible();
   await expect(page.locator('#next-mark')).toBeHidden();
@@ -119,7 +119,7 @@ test('review works offline', async ({ page, context, browserName }) => {
   await page.waitForTimeout(500);
   await context.setOffline(true);
   await page.reload();
-  await page.click('#home-close');
+  await page.click('#continue-game');
   // G1a: 3...Bb7 allowed 4.Qxf7#.
   await expect(san(page, 6).locator('.mk')).toHaveText('??', { timeout: 30000 });
   await expect(san(page, 6)).toHaveAttribute('aria-label', /^Move 3, black: bishop to b7, blunder, allows mate in 1\. Better was .+\.$/);

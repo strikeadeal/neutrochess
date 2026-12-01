@@ -119,7 +119,7 @@ test('start from Home with names: the save is a two-player game (schema 2) and t
   expect(await moveAsks(page)).toBe(0);
   // Settings remember the tab and the names; Home shows the head-to-head.
   await page.click('#over-new');
-  await expect(page.locator('#mode-pick [data-mode="duo"]')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#mode-pick [data-mode="duo"]')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#name-1')).toHaveValue('Alice');
   await expect(page.locator('#duo-h2h')).toHaveText('Alice 0 · Bob 1 · 0 draws');
   const recs = await page.evaluate(() => [localStorage.getItem('neutrochess:v1:records'), JSON.parse(localStorage.getItem('neutrochess:v1:duo-records'))]);
@@ -343,7 +343,7 @@ test.describe('the computer never moves in a two-player game', () => {
     await tapMove(other, 'f1', 'b5');
     await waitState(other, 'thinking'); // the stale tab is searching
     await page.click('#btn-options');
-    await page.click('#opt-new');
+    await page.click('#opt-home');
     await page.click('#mode-pick [data-mode="duo"]');
     await page.click('#play');
     await page.click('#abandon-confirm');
@@ -361,7 +361,7 @@ test.describe('the computer never moves in a two-player game', () => {
 test('the PGN names both players (escaped) and counts hints and takebacks per player', async ({ page }) => {
   await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: undefined }); navigator.clipboard.writeText = async (t) => { window.__pgn = t; }; });
   await open(page, duoGame({ players: { w: 'Al "Ace" \\ {x}', b: 'Bob' }, moves: FOOLS, result: { result: '0-1', reason: 'checkmate' }, endedAt: Date.now(), hintsBy: [2, 0], undosBy: [0, 1], hints: 2, undos: 1 }), { view: '2d' });
-  await page.click('#home-close');
+  await page.click('#continue-game');
   await page.click('#btn-options');
   await page.click('#opt-share');
   await expect.poll(() => page.evaluate(() => window.__pgn)).toContain('[White "Al \\"Ace\\" \\\\ {x}"]');

@@ -85,61 +85,102 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
     </footer>
   </main>
 
+  <!-- Home (DECISIONS §23): what's in progress, the three ways to play, and a start button that names what it starts.
+       Records and Settings are their own screens, over Home or straight over the game. -->
   <section id="home" class="screen" role="dialog" aria-modal="true" aria-labelledby="home-title">
     <div class="screen-scroll">
       <header class="home-head">
         <div class="brand"><span class="brand-mark" id="brand-mark" aria-hidden="true"></span><h1 id="home-title">NeutroChess</h1></div>
-        <button class="pill" id="home-close" hidden>Back to game</button>
+        <div class="tools">
+          <button class="tool" id="go-records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5.5H5.5A3 3 0 0 0 8 10M16 5.5h2.5A3 3 0 0 1 16 10M12 13v4M9 20h6M10 17h4"/></svg><span>Records</span></button>
+          <button class="tool" id="go-settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></svg><span>Settings</span><i class="badge" id="settings-dot" hidden></i></button>
+        </div>
       </header>
-      <div class="segmented small mode-pick" id="mode-pick" role="radiogroup" aria-label="Game type">
-        <button role="radio" data-mode="solo">Computer</button>
-        <button role="radio" data-mode="duo">Two players</button>
-        <button role="radio" data-mode="puzzle">Puzzles</button>
+
+      <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+        <h2 class="sr-only" id="resume-title">In progress</h2>
+        <button class="resume-card" id="continue-game" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-kick"></span><span class="rc-title"></span><span class="rc-meta"></span></span><span class="rc-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l10 7-10 7z"/></svg></span></button>
+        <button class="resume-card" id="continue-puzzle" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-kick"></span><span class="rc-title"></span><span class="rc-meta"></span></span><span class="rc-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l10 7-10 7z"/></svg></span></button>
+      </section>
+
+      <h2 class="sr-only" id="play-title">Play</h2>
+      <div class="seats" id="mode-pick" role="tablist" aria-labelledby="play-title">
+        <button role="tab" id="tab-solo" data-mode="solo" aria-controls="solo-setup"><span class="seat-art" id="seat-opp" aria-hidden="true"></span><span class="seat-name">Computer</span></button>
+        <button role="tab" id="tab-duo" data-mode="duo" aria-controls="duo-setup"><span class="seat-art" aria-hidden="true"><i class="pc-ico" data-piece="wk"></i><i class="pc-ico" data-piece="bk"></i></span><span class="seat-name">Two players</span></button>
+        <button role="tab" id="tab-puzzle" data-mode="puzzle" aria-controls="puzzle-setup"><span class="seat-art" aria-hidden="true"><i class="pc-ico" data-piece="bn"></i><i class="kdot k-best"><svg viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></svg></i></span><span class="seat-name">Puzzles</span></button>
       </div>
-      <div id="solo-setup">
-        <h2 class="section-title">Choose your opponent</h2>
-        <ul class="opponents" id="opponents" role="radiogroup" aria-label="Opponent"></ul>
+
+      <div class="panel" id="solo-setup" role="tabpanel" aria-labelledby="tab-solo">
+        <ul class="lineup" id="opponents" role="radiogroup" aria-label="Opponent"></ul>
+        <div class="plate" id="opp-plate">
+          <span class="avatar" id="plate-avatar" aria-hidden="true"></span>
+          <div class="plate-text">
+            <p class="plate-name"><span id="plate-name"></span><span class="chip" id="plate-level"></span></p>
+            <p class="plate-blurb" id="plate-blurb"></p>
+            <p class="plate-rec"><span class="pips" id="plate-pips" aria-hidden="true"></span><span id="plate-rec"></span></p>
+          </div>
+        </div>
+        <div class="field" id="color-field">
+          <p class="field-label" id="color-label">You play</p>
+          <div class="segmented" id="color-pick" role="radiogroup" aria-labelledby="color-label">
+            <button role="radio" data-color="w"><span class="seg-piece" data-piece="wk"></span>White</button>
+            <button role="radio" data-color="r"><span class="seg-piece half"></span>Random</button>
+            <button role="radio" data-color="b"><span class="seg-piece" data-piece="bk"></span>Black</button>
+          </div>
+        </div>
+        <label class="row toggle home-feedback" id="home-fb-row"><span>Move feedback<small>Rates your moves as you play</small></span><input type="checkbox" id="home-feedback" role="switch"></label>
       </div>
-      <div id="duo-setup" hidden>
-        <h2 class="section-title">Two players, one phone</h2>
+
+      <div class="panel" id="duo-setup" role="tabpanel" aria-labelledby="tab-duo" hidden>
         <div class="duo-card">
           <label class="name-field"><span>Player 1</span><input id="name-1" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" placeholder="Name (optional)"></label>
+          <span class="vs" aria-hidden="true">v</span>
           <label class="name-field"><span>Player 2</span><input id="name-2" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Name (optional)"></label>
           <p class="duo-h2h" id="duo-h2h"></p>
-          <label class="row toggle"><span>Turn the board<small>After each move, so the player to move has their pieces at the bottom</small></span><input type="checkbox" id="home-turn" role="switch"></label>
-          <p class="duo-help">Pass the phone after each move. Hints and takebacks are for both players and are counted; both players' moves are rated after the game.</p>
         </div>
+        <!-- the colour field moves here from the Computer panel (one control, one remembered choice) -->
+        <label class="row toggle"><span>Turn the board<small>The player to move sits at the bottom</small></span><input type="checkbox" id="home-turn" role="switch"></label>
+        <p class="note">Pass the phone after each move. Hints and takebacks are counted for each player, and both are rated after the game.</p>
       </div>
-      <div id="puzzle-setup" hidden>
-        <h2 class="section-title">Puzzles</h2>
+
+      <div class="panel" id="puzzle-setup" role="tabpanel" aria-labelledby="tab-puzzle" hidden>
         <div class="pz-card">
           <p class="pz-big"><b id="pz-rating">1200</b><span>Puzzle rating</span></p>
           <div class="pz-stats">
             <p><b id="pz-streak">0</b><span>Streak</span></p>
-            <p><b id="pz-best">0</b><span>Best streak</span></p>
+            <p><b id="pz-best">0</b><span>Best</span></p>
             <p><b id="pz-solved">0</b><span>Solved</span></p>
           </div>
         </div>
         <button class="pz-daily" id="pz-daily"><span>Puzzle of the day<small id="pz-daily-sub"></small></span><i class="pz-tick" id="pz-daily-tick" aria-hidden="true"></i></button>
         <label class="pz-theme"><span>Theme</span><select id="pz-theme"></select></label>
-        <p class="duo-help">Find the best move: the opponent's replies play by themselves. A clean solve raises your rating; a wrong move, a hint that shows the piece or the move, or the solution lowers it. The first hint, a nudge, costs half.</p>
+        <div class="field">
+          <p class="field-label" id="diff-label">Difficulty</p>
+          <div class="segmented" id="diff-pick" role="radiogroup" aria-labelledby="diff-label">
+            <button role="radio" data-diff="easier">Easier</button>
+            <button role="radio" data-diff="normal">Normal</button>
+            <button role="radio" data-diff="harder">Harder</button>
+          </div>
+        </div>
+        <details class="note">
+          <summary>How your rating changes</summary>
+          <p>Find the best move; the opponent's replies play by themselves. A clean solve raises your rating. A wrong move, a hint that shows the piece or the move, or the solution lowers it. The first hint, a nudge, costs half. Only your first try at a puzzle counts.</p>
+        </details>
       </div>
     </div>
     <div class="home-foot">
-      <label class="row toggle home-feedback" id="home-fb-row"><span>Move feedback<small>Rates each of your moves as you play, and shows the best one</small></span><input type="checkbox" id="home-feedback" role="switch"></label>
-      <p class="seg-label" id="color-label" aria-hidden="true" hidden>Player 1 plays</p>
-      <div class="segmented" id="color-pick" role="radiogroup" aria-label="Play as">
-        <button role="radio" data-color="w"><span class="seg-piece" data-piece="wk"></span>White</button>
-        <button role="radio" data-color="r"><span class="seg-piece half"></span>Random</button>
-        <button role="radio" data-color="b"><span class="seg-piece" data-piece="bk"></span>Black</button>
-      </div>
-      <div class="segmented" id="diff-pick" role="radiogroup" aria-label="Difficulty" hidden>
-        <button role="radio" data-diff="easier">Easier</button>
-        <button role="radio" data-diff="normal">Normal</button>
-        <button role="radio" data-diff="harder">Harder</button>
-      </div>
-      <button class="primary" id="play">Play</button>
+      <button class="primary" id="play"><span id="play-label">Play</span><small id="play-sub"></small></button>
     </div>
+  </section>
+
+  <!-- Records and Settings: over Home (back to Home) or over the game, from Options (back to the game) -->
+  <section id="records" class="screen sub" role="dialog" aria-modal="true" aria-labelledby="records-title">
+    <header class="sub-head"><button class="back" data-back><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Home</span></button><h2 id="records-title">Records</h2></header>
+    <div class="screen-scroll" id="records-body"></div>
+  </section>
+  <section id="settings" class="screen sub" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <header class="sub-head"><button class="back" data-back><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Home</span></button><h2 id="settings-title">Settings</h2></header>
+    <div class="screen-scroll" id="settings-body"></div>
   </section>
 
   <div class="scrim" id="scrim"></div>
@@ -147,12 +188,20 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
   <section class="sheet" id="sheet-options" role="dialog" aria-modal="true" aria-labelledby="opt-title">
     <div class="grabber" aria-hidden="true"></div>
     <h2 id="opt-title">Options</h2>
+    <div class="go-pair">
+      <button class="go" id="opt-home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg><span>Home<small>New game, puzzles</small></span></button>
+      <button class="go" id="opt-records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5.5H5.5A3 3 0 0 0 8 10M16 5.5h2.5A3 3 0 0 1 16 10M12 13v4M9 20h6M10 17h4"/></svg><span>Records<small>Your results</small></span></button>
+    </div>
+    <h3 class="list-head" id="opt-game-head">This game</h3>
     <div class="list">
-      <button class="row" id="opt-new"><span>New game</span></button>
       <button class="row" id="opt-flip"><span>Flip board</span></button>
       <label class="row toggle" id="opt-turn-row" hidden><span>Turn the board<small>To the player to move, after each move</small></span><input type="checkbox" id="opt-turn" role="switch"></label>
       <button class="row" id="opt-share"><span>Share game (PGN)</span></button>
       <button class="row" id="opt-report"><span>Game report</span></button>
+    </div>
+    <h3 class="list-head" id="opt-settings-head">Settings</h3>
+    <!-- One settings list: it lives here while Options is open, and in the Settings screen while that is open -->
+    <div class="list" id="settings-list">
       <label class="row toggle"><span>Sound</span><input type="checkbox" id="opt-sound" role="switch"></label>
       <label class="row toggle"><span>Show legal moves</span><input type="checkbox" id="opt-legal" role="switch"></label>
       <div class="row theme-row"><span id="view-label">View</span>
@@ -163,9 +212,9 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
       </div>
       <div class="row theme-row"><span id="theme-label">Board</span>
         <div class="themes" role="radiogroup" aria-labelledby="theme-label">
-          <button role="radio" data-theme="sage" aria-label="Sage"></button>
-          <button role="radio" data-theme="walnut" aria-label="Walnut"></button>
-          <button role="radio" data-theme="slate" aria-label="Slate"></button>
+          <button role="radio" data-theme="sage"><i aria-hidden="true"></i>Sage</button>
+          <button role="radio" data-theme="walnut"><i aria-hidden="true"></i>Walnut</button>
+          <button role="radio" data-theme="slate"><i aria-hidden="true"></i>Slate</button>
         </div>
       </div>
       <button class="row accent" id="opt-update" hidden><span>Update ready — restart now</span></button>
