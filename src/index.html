@@ -75,9 +75,12 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
     <footer class="actions" aria-label="Game actions">
       <button class="action" id="btn-options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Options</span><i class="badge" id="update-dot" hidden></i></button>
       <button class="action" id="btn-resign"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4.5c3-2 6 1.5 9 0s3.5-1 3.5-1v9s-.5-.5-3.5 1-6-2-9 0"/></svg><span>Resign</span></button>
+      <button class="action" id="btn-solution" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Solution</span></button>
+      <button class="action" id="btn-retry" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5a7.5 7.5 0 1 0 2.2-6.1M5 3.5v4.6h4.6"/></svg><span>Retry</span></button>
       <button class="action" id="btn-plan" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c3-1 5-3.5 6.5-7S15 6 19 5"/><path d="M14.5 4.5L19 5l-.8 4.4"/></svg><span>Plan</span></button>
       <button class="action" id="btn-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg><span>Hint</span></button>
       <button class="action" id="btn-undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Undo</span></button>
+      <button class="action" id="btn-next" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h14M13 6l6 6-6 6"/></svg><span>Next</span></button>
       <button class="action" id="btn-erase" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 15.5l9-9a2 2 0 0 1 2.8 0l2.7 2.7a2 2 0 0 1 0 2.8l-7.5 7.5H8.5z"/><path d="M9 11l5.5 5.5M12 19.5h8"/></svg><span>Erase</span></button>
     </footer>
   </main>
@@ -91,6 +94,7 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
       <div class="segmented small mode-pick" id="mode-pick" role="radiogroup" aria-label="Game type">
         <button role="radio" data-mode="solo">Computer</button>
         <button role="radio" data-mode="duo">Two players</button>
+        <button role="radio" data-mode="puzzle">Puzzles</button>
       </div>
       <div id="solo-setup">
         <h2 class="section-title">Choose your opponent</h2>
@@ -106,6 +110,20 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
           <p class="duo-help">Pass the phone after each move. Hints and takebacks are for both players and are counted; both players' moves are rated after the game.</p>
         </div>
       </div>
+      <div id="puzzle-setup" hidden>
+        <h2 class="section-title">Puzzles</h2>
+        <div class="pz-card">
+          <p class="pz-big"><b id="pz-rating">1200</b><span>Puzzle rating</span></p>
+          <div class="pz-stats">
+            <p><b id="pz-streak">0</b><span>Streak</span></p>
+            <p><b id="pz-best">0</b><span>Best streak</span></p>
+            <p><b id="pz-solved">0</b><span>Solved</span></p>
+          </div>
+        </div>
+        <button class="pz-daily" id="pz-daily"><span>Puzzle of the day<small id="pz-daily-sub"></small></span><i class="pz-tick" id="pz-daily-tick" aria-hidden="true"></i></button>
+        <label class="pz-theme"><span>Theme</span><select id="pz-theme"></select></label>
+        <p class="duo-help">Find the best move: the opponent's replies play by themselves. A clean solve raises your rating; a wrong move, a hint that shows the piece or the move, or the solution lowers it. The first hint, a nudge, costs half.</p>
+      </div>
     </div>
     <div class="home-foot">
       <label class="row toggle home-feedback" id="home-fb-row"><span>Move feedback<small>Rates each of your moves as you play, and shows the best one</small></span><input type="checkbox" id="home-feedback" role="switch"></label>
@@ -114,6 +132,11 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
         <button role="radio" data-color="w"><span class="seg-piece" data-piece="wk"></span>White</button>
         <button role="radio" data-color="r"><span class="seg-piece half"></span>Random</button>
         <button role="radio" data-color="b"><span class="seg-piece" data-piece="bk"></span>Black</button>
+      </div>
+      <div class="segmented" id="diff-pick" role="radiogroup" aria-label="Difficulty" hidden>
+        <button role="radio" data-diff="easier">Easier</button>
+        <button role="radio" data-diff="normal">Normal</button>
+        <button role="radio" data-diff="harder">Harder</button>
       </div>
       <button class="primary" id="play">Play</button>
     </div>
@@ -199,8 +222,8 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
     <div class="grabber" aria-hidden="true"></div>
     <h2 id="about-title">NeutroChess</h2>
     <div class="sheet-text about">
-      <p>Chess against eight computer opponents, or pass and play with a friend on one phone. Works offline once installed.</p>
-      <p>Code, engine, the 3D pieces and board materials (rendered for this app), characters, icons and sounds are original to this project and released under the MIT licence. No third-party code or assets are included, except the game review's opening book: the move orders of the named openings in lichess-org/chess-openings, which are in the public domain (CC0).</p>
+      <p>Chess against eight computer opponents, pass and play with a friend on one phone, or puzzles. Works offline once installed.</p>
+      <p>Code, engine, the 3D pieces and board materials (rendered for this app), characters, icons and sounds are original to this project and released under the MIT licence. No third-party code or assets are included, except the game review's opening book (the move orders of the named openings in lichess-org/chess-openings) and the puzzles (3,000 chosen from the Lichess puzzle database, database.lichess.org). Both are in the public domain (CC0).</p>
       <p>Opponent ratings are approximate. Ratings are calibrated against Stockfish’s strength-limited mode and engine-accuracy measurements; see DECISIONS.md in the repository.</p>
       <p class="dim">Version <span id="about-version"></span></p>
     </div>

@@ -260,3 +260,72 @@ for (const view of ['3d', '2d']) test(`every handover: keys and the board answer
   expect(inTurn, 'long tasks while the board turns').toEqual([]);
   if (browserName === 'chromium') expect(p95).toBeLessThanOrEqual(17.5); // DECISIONS §15's frame budget, throttled Chromium
 });
+
+// Puzzles (DECISIONS §22). A crafted middlegame position (Black's queen drops on g3): every wrong move is judged by the
+// engine in the worker; taps must land at once meanwhile, and the keys must answer straight after every change of
+// puzzle (Next, Solution, Retry).
+const PZ_ENV = (data) => JSON.stringify({ schema: 1, rev: 1, tab: 'seed', at: 0, data });
+const PZ_HANG = { id: 'pz-resp', mode: 'puzzle', color: 'w', fen: 'r1b2rk1/pp3ppp/2nq1n2/3p4/3P4/2NB1N2/PPQ2PPP/R4RK1 b - - 0 12', moves: [], result: null, hints: 0, undos: 0, startedAt: 0, endedAt: null,
+  pz: { id: 'RESP1', line: ['d6g3', 'h2g3'], rating: 900, themes: ['crushing', 'hangingPiece'], open: null, daily: null, rated: true, help: 0, failed: false, done: null, shown: false, delta: null, streak: 0, fb: null } };
+const PZ_SETTINGS = { 'neutrochess:v1:settings': JSON.stringify({ schema: 1, rev: 1, data: { sound: false, mode: 'puzzle' } }) };
+
+for (const view of ['3d', '2d']) test(`solving puzzles never blocks taps: the engine judging moves, and every change of puzzle (${view}, throttled CPU)`, async ({ page, browserName }) => {
+  await page.addInitScript(probe);
+  await seed(page, null, { ...PZ_SETTINGS, 'neutrochess:v1:view': JSON.stringify({ schema: 1, rev: 1, data: { view } }), 'neutrochess:v1:puzzle': PZ_ENV(PZ_HANG) });
+  await throttle(page, browserName);
+  await page.goto('./');
+  await waitState(page, 'player');
+  await settled(page);
+  await resetGap(page);
+  const times = [], judged = [];
+  // Wrong moves: each is judged in the worker while Options opens and closes.
+  for (const [from, to] of [['a2', 'a3'], ['b2', 'b3'], ['a2', 'a4'], ['f3', 'e5']]) {
+    await waitState(page, 'player');
+    await move(page, from, to);
+    const t0 = Date.now();
+    await page.click('#btn-options', { timeout: 5000 });
+    await page.click('#sheet-options [data-close]', { timeout: 5000 });
+    times.push(await responseTime(page, 'btn-options', 'sheet-options', true));
+    await expect(page.locator('#status')).toHaveText('Try again', { timeout: 8000 });
+    judged.push(Date.now() - t0);
+    await hitTestActions(page);
+  }
+  // Every change of puzzle: the keys answer at once, and nothing invisible covers them.
+  for (const key of ['#btn-next', '#btn-solution', '#btn-retry', '#btn-next']) {
+    await waitState(page, ['player', 'over', 'waiting']);
+    await page.click(key, { timeout: 5000 });
+    await page.click('#btn-options', { timeout: 5000 });
+    await page.click('#sheet-options [data-close]', { timeout: 5000 });
+    times.push(await responseTime(page, 'btn-options', 'sheet-options', true));
+    await hitTestActions(page);
+  }
+  await waitState(page, 'player');
+  await page.click('#btn-hint', { timeout: 5000 }); // the nudge appears at once
+  await expect(page.locator('#opp-say')).not.toHaveText('', { timeout: 1000 });
+  const m = await metrics(page);
+  const worstDelay = Math.max(...m.input.map((i) => i.delay));
+  console.log(`[${browserName} ${view}] puzzles: verdicts ${judged.join(', ')} ms after the move (incl. a sheet open/close); worst input delay ${worstDelay.toFixed(1)}ms, worst response ${Math.max(...times).toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
+  expect(worstDelay).toBeLessThan(BUDGET);
+  expect(Math.max(...times)).toBeLessThan(BUDGET);
+  expect(m.maxGap).toBeLessThan(GAP_BUDGET);
+});
+
+test('the first puzzle: Start answers at once, and the puzzle is ready to solve soon after (throttled CPU)', async ({ page, browserName }) => {
+  await page.addInitScript(probe);
+  await seed(page, null, PZ_SETTINGS);
+  await throttle(page, browserName);
+  await page.goto('./');
+  await settled(page);
+  await resetGap(page);
+  const t0 = await page.evaluate(() => performance.now());
+  await page.click('#play'); // Start
+  await expect(page.locator('#home')).not.toHaveClass(/open/, { timeout: 3000 });
+  const shown = await responseTime(page, 'play', 'home', false);
+  await waitState(page, 'player', 10000);
+  const ready = await page.evaluate((t) => performance.now() - t, t0);
+  const m = await metrics(page);
+  console.log(`[${browserName}] first puzzle: Home closed ${shown.toFixed(1)}ms after Start; ready to solve after ${ready.toFixed(0)}ms (incl. the ${500} ms pause and the opponent's move); longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
+  expect(shown).toBeLessThan(BUDGET);
+  expect(ready).toBeLessThan(2000);
+  expect(m.maxGap).toBeLessThan(GAP_BUDGET);
+});

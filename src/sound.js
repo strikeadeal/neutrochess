@@ -59,5 +59,7 @@ export const sound = {
   check() { if (ready()) { tock(480, 0.5); chime([880], 0.07); } },
   end(kind) { if (ready()) chime(kind === 'win' ? [523, 659, 784] : kind === 'loss' ? [523, 440, 349] : [523, 523]); },
   tick() { if (ready()) tock(900, 0.12, 10); },
+  good() { if (ready()) { tock(420, 0.42); chime([659, 988], 0.07); } }, // puzzles: a right move
+  bad() { if (ready()) { tock(210, 0.55, 3); chime([233], 0.05); } }, // puzzles: a wrong one
   fall() { if (ready()) { tock(240, 0.55, 3); tock(300, 0.3, 4, 0.11); } }, // the king lands on its side
 };

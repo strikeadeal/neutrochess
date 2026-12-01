@@ -4,6 +4,10 @@ import { Position, START_FEN, WHITE, BLACK, FLAG_CASTLE, FLAG_EP, moveFrom, move
 import { OPPONENTS, opponentById, avatarSvg } from './opponents.js';
 import { createStore } from './store.js';
 import { classify, moveInfo, accuracy, CATEGORIES, KEY, MATE } from './review.js';
+import {
+  parseSet, pickPuzzle, dailyPuzzle, dateKey, progress as puzzleProgress, record, scoreOf, firstLook, judgeAlternative,
+  goalOf, goalSpoken, nudgeOf, aboutOf, solverColour, PRACTICE,
+} from './puzzle.js';
 import { sound, unlockAudio, setSoundEnabled, setSoundMaterial } from './sound.js';
 import { LOOK } from './look.js';
 import { pieceUrl } from './pieces.js';
@@ -43,12 +47,14 @@ if (safe) {
 // ---------------------------------------------------------------- state
 const store = createStore();
 // mode: the Home tab ('solo' or 'duo'); names: two-player names (Player 1, Player 2); turn: the board turns to the player to move.
-const settings = { sound: true, legal: true, theme: 'sage', flip: false, opp: 'pip', color: 'w', feedback: false, mode: 'solo', names: ['', ''], turn: true, ...store.loadSettings() };
+// Puzzles (§22): mode 'puzzle' is that Home tab (and what to resume at launch); pdiff and ptheme choose the next puzzle.
+const settings = { sound: true, legal: true, theme: 'sage', flip: false, opp: 'pip', color: 'w', feedback: false, mode: 'solo', names: ['', ''], turn: true, pdiff: 'normal', ptheme: 'any', ...store.loadSettings() };
 // '3d' (the redesign) or '2d' (the first release's design). Own key, neutrochess:v1:view, read by index.html before
 // the first paint. viewWanted runs ahead of view while a switch to 3D waits for its images to decode.
 let view = document.documentElement.dataset.view === '2d' ? '2d' : '3d', viewWanted = view;
 let game = null;          // persisted: { id, opp, color, chose, fen, moves[], result, hints, undos, startedAt, endedAt, feedback? }
                           // two-player (§21): { id, mode: 'duo', players: { w, b }, chose, fen, moves[], result, hints, undos, hintsBy, undosBy, ... }
+                          // a puzzle (§22, saved in its own key): { id, mode: 'puzzle', color (the solver), fen, moves[], result, pz: {...} }
 let pos = null;           // live Position
 let sans = [];
 let viewPly = null;       // null = live, else ply being reviewed
@@ -73,17 +79,22 @@ const cleanName = (t) => String(t || '').replace(/[\u0000-\u001f\u007f]/g, '').t
 const playerSide = () => (duo() ? pos.side : game.color === 'w' ? WHITE : BLACK);
 const startSide = () => (game.fen.split(' ')[1] === 'b' ? BLACK : WHITE);
 const moverAt = (ply) => (startSide() + ply) & 1;
+const moveNo = (i) => Math.floor((i + startSide()) / 2) + (parseInt(game.fen.split(' ')[5], 10) || 1); // ply index i's move number (a puzzle's FEN carries its own)
 const isPlayerTurn = () => game && !game.result && pos.side === playerSide();
 const opp = () => opponentById(game.opp);
+// Puzzles (DECISIONS §22) play on the game screen, but are saved in their own key: the game in progress stays saved.
+const puzzled = () => !!game && game.mode === 'puzzle';
+const saveKey = () => (puzzled() ? 'puzzle' : 'game');
 
 function persistSettings() { store.saveSettings(settings); }
 
 function persist() {
   if (readOnly || !game) return;
-  const r = store.saveGame(game);
+  // A puzzle move still waiting for the engine's verdict isn't saved: after an interruption it's played again.
+  const r = store.saveGame(judging ? { ...game, moves: game.moves.slice(0, -1) } : game, saveKey());
   if (r.ok) return;
   if (r.reason === 'conflict') {
-    const { game: current } = store.loadGame(); // adopt the newer state (and its revision)
+    const { game: current } = store.loadGame(saveKey()); // adopt the newer state (and its revision)
     if (current) adopt(current);
     toast('Updated from another window');
   }
@@ -149,7 +160,7 @@ function cancelEngine() {
 let engineHold = true; // released after the first paint, so launch work never competes with a search
 function maybeEngineMove(retries = 2) {
   // Hidden tabs don't search; returning to the foreground (onVisible -> resync) restarts it.
-  if (engineHold || readOnly || document.hidden || !game || duo() || game.result || pos.side === playerSide()) return;
+  if (engineHold || readOnly || document.hidden || !game || duo() || puzzled() || game.result || pos.side === playerSide()) return;
   const token = ++engineToken, o = opp(), t0 = performance.now();
   const gid = game.id, ply = game.moves.length;
   thinking = true;
@@ -158,7 +169,7 @@ function maybeEngineMove(retries = 2) {
     .then((r) => {
       const wait = Math.max(0, o.thinkMs * (0.7 + Math.random() * 0.6) - (performance.now() - t0));
       setTimeout(() => {
-        if (token !== engineToken || game.id !== gid || game.moves.length !== ply || game.result || duo()) return;
+        if (token !== engineToken || game.id !== gid || game.moves.length !== ply || game.result || duo() || puzzled()) return;
         thinking = false;
         const m = r.move && pos.moveFromUci(r.move);
         if (m) applyMove(m);
@@ -173,6 +184,7 @@ function maybeEngineMove(retries = 2) {
 }
 
 function requestHint() {
+  if (puzzled()) { puzzleHint(); return; }
   if (!isPlayerTurn() || viewPly !== null || hintBusy) return;
   if (hint) { announce(`Hint: ${hint.spoken}`); return; }
   const token = ++engineToken, gid = game.id, ply = game.moves.length;
@@ -218,7 +230,7 @@ function trimAnalysis() { // after undo: the scores for positions that no longer
   a.info.length = n;
 }
 function analyse() {
-  if (engineHold || readOnly || document.hidden || homeOpen || !game || !(game.result || game.feedback)) return;
+  if (engineHold || readOnly || document.hidden || homeOpen || !game || puzzled() || !(game.result || game.feedback)) return;
   const a = analysisOf() || (analysis = { gid: game.id, evals: [], best: [], better: [], second: [], book: [], info: [], busy: false, epoch: 0, fails: 0 });
   const i = a.evals.length, n = game.moves.length;
   if (a.busy || a.fails > 2 || i > n) return; // running, given up, or up to date
@@ -272,7 +284,7 @@ const shownPly = () => viewPly ?? (game && game.result ? game.moves.length : 0);
 const bestOrBetter = (mk) => ['excellent', 'good'].includes(mk.kind) ? 'best' : 'better';
 function plyText(ply) {
   const i = ply - 1, start = startSide(), mk = markAt(ply);
-  return `Move ${Math.floor((i + start) / 2) + 1}, ${((i + start) & 1) === 0 ? 'white' : 'black'}: ${spoken(sans[i])}`
+  return `Move ${moveNo(i)}, ${((i + start) & 1) === 0 ? 'white' : 'black'}: ${spoken(sans[i])}`
     + (mk ? `, ${KIND[mk.kind][0].toLowerCase()}${mk.detail ? `, ${mk.detail}` : ''}.${mk.better ? ` ${bestOrBetter(mk) === 'best' ? 'Best' : 'Better'} was ${spoken(mk.better.san)}.` : ''}` : '');
 }
 // The bubble is narrow on small phones, so an error with a detail shows just the detail: its glyph names the kind.
@@ -286,9 +298,10 @@ const sanHtml = (ply) => { const mk = markAt(ply), g = mk && KIND[mk.kind][1]; r
 // the engine's move when yours wasn't it. Tapping the move shows the full caption and that move on the board.
 let fbShown = '';
 function renderFeedback() {
+  if (puzzled()) { renderPuzzleLine(); return; }
   let k = game.feedback && !game.result ? sans.length : 0;
   while (k && moverAt(k - 1) !== playerSide()) k--;
-  const mk = k && markAt(k), i = k - 1, n = Math.floor((i + startSide()) / 2) + 1, white = ((i + startSide()) & 1) === 0;
+  const mk = k && markAt(k), i = k - 1, n = moveNo(i), white = ((i + startSide()) & 1) === 0;
   const html = !mk ? '' : `<span class="k-${mk.kind}"><i class="fb-n">${n}${white ? '.' : '…'} </i>${sans[i]} ${kicon(mk.kind)}<b>${KIND[mk.kind][0]}</b></span>`
     + (mk.better ? `<span class="k-best">${mk.better.san} ${kicon('best')}<b>Best</b></span>` : '');
   if (html === fbShown) return;
@@ -344,11 +357,13 @@ function adopt(g) {
   stopAnalysis(); analysis = null;
   if (spinning) spinning.finish();
   clearTimeout(turnTimer); turnTimer = 0;
+  clearTimeout(ptimer); ptimer = 0; judging = null; ptint = null; pnote = ''; phint = { ply: -1, level: 0 };
   game = g;
   if (duo()) { game.players ||= { w: '', b: '' }; game.hintsBy ||= [0, 0]; game.undosBy ||= [0, 0]; }
-  // The feedback line takes its room for the whole game (DECISIONS §20); the 3D camera refits round it.
-  const root = document.documentElement;
-  if (root.classList.contains('fb') !== !!game.feedback) { root.classList.toggle('fb', !!game.feedback); layoutBoard(); }
+  if (puzzled()) settlePuzzle();
+  // The feedback line takes its room for the whole game (DECISIONS §20) and every puzzle (§22); the 3D camera refits round it.
+  const root = document.documentElement, fb = !!game.feedback || puzzled();
+  if (root.classList.contains('fb') !== fb) { root.classList.toggle('fb', fb); layoutBoard(); }
   pos = new Position(game.fen);
   sans = [];
   const ok = [];
@@ -358,6 +373,7 @@ function adopt(g) {
     sans.push(pos.san(m)); pos.make(m); ok.push(u);
   }
   game.moves = ok;
+  if (puzzled() && game.pz.done) game.result = endOfPuzzle();
   seat = game.result ? pos.side ^ 1 : pos.side; // two players: facing the player to move (a finished game: the last mover)
   viewPly = null; selected = -1; hint = null; promoPending = null;
   unzoom();
@@ -365,6 +381,7 @@ function adopt(g) {
   renderAll();
   maybeEngineMove();
   analyse();
+  if (puzzled()) puzzleStep();
 }
 
 function newGame(oppId, chose) {
@@ -419,6 +436,7 @@ function computeLegal() {
 }
 
 function applyMove(m, { dropped = false } = {}) {
+  if (puzzled()) { puzzleMove(m, { dropped }); return; } // puzzles: judged against the line (DECISIONS §22)
   const san = pos.san(m), uci = pos.uci(m);
   const captured = pos.board[moveTo(m)] || (m & FLAG_EP);
   const byPlayer = pos.side === playerSide(), mover = pos.side, g = game;
@@ -466,7 +484,7 @@ function recordResult() {
 }
 
 function canUndo() {
-  if (!game || readOnly) return false;
+  if (!game || readOnly || puzzled()) return false;
   if (duo()) return game.moves.length > 0; // two players: the last move, whoever made it
   for (let i = 0; i < game.moves.length; i++) if (moverAt(i) === playerSide()) return true;
   return false;
@@ -522,6 +540,283 @@ function endGame(result, said) {
   analyse();
 }
 
+// ---------------------------------------------------------------- puzzles (DECISIONS §22)
+// A puzzle plays on the game screen as a game with mode 'puzzle', saved in its own key. game.pz holds the puzzle and how
+// it's going: { id, line (UCI: the opponent's move, then the solution), rating, themes, open, daily (the date, for the
+// puzzle of the day), rated, help (0 none, 1 the nudge, 2 the piece, 3 the move), failed, done (null, 'solved' or
+// 'failed'), shown (the solution was played), delta (the rating change it made), streak, fb (the last verdict:
+// { san, kind, ok, back })}. The opponent's moves come from the line. The engine is asked only about a move the line
+// doesn't have: in the worker, as an ordinary request with the usual stale-reply checks and watchdog.
+let puzzleSet = null, setLoading = null; // src/puzzles.txt, parsed; fetched when the Puzzles tab is first shown
+let ptimer = 0;                // the puzzle's next step (a move from the line, or taking a move back)
+let judging = null;            // a move waiting for the engine's verdict
+let ptint = null;              // { sq, ok }: your last move's square, tinted right or wrong
+let pnote = '';                // a word in the bubble ("That works too…")
+let phint = { ply: -1, level: 0 }; // the hints shown for the current move
+let pflip = false;             // a puzzle's Flip: a look from the other side until the next puzzle
+let nextToken = 0;
+const PZ = LOOK.puzzle;
+
+function loadPuzzles() {
+  return (setLoading ||= fetch('puzzles.txt')
+    .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
+    .then((t) => (puzzleSet = parseSet(t)))
+    .catch(() => { setLoading = null; return null; }));
+}
+const puzzleData = () => store.load('puzzles');
+const puzzleOf = (g = game) => ({ ...g.pz, fen: g.fen }); // the puzzle itself, for Retry and the words
+function puzzleInProgress() {
+  if (puzzled()) return !game.pz.done;
+  const s = store.loadGame('puzzle').game;
+  return !!(s && s.pz && !s.pz.done);
+}
+const puzzleIntro = () => `Puzzle, rated ${game.pz.rating}. ${goalSpoken(puzzleOf())}${isPlayerTurn() ? ' Your move.' : ''}`;
+
+// When a puzzle is adopted (launch, another tab, a new puzzle): a move that isn't the line's goes (it was wrong, or
+// still waiting for its verdict), and a solution cut short is completed.
+function settlePuzzle() {
+  const P = game.pz;
+  if (P.shown) game.moves = P.line.slice();
+  else if (!P.done) { let k = 0; while (k < game.moves.length && game.moves[k] === P.line[k]) k++; game.moves = game.moves.slice(0, k); }
+}
+// A finished puzzle's result: checkmate (the mated king lies down, as in games), or simply over.
+const endOfPuzzle = () => (pos.inCheck() && !pos.hasLegalMove() ? { result: pos.side === WHITE ? '0-1' : '1-0', reason: 'checkmate' } : { result: '*', reason: 'puzzle' });
+
+// From Home: Start or Continue (the puzzle in progress, else a new one), or the puzzle of the day.
+async function startPuzzles(src = null) {
+  settings.mode = 'puzzle'; persistSettings();
+  if (puzzled() && !game.pz.done && (!src || game.pz.daily === dateKey())) { renderAll(); puzzleStep(); return; }
+  if (!src) {
+    const { game: s } = store.loadGame('puzzle');
+    if (s && s.pz && !s.pz.done) { adopt(s); if (game.moves.length) announce(puzzleIntro()); return; }
+  }
+  await nextPuzzle(src);
+}
+
+// Start, Continue or the puzzle of the day on Home: Home stays up until the set is there (it's normally fetched while
+// the tab is shown), so the board never shows an empty position first.
+function fromHome(src = null) {
+  (puzzleSet ? Promise.resolve() : loadPuzzles()).then(() => { if (homeOpen) { closeHome(false); startPuzzles(src); } });
+}
+
+// The next puzzle (Next, Start): near your rating plus the difficulty, in the theme, unseen first; or today's.
+// Leaving one you've started (a move or a hint) counts as a miss.
+async function nextPuzzle(src = null) {
+  if (puzzled() && !game.pz.done && !game.pz.failed && (game.pz.help || game.moves.length > 1)) { game.pz.failed = true; recordAttempt(0); persist(); }
+  const token = ++nextToken, set = puzzleSet || (await loadPuzzles());
+  if (token !== nextToken) return; // tapped again meanwhile
+  const data = puzzleData(), att = data.att || {};
+  const p = set && (src === 'daily' ? dailyPuzzle(set)
+    : pickPuzzle(set, { rating: puzzleProgress(data).rating, difficulty: settings.pdiff, theme: settings.ptheme, seen: (id) => id in att, not: puzzled() ? game.pz.id : null }));
+  if (!p) { toast('Puzzles couldn’t be loaded. Try again.'); return; }
+  startPuzzle(p, { daily: src === 'daily' ? dateKey() : null, rated: !(p.id in att) });
+}
+
+function startPuzzle(p, { daily = null, rated = true } = {}) {
+  cancelEngine();
+  pflip = false;
+  const g = {
+    id: 'pz-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), mode: 'puzzle', color: solverColour(p) === 'White' ? 'w' : 'b',
+    fen: p.fen, moves: [], result: null, hints: 0, undos: 0, startedAt: Date.now(), endedAt: null,
+    pz: { id: p.id, line: p.line, rating: p.rating, themes: p.themes, open: p.open || null, daily, rated, help: 0, failed: false, done: null, shown: false, delta: null, streak: 0, fb: null },
+  };
+  settings.mode = 'puzzle'; persistSettings();
+  store.loadGame('puzzle'); // re-sync revision: starting fresh deliberately replaces the stored puzzle
+  if (planning) setPlanning(false, true);
+  game = g;
+  persist();
+  adopt(g); // the position before the opponent's move; puzzleStep plays it
+  if (motion()) $('scene').animate([{ opacity: 0.3 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+  applyUpdateIfWaiting(); // between puzzles: an update reloads straight onto this one
+}
+
+// What happens next, by itself: the opponent's move that sets the puzzle, a reply from the line, taking back a move
+// that isn't the line's, or (after Solution) the line's next move. Nothing while it's your move, while Home is open or
+// while the engine is judging. delay: when the last move lands.
+function puzzleStep(delay = 0) {
+  clearTimeout(ptimer); ptimer = 0;
+  if (!puzzled() || homeOpen || judging || readOnly) return;
+  const P = game.pz, n = game.moves.length, gid = game.id;
+  const go = (ms, fn) => { ptimer = setTimeout(() => { ptimer = 0; if (puzzled() && game.id === gid && game.moves.length === n && !homeOpen) fn(); }, ms); };
+  if (!P.done && n && game.moves[n - 1] !== P.line[n - 1]) { go(delay + PZ.takeback, takeBack); return; }
+  if (n >= P.line.length || (P.done ? !P.shown : n % 2)) return; // over, or your move
+  go(delay + (P.done ? PZ.solution : n ? PZ.reply : PZ.firstMove), () => playLine(pos.moveFromUci(P.line[n])));
+}
+
+// A move from the line: the opponent's, or either side's while the solution plays.
+function playLine(m) {
+  const P = game.pz, n = game.moves.length, san = pos.san(m), uci = pos.uci(m), mover = pos.side;
+  const captured = pos.board[moveTo(m)] || (m & FLAG_EP);
+  pos.make(m);
+  game.moves.push(uci); sans.push(san);
+  hint = null; selected = -1; ptint = null;
+  const end = P.done && n + 1 === P.line.length;
+  if (end) game.result = endOfPuzzle(); // the solution's last move: a mate lies the king down
+  persist();
+  computeLegal();
+  const land = viewPly === null ? renderBoard({ animate: true, move: m }) : 0;
+  renderMoves(); renderCaptures(); renderStatus(); renderButtons();
+  const check = pos.inCheck(), kingSq = pos.kings[pos.side], gid = game.id, mate = end && game.result.reason === 'checkmate';
+  later(land, () => {
+    if (check) sound.check(); else if (m & FLAG_CASTLE) sound.castle(); else if (captured) sound.capture(); else sound.move();
+    if (!puzzled() || game.id !== gid || viewPly !== null) return;
+    if (check) fx(mate ? 'mate' : 'check', kingSq);
+  });
+  const who = `${COLOUR[mover]} played ${spoken(san)}.`;
+  announce(n === 0 ? `Puzzle, rated ${P.rating}. ${who} ${goalSpoken(puzzleOf())}` : P.done ? `${who}${end ? ' That was the solution.' : ''}` : `${who} Your move.`);
+  puzzleStep(land);
+}
+
+// Your move. The line's move or a checkmate is right at once (the rules core); anything else waits for the engine.
+function puzzleMove(m, { dropped = false } = {}) {
+  const P = game.pz, i = game.moves.length, look = firstLook(pos, m, P.line, i), to = moveTo(m);
+  const san = pos.san(m), uci = pos.uci(m), gid = game.id;
+  pos.make(m);
+  game.moves.push(uci); sans.push(san);
+  hint = null; selected = -1; pnote = '';
+  const right = look !== 'judge', final = look === 'mate' || i === P.line.length - 1, v = { ok: true, kind: 'best' };
+  if (right) setVerdict(i, to, v, final); else { judging = { gid, ply: i + 1 }; ptint = null; }
+  computeLegal();
+  const land = viewPly === null ? renderBoard({ animate: !dropped, move: m, dropped }) : 0;
+  renderMoves(); renderCaptures(); renderStatus(); renderButtons();
+  if (right) { afterVerdict(i, to, v, final, land); return; }
+  // The engine: this move and the line's, each scored by a search of the position after it (DECISIONS §22).
+  const token = ++engineToken, t0 = performance.now();
+  const done = (scores) => {
+    if (token !== engineToken || !judging || !puzzled() || game.id !== gid || game.moves.length !== i + 1) return; // stale
+    judging = null;
+    const w = scores ? judgeAlternative({ alt: scores[0], stored: scores[1], mateLine: P.themes.includes('mate'), movesLeft: (P.line.length - i + 1) >> 1 })
+      : { ok: false, kind: 'mistake' }; // no verdict in time: the database's only-move rule says it's wrong
+    setVerdict(i, to, w, i === P.line.length - 1);
+    renderTint(); renderStatus(); renderButtons();
+    afterVerdict(i, to, w, i === P.line.length - 1, Math.max(0, land - (performance.now() - t0)));
+  };
+  engine.search({ game: gid + ':judge', fen: game.fen, moves: game.moves.slice(0, i), opts: { judge: [uci, P.line[i]] } }, 6000)
+    .then((r) => done(r.scores), (e) => { if (e !== 'cancelled') done(null); });
+}
+
+// The verdict's state: the line above the board, the tint, and the result (recorded at once, so quitting can't undo it).
+function setVerdict(i, to, v, final) {
+  const P = game.pz;
+  P.fb = { san: sans[i], kind: v.kind, ok: v.ok, back: !v.ok || (!final && v.kind !== 'best') };
+  ptint = { sq: to, ok: v.ok };
+  if (v.ok && final) { P.done = 'solved'; game.result = endOfPuzzle(); game.endedAt = Date.now(); recordAttempt(scoreOf(P)); }
+  else if (!v.ok && !P.failed) { P.failed = true; recordAttempt(0); }
+  if (v.ok && P.fb.back) pnote = 'That works too, but the puzzle has another line.';
+  persist();
+}
+// Its sound, motion and words, when the piece lands; then the reply, or the move is taken back.
+function afterVerdict(i, to, v, final, land) {
+  const P = game.pz, gid = game.id, mate = final && game.result?.reason === 'checkmate', kingSq = pos.kings[pos.side];
+  later(land, () => {
+    if (!puzzled() || game.id !== gid) return;
+    if (v.ok && final) sound.end('win'); else if (v.ok) sound.good(); else sound.bad();
+    if (viewPly !== null) return;
+    fx(v.ok ? 'good' : 'bad', to);
+    if (mate) { fx('mate', kingSq); later(Math.round(M.mate * 0.5), () => { if (game.id === gid && viewPly === null) zoomTo(kingSq); }); }
+  });
+  const said = `You played ${spoken(sans[i])}. ${v.ok && P.fb.back ? 'That works too, but the puzzle has another line.' : KIND[v.kind][0] + '.'}`;
+  if (v.ok && final) {
+    const r = P.delta == null ? ' Not rated.' : ` Rating ${puzzleProgress(puzzleData()).rating}, ${P.delta >= 0 ? 'up' : 'down'} ${Math.abs(P.delta)}.`;
+    announce(`${said} Solved!${r}${P.streak > 1 ? ` ${P.streak} in a row.` : ''}`);
+  } else announce(`${said}${P.fb.back ? ' Try again.' : ''}`);
+  puzzleStep(land);
+}
+function takeBack() {
+  game.moves.pop(); sans.pop(); pos.unmake();
+  ptint = null; selected = -1;
+  persist();
+  computeLegal();
+  renderBoard({ animate: true }); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
+}
+const renderTint = () => { for (let v = 0; v < 64; v++) { const sq = sqAt(v); sqEls[v].classList.toggle('pz-ok', !!ptint && ptint.ok && sq === ptint.sq); sqEls[v].classList.toggle('pz-no', !!ptint && !ptint.ok && sq === ptint.sq); } };
+
+// A first attempt changes the rating (and a daily result the day's tick); later ones change nothing (DECISIONS §22).
+function recordAttempt(score) {
+  const P = game.pz;
+  let before = 0, after = 0, first = false, streak = 0;
+  store.update('puzzles', (d) => {
+    first = !(P.id in (d.att || {}));
+    before = puzzleProgress(d).rating;
+    record(d, P.id, score, P.rating, Date.now(), P.daily);
+    ({ rating: after, streak } = puzzleProgress(d));
+  });
+  if (first) { P.delta = after - before; P.streak = streak; }
+}
+
+// Hint: the nudge (the puzzle's idea), then the piece, then the move. The nudge is for the whole puzzle; the piece and
+// the move are for the current move.
+function puzzleHint() {
+  const P = game.pz, i = game.moves.length;
+  if (P.done || !isPlayerTurn() || viewPly !== null || judging) return;
+  const m = pos.moveFromUci(P.line[i]);
+  if (!m) return;
+  const level = Math.min(3, (phint.ply === i ? phint.level : Math.min(P.help, 1)) + 1), from = moveFrom(m);
+  phint = { ply: i, level };
+  if (level > P.help) { P.help = level; persist(); }
+  pnote = '';
+  game.hints++;
+  if (level === 1) announce(`Hint: ${nudgeOf(P)}`);
+  else if (level === 2) { hint = { from, to: -1 }; announce(`Hint: the ${PIECE_NAMES[pos.board[from] & 7]} on ${sqName(from)}.`); }
+  else { hint = { from, to: moveTo(m), spoken: spoken(pos.san(m)) }; announce(`Hint: ${hint.spoken}.`); }
+  renderBoard(); renderStatus(); renderButtons();
+}
+
+// Solution: back to the line, then the rest of it plays. A miss.
+function showSolution() {
+  if (!puzzled() || game.pz.done) return;
+  const P = game.pz;
+  cancelEngine(); clearTimeout(ptimer); ptimer = 0; judging = null; hint = null; ptint = null; pnote = '';
+  let back = false;
+  while (game.moves.length && game.moves.at(-1) !== P.line[game.moves.length - 1]) { game.moves.pop(); sans.pop(); pos.unmake(); back = true; }
+  if (!P.failed) { P.failed = true; recordAttempt(0); }
+  P.done = 'failed'; P.shown = true; game.result = { result: '*', reason: 'puzzle' }; game.endedAt = Date.now();
+  persist();
+  computeLegal();
+  renderBoard({ animate: back }); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
+  announce('The solution.');
+  puzzleStep(back ? 200 : 0);
+}
+function retryPuzzle() { if (puzzled()) startPuzzle(puzzleOf(), { rated: false }); }
+
+// The words on the screen: the status, the bubble, and the line above the board.
+function puzzleStatus() {
+  const P = game.pz;
+  if (P.done) return [`${P.done === 'solved' ? 'Solved' : 'Missed'}${P.delta != null ? ` ${P.delta < 0 ? '−' : '+'}${Math.abs(P.delta)}` : ''}`, false]; // no number: not rated
+  if (judging) return ['Checking…', false];
+  if (P.fb && P.fb.back) return ['Try again', true];
+  return [isPlayerTurn() ? 'Your move' : `${COLOUR[pos.side]} to move`, false];
+}
+function puzzleBubble() {
+  const P = game.pz;
+  if (P.done) return [P.done === 'solved' && P.streak > 1 ? `${P.streak} in a row` : '', aboutOf(P)].filter(Boolean).join(' · ');
+  return pnote || (P.help ? nudgeOf(P) : '');
+}
+function renderPuzzleLine() {
+  const P = game.pz, f = P.fb;
+  const left = f ? `<span class="k-${f.kind}">${f.san} ${kicon(f.kind)}<b>${f.ok && f.back ? 'Also good' : KIND[f.kind][0]}</b></span>`
+    : `<span>${COLOUR[game.color === 'w' ? WHITE : BLACK]} to play</span>`;
+  const right = P.done ? `<span class="${P.done === 'solved' ? 'k-best' : 'k-blunder'}"><b>${P.shown ? 'Solution' : P.done === 'solved' ? 'Solved' : 'Missed'}</b></span>`
+    : `<span class="pz-goal">${goalOf(P)}</span>`;
+  if (left + right !== fbShown) $('feedback').innerHTML = fbShown = left + right;
+}
+
+// Home's Puzzles tab: your rating and streaks, the puzzle of the day, the theme and the difficulty.
+function renderPuzzleHome() {
+  const pr = puzzleProgress(puzzleData());
+  $('pz-rating').textContent = pr.rating.toLocaleString('en') + (pr.provisional ? '?' : '');
+  $('pz-streak').textContent = pr.streak; $('pz-best').textContent = pr.best; $('pz-solved').textContent = pr.solved;
+  $('pz-daily-sub').textContent = pr.dailyDone ? `Done today${pr.dailyRun > 1 ? ` · ${pr.dailyRun} days in a row` : ''}`
+    : pr.dailyRun ? `${pr.dailyRun} day${pr.dailyRun === 1 ? '' : 's'} in a row so far` : 'A new one every day';
+  $('pz-daily').classList.toggle('done', pr.dailyDone);
+  $('pz-daily').setAttribute('aria-label', `Puzzle of the day. ${$('pz-daily-sub').textContent}.`);
+  const sel = $('pz-theme');
+  if (!sel.options.length) sel.innerHTML = '<option value="any">Any theme</option>' + Object.entries(PRACTICE).map(([k, [name]]) => `<option value="${k}">${name}</option>`).join('');
+  sel.value = PRACTICE[settings.ptheme] ? settings.ptheme : 'any';
+  for (const b of $('diff-pick').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.diff === settings.pdiff));
+  setTimeout(loadPuzzles, 300); // in the background, so Start has it
+}
+
 // ---------------------------------------------------------------- board rendering (3D: the camera is board3d.js; 2D below)
 const M = LOOK.motion;
 document.documentElement.style.setProperty('--mark', LOOK.plan.mark);
@@ -535,7 +830,7 @@ let spinning = null;
 // Two-player games (§21): with Turn the board on, the side at the bottom (`seat`) follows the player to move once
 // each move lands; with it off, the board is fixed (White at the bottom, and Flip works as usual).
 let seat = WHITE;
-const flipped = () => (!game ? settings.flip : duo() ? (settings.turn ? seat === BLACK : settings.flip) : (game.color === 'b') !== settings.flip);
+const flipped = () => (!game ? settings.flip : duo() ? (settings.turn ? seat === BLACK : settings.flip) : (game.color === 'b') !== (puzzled() ? pflip : settings.flip));
 const bottomSide = () => (flipped() ? BLACK : WHITE);
 const sqAt = (v) => (flipped() ? (v >> 3) * 16 + (7 - (v & 7)) : (7 - (v >> 3)) * 16 + (v & 7));
 const visOf = (sq) => (flipped() ? { x: 7 - (sq & 7), y: sq >> 4 } : { x: sq & 7, y: 7 - (sq >> 4) });
@@ -635,6 +930,8 @@ function renderBoard({ animate = false, move = 0, dropped = false } = {}) {
     cls.toggle('sel', sq === selected);
     cls.toggle('check', sq === checkSq);
     cls.toggle('hint', !!hint && (sq === hint.from || sq === hint.to));
+    cls.toggle('pz-ok', !!ptint && ptint.ok && sq === ptint.sq); // puzzles: the square of your last move, right or wrong
+    cls.toggle('pz-no', !!ptint && !ptint.ok && sq === ptint.sq);
     cls.toggle('tgt', tgt && settings.legal);
     cls.toggle('occ', tgt && !!pc);
     cls.toggle('mark', marks.squares.has(sq));
@@ -910,7 +1207,7 @@ function unzoom() { if (zoomAnim) { zoomAnim.cancel(); zoomAnim = null; } }
 // it turns the board until the next move turns it to that player.
 function flipBoard() {
   selected = -1;
-  const done = () => { if (duo() && settings.turn) seat ^= 1; else { settings.flip = !settings.flip; persistSettings(); } reoriented(); };
+  const done = () => { if (duo() && settings.turn) seat ^= 1; else if (puzzled()) pflip = !pflip; else { settings.flip = !settings.flip; persistSettings(); } reoriented(); };
   if (!staged() || !game) { done(); return; }
   orbit(M.flip, done);
 }
@@ -983,7 +1280,7 @@ function setTurn(on) { // the Turn the board switch, on Home or in Options: the 
 
 function renderArrow() {
   let html = '';
-  const mk = game && markAt(shownPly())?.better, arrow = hint && viewPly === null ? hint : mk;
+  const mk = game && markAt(shownPly())?.better, arrow = hint && hint.to >= 0 && viewPly === null ? hint : mk; // a puzzle's second hint marks only the piece
   $('arrows').classList.toggle('better', !!mk); // review: the engine's move, in green
   if (arrow) {
     const a = visOf(arrow.from), b = visOf(arrow.to), col = mk ? (view === '2d' ? 'rgba(40,170,80,.85)' : '#7fdc8f') : (view === '2d' ? 'rgba(60,150,255,.85)' : '#7cc4ff');
@@ -1039,6 +1336,15 @@ function renderOpponent() {
     $('me-dot').className = 'side-dot ' + 'wb'[bot];
     $('opp-panel').setAttribute('aria-label', `${nameOf(top)}, ${COLOUR[top].toLowerCase()}`);
     $('me-panel').setAttribute('aria-label', `${nameOf(bot)}, ${COLOUR[bot].toLowerCase()}`);
+  } else if (puzzled()) { // the top panel is the puzzle (the defending side's king); the bottom one is you
+    const P = game.pz;
+    $('opp-avatar').innerHTML = `<span class="seat-king p-${game.color === 'w' ? 'b' : 'w'}k"></span>`;
+    $('opp-name').textContent = P.daily ? 'Puzzle of the day' : 'Puzzle';
+    chip.textContent = `Rated ${P.rating}`; chip.hidden = false;
+    $('me-name').textContent = 'You';
+    $('me-dot').className = 'side-dot ' + game.color;
+    $('opp-panel').setAttribute('aria-label', `Puzzle, rated ${P.rating}`);
+    $('me-panel').setAttribute('aria-label', 'You');
   } else {
     const o = opp();
     $('opp-avatar').innerHTML = avatarSvg(o);
@@ -1050,7 +1356,7 @@ function renderOpponent() {
     $('me-panel').setAttribute('aria-label', 'You');
   }
   // Two players: every move is announced with the names, so the status line isn't a second live region.
-  $('status').setAttribute('aria-live', duo() ? 'off' : 'polite');
+  $('status').setAttribute('aria-live', duo() || puzzled() ? 'off' : 'polite'); // puzzles announce every step themselves
   renderSeats();
 }
 // The panel beside each army belongs to that side (B5): when the board shows the opponent's colour at the bottom,
@@ -1059,6 +1365,7 @@ function renderSeats() {
   const root = document.documentElement;
   root.classList.toggle('swap', !!game && !duo() && bottomSide() !== playerSide()); // two players: the panels are seats
   root.classList.toggle('duo', duo());
+  root.classList.toggle('pz', puzzled());
 }
 
 let bubbleText = '';
@@ -1069,7 +1376,7 @@ function renderStatus() {
   if (!game) return;
   const bubble = $('opp-bubble');
   const mk = markAt(shownPly());
-  const line = mk ? caption(mk) : duo() ? '' : bubbleText; // the strip shows the move; two players: review captions only
+  const line = mk ? caption(mk) : duo() ? '' : puzzled() ? puzzleBubble() : bubbleText; // the strip shows the move; two players: review captions only
   bubble.classList.toggle('thinking', thinking);
   renderFeedback();
   bubble.classList.toggle('quiet', !thinking && !line);
@@ -1077,6 +1384,7 @@ function renderStatus() {
   const st = $('status');
   let text = '', alert = false;
   if (viewPly !== null) text = `Move ${viewPly} of ${game.moves.length}`;
+  else if (puzzled()) [text, alert] = puzzleStatus();
   else if (game.result) text = resultText().title;
   else if (thinking) text = `${opp().name} is thinking…`;
   else if (duo()) { // the player at the bottom is "you"; on a fixed board the one at the top may be to move
@@ -1095,9 +1403,14 @@ function renderStatus() {
 }
 
 function renderButtons() {
-  const live = game && !readOnly;
+  const live = game && !readOnly, pz = puzzled(), P = pz && game.pz;
+  // Puzzles (§22): Solution (Retry once it's over) in Resign's place, Next in Undo's. Plan's Erase takes the last place.
+  $('btn-resign').hidden = pz; $('btn-solution').hidden = !pz || !!P.done; $('btn-retry').hidden = !pz || !P.done;
+  $('btn-undo').hidden = pz || planning; $('btn-next').hidden = !pz || planning; $('btn-erase').hidden = !planning;
   $('btn-resign').disabled = !live || !!game.result;
-  $('btn-hint').disabled = !live || !isPlayerTurn() || viewPly !== null;
+  $('btn-solution').disabled = !live || !pz || viewPly !== null;
+  $('btn-next').classList.toggle('ready', !!P && !!P.done);
+  $('btn-hint').disabled = !live || !isPlayerTurn() || viewPly !== null || !!judging;
   $('btn-hint').classList.toggle('busy', hintBusy);
   $('btn-undo').disabled = !canUndo();
   $('btn-plan').disabled = !game;
@@ -1114,8 +1427,8 @@ function renderMoves() {
   let html = '';
   if (!sans.length) html = '<li class="empty">No moves yet</li>';
   for (let i = 0; i < sans.length; i++) {
-    const moveNo = Math.floor((i + start) / 2) + 1, white = ((i + start) & 1) === 0;
-    if (white || i === 0) html += `<li><span class="num">${moveNo}.${white ? '' : '..'}</span>`;
+    const no = moveNo(i), white = ((i + start) & 1) === 0;
+    if (white || i === 0) html += `<li><span class="num">${no}.${white ? '' : '..'}</span>`;
     html += `<button class="san" data-ply="${i + 1}" aria-label="${plyText(i + 1)}"${i + 1 === current ? ' aria-current="true"' : ''}>${sanHtml(i + 1)}</button>`;
     if (!white || i === sans.length - 1) html += '</li>';
   }
@@ -1355,7 +1668,7 @@ const hasPlan = () => marks.arrows.length > 0 || marks.squares.size > 0;
 function setPlanning(on, quietly = false) {
   planning = on; erasing = false; planFrom = -1; pdrag = null;
   $('btn-plan').setAttribute('aria-pressed', String(on));
-  $('btn-undo').hidden = on; $('btn-erase').hidden = !on;
+  renderButtons(); // Erase takes the last key's place
   if (on) { selected = -1; toast('Drag for arrows, tap to mark'); } // the toast is a live region too
   else if (!quietly) announce('Plan mode off.');
   if (game && !quietly) renderBoard(); // quietly: a new game is about to render its own board
@@ -1492,27 +1805,35 @@ function closeSheet(restore = true) {
 }
 function closeAllSheets() { closeSheet(false); }
 
-function openHome(focus = true) {
+// tab: which Home tab to show; by default the one for what's on the game screen.
+function openHome(focus = true, tab = null) {
   closeSheet(false);
   stopAnalysis(); // paused: closing Home resumes it
+  clearTimeout(ptimer); ptimer = 0; // a puzzle's next step waits too
   homeOpen = true;
-  if (game) homeMode = duo() ? 'duo' : 'solo'; // the tab of the game in progress
+  homeMode = tab || (game ? (duo() ? 'duo' : puzzled() ? 'puzzle' : 'solo') : homeMode);
   renderHome();
   $('home').classList.add('open');
-  $('home-close').hidden = !game;
   updateInert();
   if (focus) $('home').querySelector('[aria-checked="true"]')?.focus({ preventScroll: true });
   applyUpdateIfWaiting();
 }
 
-function closeHome() {
+// restore: go back to what the chosen tab has in progress (Back to game / Back to puzzle). Starting something new doesn't.
+function closeHome(restore = true) {
   homeOpen = false;
   $('home').classList.remove('open');
   updateInert();
+  if (restore && homeMode === 'puzzle' && !puzzled() && puzzleInProgress()) startPuzzles();
+  else if (restore && homeMode !== 'puzzle' && puzzled()) { const { game: g } = store.loadGame(); if (g) adopt(g); }
+  // Launch resumes what was on screen last (§22), so the remembered tab follows it.
+  const m = !game ? settings.mode : puzzled() ? 'puzzle' : duo() ? 'duo' : 'solo';
+  if (settings.mode !== m) { settings.mode = m; persistSettings(); }
+  if (puzzled()) puzzleStep();
   analyse();
 }
 
-let homeOpp = settings.opp, homeColor = settings.color, homeMode = settings.mode === 'duo' ? 'duo' : 'solo';
+let homeOpp = settings.opp, homeColor = settings.color, homeMode = ['duo', 'puzzle'].includes(settings.mode) ? settings.mode : 'solo';
 // Two players: the head-to-head for the names entered, in either colour (unnamed games aren't tallied).
 function headToHead(a, b) {
   const k = (t) => cleanName(t).toLowerCase();
@@ -1529,11 +1850,17 @@ function renderDuoHome() {
   $('duo-h2h').textContent = headToHead(...settings.names);
 }
 function renderHome() {
-  const isDuo = homeMode === 'duo';
+  const isDuo = homeMode === 'duo', isPz = homeMode === 'puzzle';
   for (const b of $('mode-pick').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.mode === homeMode));
-  $('solo-setup').hidden = isDuo; $('duo-setup').hidden = !isDuo;
-  $('home-fb-row').hidden = isDuo; // move feedback is off in two-player games
+  $('solo-setup').hidden = isDuo || isPz; $('duo-setup').hidden = !isDuo; $('puzzle-setup').hidden = !isPz;
+  $('home-fb-row').hidden = isDuo || isPz; // move feedback is off in two-player games
   $('color-label').hidden = !isDuo;
+  $('color-pick').hidden = isPz; $('diff-pick').hidden = !isPz;
+  // Back: to the puzzle on screen, or to the game in progress (which isn't on screen while a puzzle is).
+  $('home-close').hidden = isPz ? !puzzled() : puzzled() ? !store.loadGame().game : !game;
+  $('home-close').textContent = isPz ? 'Back to puzzle' : 'Back to game';
+  $('play').textContent = isPz ? (puzzleInProgress() ? 'Continue' : 'Start') : 'Play';
+  if (isPz) renderPuzzleHome();
   $('color-pick').setAttribute('aria-label', isDuo ? 'Player 1 plays' : 'Play as');
   $('name-1').value = settings.names[0]; $('name-2').value = settings.names[1];
   $('home-turn').checked = settings.turn;
@@ -1566,8 +1893,8 @@ function fillOptions() {
   $('opt-turn-row').hidden = !duo();
   $('opt-turn').checked = settings.turn;
   $('opt-flip').disabled = !game;
-  $('opt-share').disabled = !game || !game.moves.length;
-  $('opt-report').disabled = !game || !game.result || readOnly;
+  $('opt-share').disabled = !game || !game.moves.length || puzzled();
+  $('opt-report').disabled = !game || !game.result || readOnly || puzzled();
 }
 
 function fillGameOver() {
@@ -1607,7 +1934,7 @@ function pgn() {
   const each = (a) => `${plain(nameOf(WHITE))} ${a[WHITE]}, ${plain(nameOf(BLACK))} ${a[BLACK]}`;
   let body = duo() ? `{Pass and play. Hints: ${each(game.hintsBy)}; takebacks: ${each(game.undosBy)}} ` : `{Hints: ${game.hints}, takebacks: ${game.undos}} `, start = startSide();
   sans.forEach((s, i) => {
-    const white = ((i + start) & 1) === 0, no = Math.floor((i + start) / 2) + 1;
+    const white = ((i + start) & 1) === 0, no = moveNo(i);
     if (white) body += `${no}. `; else if (i === 0) body += `${no}... `;
     body += s + ' ';
   });
@@ -1707,6 +2034,13 @@ function checkForUpdate() {
 function resync() {
   // Another tab (or an earlier session) may have saved since we last looked.
   if (readOnly) return;
+  if (puzzled()) { // the puzzle key; a verdict on its way finishes first
+    if (judging) return;
+    const { game: s } = store.loadGame('puzzle');
+    if (s && (s.id !== game.id || s.moves.length !== game.moves.length || !!s.pz?.done !== !!game.pz.done)) adopt(s);
+    else if (!homeOpen) puzzleStep(); // re-arm a step lost while suspended
+    return;
+  }
   const { game: stored, newer } = store.loadGame();
   if (newer) { goReadOnly(); return; }
   if (stored && game && stored.id === game.id && stored.moves.length === game.moves.length && !!stored.result === !!game.result) {
@@ -1745,6 +2079,9 @@ function wire() {
   $('btn-plan').addEventListener('click', () => setPlanning(!planning));
   $('btn-erase').addEventListener('click', () => setErasing(!erasing));
   $('btn-undo').addEventListener('click', undo);
+  $('btn-solution').addEventListener('click', showSolution);
+  $('btn-retry').addEventListener('click', retryPuzzle);
+  $('btn-next').addEventListener('click', () => nextPuzzle());
   $('resign-confirm').addEventListener('click', () => { closeSheet(false); resign(); });
   $('scrim').addEventListener('click', () => closeSheet());
   for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => closeSheet());
@@ -1795,15 +2132,25 @@ function wire() {
   });
   $('play').addEventListener('click', () => {
     unlockAudio();
-    if (game && !game.result && game.moves.length) { openSheet('sheet-abandon'); return; }
-    closeHome(); startFromHome();
+    if (homeMode === 'puzzle') { fromHome(); return; } // the game in progress stays saved
+    const g = puzzled() ? store.loadGame().game : game; // while a puzzle is on screen, the game in progress is in storage
+    if (g && !g.result && g.moves.length) { openSheet('sheet-abandon'); return; }
+    closeHome(false); startFromHome();
   });
-  $('abandon-confirm').addEventListener('click', () => { closeSheet(false); closeHome(); startFromHome(); });
+  $('abandon-confirm').addEventListener('click', () => { closeSheet(false); closeHome(false); startFromHome(); });
+  $('pz-daily').addEventListener('click', () => { unlockAudio(); fromHome('daily'); });
+  $('pz-theme').addEventListener('change', (e) => { settings.ptheme = e.target.value; persistSettings(); });
+  $('diff-pick').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    settings.pdiff = b.dataset.diff; persistSettings(); renderPuzzleHome();
+  });
   $('mode-pick').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     homeMode = settings.mode = b.dataset.mode; persistSettings();
     renderHome();
+    if (homeMode === 'puzzle') loadPuzzles(); // in the background, so Start has it
   });
   for (const [i, id] of [[0, 'name-1'], [1, 'name-2']]) {
     const el = $(id);
@@ -1834,7 +2181,8 @@ function wire() {
   addEventListener('pagehide', () => { if (game) persist(); });
   addEventListener('pageshow', (e) => { if (e.persisted) onVisible(); });
   addEventListener('storage', (e) => {
-    if (e.key === store.key('game') && !drag && !promoPending) resync();
+    if (e.key === store.key(saveKey()) && !drag && !promoPending) resync();
+    if (e.key === store.key('puzzles') && homeOpen && homeMode === 'puzzle') renderPuzzleHome(); // another tab's progress
   });
   reducedMotion.addEventListener?.('change', () => renderBoard());
 }
@@ -1921,6 +2269,7 @@ function exposeForTests() {
     camera: () => ({ ...cam }),
     facing: () => (game && !spinning && !turnTimer ? 'wb'[bottomSide()] : null), // the colour at the bottom, once settled
     failEngine: () => engine.fail('timeout'), // the watchdog firing
+    puzzle: () => (puzzled() ? { ...game.pz, fen: game.fen, moves: [...game.moves], judging: !!judging, flipped: flipped() } : null),
   };
 }
 
@@ -1941,9 +2290,14 @@ function boot() {
   if (newer) goReadOnly();
   // Skip the opening slide-in on launch.
   document.documentElement.classList.add('booting');
-  if (saved) adopt(saved);
-  if (!saved || saved.result) openHome(false);
-  else if (!saved.moves.length && !duo()) say(opp().lines.hi);
+  // Puzzles (§22): a puzzle in progress resumes exactly where it was; with puzzles chosen, Home opens on that tab.
+  const pzSaved = settings.mode === 'puzzle' ? store.loadGame('puzzle').game : null;
+  if (pzSaved && pzSaved.pz && !pzSaved.pz.done) { adopt(pzSaved); if (game.moves.length) announce(puzzleIntro()); } // else the first move announces it
+  else {
+    if (saved) adopt(saved);
+    if (!saved || saved.result || settings.mode === 'puzzle') openHome(false, settings.mode === 'puzzle' ? 'puzzle' : null);
+    else if (!saved.moves.length && !duo()) say(opp().lines.hi);
+  }
   // Everything heavy-ish (engine worker, a pending computer move, service worker) starts only after
   // the first frame is on screen and has settled, so the first taps after launch are never starved.
   requestAnimationFrame(() => requestAnimationFrame(() => {

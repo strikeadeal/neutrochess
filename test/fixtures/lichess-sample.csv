@@ -1,0 +1,16 @@
+PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags,DailyDate
+9OVqg,8/2P5/8/2r5/p1k2R2/8/4K3/8 b - - 1 56,c4b5 f4f5 c5f5 c7c8q,1188,72,88,64935,advancedPawn crushing deflection endgame pin promotion rookEndgame short,https://lichess.org/game/rKMw7hxE/black#112,,1610548177104
+FwB4f,8/8/8/1k2K3/p4P2/8/8/8 w - - 0 53,f4f5 a4a3 f5f6 a3a2 e5e6 a2a1q,466,89,100,677,advancedPawn crushing endgame long pawnEndgame promotion,https://lichess.org/game/xK39GKOe#105,,
+OXRlH,8/1kbQ4/1r4p1/2rN3p/8/7P/5PP1/6K1 w - - 1 47,d5b6 c5c1 d7d1 c1d1,414,90,100,1040,endgame mate mateIn2 pillsburysMate short,https://lichess.org/game/oVKRRUHr#93,,
+Pkr3J,1r4k1/r4ppp/BR3b2/8/b4NP1/7P/5P2/2R3K1 b - - 0 28,b8b6 c1c8 f6d8 c8d8 a4e8 d8e8,451,90,100,807,backRankMate long mate mateIn3 middlegame,https://lichess.org/game/hb9jEIml/black#56,,
+YYFFU,r3r1k1/p5Rp/1n6/3pB3/8/8/P5PP/4K2R b K - 0 29,g8f8 e1g1,904,82,100,4691,castling discoveredAttack endgame mate mateIn1 oneMove,https://lichess.org/game/q3LVpdFO/black#58,Kings_Gambit Kings_Gambit_Accepted,
+rDYc1,5r1k/p4rpp/2p5/8/4P3/2NQ4/PPPB2PP/4q2K w - - 0 25,d2e1 f7f1 d3f1 f8f1,424,89,100,610,backRankMate endgame fork mate mateIn2 short,https://lichess.org/game/IFQjbwn7#49,,
+us82F,7B/8/4K3/3p4/3P4/2pk4/8/8 w - - 0 74,e6d5 c3c2 h8f6 c2c1q,489,88,100,619,advancedPawn bishopEndgame crushing endgame promotion short,https://lichess.org/game/PtqBECfB#147,,
+ELVnH,r4r1k/p6q/1p2Bp2/2p5/3p4/1P3Q2/P1P2PPP/R5K1 b - - 7 25,h7c2 e6f5 c2f5 f3f5,1908,75,95,5879,discoveredAttack endgame equality short,https://lichess.org/game/SXN0zb3I/black#50,,
+001Fg,2R2r1k/pQ4pp/5rp1/3B4/q2n4/7P/P4PP1/5RK1 w - - 3 30,c8c7 d4e2 g1h2 a4f4 h2h1 e2g3 f2g3 f4f1,1244,79,96,3289,advantage middlegame veryLong,https://lichess.org/game/y0QalMAw#59,,
+BADMV,8/1kbQ4/1r4p1/2rN3p/8/7P/5PP1/6K1 w - - 1 47,d5b6 c5c1 d7d1 h1h8,414,90,100,1040,endgame mate mateIn2 short,,,
+NOMAT,7B/8/4K3/3p4/3P4/2pk4/8/8 w - - 0 74,e6d5 c3c2 h8f6 c2c1q,489,88,100,619,crushing endgame mate mateIn2 short,,,
+FIFTY,8/2P5/8/2r5/p1k2R2/8/4K3/8 b - - 99 56,c4b5 f4f5 c5f5 c7c8q,1188,72,88,64935,crushing endgame promotion short,,,1610548177105
+UNPOP,8/8/8/1k2K3/p4P2/8/8/8 w - - 0 53,f4f5 a4a3 f5f6 a3a2 e5e6 a2a1q,466,89,40,677,crushing endgame long promotion,,,
+WIDE1,8/8/8/1k2K3/p4P2/8/8/8 w - - 0 53,f4f5 a4a3 f5f6 a3a2 e5e6 a2a1q,466,150,100,677,crushing endgame long promotion,,,
+FEWPL,8/8/8/1k2K3/p4P2/8/8/8 w - - 0 53,f4f5 a4a3 f5f6 a3a2 e5e6 a2a1q,466,89,100,100,crushing endgame long promotion,,,

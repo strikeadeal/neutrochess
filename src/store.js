@@ -10,6 +10,9 @@
 // A two-player game (mode 'duo', DECISIONS §21) is saved with envelope schema 2. Code from before pass-and-play only
 // understands schema 1, so it refuses to load or overwrite one (it goes read-only) instead of loading it as a game
 // against the computer. Everything else (solo games, records, settings, preferences) is still written as schema 1.
+//
+// Puzzles (DECISIONS §22) use two keys of their own, both schema 1, which code from before them never reads: 'puzzle'
+// (the puzzle in progress, with the same revision guard as the game) and 'puzzles' (progress, merged like records).
 
 export const SCHEMA = 2; // the newest schema this code understands
 export const DUO_SCHEMA = 2;
@@ -18,7 +21,7 @@ const PREFIX = 'neutrochess:v1:';
 const MAX_RECORDS = 500;
 
 export function createStore(ls = globalThis.localStorage, tab = Math.random().toString(36).slice(2, 10)) {
-  let seenRev = 0;
+  const seenRev = {}; // per key: the revision this tab last saw or wrote
   const read = (key) => {
     try { return JSON.parse(ls.getItem(PREFIX + key)); } catch { return null; }
   };
@@ -33,23 +36,37 @@ export function createStore(ls = globalThis.localStorage, tab = Math.random().to
     tab,
     key: (k) => PREFIX + k,
 
-    loadGame() {
-      const env = read('game');
+    // key: 'game', or 'puzzle' for the puzzle in progress.
+    loadGame(key = 'game') {
+      const env = read(key);
       if (!env || newerGame(env)) return { game: null, newer: newerGame(env) };
-      seenRev = env.rev || 0;
-      return { game: env.data, rev: seenRev };
+      seenRev[key] = env.rev || 0;
+      return { game: env.data, rev: seenRev[key] };
     },
 
     // Returns { ok } or { ok: false, reason: 'newer-schema' | 'conflict' | 'storage', current }
-    saveGame(game) {
-      const env = read('game');
+    saveGame(game, key = 'game') {
+      const env = read(key);
       if (newerGame(env)) return { ok: false, reason: 'newer-schema' };
-      if (env && (env.rev || 0) !== seenRev && env.tab !== tab) return { ok: false, reason: 'conflict', current: env.data };
+      if (env && (env.rev || 0) !== (seenRev[key] || 0) && env.tab !== tab) return { ok: false, reason: 'conflict', current: env.data };
       const rev = (env ? env.rev || 0 : 0) + 1;
       const schema = game && game.mode === 'duo' ? DUO_SCHEMA : BASE;
-      if (!write('game', { schema, rev, tab, at: Date.now(), data: game })) return { ok: false, reason: 'storage' };
-      seenRev = rev;
+      if (!write(key, { schema, rev, tab, at: Date.now(), data: game })) return { ok: false, reason: 'storage' };
+      seenRev[key] = rev;
       return { ok: true };
+    },
+
+    // A map-shaped save that tabs share by merging (puzzle progress): re-read, change, write back, in one go.
+    load(key) {
+      const env = read(key);
+      return env && !newer(env) && env.data ? env.data : {};
+    },
+    update(key, fn) {
+      const env = read(key);
+      if (newer(env)) return false;
+      const data = (env && env.data) || {};
+      fn(data);
+      return write(key, { schema: BASE, rev: ((env && env.rev) || 0) + 1, tab, at: Date.now(), data });
     },
 
     // 'records': games against the computer. 'duo-records': two-player games (§21), the same rules in their own key.

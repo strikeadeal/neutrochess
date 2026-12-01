@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { seed, savedGame, duoGame, move, waitState, moves } from './helpers.js';
+import { Position } from '../../src/chess.js';
 
 const dist = new URL('../../dist/', import.meta.url).pathname;
 const controlled = (page) => page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 15000 });
@@ -89,6 +90,63 @@ test('an update never interrupts a two-player game either; it installs between g
     expect(g.data.result).toEqual({ result: '1-0', reason: 'resign' });
     await expect(page.locator('#mode-pick [data-mode="duo"]')).toHaveAttribute('aria-checked', 'true');
     expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('neutrochess:v1:duo-records')).data.games))).toEqual([g.data.id]);
+  } finally {
+    files.forEach((f, i) => writeFileSync(dist + f, saved[i]));
+  }
+});
+
+// Puzzles (DECISIONS §22).
+const pzSettings = { 'neutrochess:v1:settings': JSON.stringify({ schema: 1, rev: 1, data: { sound: false, mode: 'puzzle' } }) };
+const BACKRANK3 = { id: 'pz-off', mode: 'puzzle', color: 'w', fen: '1r4k1/r4ppp/BR3b2/8/b4NP1/7P/5P2/2R3K1 b - - 0 28', moves: [], result: null, hints: 0, undos: 0, startedAt: 0, endedAt: null,
+  pz: { id: 'Pkr3J', line: ['b8b6', 'c1c8', 'f6d8', 'c8d8', 'a4e8', 'd8e8'], rating: 451, themes: ['backRankMate', 'mate', 'mateIn3', 'middlegame'], open: null, daily: null, rated: true, help: 0, failed: false, done: null, shown: false, delta: null, streak: 0, fb: null } };
+
+test('puzzles work offline: the set, and the engine judging a move, come from the offline cache', async ({ page, context, browserName }) => {
+  test.skip(browserName === 'webkit', 'Playwright WebKit cannot reload in offline emulation');
+  await seed(page, null, pzSettings);
+  await page.goto('./');
+  await controlled(page);
+  await page.waitForTimeout(500);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('#puzzle-setup')).toBeVisible();
+  await page.click('#play'); // Start
+  await waitState(page, 'player');
+  const p = await page.evaluate(() => window.__nc.puzzle());
+  // A move that's neither the line's nor a mate: the engine (its worker loaded from the cache) has to judge it.
+  const pos = new Position(p.fen);
+  for (const u of p.moves) pos.make(pos.moveFromUci(u));
+  const other = pos.legalMoves().map((m) => pos.uci(m)).find((u) => { if (u === p.line[1]) return false; const m = pos.moveFromUci(u); pos.make(m); const mate = pos.inCheck() && !pos.hasLegalMove(); pos.unmake(); return !mate; });
+  await move(page, other.slice(0, 2), other.slice(2, 4));
+  if (other[4]) await page.click('#promo [data-pr="5"]');
+  // Well before the 6 s watchdog: a real verdict.
+  await expect(page.locator('#feedback')).toContainText(/Also good|Excellent|Inaccuracy|Mistake|Missed chance|Blunder/, { timeout: 4000 });
+  await context.setOffline(false);
+});
+
+test('an update never interrupts a puzzle in progress; it installs on Next, straight onto the next puzzle', async ({ page }) => {
+  const files = ['sw.js', 'app.js'], saved = files.map((f) => readFileSync(dist + f, 'utf8'));
+  try {
+    await seed(page, null, { ...pzSettings, 'neutrochess:v1:puzzle': JSON.stringify({ schema: 1, rev: 1, tab: 'seed', at: 0, data: BACKRANK3 }) });
+    await page.goto('./');
+    await controlled(page);
+    const v1 = await version(page);
+    await waitState(page, 'player');
+    await move(page, 'c1', 'c8');
+    await waitState(page, 'player');
+    files.forEach((f, i) => writeFileSync(dist + f, saved[i].replaceAll(v1, 'v2test0002')));
+    await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+    await expect(page.locator('#update-dot')).toBeVisible({ timeout: 15000 });
+    await page.waitForTimeout(1000);
+    expect(await version(page)).toBe(v1); // mid-puzzle: not applied
+    expect((await page.evaluate(() => window.__nc.puzzle())).moves).toHaveLength(3);
+    await page.click('#btn-next');
+    await page.waitForFunction(() => document.getElementById('about-version').textContent === 'v2test0002', null, { timeout: 15000 });
+    await waitState(page, 'player');
+    // The reload opened straight onto the next puzzle (the one saved before it), and the one left was counted.
+    const next = await page.evaluate(() => JSON.parse(localStorage.getItem('neutrochess:v1:puzzle')).data);
+    expect(next.pz.id).not.toBe('Pkr3J');
+    expect((await page.evaluate(() => window.__nc.puzzle())).id).toBe(next.pz.id);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('neutrochess:v1:puzzles')).data.att.Pkr3J[1])).toBe(0);
   } finally {
     files.forEach((f, i) => writeFileSync(dist + f, saved[i]));
   }
