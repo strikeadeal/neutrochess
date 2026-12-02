@@ -38,9 +38,10 @@ async function noClipping(page, root) {
       if (!n.getClientRects().length || n.closest('[hidden]') || n.closest('svg') || n.closest('.thumb') || n.closest('.sr-only')) continue;
       const cs = getComputedStyle(n);
       if (n.scrollWidth > n.clientWidth + 1 && cs.overflowX !== 'visible' && !n.matches('.moves, select')) out.push(`${n.id || n.className || n.tagName} ${n.scrollWidth}>${n.clientWidth}`);
-      if (n.children.length === 0 && n.textContent.trim()) {
-        const r = n.getBoundingClientRect(), p = el.getBoundingClientRect();
+      if (n.children.length === 0 && n.textContent.trim()) { // text stays inside the screen, and inside its own control
+        const r = n.getBoundingClientRect(), p = el.getBoundingClientRect(), c = n.closest('button, label, [role="tab"], select, summary');
         if (r.right > p.right + 1 || r.left < p.left - 1) out.push(`${n.textContent.trim().slice(0, 20)} outside`);
+        else if (c && c !== n) { const q = c.getBoundingClientRect(); if (r.right > q.right + 1 || r.left < q.left - 1) out.push(`${n.textContent.trim().slice(0, 20)} spills out of its control`); }
       }
     }
     return out;
