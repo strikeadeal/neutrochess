@@ -1891,10 +1891,7 @@ function renderStart() {
 // The selected opponent's nameplate (the same plate the game shows across the board).
 function renderPlate() {
   const o = opponentById(homeOpp), r = wdl(o.id);
-  if ($('plate-avatar').dataset.opp !== o.id) { // only when it changes: Home opens at once
-    $('plate-avatar').dataset.opp = o.id;
-    $('plate-avatar').innerHTML = avatarSvg(o); $('seat-opp').innerHTML = avatarSvg(o);
-  }
+  if ($('seat-opp').dataset.opp !== o.id) { $('seat-opp').dataset.opp = o.id; $('seat-opp').innerHTML = avatarSvg(o); } // only when it changes: Home opens at once
   $('plate-name').textContent = o.name;
   $('plate-level').textContent = `Level ${o.level} · ${o.rating}`;
   $('plate-blurb').textContent = o.blurb;
@@ -1970,7 +1967,7 @@ function renderResume() {
       : (g.result.result === '1-0') === (g.color === 'w') ? 'You won' : 'You lost');
     const kick = g.result ? 'Last game' : 'Your game', title = g.mode === 'duo' ? who : `against ${who}`;
     const meta = g.result ? `${res} · ${Math.ceil(n / 2)} moves` : n ? `Move ${no} · ${you}` : `Not started · ${you}`;
-    fillResume(cg, g, kick, title, meta, g.result ? `Back to your last game, ${title}. ${res}.` : `Continue ${g.mode === 'duo' ? '' : 'your game '}${title}. ${meta}.`);
+    fillResume(cg, g, kick, g.mode === 'duo' ? who : `You v ${who}`, meta, g.result ? `Back to your last game, ${title}. ${res}.` : `Continue ${g.mode === 'duo' ? '' : 'your game '}${title}. ${meta}.`);
   }
   const pz = puzzled() ? game : (() => { const s = store.loadGame('puzzle').game; return s && s.pz && !s.pz.done ? s : null; })();
   if (pz) {

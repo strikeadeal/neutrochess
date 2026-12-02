@@ -64,6 +64,14 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 - **The keyboard on the name fields** in the installed app (unchanged from §21, but the fields moved down the screen).
 - **WebKitGTK (`tools/webkit-check.mjs`)** wasn't re-run; Playwright's WebKit was.
 
+### Visual fixes after the first release (DECISIONS.md §23, last part)
+
+From two iPhone screenshots (Home with a game and a puzzle in progress, and Options, both in 2D). Checked here in Playwright's WebKit and Chromium as above; **not yet seen on the iPhone.**
+
+**Try first:** open Home with a game and a puzzle both in progress, on Computer, in 2D, then Options. Check: "Records" and "Settings" are clearly two labels; the small boards have one thin edge and readable pieces; no brass button has a dark crescent under it; the brass bar sits inside the lit tab; the black king (Two players) and the knight (Puzzles) are visible; the nameplate has no portrait; what's cut off above the start button fades out rather than stopping at a line; Home and Records line up in Options; the chosen board has a ring and a brass name; no line under Game report or About.
+
+**Checked here:** the new moment `17-2d-home-both-in-progress` (the screenshots' state) and `18-2d-options-sheet` at all three sizes with normal and large text, and every other Home moment again: `review/home/after/` is regenerated. New test checks: the game card's title, the Home and Records pair on one line each, and the gap between the header labels. Test results: below, once the run finishes.
+
 ## Puzzles (DECISIONS.md §22)
 
 **Nothing here was run on an iPhone or in the Simulator.** Everything below is Playwright's WebKit 26.6 and Chromium (iPhone 13 emulation) in a Linux container, and Node. What I most want you to judge is the *pace*: whether puzzle after puzzle feels quick, whether the "Checking…" pause on a wrong move is noticeable on your phone, and whether the hints and verdicts read clearly at a glance.
