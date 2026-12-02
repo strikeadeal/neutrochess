@@ -43,6 +43,8 @@ const SEEDS = {
   returning: { records: env({ games: recs }), 'duo-records': env({ games: duoRecs }), puzzles: env(progress), settings: env(settings({})) },
   midgame: { game: env(game), records: env({ games: recs }), 'duo-records': env({ games: duoRecs }), puzzles: env(progress), settings: env(settings({})) },
   midgame2d: { game: env(game), records: env({ games: recs }), 'duo-records': env({ games: duoRecs }), puzzles: env(progress), settings: env(settings({ theme: 'walnut' })), view: env({ view: '2d' }) },
+  // The state in the iPhone screenshots after the first release: a game and a puzzle in progress, Neutro, random colour, 2D.
+  both: { game: env({ ...game, opp: 'neutro', color: 'b', chose: 'r' }), puzzle: env(puzzle), records: env({ games: recs }), puzzles: env(progress), settings: env(settings({ opp: 'neutro', color: 'r' })), view: env({ view: '2d' }) },
   midpuzzle: { game: env(game), puzzle: env(puzzle), records: env({ games: recs }), puzzles: env(progress), settings: env(settings({ mode: 'puzzle' })) },
 };
 
@@ -78,9 +80,11 @@ const AFTER = [
   ['13-options-sheet-scrolled', 'midgame', async (p) => { await optionsSheet(p); await p.locator('#sheet-options').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await wait(p, 200); }],
   ['14-records-from-game', 'midgame', async (p) => { await optionsSheet(p); await p.click('#opt-records'); await wait(p); }],
   ['15-2d-home-over-game', 'midgame2d', async (p) => { await optionsSheet(p); await p.click('#opt-home'); await wait(p); }],
+  ['17-2d-home-both-in-progress', 'both', async (p) => { await optionsSheet(p); await p.click('#opt-home'); await wait(p); }],
+  ['18-2d-options-sheet', 'both', async (p) => { await optionsSheet(p); }],
   ['16-2d-settings', 'midgame2d', async (p) => { await optionsSheet(p); await p.click('#opt-home'); await wait(p); await p.click('#go-settings'); await wait(p); }],
 ];
-const BOARD = /game-in-progress|puzzle-in-progress|options-sheet|from-game/; // moments with the 3D board on screen
+const BOARD = /game-in-progress|puzzle-in-progress|\d-options-sheet|from-game/; // moments with the 3D board on screen
 
 const browser = await (engine === 'chromium' ? chromium : webkit).launch();
 for (const ph of PHONES) {

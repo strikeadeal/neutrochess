@@ -171,10 +171,13 @@ test('resuming is one tap from Home: a game, a puzzle, a finished game; Records 
   await waitState(page, 'player'); // a game in progress opens on the board
   await page.click('#btn-options');
   await expect(page.locator('#sheet-options #settings-list')).toHaveCount(1); // the settings list is back in Options
+  const pair = await page.locator('.go span').evaluateAll((s) => s.map((e) => e.getBoundingClientRect().height));
+  expect(pair[0]).toBe(pair[1]); // Home and Records: the same number of lines, so their titles line up
   await page.click('#opt-home');
   await expect(page.locator('#home')).toHaveClass(/open/);
   await expect(page.locator('#continue-game')).toBeFocused(); // what's in progress comes first, for VoiceOver too
   await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', 'Continue your game against Priya. Move 2 · Your move.');
+  await expect(page.locator('#continue-game .rc-title')).toHaveText('You v Priya');
   await expect(page.locator('#continue-game .thumb i')).toHaveCount(64);
   await expect(page.locator('#continue-game .thumb b')).toHaveCount(32);
   await expect(page.locator('#continue-puzzle')).toBeHidden();
@@ -305,6 +308,8 @@ test('normal text, SE: the start button, the opponents and the colour are on the
   await seed(page, null, { 'neutrochess:v1:settings': env({ sound: false }) });
   await page.goto('./?debugsafe=20,0');
   for (const id of ['#play', '#color-pick', '#home-fb-row', '.opp-card >> nth=7', '#go-records', '#go-settings', '#tab-puzzle']) await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
+  const [a, b] = await page.locator('.tool span').evaluateAll((s) => s.map((e) => e.getBoundingClientRect()));
+  expect(b.left - a.right).toBeGreaterThanOrEqual(12); // "Records" and "Settings" read as two labels, not one phrase
   await reachable(page, '#home');
 });
 
