@@ -94,7 +94,10 @@ To try it on your phone over Wi-Fi, run `npm run serve` and open `http://<your-c
 npm test                    # rules + perft, engine (mates, a full game at every level), storage guards, move categories, accuracy and the opening book
 npx playwright test         # end-to-end in Chromium (builds and serves dist/ itself)
 CI=1 npx playwright test    # also Playwright WebKit (needs: npx playwright install --with-deps webkit)
+FONTCONFIG_FILE=$PWD/tools/runner-fonts.conf CI=1 npx playwright test   # with only the fonts GitHub's runner has (DejaVu, not Inter or Charter)
 ```
+
+Layout tests depend on font widths. If a layout test passes locally and fails in CI, rerun it with `tools/runner-fonts.conf`; it hides the extra fonts a development machine may have, so text is as wide as on the runner (Linux only).
 
 **What the end-to-end tests cover:**
 - tap and drag moves, castling (incl. king onto rook), promotion (including by touch), hint and undo (including undo mid-search);

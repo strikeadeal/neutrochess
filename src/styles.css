@@ -522,7 +522,7 @@ svg { display: block; }
 :where([data-view="2d"]) .brand-mark { width: 34px; height: 34px; background-size: 100%; background-position: 0 0; }
 .brand h1 { margin: 0; font: 700 min(1.35em, 30px)/1.1 var(--serif); letter-spacing: -0.01em; }
 .tools { display: flex; flex: none; margin-left: auto; }
-.tool { position: relative; min-width: 3.6em; min-height: 48px; padding: 4px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 12px; color: var(--text-dim); font-size: 0.68em; font-weight: 650; }
+.tool { position: relative; min-width: 3.4em; min-height: 48px; padding: 4px 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 12px; color: var(--text-dim); font-size: 0.68em; font-weight: 650; }
 .tool svg, .go svg, .back svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .tool:active { color: var(--text); background: rgba(255, 255, 255, 0.06); }
 .tool .badge { top: 4px; left: calc(50% + 7px); }
@@ -550,7 +550,7 @@ svg { display: block; }
 .minor .rc-go { width: 36px; height: 36px; background: rgba(255, 255, 255, 0.08); color: var(--text); box-shadow: none; }
 
 /* The three ways to play: seats at the table (tabs). Where you are is a lit seat with a brass bar under it. */
-.seats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 14px; }
+.seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(5.9em, 96px), 1fr)); gap: 8px; margin: 0 0 14px; } /* three across; two with large text, rather than a word spilling out */
 .seats [role="tab"] {
   position: relative; min-height: 4.3em; padding: 8px 4px 12px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px;
   border-radius: 16px; color: var(--text-dim); font-size: 0.86em; font-weight: 650; line-height: 1.15; text-align: center;
@@ -599,7 +599,7 @@ svg { display: block; }
 .field-label { margin: 0 4px 6px; font-size: 0.8em; font-weight: 650; color: var(--text-dim); }
 .segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: rgba(0, 0, 0, 0.25); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4); }
 .segmented.small { display: flex; }
-.segmented button { min-width: 0; min-height: 48px; padding: 4px 6px; border-radius: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 6px; font-size: 0.95em; font-weight: 650; line-height: 1.15; color: var(--text-dim); }
+.segmented button { min-width: 0; min-height: 48px; padding: 4px 3px; border-radius: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 5px; font-size: 0.95em; font-weight: 650; line-height: 1.15; color: var(--text-dim); }
 .segmented.small button { min-height: 44px; min-width: 3.6em; padding: 0 12px; }
 .segmented button[aria-checked="true"] { background: var(--brass); color: var(--accent-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 0 #a8741c; }
 .seg-piece { flex: none; width: 26px; height: 30px; background-position: 50% 30%; background-size: 150% auto; background-repeat: no-repeat; }
@@ -618,10 +618,10 @@ svg { display: block; }
 
 /* Two players */
 .duo-card { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; padding: 12px; border-radius: 18px; background: var(--lacquer); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07); }
-.name-field { display: flex; align-items: center; gap: 12px; }
-.name-field span { flex: none; width: 4.2em; font-weight: 650; color: var(--text-dim); font-size: 0.9em; }
+.name-field { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; } /* the label above the field when both don't fit (large text) */
+.name-field span { flex: none; min-width: 4.6em; white-space: nowrap; font-weight: 650; color: var(--text-dim); font-size: 0.9em; }
 .name-field input { /* 17 px or more: iOS zooms into a field with text under 16 px */
-  flex: 1; min-width: 0; min-height: 46px; padding: 0 12px; border-radius: 12px; border: 0; font: inherit; font-size: max(17px, 1em); color: var(--text);
+  flex: 1 1 9em; min-width: 0; min-height: 46px; padding: 0 12px; border-radius: 12px; border: 0; font: inherit; font-size: max(17px, 1em); color: var(--text);
   background: rgba(0, 0, 0, 0.28); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4); -webkit-user-select: text; user-select: text;
 }
 .name-field input::placeholder { color: #8f8a7f; }
@@ -696,6 +696,7 @@ section:first-child > .rec-head { margin-top: 6px; }
 
 @media (max-height: 700px) { /* iPhone SE-class: tighter, so the start button and the choices share one screen */
   .home-head { min-height: 54px; }
+  .brand h1 { font-size: min(1.22em, 30px); }
   .seats { gap: 6px; margin-bottom: 10px; }
   .seats [role="tab"] { min-height: 4.1em; padding: 6px 4px 10px; }
   .opp-card { padding: 4px 2px 2px; gap: 3px; }
