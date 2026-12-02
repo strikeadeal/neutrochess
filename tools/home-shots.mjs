@@ -84,7 +84,7 @@ const AFTER = [
   ['18-2d-options-sheet', 'both', async (p) => { await optionsSheet(p); }],
   ['16-2d-settings', 'midgame2d', async (p) => { await optionsSheet(p); await p.click('#opt-home'); await wait(p); await p.click('#go-settings'); await wait(p); }],
 ];
-const BOARD = /game-in-progress|puzzle-in-progress|options-sheet|from-game/; // moments with the 3D board on screen
+const BOARD = /game-in-progress|puzzle-in-progress|\d-options-sheet|from-game/; // moments with the 3D board on screen
 
 const browser = await (engine === 'chromium' ? chromium : webkit).launch();
 for (const ph of PHONES) {
