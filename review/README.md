@@ -32,3 +32,10 @@ Everything here was produced by the tools in `tools/`; nothing in this folder sh
 ## Puzzles (`puzzles/`)
 
 `tools/puzzle-shots.mjs`: Chromium stills at device scale 2, `{se,promax}-{3d,2d}-NN-*.jpg`. 01 Home's Puzzles tab (with some progress), 02 a puzzle as it opens (after the opponent's move), 03 a right move (★ Best move, green square), 04 a wrong move (`??` Blunder, red square, before it's taken back), 05 the hints (the nudge in the bubble, the move's arrow), 06 solved (a mate in 3), 07 a move the engine accepted as good as the puzzle's (Excellent, solved). The puzzle in 02–06 is Lichess's Pkr3J (CC0); 07's is crafted.
+
+## Home (`home/`)
+
+`tools/home-shots.mjs`: Playwright **WebKit** stills at device scale 2 (Home is flat, so WebKit's screenshots are exact), `{se,393,promax}[-large]-NN-*.jpg`; `-large` is a 28 px root (iOS's first accessibility text size); `*-chromium.jpg` are the moments that show the 3D board, from Chromium, which keeps perspective.
+
+- `before/` (the previous release): 01 first launch, 02 the Computer tab with records, 03 scrolled to the end, 04 Two players, 05 Puzzles, 06 a game in progress, 07 Home over it, 08 a puzzle in progress, 09 Home over it, 10 Options. Its large-text stills are identical to normal text: the old Home ignored text size.
+- `after/` (DECISIONS §23): 01 first launch, 02 Computer (returning player, with records), 03 scrolled to the end, 04 Two players, 05 Puzzles, 06 Records, 07 Settings, 08 a game in progress, 09 Home over it (the game's card), 10 a puzzle in progress, 11 Home over it (both cards), 12 Options, 13 Options scrolled, 14 Records over the game, 15 the 2D view's Home, 16 the 2D view's Settings.

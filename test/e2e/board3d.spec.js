@@ -267,7 +267,7 @@ for (const view of ['3d', '2d']) {
     await expect(page.locator('#board')).not.toHaveClass(/spinning/, { timeout: 5000 });
     expect(await page.evaluate(() => document.documentElement.classList.contains('swap'))).toBe(true);
     await page.click('#btn-options');
-    await page.click('#opt-new');
+    await page.click('#opt-home');
     await page.locator('.opp-card', { hasText: 'Pip' }).click();
     await page.locator('#color-pick button', { hasText: 'White' }).click();
     await page.click('#play');
