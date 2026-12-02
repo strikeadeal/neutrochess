@@ -2,6 +2,30 @@
 
 What was checked, where, and what still needs a real iPhone. No iOS Simulator was available: the work was done in a Linux container, and the Simulator needs macOS and Xcode. So **nothing here was run on iOS itself.** The closest stand-ins were real WebKit on Linux (Playwright's WebKit 26.6, and WebKitGTK) and Chromium with iPhone emulation.
 
+## Sound (DECISIONS.md §9, revised)
+
+**Not run on an iPhone.** Checked in Chromium with iPhone 13 emulation and `--autoplay-policy=user-gesture-required` (audio only after a gesture, like iOS), by logging every `AudioBufferSourceNode.start` (which recording, rate, when) against the moving piece's landing (the end of its flight animation in 3D, its `transitionend` in 2D).
+
+### What to try first on your iPhone (about 5 minutes, silent switch off)
+
+1. **First sound.** Force-quit the app, open it, tap a piece, then its square: the move should knock as the piece lands, with no lag.
+2. **Each kind of move.** A plain move, a capture, castling both ways, a check, a capture that gives check (check sound only), a promotion, a mate (the check knock, then the notify). Are the three made from the move recording (castle, check, promotion) distinct enough? They're in one table, `VOICE` in `src/sound.js`.
+3. **The computer's move** should knock when its piece lands, not when it starts to move.
+4. **Background.** Mid-game, go to the Home Screen for a minute (or take a call), come back and move: sound should still work. If the first move back is silent but the next one isn't, iOS needed a tap to resume; tell me.
+5. **Mute.** Settings → Sound off, play a move (silence), close and reopen the app: still off.
+6. **Offline.** Airplane mode, reopen the app, play a move: sound plays.
+
+### Checked here
+
+- **Unit test (Node), `test/sound.test.mjs`:** the sound each move gets from the rules core's SAN: a move, captures (en passant too), castling both sides and colours, check, capture with check and castling with check (check), promotion, under-promotion, promotion with check and capturing promotion (promotion), mate (check). 76 of 76 unit tests pass.
+- **In the built app, 3D and 2D, by tapping (35 of 35):** each move above plays exactly one move sound and nothing on the pick-up; mate and stalemate add the notify 300 ms after the move's; an illegal drop plays `Error`, a drop back on its own square nothing, a legal drop one move sound at once. The computer's move sound started 2 ms before its piece landed in 3D and 27 ms before the end of the 2D slide's transition (the slide is visually there by then: it eases out). New game: the notify. First move after the first taps: context running, playback starting 0.059 s into the file (the recording's silence skipped). A touch drag as the very first gesture of a session (the sound is due inside the same touch that starts audio): its move sound played, in 3D and 2D. Background: a suspended context is running again after `visibilitychange`. Sound off: no sounds, and still off after a reload. Offline: the four files are in the service worker's cache (`neutrochess-<version>`, versioned by content as before), and with the network off a move plays its sound.
+- **Puzzles:** solving a mate in 1 played the check knock, then the notify; a right move in a mate in 2 played its knock and the reply its own; a wrong move played its knock, then `Error`. The puzzle's opening move after a relaunch is silent until the first tap (as on iOS: no sound before a gesture).
+
+### Not verified
+
+- iOS itself: the unlock on `touchend`/`click`, latency, resuming after a call or a long time in the background, and the silent switch (`navigator.audioSession.type = 'ambient'`).
+- How the sounds sound: levels and the three derived sounds were set by measurement (loudest 20 ms), not by ear.
+
 ## Home and its navigation (DECISIONS.md §23)
 
 **Nothing here was run on an iPhone or in the Simulator.** Everything below is Playwright's WebKit 26.6 (real WebKit, on Linux) and Chromium with iPhone 13 emulation, in a Linux container. What I most want you to judge is whether Home now reads at a glance: what you can do, what's chosen, and what the big button will start, and whether it looks like part of the same game as the board.

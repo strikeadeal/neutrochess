@@ -87,7 +87,12 @@ Short entries: what was decided, what else was considered, why. Written before t
 
 ## 9. Sound and haptics
 
-- **Sound** is synthesised at runtime with Web Audio: a short filtered noise "tock" for moves, a brighter one for captures, a two-note chime for check and the end of the game. There are no audio files, so no licences or download, and it's unlocked on the first tap as iOS requires.
+- **Sound** (revised December 2026; it was synthesised, and didn't sound like a chess app): recorded wooden pieces, Lichess's **standard** sound set, copied unchanged from lichess-org/lila `public/sound/standard` into `src/sounds/` (MP3, 16 KB in all) and precached by the service worker like every other file.
+  - **What the set actually has:** real recordings of `Move`, `Capture`, `GenericNotify`, `Error` and `LowTime` (plus site sounds). `Check` and `Checkmate` are links to `Silence.mp3`, and `Victory`, `Defeat` and `Draw` are all links to `GenericNotify`. There's no castling, promotion or "opponent's move" sound.
+  - **One sound per move,** chosen from the move's SAN (the rules core writes `=`, `+`/`#`, `O-O`, `x`), highest first: promotion, check (mate included), castling, capture, a move (`moveKind` in `sound.js`, unit-tested). Your moves and the computer's use the same sound; the set has one.
+  - **The three it lacks are played from the move recording** rather than taken from another set (none of Lichess's other sets is wood): castling is two knocks 90 ms apart (king, then rook), check a single knock played 1.3× faster (sharper, higher), promotion a knock then a lighter, higher tap 120 ms later. All in one table (`VOICE`).
+  - **Game start, and every game end** (win, loss, draw, resignation) play `GenericNotify`, as on Lichess; a game that ends with a move plays the move's sound first, then the notify 0.3 s later. An illegal drop (a piece let go on a square it can't reach) plays `Error`; dropping it back on its own square or off the board is silent. Puzzles: your move plays its move sound as it lands; a miss adds `Error`, solving adds the notify. Picking a piece up, menus and the toppling king make no sound. No clocks, so no low-time warning; no premoves.
+  - **Playback:** Web Audio. All four files are decoded at load, in an `OfflineAudioContext` (which never starts the audio hardware), and each play is a new `AudioBufferSourceNode`, so quick moves overlap instead of cutting each other off (past four at once, the oldest stops). The recordings open with ~60 ms of silence, so playback starts at the first sound. Each is scaled to the same loudest-20 ms level, the notify and error 3 dB under (they last longer than a knock). The real `AudioContext` is created and resumed inside a tap, as before (§11).
 - **Haptics:** iOS Safari doesn't implement the Vibration API, and the workarounds (toggling hidden switch inputs) are undocumented hacks that could break in any iOS update. There are no haptics.
 
 ## 10. Accessibility
@@ -126,7 +131,7 @@ Short entries: what was decided, what else was considered, why. Written before t
    - On return from the background (`visibilitychange`/`pageshow`), the app re-reads storage and re-issues the computer's search if one was lost.
    - A watchdog restarts a search that hasn't answered within its time cap plus a margin.
 
-**A known limit: audio start-up.** iOS only allows Web Audio to start inside a tap, so the first tap of a session calls `AudioContext.resume()`.
+**A known limit: audio start-up.** iOS only allows Web Audio to start inside a tap, so taps call `AudioContext.resume()` until audio is running. They listen for `touchend` and `click` (iOS doesn't count `pointerdown`, which the first version used) and run again whenever iOS has suspended audio; returning from the background also resumes it. A sound due before the first tap of a session (the computer's move on relaunch) is skipped, not queued to play late.
 
 - **On WebKitGTK** (Linux), that call stalls the main thread for ~0.5 s while GStreamer starts, with or without a sound server.
 - **On iOS** it goes to CoreAudio, which I couldn't measure.
@@ -207,8 +212,8 @@ For the beginner levels, the better yardstick is tactical awareness, measured ov
 
 ## 14. Licence
 
-- **Everything in the repo is original to this project and released under MIT:** code, engine, piece art, avatars, icons and synthesised sounds.
-- **Nothing third-party is bundled or served.**
+- **Everything in the repo is original to this project and released under MIT:** code, engine, piece art, avatars and icons.
+- **Nothing third-party is bundled or served,** except the opening book and the puzzles (both CC0, §19 and §22) and the sounds (`src/sounds/`, §9): Lichess's standard set, which lila's `COPYING.md` lists as "non-free" with no licence stated. Fine for this private app; replace them before any public or commercial release.
 - **Development-only tools aren't distributed:**
   - Playwright (Apache-2.0) is installed from npm for tests.
   - Stockfish (GPL-3.0) and WebKitGTK (LGPL) were installed locally only to calibrate levels and run real-WebKit checks.

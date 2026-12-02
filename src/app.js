@@ -1,6 +1,6 @@
 // NeutroChess UI. Main thread only does cheap work: legal moves for one position, DOM updates.
 // All searching happens in engine-worker.js.
-import { Position, START_FEN, WHITE, BLACK, FLAG_CASTLE, FLAG_EP, moveFrom, moveTo, movePromo, sqName } from './chess.js';
+import { Position, START_FEN, WHITE, BLACK, FLAG_CASTLE, moveFrom, moveTo, movePromo, sqName } from './chess.js';
 import { OPPONENTS, opponentById, avatarSvg } from './opponents.js';
 import { createStore } from './store.js';
 import { classify, moveInfo, accuracy, CATEGORIES, KEY, MATE } from './review.js';
@@ -8,7 +8,7 @@ import {
   parseSet, pickPuzzle, dailyPuzzle, dateKey, progress as puzzleProgress, record, scoreOf, firstLook, judgeAlternative,
   goalOf, goalSpoken, nudgeOf, aboutOf, solverColour, PRACTICE,
 } from './puzzle.js';
-import { sound, unlockAudio, setSoundEnabled, setSoundMaterial } from './sound.js';
+import { sound, unlockAudio, resumeAudio, setSoundEnabled } from './sound.js';
 import { LOOK } from './look.js';
 import { pieceUrl } from './pieces.js';
 import { SIL } from './silhouettes.js';
@@ -400,6 +400,7 @@ function newGame(oppId, chose) {
   if (planning) setPlanning(false, true);
   adopt(g);
   requestAnimationFrame(intro); // staged in the next frame (before it paints), so the tap that started the game returns at once
+  sound.start();
   say(opp().lines.hi);
   announce(`New game against ${opp().name}. You play ${color === 'w' ? 'white' : 'black'}.`);
   applyUpdateIfWaiting();
@@ -422,6 +423,7 @@ function newDuo(players, chose) {
   bubbleText = ''; // no opponent's lines
   adopt(g);
   requestAnimationFrame(intro);
+  sound.start();
   announce(`New game. ${nameOf(WHITE)} plays white, ${nameOf(BLACK)} plays black. ${nameOf(WHITE)} to move.`);
   applyUpdateIfWaiting();
 }
@@ -438,7 +440,6 @@ function computeLegal() {
 function applyMove(m, { dropped = false } = {}) {
   if (puzzled()) { puzzleMove(m, { dropped }); return; } // puzzles: judged against the line (DECISIONS §22)
   const san = pos.san(m), uci = pos.uci(m);
-  const captured = pos.board[moveTo(m)] || (m & FLAG_EP);
   const byPlayer = pos.side === playerSide(), mover = pos.side, g = game;
   pos.make(m);
   game.moves.push(uci); sans.push(san);
@@ -456,11 +457,8 @@ function applyMove(m, { dropped = false } = {}) {
   if (byPlayer) quiet();
   const check = pos.inCheck(), kingSq = pos.kings[pos.side], gid = game.id;
   later(land, () => { // sounds and effects land with the piece
-    if (st) sound.end(duo() ? (st.result === '1/2-1/2' ? 'draw' : 'win') : outcome());
-    else if (check) sound.check();
-    else if (m & FLAG_CASTLE) sound.castle();
-    else if (captured) sound.capture();
-    else sound.move();
+    sound.move(san);
+    if (st) sound.end(true); // the end of the game follows the move's own sound
     if (game.id !== gid || viewPly !== null) return;
     if (check && !st) fx('check', kingSq);
     if (st && st.reason === 'checkmate') { fx('mate', kingSq); later(Math.round(M.mate * 0.5), () => { if (game.id === gid && game.result && viewPly === null) zoomTo(kingSq); }); }
@@ -534,7 +532,7 @@ function endGame(result, said) {
   computeLegal();
   renderOpponent(); renderBoard({ animate: true }); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
   if (!duo()) say(opp().lines.win);
-  sound.end(!duo() ? 'loss' : result.reason === 'agreed' ? 'draw' : 'win');
+  sound.end();
   announce(said);
   openSheet('sheet-over');
   analyse();
@@ -646,7 +644,6 @@ function puzzleStep(delay = 0) {
 // A move from the line: the opponent's, or either side's while the solution plays.
 function playLine(m) {
   const P = game.pz, n = game.moves.length, san = pos.san(m), uci = pos.uci(m), mover = pos.side;
-  const captured = pos.board[moveTo(m)] || (m & FLAG_EP);
   pos.make(m);
   game.moves.push(uci); sans.push(san);
   hint = null; selected = -1; ptint = null;
@@ -658,7 +655,7 @@ function playLine(m) {
   renderMoves(); renderCaptures(); renderStatus(); renderButtons();
   const check = pos.inCheck(), kingSq = pos.kings[pos.side], gid = game.id, mate = end && game.result.reason === 'checkmate';
   later(land, () => {
-    if (check) sound.check(); else if (m & FLAG_CASTLE) sound.castle(); else if (captured) sound.capture(); else sound.move();
+    sound.move(san);
     if (!puzzled() || game.id !== gid || viewPly !== null) return;
     if (check) fx(mate ? 'mate' : 'check', kingSq);
   });
@@ -679,6 +676,7 @@ function puzzleMove(m, { dropped = false } = {}) {
   computeLegal();
   const land = viewPly === null ? renderBoard({ animate: !dropped, move: m, dropped }) : 0;
   renderMoves(); renderCaptures(); renderStatus(); renderButtons();
+  later(land, () => { if (puzzled() && game.id === gid) sound.move(san); }); // on landing, even while the engine judges it
   if (right) { afterVerdict(i, to, v, final, land); return; }
   // The engine: this move and the line's, each scored by a search of the position after it (DECISIONS §22).
   const token = ++engineToken, t0 = performance.now();
@@ -710,7 +708,7 @@ function afterVerdict(i, to, v, final, land) {
   const P = game.pz, gid = game.id, mate = final && game.result?.reason === 'checkmate', kingSq = pos.kings[pos.side];
   later(land, () => {
     if (!puzzled() || game.id !== gid) return;
-    if (v.ok && final) sound.end('win'); else if (v.ok) sound.good(); else sound.bad();
+    if (v.ok && final) sound.end(true); else if (!v.ok) sound.error(true); // after the move's sound
     if (viewPly !== null) return;
     fx(v.ok ? 'good' : 'bad', to);
     if (mate) { fx('mate', kingSq); later(Math.round(M.mate * 0.5), () => { if (game.id === gid && viewPly === null) zoomTo(kingSq); }); }
@@ -948,7 +946,7 @@ function renderBoard({ animate = false, move = 0, dropped = false } = {}) {
   // A king that was mated, or resigned, lies on its side while the game is over.
   let fallen = -1;
   const r = game.result;
-  if (view === '2d') { syncPieces2d(p.board, animate && motion(), move, dropped); renderArrow(); return 0; }
+  if (view === '2d') { syncPieces2d(p.board, animate && motion(), move, dropped); renderArrow(); return animate && motion() && !dropped ? 170 : 0; } // the slide (--move-ms)
   if (viewPly === null && r && (r.reason === 'checkmate' || r.reason === 'resign')) fallen = p.kings[r.reason === 'resign' ? (r.result === '1-0' ? BLACK : WHITE) : p.side];
   const land = syncPieces(p.board, animate && motion(), move, dropped, fallen);
   renderArrow();
@@ -1028,7 +1026,6 @@ function setFallen(it, on, delay) {
   fall.addEventListener('finish', () => {
     if (!it.fallen) return;
     apply();
-    sound.fall();
     run(it, it.el, [{ transform: spriteTransform(p.x, p.y - p.s * 0.07, p.s) }, { transform: p.t }], { duration: Math.round(M.mate * 0.4), easing: 'cubic-bezier(.3,1.7,.55,1)' });
   });
 }
@@ -1580,7 +1577,6 @@ function onPromoClick(e) {
 
 function onPointerDown(e) {
   if (e.button > 0 || promoPending) return;
-  unlockAudio();
   if (spinning) spinning.finish();
   if (planning) { planDown(e); return; }
   if (!canInteract()) return;
@@ -1637,7 +1633,8 @@ function onPointerUp(e) {
   if (d.hover >= 0) sqEls[visIndex(d.hover)].classList.remove('hover');
   suppressClickUntil = performance.now() + 500;
   if (d.started) {
-    const to = d.hover, legalDrop = e.type === 'pointerup' && to >= 0 && to !== d.sq && isTarget(d.sq, to);
+    const to = d.hover, onto = e.type === 'pointerup' && to >= 0 && to !== d.sq, legalDrop = onto && isTarget(d.sq, to);
+    if (onto && !legalDrop) sound.error(); // dropped where it can't go (back on its own square or off the board is just letting go)
     d.item.el.classList.remove('drag');
     if (view === '2d') { // the move puts it on its square; otherwise it slides back
       place2d(d.item.el, d.sq, !legalDrop && motion());
@@ -1663,7 +1660,6 @@ function onSquareClick(e) {
   if (performance.now() < suppressClickUntil) return;
   const b = e.target.closest('.sq');
   if (!b) return;
-  unlockAudio();
   const sq = sqAt(+b.dataset.v); // the square this button is labelled as now, then any turn of the board finishes
   if (spinning) spinning.finish();
   if (planning) { if (canPlan()) planPick(sq); return; }
@@ -2210,6 +2206,7 @@ function resync() {
 function onVisible() {
   fitViewport();
   layoutBoard();
+  resumeAudio();
   resync();
   checkForUpdate();
 }
@@ -2297,7 +2294,6 @@ function wire() {
   // Solo and two players start a game (replacing one in progress, after asking); puzzles leave the game saved.
   let starting = 'solo';
   $('play').addEventListener('click', () => {
-    unlockAudio();
     if (homeMode === 'puzzle') { fromHome(); return; }
     starting = homeMode;
     const g = puzzled() ? store.loadGame().game : game; // while a puzzle is on screen, the game in progress is in storage
@@ -2305,7 +2301,7 @@ function wire() {
     closeHome(() => startFromHome(starting));
   });
   $('abandon-confirm').addEventListener('click', () => { closeSheet(false); closeHome(() => startFromHome(starting)); });
-  $('pz-daily').addEventListener('click', () => { unlockAudio(); fromHome('daily'); });
+  $('pz-daily').addEventListener('click', () => fromHome('daily'));
   $('pz-theme').addEventListener('change', (e) => { settings.ptheme = e.target.value; persistSettings(); renderStart(); });
   $('diff-pick').addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -2348,7 +2344,9 @@ function wire() {
     else if (subOpen) closeSub();
     else if (homeOpen && game) closeHome();
   });
-  document.addEventListener('pointerdown', unlockAudio, { passive: true });
+  // Audio starts inside a tap (and restarts after iOS suspends it): on iOS that's touchend or click, not pointerdown.
+  // Capture phase, so a handler that stops the event (the promotion picker) can't hide it.
+  for (const t of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(t, unlockAudio, { capture: true, passive: true });
 
   addEventListener('resize', () => { fitViewport(); layoutBoard(); });
   addEventListener('orientationchange', () => setTimeout(() => { fitViewport(); layoutBoard(); }, 300));
@@ -2365,7 +2363,7 @@ function wire() {
   reducedMotion.addEventListener?.('change', () => renderBoard());
 }
 
-function applyTheme() { document.documentElement.dataset.theme = settings.theme; setSoundMaterial(view === '3d' ? settings.theme : null); }
+function applyTheme() { document.documentElement.dataset.theme = settings.theme; }
 
 // 3D <-> 2D. The choice is saved and shown at once; the 3D look waits until its images are decoded, then the board
 // is rebuilt in the other design.
