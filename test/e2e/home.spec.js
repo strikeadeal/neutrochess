@@ -71,12 +71,11 @@ test('first launch: Home says what you can do, settings and records work before 
   await page.locator('.opp-card', { hasText: 'Tomasz' }).click();
   await expect(page.locator('#plate-name')).toHaveText('Tomasz');
   await expect(page.locator('#plate-level')).toHaveText('Level 5 · 1100');
-  await expect(page.locator('#plate-pips i.on')).toHaveCount(5);
+  await expect(page.locator('.opp-card[data-opp="tomasz"]')).toHaveAttribute('data-lv', '5'); // the level in the square's corner
   await page.locator('#color-pick button', { hasText: 'Random' }).click();
   await page.locator('#home-feedback').check();
   await expect(page.locator('#play-label')).toHaveText('Play Tomasz with a random colour');
   await expect(page.locator('#play-sub')).toHaveText('Move feedback on');
-  await expect(page.locator('#tab-solo .seat-art svg')).toHaveCount(1); // the Computer seat shows who you picked
 
   // Settings, before any game (the old Home had no way to them until a game was on screen).
   await page.click('#go-settings');
@@ -247,7 +246,7 @@ test('keyboard and VoiceOver paths: tabs and choices by arrow keys, activation b
   await page.keyboard.press('Enter');
   await expect(page.locator('#color-pick [data-color="b"]')).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('#play-label')).toHaveText('Play Neutro as Black');
-  // The focus ring is ivory; a choice is a brass fill. A focused option that isn't chosen has no fill.
+  // The focus ring is ivory; a choice is a raised fill. A focused option that isn't chosen has no fill.
   await page.keyboard.press('Shift+Tab'); // keyboard focus: :focus-visible
   const look = await page.evaluate(() => {
     const f = document.activeElement, cs = getComputedStyle(f), chosen = getComputedStyle(document.querySelector('#color-pick [aria-checked="true"]'));

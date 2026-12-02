@@ -6,7 +6,7 @@ import { createStore } from './store.js';
 import { classify, moveInfo, accuracy, CATEGORIES, KEY, MATE } from './review.js';
 import {
   parseSet, pickPuzzle, dailyPuzzle, dateKey, progress as puzzleProgress, record, scoreOf, firstLook, judgeAlternative,
-  goalOf, goalSpoken, nudgeOf, aboutOf, solverColour, PRACTICE,
+  goalOf, goalSpoken, nudgeOf, aboutOf, solverColour, mateN, PRACTICE,
 } from './puzzle.js';
 import { sound, unlockAudio, resumeAudio, setSoundEnabled } from './sound.js';
 import { LOOK } from './look.js';
@@ -812,7 +812,17 @@ function renderPuzzleHome() {
   if (!sel.options.length) sel.innerHTML = '<option value="any">Any theme</option>' + Object.entries(PRACTICE).map(([k, [name]]) => `<option value="${k}">${name}</option>`).join('');
   sel.value = PRACTICE[settings.ptheme] ? settings.ptheme : 'any';
   for (const b of $('diff-pick').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.diff === settings.pdiff));
-  setTimeout(loadPuzzles, 300); // in the background, so Start has it
+  renderDaily();
+  setTimeout(() => loadPuzzles().then(renderDaily), 300); // in the background, so Start has it
+}
+// Today's puzzle as a diagram with its caption, as a newspaper prints it.
+function renderDaily() {
+  const p = puzzleSet && dailyPuzzle(puzzleSet), el = $('pz-daily-board');
+  if (!p) { if (!el.firstChild) el.innerHTML = '<i></i><i class="d"></i>'.repeat(4).concat('<i class="d"></i><i></i>'.repeat(4)).repeat(4); return; } // empty squares until the set is in
+  if (el.dataset.key === p.id + view) return;
+  el.dataset.key = p.id + view;
+  el.innerHTML = thumb({ fen: p.fen, moves: [p.line[0]], color: solverColour(p) === 'White' ? 'w' : 'b' }).html;
+  $('pz-daily-goal').textContent = `${solverColour(p)} to play and ${mateN(p) ? `mate in ${mateN(p)}` : p.themes.includes('mate') ? 'mate' : 'win'}`;
 }
 
 // ---------------------------------------------------------------- board rendering (3D: the camera is board3d.js; 2D below)
@@ -1882,16 +1892,19 @@ function renderStart() {
   $('play').setAttribute('aria-label', `${label}. ${sub}.`);
   // The colour control's label names who it's for.
   $('color-label').textContent = homeMode === 'duo' ? `${p1} plays` : 'You play';
+  // Two players: each name's seat shows the king that player takes (white on a dark square, black on a light one).
+  for (const [id, c] of [['seat-1', homeColor], ['seat-2', { w: 'b', b: 'w', r: 'r' }[homeColor]]]) {
+    $(id).className = `seat-sq${c === 'b' ? ' l' : ''}`;
+    $(id).firstChild.className = c === 'r' ? 'half' : `p-${c}k`;
+  }
 }
 
 // The selected opponent's nameplate (the same plate the game shows across the board).
 function renderPlate() {
   const o = opponentById(homeOpp), r = wdl(o.id);
-  if ($('seat-opp').dataset.opp !== o.id) { $('seat-opp').dataset.opp = o.id; $('seat-opp').innerHTML = avatarSvg(o); } // only when it changes: Home opens at once
   $('plate-name').textContent = o.name;
   $('plate-level').textContent = `Level ${o.level} · ${o.rating}`;
   $('plate-blurb').textContent = o.blurb;
-  $('plate-pips').innerHTML = OPPONENTS.map((_, i) => `<i${i < o.level ? ' class="on"' : ''}></i>`).join('');
   $('plate-rec').textContent = r.n ? [[r.w, 'win'], [r.d, 'draw'], [r.l, 'loss', 'losses']].filter(([n]) => n).map(([n, a, b]) => plural(n, a, b)).join(' · ') : 'Not played yet';
   $('plate-rec').setAttribute('aria-label', r.n ? `Your record: ${recText(r)}.` : 'Not played yet.');
 }
@@ -1915,8 +1928,8 @@ function renderHome() {
   $('duo-h2h').textContent = headToHead(...settings.names);
   const list = $('opponents');
   if (!list.children.length) { // built once; later opens only update records and selection
-    list.innerHTML = OPPONENTS.map((o) => `<li><button class="opp-card" role="radio" data-opp="${o.id}">
-      <span class="face"><span class="avatar">${avatarSvg(o)}</span><i class="won" aria-hidden="true"></i></span><span class="nm">${o.name}</span></button></li>`).join('');
+    list.innerHTML = OPPONENTS.map((o) => `<li><button class="opp-card" role="radio" data-opp="${o.id}" data-lv="${o.level}">
+      <span class="face"><span class="avatar">${avatarSvg(o)}</span><i class="won p-wk fallen" aria-hidden="true"></i></span><span class="nm">${o.name}</span></button></li>`).join('');
   }
   const recs = Object.values(store.loadRecords());
   for (const b of list.querySelectorAll('.opp-card')) {
@@ -2028,8 +2041,8 @@ function renderRecords() {
       <p class="note">${games ? `${plural(games, 'game')}, ${plural(wins, 'win')}.` : 'No games finished yet.'}</p>
       <table class="rec-table"><thead><tr><th scope="col">Opponent</th><th scope="col"><abbr title="Wins">W</abbr></th><th scope="col"><abbr title="Draws">D</abbr></th><th scope="col"><abbr title="Losses">L</abbr></th></tr></thead><tbody>${rows}</tbody></table></section>
     <section aria-labelledby="rec-pz"><h3 class="rec-head" id="rec-pz">Puzzles</h3>
-      <div class="pz-card"><p class="pz-big"><b>${pr.rating.toLocaleString('en')}${pr.provisional ? '?' : ''}</b><span>Puzzle rating</span></p>
-      <div class="pz-stats"><p><b>${pr.streak}</b><span>Streak</span></p><p><b>${pr.best}</b><span>Best</span></p><p><b>${pr.solved}</b><span>Solved</span></p></div></div>
+      <div class="pz-card"><p class="pz-big"><b>${pr.rating.toLocaleString('en')}${pr.provisional ? '?' : ''}</b><span>puzzle rating</span></p>
+      <p class="pz-stats"><span>Streak <b>${pr.streak}</b></span><span>Best <b>${pr.best}</b></span><span>Solved <b>${pr.solved}</b></span></p></div>
       <p class="note">Puzzle of the day: ${pr.dailyDone ? 'done today' : 'not done today'}${pr.dailyRun ? ` · ${pr.dailyRun} day${pr.dailyRun === 1 ? '' : 's'} in a row` : ''}.</p></section>
     <section aria-labelledby="rec-duo"><h3 class="rec-head" id="rec-duo">Two players</h3>
       ${duoRows ? `<ul class="h2h-list">${duoRows}</ul>` : '<p class="note">Games between two named players show here.</p>'}</section>`;
@@ -2405,7 +2418,7 @@ function installPieceStyles() {
   style.textContent = css;
   document.head.append(style);
   $('brand-mark').className = 'brand-mark p-wn';
-  for (const s of document.querySelectorAll('.seg-piece[data-piece], .pc-ico[data-piece]')) s.classList.add('p-' + s.dataset.piece);
+  for (const s of document.querySelectorAll('.seg-piece[data-piece]')) s.classList.add('p-' + s.dataset.piece);
 }
 
 // Geometry hooks for the e2e tests and tools/measure.mjs (automation only). Client coordinates.

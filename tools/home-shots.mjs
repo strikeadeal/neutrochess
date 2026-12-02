@@ -1,4 +1,4 @@
-// Review screenshots for the Home redesign (DECISIONS §23): every Home state and navigation path, at iPhone SE,
+// Review screenshots for the Home redesign (DECISIONS §23, §24): every Home state and navigation path, at iPhone SE,
 // 393x852 and Pro Max sizes, with normal and large text, in real WebKit (Playwright's WebKit; Home is flat, so its
 // screenshots are exact. Moments that show the 3D board are also taken in Chromium, whose stills keep perspective).
 // Dev-only; output goes to review/home/ (never shipped: the build copies only src/).

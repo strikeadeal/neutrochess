@@ -78,7 +78,7 @@ export function validate({ fen, line, themes }) {
 
 // ---------------------------------------------------------------- words
 export const solverColour = (p) => (p.fen.split(' ')[1] === 'w' ? 'Black' : 'White'); // the side to move after the first move
-const mateN = (p) => [1, 2, 3, 4, 5].find((k) => p.themes.includes('mateIn' + k)) || 0;
+export const mateN = (p) => [1, 2, 3, 4, 5].find((k) => p.themes.includes('mateIn' + k)) || 0;
 export const goalOf = (p) => (mateN(p) ? `Mate in ${mateN(p)}` : p.themes.includes('mate') ? 'Checkmate' : 'Find the win');
 export const goalSpoken = (p) => `${solverColour(p)} to play: ${mateN(p) ? `mate in ${mateN(p)}` : p.themes.includes('mate') ? 'find the mate' : 'find the win'}.`;
 

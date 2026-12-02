@@ -955,3 +955,34 @@ Screenshots from an iPhone (393×852, 2D, a game against Neutro and a puzzle bot
 - **The chosen board was a brass slab round one tile and its name,** next to two bare tiles. It now gets the same ring and name plate as the chosen opponent.
 - **Every list had a line under its last row,** right above the next heading or Close. The last row has none now.
 - **"against Neutro" as a title** started in lower case in large serif type. The card now says **You v Neutro**, like two-player games ("Ada v Ben"). VoiceOver still reads "Continue your game against Neutro".
+
+## 24. Home's look: from template to this game
+
+- **Asked for:** players said Home looked unprofessional and "AI slop": generic, templated, machine-made. Redesign Home and the navigation around it so it's easy to use and looks designed for this game; structure, design and wording open. **What stands from §23:** the navigation model (in-progress cards, three tabs, a start button that says what it starts, Records and Settings as screens, Options → Home and Records), every id, the saved data, the tap counts, keyboard and VoiceOver behaviour, and text-size behaviour. §23 fixed how Home works; this section replaces how it looks (§23's "Visual direction" no longer describes the app).
+
+### Diagnosis (the §23 build: four iPhone screenshots of Home, its three tabs and Options)
+
+- **Everything was the same rounded card,** the same dark grey with the same thin edge: the nameplate, the puzzle stats, the cards, the tab icons, the Options tiles. Nothing was more important than anything else.
+- **Amber everywhere:** the start button, every chosen thing, the tab bar, the rating, the board names. When everything is accent, nothing is, and amber on near-black with a serif display face is one of the commonest generated looks.
+- **Stock dashboard parts:** a big number over three stat tiles ("1,163 / Streak · Best · Solved"), tabs as icon tiles (a portrait, two kings, a knight with a star) that read as emoji, strength pips, two icon-and-subtitle tiles at the top of Options.
+- **The opponents were an avatar grid:** eight circles on a blank background with a tick, like any app's contact list. Nothing in Home looked like chess except the small boards on the cards.
+
+### Direction: the board is the identity
+
+- **The opponents sit on a piece of your board.** The line-up is a 4 × 2 fragment of the board in your theme: in 3D the board's own texture image (cut at the playing area's corner, so the squares, grain and inlay match the game), in 2D its flat squares. Each opponent's level sits in the square's corner where the board prints its coordinates, in the board's coordinate colours. **The chosen opponent's square is lit exactly like a selected square in the game** (3D: the amber wash and edge; 2D: `--hl-sel`). **Beaten opponents have a fallen king at their feet,** the game's own checkmate sprite (`wk-fallen`; the vector king on its side in 2D). With large text the fragment becomes 3 × 3 (the ninth square empty) and 2 × 4, still coloured like a real board.
+- **Ivory acts, amber marks the board.** The one action on a screen (the start button) and a switch that's on are ivory, the white pieces' colour, with dark ink. Amber appears only where the game itself uses it: the selected square and the chosen board swatch. The chosen segment (colour, difficulty, view) is a raised dark key instead of a brass fill; the focus ring stays a 3 px ivory outline, which no choice uses.
+- **Type: Archivo,** a grotesque with a width axis. Expanded (125%) and heavy for the few things that are names: the wordmark, the chosen opponent, the rating, screen titles; 112.5% for tabs, card titles, the start button and the name fields; the system face (SF) for everything else. It replaces the system serif, which was a large part of the generic look; a wide grotesque reads as sport and scoreboards rather than a menu. **Bundled** (`src/fonts/archivo.woff2`, 46,564 bytes: Latin subset, weights 500–800, widths 100–125%, cut from the variable font with fonttools), SIL Open Font License 1.1 (`src/fonts/OFL.txt`, credited in About and the README), preloaded, `font-display: swap`, and precached for offline. This reverses §23's "no font file": 46 KB once, cached, against the look the brief rejected.
+- **Fewer containers.** The tabs are words on a rule with an underline under the current one, not icon tiles. The nameplate is type on the room, not a card: name, one line of style, "Level 8 · 2400 · Not played yet". The puzzle stats are one line ("1,508 puzzle rating", "Streak 10 · Best 10 · Solved 13"), also in Records. Records and Settings in the header are words.
+- **Two players are two seats.** Each name sits beside its king on its square (the white king on a dark square and the black on a light one, for contrast, swapping when "Alice plays" changes; Random shows the half disc), with the field as an underline and "v" between them.
+- **The puzzle of the day is a diagram with its caption,** as a newspaper prints it: the position after the opponent's move, and "White to play and mate in 3" or "Black to play and win". The ring beside it fills when today's is solved.
+- **The start button** says what it starts in the display face, the detail under it ("Move feedback off", "Normal · any theme") and an arrow at the right.
+- **Options:** Home and Records are rows of the list with an icon and a chevron, like every other row, instead of two tiles.
+- **Kept:** the warm charcoal room, the eight characters and their portraits, the three boards, every word that §23 settled, the motion (Home rises; Records and Settings slide; none with reduced motion). No new animation and no new sound.
+
+### Alternatives rejected
+
+- **The same layout, recoloured:** the cards, tiles and serif were the problem, not only the amber.
+- **A light, paper-coloured Home:** a bright flash between Home and the dark game screen, and cream with a serif display face is another of the commonest generated looks.
+- **A full 8 × 8 board with the opponents placed on it:** two screens tall on an SE, and 56 empty squares say nothing.
+- **Redrawn tab icons:** the icons were part of the clutter; three words are clearer and shorter.
+- **A serif or a "chess book" face:** the obvious choice for chess, and the one §23 had already made.

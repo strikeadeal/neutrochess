@@ -6,12 +6,12 @@ A chess game for iPhone that you install from Safari. Play eight computer oppone
 <img src="docs/game.jpg" width="200" alt="A game in progress against Priya on the 3D board, with legal moves shown for the selected queen">
 <img src="docs/mate.jpg" width="200" alt="Checkmate: the mated king lies on its side, glowing red">
 <img src="docs/2d.jpg" width="200" alt="The same game in the 2D view (the first release's design) on the Slate board">
-<img src="docs/home.jpg" width="200" alt="Home: the game in progress on a small board, the three ways to play, the eight opponents with Marco chosen, and Play Marco as White">
+<img src="docs/home.jpg" width="200" alt="Home: the game in progress on a small board, the three ways to play, the eight opponents on a piece of the board with Marco's square lit, and Play Marco as White">
 </p>
 
 ## How to play
 
-- **Home** is where everything starts. At the top, anything in progress (your game, your puzzle) with its position on a small board: tap it to go back. Below, three ways to play: **Computer**, **Two players** and **Puzzles**. On Computer, all eight opponents are in a line-up; tap one to see their nameplate (level, strength, style and your record), choose your colour and move feedback, and tap the button at the bottom, which says exactly what it starts ("Play Marco as White", with "Move feedback off" under it). **Records** and **Settings** are at the top right. Home opens on the tab you used last; in a game, **Options → Home** brings it back. DECISIONS.md §23 has the design and why.
+- **Home** is where everything starts. At the top, anything in progress (your game, your puzzle) with its position on a small board: tap it to go back. Below, three ways to play: **Computer**, **Two players** and **Puzzles**. On Computer, all eight opponents sit on a piece of your board, their level in each square's corner and a fallen king beside everyone you've beaten; tap one to see their name, level, style and your record, choose your colour and move feedback, and tap the button at the bottom, which says exactly what it starts ("Play Marco as White", with "Move feedback off" under it). **Records** and **Settings** are at the top right. Home opens on the tab you used last; in a game, **Options → Home** brings it back. DECISIONS.md §23 has the navigation and why, §24 the look.
 - **Moving:** tap a piece, then tap where it should go, or drag it. Tap a piece where you see it: its head counts even where it overlaps the square behind. Amber dots show legal moves and rings show captures (you can turn these off in Options or Settings). When you drag, the piece is held up above your finger, and its shadow and an outline mark the square it will land on.
 - **Castling:** move the king two squares, or tap or drag it onto the rook.
 - **Promotion:** when a pawn reaches the last rank, choose a queen, knight, rook or bishop.
@@ -176,6 +176,7 @@ src/            the app as deployed (plain ES modules, no framework)
   opponents.js    characters, avatars (SVG), lines
   sound.js        move sounds: which plays when, and playback (Web Audio)
   sounds/         the sound files: Lichess's standard set (lichess-org/lila, public/sound/standard)
+  fonts/          Archivo, the display face (a subset; SIL Open Font License, OFL.txt)
   sw.js           offline cache; version stamped by the build
 tools/          build, local server, screenshots, icon rendering, calibration, WebKit check
 test/           unit tests (node --test) and e2e/ (Playwright)
@@ -187,10 +188,11 @@ test/           unit tests (node --test) and e2e/ (Playwright)
 
 - **The 2D view's vector pieces** (`src/pieces.js`) are the first release's original artwork.
 - **The 3D pieces, board materials and app icon** are rendered by this project's own ray marcher (`tools/render-assets.mjs`) from models and materials written for it. They're original and MIT too.
-- **Nothing third-party is bundled or served, with three exceptions.** There are no fonts (it uses the iPhone's system font), no 3D libraries and no CDNs.
+- **Nothing third-party is bundled or served, with four exceptions.** There are no 3D libraries and no CDNs.
 - **The first exception is the opening book** (`src/book.js`): the move orders of the named openings in [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), which is public-domain data (CC0 1.0). No names or other content are included. CC0 requires nothing, but the source is credited here and in About.
 - **The second is the puzzles** (`src/puzzles.txt`): 3,000 puzzles chosen from the [Lichess puzzle database](https://database.lichess.org/#puzzles), also released under CC0. Each keeps its Lichess id, position, moves, rating, the themes the app uses and its opening family's name. The game never contacts Lichess. Credited here and in About.
 - **The third is the sounds** (`src/sounds/`): `Move`, `Capture`, `GenericNotify` and `Error` from Lichess's standard sound set ([lichess-org/lila](https://github.com/lichess-org/lila), `public/sound/standard`), unchanged. Lila's `COPYING.md` lists them under "Exceptions (non-free)" with no licence stated, so they aren't covered by this project's MIT licence. They're bundled for private use; replace them before any public or commercial release.
+- **The fourth is the display typeface** (`src/fonts/archivo.woff2`): [Archivo](https://github.com/Omnibus-Type/Archivo) by Omnibus-Type, under the SIL Open Font License 1.1, subset to Latin, weights 500–800 and widths 100–125%. The OFL allows bundling and subsetting (Archivo has no Reserved Font Name) and requires its copyright and licence to travel with it: `src/fonts/OFL.txt`, credited in About. Everything else uses the iPhone's system font.
 - **The MIT licence requires** keeping the copyright and licence notice with copies of the code. Nothing else is required of this repository.
 
 **Development-only tools (not distributed with the app):**

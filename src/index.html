@@ -18,6 +18,7 @@
 <script>/* the chosen design (3D, or the first release's 2D) is set before the first paint; app.js reads it from here.
    'flat' was the 3D build's top-down view, which 2D replaced. */
 try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(localStorage.getItem('neutrochess:v1:view')).data.view) ? '2d' : '3d'; } catch { document.documentElement.dataset.view = '3d'; }</script>
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 <script type="module" src="app.js"></script>
 </head>
@@ -85,37 +86,37 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
     </footer>
   </main>
 
-  <!-- Home (DECISIONS §23): what's in progress, the three ways to play, and a start button that names what it starts.
-       Records and Settings are their own screens, over Home or straight over the game. -->
+  <!-- Home (DECISIONS §24): what's in progress, the three ways to play, and a start button that names what it starts.
+       The opponents sit on a piece of your own board. Records and Settings are their own screens, over Home or the game. -->
   <section id="home" class="screen" role="dialog" aria-modal="true" aria-labelledby="home-title">
     <div class="screen-scroll">
       <header class="home-head">
         <div class="brand"><span class="brand-mark" id="brand-mark" aria-hidden="true"></span><h1 id="home-title">NeutroChess</h1></div>
         <div class="tools">
-          <button class="tool" id="go-records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5.5H5.5A3 3 0 0 0 8 10M16 5.5h2.5A3 3 0 0 1 16 10M12 13v4M9 20h6M10 17h4"/></svg><span>Records</span></button>
-          <button class="tool" id="go-settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></svg><span>Settings</span><i class="badge" id="settings-dot" hidden></i></button>
+          <button class="tool" id="go-records"><span>Records</span></button>
+          <button class="tool" id="go-settings"><span>Settings</span><i class="badge" id="settings-dot" hidden></i></button>
         </div>
       </header>
 
       <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
         <h2 class="sr-only" id="resume-title">In progress</h2>
-        <button class="resume-card" id="continue-game" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-kick"></span><span class="rc-title"></span><span class="rc-meta"></span></span><span class="rc-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l10 7-10 7z"/></svg></span></button>
-        <button class="resume-card" id="continue-puzzle" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-kick"></span><span class="rc-title"></span><span class="rc-meta"></span></span><span class="rc-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l10 7-10 7z"/></svg></span></button>
+        <button class="resume-card" id="continue-game" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-kick"></span><span class="rc-title"></span><span class="rc-meta"></span></span><svg class="rc-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button class="resume-card" id="continue-puzzle" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-kick"></span><span class="rc-title"></span><span class="rc-meta"></span></span><svg class="rc-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       </section>
 
       <h2 class="sr-only" id="play-title">Play</h2>
       <div class="seats" id="mode-pick" role="tablist" aria-labelledby="play-title">
-        <button role="tab" id="tab-solo" data-mode="solo" aria-controls="solo-setup"><span class="seat-art" id="seat-opp" aria-hidden="true"></span><span class="seat-name">Computer</span></button>
-        <button role="tab" id="tab-duo" data-mode="duo" aria-controls="duo-setup"><span class="seat-art" aria-hidden="true"><i class="pc-ico" data-piece="wk"></i><i class="pc-ico" data-piece="bk"></i></span><span class="seat-name">Two players</span></button>
-        <button role="tab" id="tab-puzzle" data-mode="puzzle" aria-controls="puzzle-setup"><span class="seat-art" aria-hidden="true"><i class="pc-ico" data-piece="wn"></i><i class="kdot k-best"><svg viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></svg></i></span><span class="seat-name">Puzzles</span></button>
+        <button role="tab" id="tab-solo" data-mode="solo" aria-controls="solo-setup">Computer</button>
+        <button role="tab" id="tab-duo" data-mode="duo" aria-controls="duo-setup">Two players</button>
+        <button role="tab" id="tab-puzzle" data-mode="puzzle" aria-controls="puzzle-setup">Puzzles</button>
       </div>
 
       <div class="panel" id="solo-setup" role="tabpanel" aria-labelledby="tab-solo">
         <ul class="lineup" id="opponents" role="radiogroup" aria-label="Opponent"></ul>
         <div class="plate" id="opp-plate">
-          <p class="plate-name"><span id="plate-name"></span><span class="chip" id="plate-level"></span></p>
+          <p class="plate-name" id="plate-name"></p>
           <p class="plate-blurb" id="plate-blurb"></p>
-          <p class="plate-rec"><span class="pips" id="plate-pips" aria-hidden="true"></span><span id="plate-rec"></span></p>
+          <p class="plate-rec"><span id="plate-level"></span><span id="plate-rec"></span></p>
         </div>
         <div class="field" id="color-field">
           <p class="field-label" id="color-label">You play</p>
@@ -130,9 +131,9 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
 
       <div class="panel" id="duo-setup" role="tabpanel" aria-labelledby="tab-duo" hidden>
         <div class="duo-card">
-          <label class="name-field"><span>Player 1</span><input id="name-1" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" placeholder="Name (optional)"></label>
+          <label class="name-field"><span class="seat-sq" id="seat-1" aria-hidden="true"><i></i></span><span class="nf-label">Player 1</span><input id="name-1" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" placeholder="Name (optional)"></label>
           <span class="vs" aria-hidden="true">v</span>
-          <label class="name-field"><span>Player 2</span><input id="name-2" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Name (optional)"></label>
+          <label class="name-field"><span class="seat-sq" id="seat-2" aria-hidden="true"><i></i></span><span class="nf-label">Player 2</span><input id="name-2" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Name (optional)"></label>
           <p class="duo-h2h" id="duo-h2h"></p>
         </div>
         <!-- the colour field moves here from the Computer panel (one control, one remembered choice) -->
@@ -141,15 +142,11 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
       </div>
 
       <div class="panel" id="puzzle-setup" role="tabpanel" aria-labelledby="tab-puzzle" hidden>
-        <div class="pz-card">
-          <p class="pz-big"><b id="pz-rating">1200</b><span>Puzzle rating</span></p>
-          <div class="pz-stats">
-            <p><b id="pz-streak">0</b><span>Streak</span></p>
-            <p><b id="pz-best">0</b><span>Best</span></p>
-            <p><b id="pz-solved">0</b><span>Solved</span></p>
-          </div>
+        <button class="resume-card pz-daily" id="pz-daily"><span class="thumb" id="pz-daily-board" aria-hidden="true"></span><span class="rc-text"><span class="rc-kick">Puzzle of the day</span><span class="rc-title" id="pz-daily-goal"></span><small class="rc-meta" id="pz-daily-sub"></small></span><i class="pz-tick" id="pz-daily-tick" aria-hidden="true"></i></button>
+        <div class="plate pz-card">
+          <p class="pz-big"><b id="pz-rating">1200</b><span>puzzle rating</span></p>
+          <p class="pz-stats"><span>Streak <b id="pz-streak">0</b></span><span>Best <b id="pz-best">0</b></span><span>Solved <b id="pz-solved">0</b></span></p>
         </div>
-        <button class="pz-daily" id="pz-daily"><span>Puzzle of the day<small id="pz-daily-sub"></small></span><i class="pz-tick" id="pz-daily-tick" aria-hidden="true"></i></button>
         <label class="pz-theme"><span>Theme</span><select id="pz-theme"></select></label>
         <div class="field">
           <p class="field-label" id="diff-label">Difficulty</p>
@@ -166,7 +163,7 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
       </div>
     </div>
     <div class="home-foot">
-      <button class="primary" id="play"><span id="play-label">Play</span><small id="play-sub"></small></button>
+      <button class="primary" id="play"><span class="play-text"><span id="play-label">Play</span><small id="play-sub"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h14M13 6l6 6-6 6"/></svg></button>
     </div>
   </section>
 
@@ -185,9 +182,9 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
   <section class="sheet" id="sheet-options" role="dialog" aria-modal="true" aria-labelledby="opt-title">
     <div class="grabber" aria-hidden="true"></div>
     <h2 id="opt-title">Options</h2>
-    <div class="go-pair">
-      <button class="go" id="opt-home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg><span>Home<small>Games &amp; puzzles</small></span></button>
-      <button class="go" id="opt-records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5.5H5.5A3 3 0 0 0 8 10M16 5.5h2.5A3 3 0 0 1 16 10M12 13v4M9 20h6M10 17h4"/></svg><span>Records<small>Your results</small></span></button>
+    <div class="list go-list">
+      <button class="row go" id="opt-home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg><span>Home</span></button>
+      <button class="row go" id="opt-records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5.5H5.5A3 3 0 0 0 8 10M16 5.5h2.5A3 3 0 0 1 16 10M12 13v4M9 20h6M10 17h4"/></svg><span>Records</span></button>
     </div>
     <h3 class="list-head" id="opt-game-head">This game</h3>
     <div class="list">
@@ -269,7 +266,7 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
     <h2 id="about-title">NeutroChess</h2>
     <div class="sheet-text about">
       <p>Chess against eight computer opponents, pass and play with a friend on one phone, or puzzles. Works offline once installed.</p>
-      <p>Code, engine, the 3D pieces and board materials (rendered for this app), characters and icons are original to this project and released under the MIT licence. No third-party code or assets are included, except the game review's opening book (the move orders of the named openings in lichess-org/chess-openings) and the puzzles (3,000 chosen from the Lichess puzzle database, database.lichess.org), both in the public domain (CC0), and the sounds: Lichess's standard sound set (lichess-org/lila), not covered by this app's licence.</p>
+      <p>Code, engine, the 3D pieces and board materials (rendered for this app), characters and icons are original to this project and released under the MIT licence. No third-party code or assets are included, except the game review's opening book (the move orders of the named openings in lichess-org/chess-openings) and the puzzles (3,000 chosen from the Lichess puzzle database, database.lichess.org), both in the public domain (CC0), the sounds: Lichess's standard sound set (lichess-org/lila), not covered by this app's licence, and the Archivo typeface (Omnibus-Type, SIL Open Font License 1.1; fonts/OFL.txt).</p>
       <p>Opponent ratings are approximate. Ratings are calibrated against Stockfish’s strength-limited mode and engine-accuracy measurements; see DECISIONS.md in the repository.</p>
       <p class="dim">Version <span id="about-version"></span></p>
     </div>
