@@ -174,7 +174,8 @@ src/            the app as deployed (plain ES modules, no framework)
   puzzle.js       puzzles: the set's format, checking, choosing, rating, hints, the solving rule (no DOM, no engine)
   puzzles.txt     generated: the 3,000 puzzles (tools/make-puzzles.mjs)
   opponents.js    characters, avatars (SVG), lines
-  sound.js        synthesised sounds (Web Audio)
+  sound.js        move sounds: which plays when, and playback (Web Audio)
+  sounds/         the sound files: Lichess's standard set (lichess-org/lila, public/sound/standard)
   sw.js           offline cache; version stamped by the build
 tools/          build, local server, screenshots, icon rendering, calibration, WebKit check
 test/           unit tests (node --test) and e2e/ (Playwright)
@@ -182,13 +183,14 @@ test/           unit tests (node --test) and e2e/ (Playwright)
 
 ## Licences
 
-**The project is released under the MIT licence** (see `LICENSE`). Everything that ships is original to this project and covered by that licence: the code, the chess engine and its evaluation tables, the piece set, the character avatars, the app icon, the UI icons and the synthesised sounds.
+**The project is released under the MIT licence** (see `LICENSE`). Everything that ships is original to this project and covered by that licence: the code, the chess engine and its evaluation tables, the piece set, the character avatars, the app icon and the UI icons.
 
 - **The 2D view's vector pieces** (`src/pieces.js`) are the first release's original artwork.
 - **The 3D pieces, board materials and app icon** are rendered by this project's own ray marcher (`tools/render-assets.mjs`) from models and materials written for it. They're original and MIT too.
-- **Nothing third-party is bundled or served, with two exceptions.** There are no fonts (it uses the iPhone's system font), no audio files, no 3D libraries and no CDNs.
+- **Nothing third-party is bundled or served, with three exceptions.** There are no fonts (it uses the iPhone's system font), no 3D libraries and no CDNs.
 - **The first exception is the opening book** (`src/book.js`): the move orders of the named openings in [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), which is public-domain data (CC0 1.0). No names or other content are included. CC0 requires nothing, but the source is credited here and in About.
 - **The second is the puzzles** (`src/puzzles.txt`): 3,000 puzzles chosen from the [Lichess puzzle database](https://database.lichess.org/#puzzles), also released under CC0. Each keeps its Lichess id, position, moves, rating, the themes the app uses and its opening family's name. The game never contacts Lichess. Credited here and in About.
+- **The third is the sounds** (`src/sounds/`): `Move`, `Capture`, `GenericNotify` and `Error` from Lichess's standard sound set ([lichess-org/lila](https://github.com/lichess-org/lila), `public/sound/standard`), unchanged. Lila's `COPYING.md` lists them under "Exceptions (non-free)" with no licence stated, so they aren't covered by this project's MIT licence. They're bundled for private use; replace them before any public or commercial release.
 - **The MIT licence requires** keeping the copyright and licence notice with copies of the code. Nothing else is required of this repository.
 
 **Development-only tools (not distributed with the app):**
@@ -199,7 +201,7 @@ test/           unit tests (node --test) and e2e/ (Playwright)
 | Stockfish 16 (Ubuntu package) | GPL-3.0 | used locally as an external measuring stick for level calibration; never bundled, linked or committed |
 | WebKitGTK + WebKitWebDriver (Ubuntu packages) | LGPL-2.1 / BSD | local real-WebKit testing; not committed |
 
-The design follows the familiar layout of mobile chess apps, but it doesn't use any other app's name, logo, pieces, characters, sounds or screens.
+The design follows the familiar layout of mobile chess apps, but it doesn't use any other app's name, logo, pieces, characters or screens. The sounds are Lichess's (above).
 
 ## What's next, and what was left out
 

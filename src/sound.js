@@ -1,65 +1,81 @@
-// Sounds are synthesised with Web Audio: no audio files, nothing to license or download.
-let ctx = null, noise = null, enabled = true, pitch = 1, hard = 1;
+// Recorded wooden-piece sounds: the Lichess "standard" set (lichess-org/lila, public/sound/standard), bundled in sounds/.
+// Web Audio: each file is decoded once, at load, into an AudioBuffer; every play is a new AudioBufferSourceNode.
+// The set has no check, castling or promotion sound (its Check.mp3 links to silence), and one notify sound stands for
+// start, win, loss and draw. So castling, check and promotion play the move recording differently (VOICE).
+const FILES = { move: 'move.mp3', capture: 'capture.mp3', notify: 'notify.mp3', error: 'error.mp3' };
+// Every recording is scaled so its loudest 20 ms reach LEVEL (Capture's own), so capture isn't louder than move.
+// The notify and error tones last longer than a knock, so they're set a little lower to sound as loud.
+const LEVEL = 0.17, TRIM = { notify: 0.7, error: 0.7 };
+// Each move's sound: [recording, delay (s), playback rate, gain].
+const VOICE = {
+  move: [['move', 0, 1, 1]],
+  capture: [['capture', 0, 1, 1]],
+  castle: [['move', 0, 1, 1], ['move', 0.09, 1, 0.8]], // the king lands, then the rook
+  check: [['move', 0, 1.3, 1]], // a sharper, higher knock
+  promote: [['move', 0, 1, 1], ['move', 0.12, 1.5, 0.6]], // the pawn lands, then a lighter tap as it changes
+};
+const AFTER = 0.3; // the game-end (or puzzle-miss) sound follows the move's by this much (s)
 
-export function setSoundEnabled(on) { enabled = on; }
-// The board's material colours the sound of a piece landing: walnut is warmer, slate harder and brighter.
-export function setSoundMaterial(theme) { pitch = theme === 'slate' ? 1.32 : theme === 'walnut' ? 0.88 : 1; hard = theme === 'slate' ? 0.55 : 1; }
+// One sound per move, from its SAN (src/chess.js): promotion, then check (mate included), castling, capture, a move.
+export const moveKind = (san) => (san.includes('=') ? 'promote' : /[+#]/.test(san) ? 'check' : san.startsWith('O-O') ? 'castle' : san.includes('x') ? 'capture' : 'move');
 
-// Must be called from a user gesture on iOS (first tap) to unlock audio.
-// (With sound off, audio is never initialised at all.)
+let ctx = null, buffers = null, loading = null, enabled = true, gestureAt = -Infinity;
+const live = []; // sources still playing
+
+export function setSoundEnabled(on) { enabled = on; if (on) load(); }
+
+// Decoded in an offline context, which never starts the audio hardware: on iOS only a tap may (unlockAudio).
+// The recordings open with ~60 ms of silence; playback starts at the first sound instead (`at`).
+function load() {
+  if (loading || typeof OfflineAudioContext === 'undefined') return;
+  const off = new OfflineAudioContext(1, 1, 44100);
+  loading = Promise.all(Object.entries(FILES).map(async ([name, file]) => {
+    const b = await off.decodeAudioData(await (await fetch(new URL('sounds/' + file, import.meta.url))).arrayBuffer());
+    const d = b.getChannelData(0), w = Math.round(b.sampleRate / 50);
+    let at = 0, loud = 0;
+    while (at < d.length - 1 && Math.abs(d[at]) < 0.02) at++;
+    for (let i = at; i + w <= d.length; i += w >> 1) { let s = 0; for (let j = i; j < i + w; j++) s += d[j] * d[j]; loud = Math.max(loud, s / w); }
+    return [name, { b, at: at / b.sampleRate, gain: (LEVEL / Math.sqrt(loud || 1)) * (TRIM[name] || 1) }];
+  })).then((all) => { buffers = Object.fromEntries(all); }, () => { loading = null; }); // failed: tried again on the next tap
+}
+
+// Every tap, click and key calls this (app.js). iOS starts Web Audio only inside one: on the first, and again after it
+// suspended audio (the app in the background, a call).
 export function unlockAudio() {
   if (!enabled) return;
+  gestureAt = performance.now();
+  load();
+  if (ctx && ctx.state === 'running') return;
   try {
     if (navigator.audioSession) navigator.audioSession.type = 'ambient'; // respect the silent switch, don't stop the user's music
-    if (!ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      ctx = new AC();
-    }
-    if (ctx.state !== 'running') ctx.resume();
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    ctx.resume().catch(() => {});
+    const s = ctx.createBufferSource(); // a sound started inside the tap completes the unlock on older iOS
+    s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start();
   } catch { /* audio is optional */ }
 }
+// Back from the background: iOS suspended the context. Where that needs a tap, unlockAudio does it on the next one.
+export function resumeAudio() { if (enabled && ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {}); }
 
-function ready() {
-  if (!enabled || !ctx || ctx.state !== 'running') return false;
-  if (!noise) { // built on first use, not inside the first tap
-    noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.12), ctx.sampleRate);
-    const d = noise.getChannelData(0);
-    for (let i = 0; i < d.length; i++) { const k = 1 - i / d.length; d[i] = (Math.random() * 2 - 1) * k * k * k; }
-  }
-  return true;
-}
-
-// A wooden "tock": filtered noise burst plus a short pitched body.
-function tock(freq, gain, q = 6, at = 0) {
-  const t = ctx.currentTime + at;
-  freq *= pitch; q *= hard;
-  const src = ctx.createBufferSource(); src.buffer = noise;
-  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq * 2.2; bp.Q.value = q;
-  const g = ctx.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-  src.connect(bp).connect(g).connect(ctx.destination); src.start(t); src.stop(t + 0.12);
-  const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * 0.7, t + 0.07);
-  const og = ctx.createGain(); og.gain.setValueAtTime(gain * 0.5, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
-  o.connect(og).connect(ctx.destination); o.start(t); o.stop(t + 0.1);
-}
-
-function chime(notes, gain = 0.12) {
-  notes.forEach((f, i) => {
-    const t = ctx.currentTime + i * 0.12;
-    const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = f;
-    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
-    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.5);
-  });
+function play(name, delay = 0, rate = 1, gain = 1) {
+  const s = buffers && buffers[name];
+  if (!enabled || !ctx || !s || document.hidden) return;
+  // Locked (no tap yet, or suspended): skip it rather than queue a sound that plays late. Just after a tap the context
+  // may still be starting; then it goes ahead and plays the moment it has.
+  if (ctx.state !== 'running' && performance.now() - gestureAt > 1000) return;
+  const src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = s.b; src.playbackRate.value = rate; g.gain.value = s.gain * gain;
+  src.connect(g).connect(ctx.destination);
+  src.start(ctx.currentTime + delay, s.at);
+  // Quick moves overlap instead of cutting each other off; past four sounds the oldest stops, so they never pile up.
+  live.push(src);
+  src.onended = () => { const i = live.indexOf(src); if (i >= 0) live.splice(i, 1); };
+  if (live.length > 4) live.shift().stop();
 }
 
 export const sound = {
-  move() { if (ready()) tock(420, 0.5); },
-  capture() { if (ready()) { tock(520, 0.6, 3); tock(360, 0.35, 5, 0.035); } },
-  castle() { if (ready()) { tock(420, 0.45); tock(400, 0.4, 6, 0.09); } },
-  check() { if (ready()) { tock(480, 0.5); chime([880], 0.07); } },
-  end(kind) { if (ready()) chime(kind === 'win' ? [523, 659, 784] : kind === 'loss' ? [523, 440, 349] : [523, 523]); },
-  tick() { if (ready()) tock(900, 0.12, 10); },
-  good() { if (ready()) { tock(420, 0.42); chime([659, 988], 0.07); } }, // puzzles: a right move
-  bad() { if (ready()) { tock(210, 0.55, 3); chime([233], 0.05); } }, // puzzles: a wrong one
-  fall() { if (ready()) { tock(240, 0.55, 3); tock(300, 0.3, 4, 0.11); } }, // the king lands on its side
+  move(san) { for (const v of VOICE[moveKind(san)]) play(...v); },
+  start() { play('notify'); },
+  end(afterMove = false) { play('notify', afterMove ? AFTER : 0); },
+  error(afterMove = false) { play('error', afterMove ? AFTER : 0); },
 };
