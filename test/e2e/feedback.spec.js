@@ -1,7 +1,7 @@
 // Move feedback (DECISIONS §20): with it on, each of your moves is rated as you play on a line of its own, which
 // names the best move; the opponent's moves wait for the review. Off, nothing changes during play.
 import { test, expect } from '@playwright/test';
-import { seed, savedGame, move, waitState, stored, startGame } from './helpers.js';
+import { seed, savedGame, move, waitState, stored, startGame, openSetup } from './helpers.js';
 
 const SOUND_OFF = { 'neutrochess:v1:settings': JSON.stringify({ schema: 1, rev: 1, data: { sound: false } }) };
 const view = (v) => ({ ...SOUND_OFF, 'neutrochess:v1:view': JSON.stringify({ schema: 1, rev: 1, data: { view: v } }) });
@@ -81,12 +81,16 @@ test('without move feedback nothing is rated during play', async ({ page }) => {
   await expect(page.locator('#feedback')).toBeHidden(); // and the layout is as before
 });
 
-test('the Move feedback switch on Home applies to new games and is remembered', async ({ page }) => {
+test('the Move feedback switch on the set-up Options sheet applies to new games and is remembered', async ({ page }) => {
   await seed(page, null, SOUND_OFF);
   await page.goto('./');
+  await openSetup(page, 'solo');
+  await page.click('#solo-options');
   await expect(page.locator('#home-feedback')).not.toBeChecked();
   await page.locator('#home-feedback').check();
-  await startGame(page, 'Pip', 'White');
+  await expect(page.locator('#setup-play')).toHaveAttribute('aria-label', 'Play Pip as White. Move feedback on.');
+  await page.click('#setup-play'); // the sheet starts the game too
+  await expect(page.locator('#home')).not.toHaveClass(/open/);
   expect((await stored(page)).data.feedback).toBe(true);
   await move(page, 'e2', 'e4');
   await expect(fb(page, 1)).toHaveText('1. e4 Book move', { timeout: 30000 });

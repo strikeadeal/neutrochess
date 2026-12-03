@@ -1,17 +1,17 @@
-// Review screenshots for the Home redesign (DECISIONS §23): every Home state and navigation path, at iPhone SE,
-// 393x852 and Pro Max sizes, with normal and large text, in real WebKit (Playwright's WebKit; Home is flat, so its
-// screenshots are exact. Moments that show the 3D board are also taken in Chromium, whose stills keep perspective).
-// Dev-only; output goes to review/home/ (never shipped: the build copies only src/).
+// Review screenshots for the Home redesign (DECISIONS §24): every Home screen and state, at iPhone SE, 393x852 and
+// Pro Max sizes, with normal and large text, in real WebKit (Playwright's WebKit; Home is flat, so its screenshots are
+// exact. Moments that show the 3D board are also taken in Chromium, whose stills keep perspective).
+// Dev-only; output goes to review/home-v2/ (never shipped: the build copies only src/).
 //   node tools/build.mjs && node tools/serve.mjs 4175 &
-//   node tools/home-shots.mjs [--before] [--browser=webkit|chromium] [--out=review/home/after]
-// --before captures the build from before the redesign (serve it on BASE_URL): the old Home's selectors.
+//   node tools/home-shots.mjs [--before] [--browser=webkit|chromium] [--out=review/home-v2/after] [--only=name]
+// --before captures §23's Home (the build before this redesign, served on BASE_URL) with its own selectors.
 import { webkit, chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=')[1] || d;
 const before = process.argv.includes('--before');
 const engine = arg('browser', 'webkit');
-const out = arg('out', before ? 'review/home/before' : 'review/home/after');
+const out = arg('out', before ? 'review/home-v2/before' : 'review/home-v2/after');
 const only = arg('only', '');
 const base = process.env.BASE_URL || 'http://localhost:4175/neutrochess/';
 mkdirSync(out, { recursive: true });
@@ -36,55 +36,70 @@ const P = { id: 'Pkr3J', fen: '1r4k1/r4ppp/BR3b2/8/b4NP1/7P/5P2/2R3K1 b - - 0 28
 const puzzle = { id: 'pz-shot', mode: 'puzzle', color: 'w', fen: P.fen, moves: ['b8b6'], result: null, hints: 0, undos: 0, startedAt: T0, endedAt: null,
   pz: { id: P.id, line: P.line, rating: P.rating, themes: P.themes, open: null, daily: null, rated: true, help: 0, failed: false, done: null, shown: false, delta: null, streak: 0, fb: null } };
 const settings = (extra) => ({ sound: false, opp: 'marco', color: 'w', names: ['Alice', 'Bob'], ...extra });
+const base4 = { records: env({ games: recs }), 'duo-records': env({ games: duoRecs }), puzzles: env(progress) };
 
 // Seeds: what is saved when the app opens.
 const SEEDS = {
   fresh: {},
-  returning: { records: env({ games: recs }), 'duo-records': env({ games: duoRecs }), puzzles: env(progress), settings: env(settings({})) },
-  midgame: { game: env(game), records: env({ games: recs }), 'duo-records': env({ games: duoRecs }), puzzles: env(progress), settings: env(settings({})) },
-  midgame2d: { game: env(game), records: env({ games: recs }), 'duo-records': env({ games: duoRecs }), puzzles: env(progress), settings: env(settings({ theme: 'walnut' })), view: env({ view: '2d' }) },
-  // The state in the iPhone screenshots after the first release: a game and a puzzle in progress, Neutro, random colour, 2D.
-  both: { game: env({ ...game, opp: 'neutro', color: 'b', chose: 'r' }), puzzle: env(puzzle), records: env({ games: recs }), puzzles: env(progress), settings: env(settings({ opp: 'neutro', color: 'r' })), view: env({ view: '2d' }) },
-  midpuzzle: { game: env(game), puzzle: env(puzzle), records: env({ games: recs }), puzzles: env(progress), settings: env(settings({ mode: 'puzzle' })) },
+  returning: { ...base4, settings: env(settings({})) },
+  midgame: { ...base4, game: env(game), settings: env(settings({})) },
+  midgame2d: { ...base4, game: env(game), settings: env(settings({ theme: 'walnut' })), view: env({ view: '2d' }) },
+  // A game and a puzzle in progress, Neutro, random colour, 2D.
+  both: { ...base4, game: env({ ...game, opp: 'neutro', color: 'b', chose: 'r' }), puzzle: env(puzzle), settings: env(settings({ opp: 'neutro', color: 'r' })), view: env({ view: '2d' }) },
+  midpuzzle: { ...base4, game: env(game), puzzle: env(puzzle), settings: env(settings({ mode: 'puzzle' })) },
+  lastgame: { ...base4, game: env({ ...game, result: { result: '0-1', reason: 'resign' }, endedAt: T0 + 1e6 }), settings: env(settings({})) },
 };
 
 const wait = (p, ms = 450) => p.waitForTimeout(ms);
 const optionsSheet = async (p) => { await p.click('#btn-options'); await wait(p); };
+const OPPS = ['pip', 'rosa', 'marco', 'priya', 'tomasz', 'aiko', 'ofori', 'neutro'];
 
-// [file, seed, action] — the old Home (before) and the new one (after).
+// [file, seed, action]: §23's Home (before) and this one (after). The same number is the same state.
 const BEFORE = [
   ['01-first-launch', 'fresh', async () => {}],
-  ['02-computer-returning', 'returning', async () => {}],
-  ['03-computer-scrolled', 'returning', async (p) => { await p.locator('.screen-scroll').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await wait(p, 200); }],
-  ['04-two-players', 'returning', async (p) => { await p.click('#mode-pick [data-mode="duo"]'); await wait(p, 200); }],
-  ['05-puzzles', 'returning', async (p) => { await p.click('#mode-pick [data-mode="puzzle"]'); await wait(p, 200); }],
-  ['06-game-in-progress', 'midgame', async () => {}],
-  ['07-home-over-game', 'midgame', async (p) => { await optionsSheet(p); await p.click('#opt-new'); await wait(p); }],
-  ['08-puzzle-in-progress', 'midpuzzle', async () => {}],
-  ['09-home-over-puzzle', 'midpuzzle', async (p) => { await optionsSheet(p); await p.click('#opt-new'); await wait(p); }],
-  ['10-options-sheet', 'midgame', async (p) => { await optionsSheet(p); }],
+  ['03-computer', 'returning', async () => {}],
+  ['04-computer-scrolled', 'returning', async (p) => { await p.locator('#home .screen-scroll').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await wait(p, 200); }],
+  ...OPPS.map((id, i) => [`05-opponent-${i + 1}-${id}`, 'returning', async (p) => { await p.click(`.opp-card[data-opp="${id}"]`); await wait(p, 200); }]),
+  ['06-computer-game-in-progress', 'midgame', async (p) => { await optionsSheet(p); await p.click('#opt-home'); await wait(p); }],
+  ['08-two-players', 'returning', async (p) => { await p.click('#mode-pick [data-mode="duo"]'); await wait(p, 200); }],
+  ['09-puzzles', 'returning', async (p) => { await p.click('#mode-pick [data-mode="puzzle"]'); await wait(p, 200); }],
+  ['10-puzzles-puzzle-in-progress', 'midpuzzle', async (p) => { await optionsSheet(p); await p.click('#opt-home'); await wait(p); }],
+  ['11-records', 'returning', async (p) => { await p.click('#go-records'); await wait(p); }],
+  ['12-records-empty', 'fresh', async (p) => { await p.click('#go-records'); await wait(p); }],
+  ['13-settings', 'returning', async (p) => { await p.click('#go-settings'); await wait(p); }],
+  ['14-game-in-progress', 'midgame', async () => {}],
+  ['15-puzzle-in-progress', 'midpuzzle', async () => {}],
+  ['16-in-game-options-sheet', 'midgame', async (p) => { await optionsSheet(p); }],
+  ['17-in-game-options-sheet-scrolled', 'midgame', async (p) => { await optionsSheet(p); await p.locator('#sheet-options').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await wait(p, 200); }],
+  ['19-last-game', 'lastgame', async () => {}],
+  ['20-2d-home-both-in-progress', 'both', async (p) => { await optionsSheet(p); await p.click('#opt-home'); await wait(p); }],
+  ['21-2d-in-game-options-sheet', 'both', async (p) => { await optionsSheet(p); }],
 ];
 const AFTER = [
   ['01-first-launch', 'fresh', async () => {}],
-  ['02-computer', 'returning', async () => {}],
-  ['03-computer-scrolled', 'returning', async (p) => { await p.locator('#home .screen-scroll').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await wait(p, 200); }],
-  ['04-two-players', 'returning', async (p) => { await p.click('#mode-pick [data-mode="duo"]'); await wait(p, 200); }],
-  ['05-puzzles', 'returning', async (p) => { await p.click('#mode-pick [data-mode="puzzle"]'); await wait(p, 200); }],
-  ['06-records', 'returning', async (p) => { await p.click('#go-records'); await wait(p); }],
-  ['07-settings', 'returning', async (p) => { await p.click('#go-settings'); await wait(p); }],
-  ['08-game-in-progress', 'midgame', async () => {}],
-  ['09-home-over-game', 'midgame', async (p) => { await optionsSheet(p); await p.click('#opt-home'); await wait(p); }],
-  ['10-puzzle-in-progress', 'midpuzzle', async () => {}],
-  ['11-home-over-puzzle', 'midpuzzle', async (p) => { await optionsSheet(p); await p.click('#opt-home'); await wait(p); }],
-  ['12-options-sheet', 'midgame', async (p) => { await optionsSheet(p); }],
-  ['13-options-sheet-scrolled', 'midgame', async (p) => { await optionsSheet(p); await p.locator('#sheet-options').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await wait(p, 200); }],
-  ['14-records-from-game', 'midgame', async (p) => { await optionsSheet(p); await p.click('#opt-records'); await wait(p); }],
-  ['15-2d-home-over-game', 'midgame2d', async (p) => { await optionsSheet(p); await p.click('#opt-home'); await wait(p); }],
-  ['17-2d-home-both-in-progress', 'both', async (p) => { await optionsSheet(p); await p.click('#opt-home'); await wait(p); }],
-  ['18-2d-options-sheet', 'both', async (p) => { await optionsSheet(p); }],
-  ['16-2d-settings', 'midgame2d', async (p) => { await optionsSheet(p); await p.click('#opt-home'); await wait(p); await p.click('#go-settings'); await wait(p); }],
+  ['02-hub-returning', 'returning', async (p) => { await p.click('#setup-back'); await wait(p); }],
+  ['03-computer', 'returning', async () => {}],
+  ['04-computer-scrolled', 'returning', async (p) => { await p.locator('#setup-scroll').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await wait(p, 200); }],
+  ...OPPS.map((id, i) => [`05-opponent-${i + 1}-${id}`, 'returning', async (p) => { await p.click(`.opp-card[data-opp="${id}"]`); await wait(p, 200); await p.locator('#setup-scroll').evaluate((e) => { e.scrollTop = 0; }); await wait(p, 100); }]),
+  ['06-computer-game-in-progress', 'midgame', async (p) => { await optionsSheet(p); await p.click('#opt-home'); await wait(p); }],
+  ['07-options-sheet', 'returning', async (p) => { await p.click('#solo-options'); await wait(p); }],
+  ['08-two-players', 'returning', async (p) => { await p.click('#to-duo'); await wait(p); }],
+  ['09-puzzles', 'returning', async (p) => { await p.click('#tab-puzzles'); await wait(p, 300); }],
+  ['10-puzzles-puzzle-in-progress', 'midpuzzle', async (p) => { await optionsSheet(p); await p.click('#opt-home'); await wait(p); }],
+  ['11-records', 'returning', async (p) => { await p.click('#tab-records'); await wait(p); }],
+  ['12-records-empty', 'fresh', async (p) => { await p.click('#tab-records'); await wait(p); }],
+  ['13-settings', 'returning', async (p) => { await p.click('#tab-settings'); await wait(p); }],
+  ['14-game-in-progress', 'midgame', async () => {}],
+  ['15-puzzle-in-progress', 'midpuzzle', async () => {}],
+  ['16-in-game-options-sheet', 'midgame', async (p) => { await optionsSheet(p); }],
+  ['17-in-game-options-sheet-scrolled', 'midgame', async (p) => { await optionsSheet(p); await p.locator('#sheet-options').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await wait(p, 200); }],
+  ['18-hub-game-in-progress', 'midgame', async (p) => { await optionsSheet(p); await p.click('#opt-home'); await wait(p); await p.click('#tab-play'); await wait(p); }],
+  ['19-last-game', 'lastgame', async () => {}],
+  ['20-2d-home-both-in-progress', 'both', async (p) => { await optionsSheet(p); await p.click('#opt-home'); await wait(p); await p.click('#tab-play'); await wait(p); }],
+  ['21-2d-in-game-options-sheet', 'both', async (p) => { await optionsSheet(p); }],
+  ['22-2d-computer', 'midgame2d', async (p) => { await optionsSheet(p); await p.click('#opt-home'); await wait(p); }],
 ];
-const BOARD = /game-in-progress|puzzle-in-progress|\d-options-sheet|from-game/; // moments with the 3D board on screen
+const BOARD = /game-in-progress$|puzzle-in-progress$|in-game-options/; // moments with the 3D board on screen
 
 const browser = await (engine === 'chromium' ? chromium : webkit).launch();
 for (const ph of PHONES) {
@@ -92,7 +107,7 @@ for (const ph of PHONES) {
     for (const [name, seed, action] of before ? BEFORE : AFTER) {
       if (only && !name.includes(only)) continue;
       if (engine === 'chromium' && !BOARD.test(name)) continue; // Chromium only for the 3D board
-      const ctx = await browser.newContext({ viewport: { width: ph.width, height: ph.height }, deviceScaleFactor: 2, isMobile: engine === 'chromium' ? true : undefined, hasTouch: true });
+      const ctx = await browser.newContext({ viewport: { width: ph.width, height: ph.height }, deviceScaleFactor: 2, isMobile: engine === 'chromium' ? true : undefined, hasTouch: true, reducedMotion: 'reduce' });
       const page = await ctx.newPage();
       const items = Object.entries(SEEDS[seed]).map(([k, v]) => `localStorage.setItem('neutrochess:v1:${k}', ${JSON.stringify(v)});`).join('');
       await page.addInitScript(`if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.clear(); ${items} }`);
@@ -102,7 +117,7 @@ for (const ph of PHONES) {
       await wait(page, 1100);
       await action(page);
       const file = `${out}/${ph.name}${large ? '-large' : ''}-${name}${engine === 'chromium' ? '-chromium' : ''}.jpg`;
-      await page.screenshot({ path: file, type: 'jpeg', quality: 80 });
+      await page.screenshot({ path: file, type: 'jpeg', quality: 72 });
       await ctx.close();
       console.log(file);
     }

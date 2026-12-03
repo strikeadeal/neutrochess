@@ -2,3 +2,4 @@ node_modules/
 dist/
 test-results/
 playwright-report/
+review/home-v2/compare-refs/

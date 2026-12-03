@@ -3,7 +3,7 @@
 // panels follow; undo takes back one move; resign, draw, rematch with colours swapped, the review and records; and the
 // computer never moves, including after a reload, the watchdog and a stale tab.
 import { test, expect } from '@playwright/test';
-import { seed, savedGame, duoGame, sq, stored, waitState, move as tapMove } from './helpers.js';
+import { seed, savedGame, duoGame, sq, stored, waitState, move as tapMove, openSetup, colourButton } from './helpers.js';
 
 const env = (data) => JSON.stringify({ schema: 1, rev: 1, data });
 const setup = ({ view = '3d', theme = 'sage', turn = true } = {}) => ({
@@ -91,13 +91,12 @@ async function resultCard(page, title, reason) {
 test('start from Home with names: the save is a two-player game (schema 2) and the computer is never asked to move', async ({ page }) => {
   await seed(page, null, setup({ view: '2d', theme: 'walnut' }));
   await page.goto('./');
-  await page.click('#mode-pick [data-mode="duo"]');
-  await expect(page.locator('#duo-setup')).toBeVisible();
+  await openSetup(page, 'duo');
   await expect(page.locator('#solo-setup')).toBeHidden();
-  await expect(page.locator('#home-fb-row')).toBeHidden(); // no live move feedback between two people
+  await expect(page.locator('#solo-options')).toBeHidden(); // no live move feedback between two people
   await page.fill('#name-1', '  Alice ');
   await page.fill('#name-2', 'Bob');
-  await page.locator('#color-pick button', { hasText: 'Black' }).click(); // Player 1 plays Black
+  await colourButton(page, 'Black').click(); // Player 1 plays Black
   await page.click('#play');
   await expect(page.locator('#home')).not.toHaveClass(/open/);
   const env0 = await stored(page);
@@ -117,9 +116,9 @@ test('start from Home with names: the save is a two-player game (schema 2) and t
   await expect(page.locator('#over-say')).toBeHidden(); // no personality lines
   await expect(page.locator('#over-stats')).toHaveText('4 moves · no hints or takebacks');
   expect(await moveAsks(page)).toBe(0);
-  // Settings remember the tab and the names; Home shows the head-to-head.
+  // Settings remember the way to play and the names; Home opens on the two-player set-up with the head-to-head.
   await page.click('#over-new');
-  await expect(page.locator('#mode-pick [data-mode="duo"]')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#duo-setup')).toBeVisible();
   await expect(page.locator('#name-1')).toHaveValue('Alice');
   await expect(page.locator('#duo-h2h')).toHaveText('Alice 0 · Bob 1 · 0 draws');
   const recs = await page.evaluate(() => [localStorage.getItem('neutrochess:v1:records'), JSON.parse(localStorage.getItem('neutrochess:v1:duo-records'))]);
@@ -344,7 +343,7 @@ test.describe('the computer never moves in a two-player game', () => {
     await waitState(other, 'thinking'); // the stale tab is searching
     await page.click('#btn-options');
     await page.click('#opt-home');
-    await page.click('#mode-pick [data-mode="duo"]');
+    await openSetup(page, 'duo');
     await page.click('#play');
     await page.click('#abandon-confirm');
     await expect(page.locator('#moves .san')).toHaveCount(0);
