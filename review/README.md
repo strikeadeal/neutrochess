@@ -33,10 +33,6 @@ Everything here was produced by the tools in `tools/`; nothing in this folder sh
 
 `tools/puzzle-shots.mjs`: Chromium stills at device scale 2, `{se,promax}-{3d,2d}-NN-*.jpg`. 01 Home's Puzzles tab (with some progress), 02 a puzzle as it opens (after the opponent's move), 03 a right move (★ Best move, green square), 04 a wrong move (`??` Blunder, red square, before it's taken back), 05 the hints (the nudge in the bubble, the move's arrow), 06 solved (a mate in 3), 07 a move the engine accepted as good as the puzzle's (Excellent, solved). The puzzle in 02–06 is Lichess's Pkr3J (CC0); 07's is crafted.
 
-## Home, second redesign (`home-v2/`)
-
-DECISIONS §24. Before (§23) and after stills for every Home screen and state at SE, 393×852 and Pro Max with normal and large text (Playwright WebKit; Chromium for the 3D board), side-by-side sheets at 393×852, the mock-ups, the portrait sheet, and the screen-by-screen self-review against the references: `home-v2/README.md`.
-
 ## Home (`home/`)
 
 `tools/home-shots.mjs`: Playwright **WebKit** stills at device scale 2 (Home is flat, so WebKit's screenshots are exact), `{se,393,promax}[-large]-NN-*.jpg`; `-large` is a 28 px root (iOS's first accessibility text size); `*-chromium.jpg` are the moments that show the 3D board, from Chromium, which keeps perspective.

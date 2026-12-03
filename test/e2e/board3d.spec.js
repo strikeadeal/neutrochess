@@ -3,7 +3,7 @@
 // touch. Geometry comes from the app itself (window.__nc, exposed only under automation) and is checked against real
 // pointer taps.
 import { test, expect } from '@playwright/test';
-import { seed, savedGame, sq, waitState, moves, colourButton } from './helpers.js';
+import { seed, savedGame, sq, waitState, moves } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
   const errors = [];
@@ -269,7 +269,7 @@ for (const view of ['3d', '2d']) {
     await page.click('#btn-options');
     await page.click('#opt-home');
     await page.locator('.opp-card', { hasText: 'Pip' }).click();
-    await colourButton(page, 'White').click();
+    await page.locator('#color-pick button', { hasText: 'White' }).click();
     await page.click('#play');
     await page.click('#abandon-confirm');
     await expect(page.locator('#moves .san')).toHaveCount(0);

@@ -38,21 +38,10 @@ export async function waitState(page, s, timeout = 60000) {
 export const moves = (page) => page.locator('#moves .san span').allTextContents();
 export const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('neutrochess:v1:game') || 'null'));
 
-// Home's set-up screen for a way to play (DECISIONS §24): from the Play hub, another tab, or the other set-up screen.
-export async function openSetup(page, mode = 'solo') {
-  await expect(page.locator('#home')).toHaveClass(/open/);
-  if (await page.locator('#tab-play').getAttribute('aria-selected') !== 'true') await page.click('#tab-play');
-  const want = mode === 'duo' ? '#duo-setup' : '#solo-setup';
-  if (!(await page.locator('#page-play').evaluate((e) => e.classList.contains('pushed')))) await page.click(mode === 'duo' ? '#go-duo' : '#go-solo');
-  else if (await page.locator(want).isHidden()) await page.click(mode === 'duo' ? '#to-duo' : '#to-solo');
-  await expect(page.locator(want)).toBeVisible();
-}
-export const colourButton = (page, color) => page.locator(`#color-pick [aria-label="${color}"]`);
-
 export async function startGame(page, opp = 'Pip', color = 'White') {
-  await openSetup(page, 'solo');
+  await expect(page.locator('#home')).toHaveClass(/open/);
   await page.locator('.opp-card', { hasText: opp }).click();
-  await colourButton(page, color).click();
+  await page.locator('#color-pick button', { hasText: color }).click();
   await page.click('#play');
   await expect(page.locator('#home')).not.toHaveClass(/open/);
 }
