@@ -79,6 +79,10 @@ const SOUND_OFF = { 'neutrochess:v1:settings': JSON.stringify({ schema: 1, rev: 
 // With move feedback the coach worker rates every position of the game alongside the opponent's search.
 for (const feedback of [false, true]) test(`engine search never blocks taps (full strength, throttled CPU${feedback ? ', move feedback on' : ''})`, async ({ page, browserName }) => {
   await page.addInitScript(probe);
+  // No sheet slide: each tap would otherwise wait for it to finish. WebKit can't throttle the CPU and the search is capped
+  // by nodes, so on a fast runner it ended before the fourth tap. What's measured (taps answered while the engine works
+  // in its worker) doesn't depend on the slide.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   // A busy middlegame against Neutro (level 8): after our move it thinks for seconds.
   await seed(page, savedGame({ opp: 'neutro', color: 'w', feedback, moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5a4', 'g8f6', 'e1g1', 'f8e7', 'f1e1', 'b7b5', 'a4b3', 'd7d6', 'c2c3', 'e8g8', 'h2h3', 'c6a5', 'b3c2', 'c7c5'] }), SOUND_OFF);
   await throttle(page, browserName);

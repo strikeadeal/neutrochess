@@ -155,6 +155,9 @@ test('choices saved before the redesign carry over: the tab, names, colour, oppo
   expect(s.mode).toBe('puzzle');
   expect(Object.keys(s).sort()).toEqual(Object.keys(old).sort());
   expect({ ...s, mode: 'duo' }).toEqual(old);
+  // Reload only once launch has settled: reloading while the engine worker's modules still load cancels them, and WebKit
+  // reports a cancelled load as an access-control error (seen on a slow CI runner).
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 15000 });
   await page.reload();
   await expect(page.locator('#tab-puzzle')).toHaveAttribute('aria-selected', 'true');
   // Typing a name updates the head-to-head, the colour label and the start button together.
