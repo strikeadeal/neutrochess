@@ -79,6 +79,10 @@ const SOUND_OFF = { 'neutrochess:v1:settings': JSON.stringify({ schema: 1, rev: 
 // With move feedback the coach worker rates every position of the game alongside the opponent's search.
 for (const feedback of [false, true]) test(`engine search never blocks taps (full strength, throttled CPU${feedback ? ', move feedback on' : ''})`, async ({ page, browserName }) => {
   await page.addInitScript(probe);
+  // No sheet slide: each tap would otherwise wait for it to finish. WebKit can't throttle the CPU and the search is capped
+  // by nodes, so on a fast runner it ended before the fourth tap. What's measured (taps answered while the engine works
+  // in its worker) doesn't depend on the slide.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   // A busy middlegame against Neutro (level 8): after our move it thinks for seconds.
   await seed(page, savedGame({ opp: 'neutro', color: 'w', feedback, moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5a4', 'g8f6', 'e1g1', 'f8e7', 'f1e1', 'b7b5', 'a4b3', 'd7d6', 'c2c3', 'e8g8', 'h2h3', 'c6a5', 'b3c2', 'c7c5'] }), SOUND_OFF);
   await throttle(page, browserName);
@@ -188,17 +192,16 @@ test('buttons work immediately after every screen change', async ({ page, browse
   expect(m.maxGap).toBeLessThan(GAP_BUDGET);
 });
 
-// Home (DECISIONS §24): every move between Home's tabs, the hub and the pushed set-up screens, a sheet over them, and
-// the game. After each, the next tap is made at once, answers within the budget, and lands on what's under the finger
-// (no screen or overlay left behind, invisible, over the controls; the screen sliding away never takes the tap).
+// Home (DECISIONS §23): every move between Home's tabs, Records, Settings, a sheet over them and the game. After each, the
+// next tap is made at once, answers within the budget, and lands on what's under the finger (no screen or overlay left
+// behind, invisible, over the controls).
 async function hitTest(page, root) {
   const misses = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} button, ${sel} [role="tab"]`)].filter((b) => {
     const r = b.getBoundingClientRect();
-    if (!r.width || b.closest('[hidden], [inert]') || r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) return false; // on screen now (a screen may still be sliding in)
-    const cy = r.top + r.height / 2, sc = b.closest('.page-scroll'), v = sc && sc.getBoundingClientRect();
-    if (v && (cy < v.top || cy > v.bottom)) return false; // scrolled out of its page
-    const el = document.elementFromPoint(r.left + r.width / 2, cy), bar = el && el.closest('.dock, .tabbar, .pz-dock');
-    return !b.contains(el) && !(bar && !bar.contains(b)); // scrolled under the dock or the tab bar is fine
+    if (!r.width || b.closest('[hidden]') || r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) return false; // on screen now (a screen may still be sliding in)
+    const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const foot = document.querySelector('.home-foot .primary');
+    return !b.contains(el) && !(foot && foot !== b && foot.contains(el)); // scrolled under the start button is fine
   }).map((b) => b.id || b.textContent.trim()), root);
   expect(misses, `${root} receives taps`).toEqual([]);
 }
@@ -217,43 +220,35 @@ test('buttons work immediately after every Home screen change', async ({ page, b
     else await expect(page.locator(`#${target}`)).not.toHaveClass(/open/, { timeout: 3000 });
     times.push(await responseTime(page, click, target, isOpen)); steps.push(`${click} ${times.at(-1).toFixed(0)}`);
   };
-  const tap = async (sel, then) => { await page.click(sel, { timeout: 5000 }); await then(); await hitTest(page, '#home'); };
-  const isPushed = (yes) => (yes ? expect(page.locator('#page-play')).toHaveClass(/pushed/, { timeout: 3000 }) : expect(page.locator('#page-play')).not.toHaveClass(/pushed/, { timeout: 3000 }));
   await page.click('#btn-options');
-  await open('opt-home', 'home'); // the game's set-up screen
+  await open('opt-home', 'home');
   await hitTest(page, '#home');
-  for (const tab of ['puzzles', 'records', 'settings', 'play']) { // a tab change, then a tap in the new page at once
-    await tap(`#tab-${tab}`, () => expect(page.locator(`#page-${tab}`)).toBeVisible({ timeout: 3000 }));
+  for (const tab of ['tab-duo', 'tab-puzzle', 'tab-solo']) { // a tab change, then a tap in the new panel at once
+    await page.click(`#${tab}`, { timeout: 5000 });
+    await expect(page.locator(`#${tab}`)).toHaveAttribute('aria-selected', 'true', { timeout: 3000 });
+    await hitTest(page, '#home');
   }
-  // Back, the hub's rows and the cross-links: each push and pop, then a tap at once (mid-slide).
-  await tap('#setup-back', () => isPushed(false));
-  await tap('#go-duo', () => isPushed(true));
-  await tap('#to-solo', () => expect(page.locator('#solo-setup')).toBeVisible({ timeout: 3000 }));
   await page.locator('.opp-card', { hasText: 'Aiko' }).click({ timeout: 5000 });
-  await expect(page.locator('#plate-name')).toHaveText('Aiko', { timeout: 3000 });
-  await tap('#tab-play', () => isPushed(false)); // Play again: the hub
-  await tap('#go-solo', () => isPushed(true));
-  // The set-up Options sheet: open, close, and the screen under it answers at once.
-  await open('solo-options', 'sheet-setup');
-  await page.click('#sheet-setup [data-close]', { timeout: 5000 });
-  await page.locator('.opp-card', { hasText: 'Pip' }).click({ timeout: 5000 });
-  await expect(page.locator('#plate-name')).toHaveText('Pip', { timeout: 3000 });
-  // Settings, a sheet over it, and a setting straight after.
-  await tap('#tab-settings', () => expect(page.locator('#page-settings')).toBeVisible({ timeout: 3000 }));
+  await expect(page.locator('#play-label')).toHaveText('Play Aiko as White', { timeout: 3000 });
+  await open('go-records', 'records');
+  await hitTest(page, '#records');
+  await page.click('#records [data-back]', { timeout: 5000 });
+  await open('go-settings', 'settings'); // straight after a back
+  await hitTest(page, '#settings');
   await open('opt-about', 'sheet-about');
   await page.click('#sheet-about [data-close]', { timeout: 5000 });
-  await page.locator('#opt-legal').click({ timeout: 5000 });
+  await page.locator('#opt-legal').click({ timeout: 5000 }); // the screen under the sheet answers at once
   await expect(page.locator('#opt-legal')).not.toBeChecked({ timeout: 3000 });
-  await tap('#tab-play', () => isPushed(true));
+  await page.click('#settings [data-back]', { timeout: 5000 });
+  await hitTest(page, '#home');
   await open('continue-game', 'home', false);
   await page.click('#btn-hint', { timeout: 5000 });
   await expect(page.locator('#btn-hint')).toHaveClass(/busy/, { timeout: 3000 });
   await hitTestActions(page);
-  // Options -> Records (Home's tab) -> Back to game -> Undo at once.
+  // Options -> Records over the game -> back -> Undo at once.
   await page.click('#btn-options');
-  await open('opt-records', 'home');
-  await hitTest(page, '#home');
-  await open('records-back', 'home', false);
+  await open('opt-records', 'records');
+  await page.click('#records [data-back]', { timeout: 5000 });
   await hitTestActions(page);
   await page.click('#btn-undo', { timeout: 5000 });
   await expect(page.locator('#moves .san')).toHaveCount(0, { timeout: 3000 });
@@ -396,9 +391,9 @@ test('the first puzzle: Start answers at once, and the puzzle is ready to solve 
   await settled(page);
   await resetGap(page);
   const t0 = await page.evaluate(() => performance.now());
-  await page.click('#pz-go'); // Solve puzzles
+  await page.click('#play'); // Start
   await expect(page.locator('#home')).not.toHaveClass(/open/, { timeout: 3000 });
-  const shown = await responseTime(page, 'pz-go', 'home', false);
+  const shown = await responseTime(page, 'play', 'home', false);
   await waitState(page, 'player', 10000);
   const ready = await page.evaluate((t) => performance.now() - t, t0);
   const m = await metrics(page);
