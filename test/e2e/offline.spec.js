@@ -1,7 +1,7 @@
 // Offline launch and the update flow, against the real service worker.
 import { test, expect } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { seed, savedGame, duoGame, move, waitState, moves } from './helpers.js';
+import { seed, savedGame, duoGame, move, waitState, moves, openSetup } from './helpers.js';
 import { Position } from '../../src/chess.js';
 
 const dist = new URL('../../dist/', import.meta.url).pathname;
@@ -26,6 +26,7 @@ test('after first launch it works fully offline, including the computer', async 
   });
   expect(assets.every(Boolean)).toBe(true);
   await expect(page.locator('html')).toHaveClass(/assets-ready/);
+  await openSetup(page, 'solo');
   await page.locator('.opp-card', { hasText: 'Aiko' }).click();
   await page.click('#play');
   await move(page, 'e2', 'e4');
@@ -52,14 +53,15 @@ test('an update never interrupts a game; it installs between games and the game 
     await page.waitForTimeout(1000);
     expect(await version(page)).toBe(v1);
     expect((await moves(page)).length).toBe(2);
-    // "Update ready" stays reachable from Home too: Settings carries the dot and the row. Opening Home mid-game doesn't install it.
+    // "Update ready" stays reachable from Home too: the Settings tab carries the dot and the row. Opening Home mid-game
+    // doesn't install it.
     await page.click('#btn-options');
     await expect(page.locator('#opt-update')).toBeVisible();
     await page.click('#opt-home');
     await expect(page.locator('#settings-dot')).toBeVisible();
-    await page.click('#go-settings');
-    await expect(page.locator('#settings #opt-update')).toBeVisible();
-    await page.click('#settings [data-back]');
+    await page.click('#tab-settings');
+    await expect(page.locator('#page-settings #opt-update')).toBeVisible();
+    await page.click('#tab-play');
     await page.click('#continue-game');
     await page.waitForTimeout(500);
     expect(await version(page)).toBe(v1);
@@ -99,7 +101,7 @@ test('an update never interrupts a two-player game either; it installs between g
     const g = await page.evaluate(() => JSON.parse(localStorage.getItem('neutrochess:v1:game')));
     expect(g.schema).toBe(2);
     expect(g.data.result).toEqual({ result: '1-0', reason: 'resign' });
-    await expect(page.locator('#mode-pick [data-mode="duo"]')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#duo-setup')).toBeVisible();
     expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('neutrochess:v1:duo-records')).data.games))).toEqual([g.data.id]);
   } finally {
     files.forEach((f, i) => writeFileSync(dist + f, saved[i]));
@@ -119,8 +121,8 @@ test('puzzles work offline: the set, and the engine judging a move, come from th
   await page.waitForTimeout(500);
   await context.setOffline(true);
   await page.reload();
-  await expect(page.locator('#puzzle-setup')).toBeVisible();
-  await page.click('#play'); // Start
+  await expect(page.locator('#page-puzzles')).toBeVisible();
+  await page.click('#pz-go'); // Solve puzzles
   await waitState(page, 'player');
   const p = await page.evaluate(() => window.__nc.puzzle());
   // A move that's neither the line's nor a mate: the engine (its worker loaded from the cache) has to judge it.
