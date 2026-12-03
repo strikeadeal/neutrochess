@@ -1,5 +1,5 @@
 // The eight computer opponents: original characters drawn for this app (portraits.js).
-import { portraitSvg } from './portraits.js';
+import { portrait } from './portraits.js';
 // `level` indexes engine LEVELS; `rating` is the approximate strength label (see DECISIONS.md §12).
 
 export const OPPONENTS = [
@@ -40,4 +40,4 @@ export const OPPONENTS = [
 export const opponentById = (id) => OPPONENTS.find((o) => o.id === id) || OPPONENTS[0];
 
 // Portraits are hand-built SVG busts (portraits.js); the small round avatar is the face crop.
-export const avatarSvg = (o) => portraitSvg(o.id, { crop: 'face' });
+export const avatarHtml = (o) => portrait(o.id, { crop: 'face' });

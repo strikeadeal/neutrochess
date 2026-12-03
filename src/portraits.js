@@ -258,9 +258,15 @@ const DRAW = {
 // Crops of the same drawing: the whole bust (large header), a tile (the grid), a face (small round avatars).
 const CROP = { full: '0 0 120 120', tile: '10 12 100 100', face: '27 22 66 66' };
 
-// The portrait of an opponent, as an SVG string. Unknown ids fall back to the engine.
-export function portraitSvg(id, { crop = 'tile', label = '' } = {}) {
-  uid++;
-  const body = (DRAW[id] || DRAW.neutro)();
-  return `<svg viewBox="${CROP[crop] || CROP.tile}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'} focusable="false">${body}</svg>`;
+// The portrait of an opponent, as an <img> of its SVG. Unknown ids fall back to the engine. An image is one element
+// to lay out instead of about 65 (Home shows a dozen portraits), and the same picture is decoded once and shared.
+const made = new Map();
+export function portrait(id, { crop = 'tile', label = '' } = {}) {
+  const key = `${id} ${crop}`;
+  if (!made.has(key)) {
+    uid++;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${CROP[crop] || CROP.tile}">${(DRAW[id] || DRAW.neutro)()}</svg>`;
+    made.set(key, `data:image/svg+xml,${encodeURIComponent(svg)}`);
+  }
+  return `<img src="${made.get(key)}" draggable="false" ${label ? `alt="${label}"` : 'alt="" aria-hidden="true"'}>`;
 }

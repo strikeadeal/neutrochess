@@ -27,6 +27,36 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 - iOS itself: the unlock on `touchend`/`click`, latency, resuming after a call or a long time in the background, and the silent switch (`navigator.audioSession.type = 'ambient'`).
 - How the sounds sound: levels and the three derived sounds were set by measurement (loudest 20 ms), not by ear.
 
+## Home again: tab bar, focused screens and new art (DECISIONS.md §24)
+
+**Nothing here was run on an iPhone or in the Simulator.** Everything below is Playwright's WebKit 26.6 (real WebKit, on Linux) and Chromium with iPhone 13 emulation, in a Linux container, with GitHub's fallback fonts (`tools/runner-fonts.conf`) and `CI=1` as on GitHub. The comparisons with the five reference screenshots were made here and sent to you privately; they aren't in the repository (DECISIONS §24).
+
+### Look at first (about 10 minutes)
+
+1. **The first impression.** Install fresh (or delete the app's data) and open it: the Play hub. Does it look like a finished app, at the level of the references? The opponent at your board, one brass button ("Play Pip"), two rows, a tab bar. Is anything cheap-looking, misaligned or blurry on the real screen?
+2. **The characters at full size.** Play → Computer, then tap each of the eight. The bust at the top and their line change; the grid shows who's chosen (ring and brass name plate). Do the eight look like one cast? Is any face weaker than the others? (The portraits are the asset I'm least sure of: `review/home-v2/portraits.jpg`.)
+3. **The font.** Titles, names and buttons should be Nunito (rounded, heavy). If they look like San Francisco, the bundled font didn't load: tell me. Type a name with an accent or a non-Latin letter in Two players: the letters outside the subset fall back to the system's rounded face, which should look close.
+4. **The tab bar and the home indicator.** The tab bar's labels should sit clear of the home indicator, and the bar should reach the bottom edge with no gap.
+5. **Buttons feel physical.** Press and hold the brass button: it should move down and its dark edge close; release and it comes back. No grey flash.
+6. **Continue first.** Start a game, then Options → Home: the Computer screen with **Continue game** as the brass button and **New game** beside it. Then Play (the tab): the hub's button says Continue game too.
+7. **A game and a puzzle.** With a game in progress, Options → the **Your puzzle** row (or Puzzles → Solve puzzles), solve a move, then Options → **Your game**: two taps each way.
+8. **Puzzles.** The Puzzles tab: the lawn, the path, the coach's line, rating and streak, the bar to the next flag, Today, the chips, Solve puzzles. On an SE, everything should fit with the button above the tab bar.
+9. **Records from a game.** Options → Records: a back chevron at the top left takes you straight back to the game.
+10. **Large text.** Settings → Accessibility → Display & Text Size → Larger Text, at the first accessibility size: the hub, the Computer screen (the grid goes to two columns), Puzzles and the sheets should grow without anything cut off, and the start button should stay above the tab bar. **This is still the main unknown** (as in §23: `-apple-system-body` can't be run here).
+11. **VoiceOver.** The tab bar ("Play, tab, 1 of 4, selected"), the opponents ("Aiko, level 6 of 8, strong, rating about 1500. Sharp tactician. Sees forks you don't.", then "Beaten." and your record where there is one), the colour buttons, the switches in Options, and the start buttons, which say what they start.
+
+### Checked here
+
+Final numbers follow when the last runs finish.
+
+### Not verified
+
+- **Dynamic Type on iOS** (as §23): large text was emulated with a 28 px root.
+- **The font on iOS:** that WebKit on iOS loads the bundled WOFF2 from the offline cache and draws it as here. The fallback (`ui-rounded`, SF Pro Rounded) is iOS-only and wasn't seen.
+- **VoiceOver's actual speech** of the tab bar, the opponent grid and the sheets.
+- **Press states and the slide on a real SE:** only measured in throttled Chromium.
+- **The update dot and "Update ready"** were checked in the offline spec (Settings tab), not on a phone.
+
 ## Home and its navigation (DECISIONS.md §23)
 
 **Nothing here was run on an iPhone or in the Simulator.** Everything below is Playwright's WebKit 26.6 (real WebKit, on Linux) and Chromium with iPhone 13 emulation, in a Linux container. What I most want you to judge is whether Home now reads at a glance: what you can do, what's chosen, and what the big button will start, and whether it looks like part of the same game as the board.

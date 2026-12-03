@@ -1,8 +1,8 @@
 // NeutroChess UI. Main thread only does cheap work: legal moves for one position, DOM updates.
 // All searching happens in engine-worker.js.
 import { Position, START_FEN, WHITE, BLACK, FLAG_CASTLE, moveFrom, moveTo, movePromo, sqName } from './chess.js';
-import { OPPONENTS, opponentById, avatarSvg } from './opponents.js';
-import { portraitSvg } from './portraits.js';
+import { OPPONENTS, opponentById, avatarHtml } from './opponents.js';
+import { portrait } from './portraits.js';
 import { ICON, MEDAL, ROW_ART, slabSvg, tileSvg, lawnSvg } from './art.js';
 import { createStore } from './store.js';
 import { classify, moveInfo, accuracy, CATEGORIES, KEY, MATE } from './review.js';
@@ -851,7 +851,7 @@ function renderPuzzleHome() {
   $('pz-go').setAttribute('aria-label', inProg ? 'Continue your puzzle.' : `Solve puzzles. ${$('pz-diff').selectedOptions[0].text}, ${sel.value === 'any' ? 'any theme' : sel.selectedOptions[0].text}.`);
   $('pz-say').textContent = coachLine(pr);
   if (!$('pz-coach').children.length) {
-    $('pz-coach').innerHTML = portraitSvg('ofori', { crop: 'full' });
+    $('pz-coach').innerHTML = portrait('ofori', { crop: 'full' });
     document.querySelector('#pz-world .lawn').innerHTML = lawnSvg() + '<i class="sprite p-wr landmark l1"></i><i class="sprite p-bn landmark l2"></i>';
   }
   renderPath(pr.solved);
@@ -1396,7 +1396,7 @@ function renderOpponent() {
     $('me-panel').setAttribute('aria-label', 'You');
   } else {
     const o = opp();
-    $('opp-avatar').innerHTML = avatarSvg(o);
+    $('opp-avatar').innerHTML = avatarHtml(o);
     $('opp-name').textContent = o.name;
     chip.textContent = `Level ${o.level} · ${o.rating}`; chip.hidden = false;
     $('me-name').textContent = 'You';
@@ -1876,6 +1876,17 @@ function openHome(focus = true, where = null) {
   applyUpdateIfWaiting();
 }
 
+// When launch opens on the board, Home is built and laid out once while the app is idle, then put back to sleep (which
+// keeps its layout): otherwise its first opening did all that inside the tap (100 ms on a 4x-throttled CPU; 20 ms after).
+function warmHome() {
+  if (homeOpen || !$('home').classList.contains('asleep')) return;
+  wake($('home'));
+  const mode = game ? (duo() ? 'duo' : puzzled() ? 'puzzle' : 'solo') : homeMode; // where openHome will go
+  navigate(mode === 'puzzle' ? 'puzzles' : mode, { focus: false, instant: true });
+  void $('home').offsetWidth;
+  $('home').classList.add('asleep');
+}
+
 // Back to the game screen. then: what to put on it first (resume the saved game or puzzle, or start a new one).
 // Closed, Home stops rendering once it has slid away (content-visibility: hidden): its portraits and puzzle world would
 // otherwise cost style work on every change the game makes to the page, such as the board turning between players. It
@@ -1885,7 +1896,11 @@ function wake(el) { clearTimeout(sleepT); el.classList.remove('asleep'); }
 function closeHome(then = null) {
   homeOpen = false;
   $('home').classList.remove('open');
-  clearTimeout(sleepT); sleepT = setTimeout(() => { if (!homeOpen) $('home').classList.add('asleep'); }, 350);
+  clearTimeout(sleepT); sleepT = setTimeout(() => { // once it has slid away: back to the top for next time, and asleep
+    if (homeOpen) return;
+    for (const el of document.querySelectorAll('#home .page-scroll')) el.scrollTop = 0;
+    $('home').classList.add('asleep');
+  }, 350);
   updateInert();
   if (then) then();
   // Launch resumes what was on screen last (§22), so the remembered mode follows it.
@@ -1921,6 +1936,7 @@ function navigate(where, { focus = true, instant = false, remember = false } = {
   if (homeTab === 'puzzles') loadPuzzles(); // in the background, so Start has it
 }
 
+let instantRaf = 0;
 function renderHome(instant = false) {
   for (const t of TABS) {
     const on = t === homeTab;
@@ -1931,7 +1947,8 @@ function renderHome(instant = false) {
   if (instant) play.classList.add('instant'); // no slide when Home opens or the tab changes: only Back and the rows slide
   play.classList.toggle('pushed', pushed);
   $('hub').inert = pushed; $('setup').inert = !pushed;
-  if (instant) { void play.offsetWidth; play.classList.remove('instant'); }
+  // Off again once two frames have drawn the new place without a slide (not a forced layout: that cost a full layout of Home).
+  if (instant) { cancelAnimationFrame(instantRaf); instantRaf = requestAnimationFrame(() => { instantRaf = requestAnimationFrame(() => play.classList.remove('instant')); }); }
   if (homeTab === 'play') { renderHub(); if (pushed) renderSetup(); }
   else if (homeTab === 'puzzles') renderPuzzleHome();
   else if (homeTab === 'records') {
@@ -1940,7 +1957,6 @@ function renderHome(instant = false) {
     requestAnimationFrame(renderRecords); // its tables (eight portraits) follow in the next frame
   }
   else { $('settings-body').append($('settings-list')); fillOptions(); }
-  for (const el of document.querySelectorAll('#home .page-scroll')) if (instant) el.scrollTop = 0;
 }
 
 // The stage: the opponent across a strip of your board with a few pieces (3D renders or 2D art, as the board), or
@@ -1950,7 +1966,7 @@ function stageHtml(who) {
   const pc = (p, cls) => `<i class="sprite p-${p} ${cls}"></i>`;
   const slab = slabSvg(++stageN);
   return who === 'duo' ? `${slab}${pc('wk', 'k1')}${pc('bk', 'k2')}`
-    : `<span class="stage-opp">${portraitSvg(who, { crop: 'full' })}</span>${slab}${pc('bn', 's1')}${pc('bp', 's2')}${pc('wk', 's3')}`;
+    : `<span class="stage-opp">${portrait(who, { crop: 'full' })}</span>${slab}${pc('bn', 's1')}${pc('bp', 's2')}${pc('wk', 's3')}`;
 }
 const setStage = (el, who) => { if (el.dataset.who !== who) { el.dataset.who = who; el.innerHTML = stageHtml(who); } };
 
@@ -1982,7 +1998,7 @@ function renderHub() {
   $('hub-go').setAttribute('aria-label', aria);
   setStage($('hub-stage'), g ? (g.mode === 'duo' ? 'duo' : g.opp) : last === 'duo' ? 'duo' : homeOpp);
   const art = document.querySelectorAll('.faces:empty');
-  for (const el of art) el.innerHTML = ['pip', 'aiko', 'neutro'].map((id) => `<span>${portraitSvg(id, { crop: 'face' })}</span>`).join('');
+  for (const el of art) el.innerHTML = ['pip', 'aiko', 'neutro'].map((id) => `<span>${portrait(id, { crop: 'face' })}</span>`).join('');
   for (const el of document.querySelectorAll('.duo-art:empty')) el.innerHTML = ROW_ART.duo;
   // A puzzle in progress (or the one on screen, solved or not) is one more way back in.
   const cp = $('continue-puzzle'), pz = puzzled() ? game : (() => { const s = store.loadGame('puzzle').game; return s && s.pz && !s.pz.done ? s : null; })();
@@ -2009,7 +2025,7 @@ function renderSetup() {
   const list = $('opponents');
   if (!list.children.length) { // built once; later opens only update records and selection
     list.innerHTML = GROUPS.map(([name, lv], i) => `<p class="group" id="grp-${i}">${name}</p><div class="tiles">`
-      + OPPONENTS.filter((o) => lv.includes(o.level)).map((o) => `<button class="opp-card" role="radio" data-opp="${o.id}"><span class="tile">${portraitSvg(o.id)}</span><span class="medal" aria-hidden="true">${MEDAL}</span><span class="nm">${o.name}</span><small>${o.rating}</small></button>`).join('')
+      + OPPONENTS.filter((o) => lv.includes(o.level)).map((o) => `<button class="opp-card" role="radio" data-opp="${o.id}"><span class="tile">${portrait(o.id)}</span><span class="medal" aria-hidden="true">${MEDAL}</span><span class="nm">${o.name}</span><small>${o.rating}</small></button>`).join('')
       + '</div>').join('');
   }
   const recs = Object.values(store.loadRecords());
@@ -2080,7 +2096,7 @@ function renderStart() {
 // The chosen opponent: large, with their line, name, strength, style and your record.
 function renderPlate() {
   const o = opponentById(homeOpp), r = wdl(o.id);
-  if ($('pick-art').dataset.opp !== o.id) { $('pick-art').dataset.opp = o.id; $('pick-art').innerHTML = portraitSvg(o.id, { crop: 'full' }); }
+  if ($('pick-art').dataset.opp !== o.id) { $('pick-art').dataset.opp = o.id; $('pick-art').innerHTML = portrait(o.id, { crop: 'full' }); }
   $('pick-say').textContent = o.lines.hi;
   $('plate-name').textContent = o.name;
   $('plate-level').textContent = `Level ${o.level} · ${o.rating}`;
@@ -2108,7 +2124,7 @@ function renderRecords() {
   let wins = 0, games = 0;
   const rows = OPPONENTS.map((o) => {
     const r = wdl(o.id, recs); wins += r.w; games += r.n;
-    return `<tr${r.w ? ' class="beaten"' : ''}><th scope="row"><span class="rt"><span class="avatar" aria-hidden="true">${avatarSvg(o)}</span><span class="rt-name">${o.name}<small>Level ${o.level} · ${o.rating}${r.w ? ' · beaten' : ''}</small></span></span></th>`
+    return `<tr${r.w ? ' class="beaten"' : ''}><th scope="row"><span class="rt"><span class="avatar" aria-hidden="true">${avatarHtml(o)}</span><span class="rt-name">${o.name}<small>Level ${o.level} · ${o.rating}${r.w ? ' · beaten' : ''}</small></span></span></th>`
       + `<td>${r.w}</td><td>${r.d}</td><td>${r.l}</td></tr>`;
   }).join('');
   // Two players: each pair of names, in either colour, with its tally (unnamed games are kept but not tallied).
@@ -2123,7 +2139,7 @@ function renderRecords() {
   const duoRows = [...pairs.values()].sort((x, y) => y.at - x.at).map((p) => `<li>${esc(headToHead(p.a, p.b))}</li>`).join('');
   // Nothing played yet: Pip says where the numbers will come from, rather than an empty table leading the page.
   const empty = !games && !duoRows && !pr.solved;
-  $('records-body').innerHTML = `${empty ? `<div class="records-empty"><span class="coach-face" aria-hidden="true">${portraitSvg('pip', { crop: 'full' })}</span><p class="speech">Finish a game or solve a puzzle and your results start here.</p></div>` : ''}
+  $('records-body').innerHTML = `${empty ? `<div class="records-empty"><span class="coach-face" aria-hidden="true">${portrait('pip', { crop: 'full' })}</span><p class="speech">Finish a game or solve a puzzle and your results start here.</p></div>` : ''}
     <section aria-labelledby="rec-solo"><h3 class="rec-head" id="rec-solo">Against the computer</h3>
       <p class="note">${games ? `${plural(games, 'game')}, ${plural(wins, 'win')}.` : 'No games finished yet.'}</p>
       <table class="rec-table"><thead><tr><th scope="col">Opponent</th><th scope="col"><abbr title="Wins">W</abbr></th><th scope="col"><abbr title="Draws">D</abbr></th><th scope="col"><abbr title="Losses">L</abbr></th></tr></thead><tbody>${rows}</tbody></table></section>
@@ -2177,7 +2193,7 @@ function fillGameOver() {
     return;
   }
   const o = opp(), t = resultText(), oc = outcome();
-  $('over-avatar').innerHTML = avatarSvg(o);
+  $('over-avatar').innerHTML = avatarHtml(o);
   $('over-say').textContent = o.lines[oc === 'win' ? 'lose' : oc === 'loss' ? 'win' : 'draw'];
   $('over-title').textContent = t.title;
   $('over-reason').textContent = `${t.reason[0].toUpperCase()}${t.reason.slice(1)} against ${o.name}.`;
@@ -2605,6 +2621,7 @@ function boot() {
       engine.start();
       maybeEngineMove();
       analyse();
+      setTimeout(() => (window.requestIdleCallback || ((f) => f()))(warmHome), 1000);
       // WebKit routes worker loads through the page's main thread, so the offline install is kept
       // well clear of launch (measured: ~0.8 s of main-thread work on a starved single core).
       setTimeout(registerSW, 2500);

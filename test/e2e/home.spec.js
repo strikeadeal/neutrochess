@@ -72,7 +72,7 @@ test('first launch: the Play hub and the tab bar; Settings and Records work befo
   await expect(page.locator('#hub-go')).toHaveClass(/primary/);
   await expect(page.locator('#continue-puzzle')).toBeHidden(); // nothing in progress
   await expect(page.locator('#hub .way:visible b')).toHaveText(['Computer', 'Two players']);
-  await expect(page.locator('#hub-stage .stage-opp svg')).toHaveCount(1); // Pip at the board
+  await expect(page.locator('#hub-stage .stage-opp img')).toHaveCount(1); // Pip at the board
   await expect(page.locator('#setup')).toHaveJSProperty('inert', true);
 
   // Computer: the set-up screen comes in with its title, a back button and the chosen opponent large.
