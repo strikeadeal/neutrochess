@@ -1022,7 +1022,16 @@ The art made Home much heavier than §23's, and the dead-button test caught it: 
 - **Closed, Home sleeps** (`content-visibility: hidden` once it has slid away): the game's changes cost it no style work, and its layout is kept, so opening it again is cheap. (`display: none` did the first part and undid the second: every opening laid all of Home out again.)
 - **Built while idle.** When launch opens on the board, Home is built and laid out once a second after the engine starts, before the offline install, and put to sleep.
 
-Result, throttled Chromium: **22–26 ms** to open Home from a game, the first time and after; WebKit 42 ms before the last two fixes. iOS 16–17 lack `content-visibility`, so there Home simply stays rendered, as §23's did.
+Result, measured in the same container on §23's commit and this one (budget 100 ms):
+
+| | §23 | §24 |
+|---|---|---|
+| Open Home from a game: Chromium, 4× throttled | 55 ms | 43 ms (22–26 ms run on its own) |
+| Open Home from a game: WebKit | 42 ms | 10 ms |
+| First tap after launch: Chromium, throttled | 23 ms | 55 ms |
+| First puzzle, Start to Home closed: Chromium, throttled | 64 ms | 72 ms |
+
+The first tap after launch is slower (the hub draws more while the app is still starting) but within budget; WebKit's is 11 ms against 12. iOS 16–17 lack `content-visibility`, so there Home simply stays rendered, as §23's did.
 
 **A side effect, found by the offline spec and fixed.** Building Home early also loads the puzzle set, so Next now starts the next puzzle within the tap, and an update waiting at that moment stopped going in. In Chromium, the new board asked for a piece image while the old service worker was stopping for the switch; the old worker started again to answer it, and the switch stalled for good. Now a new game or puzzle is saved first, and if an update is waiting the reload draws it. Nothing can be tapped meanwhile, and if the switch hasn't happened within 3 s the game is drawn anyway. Whether iOS has the same race is unknown; the fix holds either way.
 
