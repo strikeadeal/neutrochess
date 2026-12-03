@@ -400,12 +400,13 @@ function newGame(oppId, chose) {
   game = g;
   persist();
   if (planning) setPlanning(false, true);
-  adopt(g);
-  requestAnimationFrame(intro); // staged in the next frame (before it paints), so the tap that started the game returns at once
-  sound.start();
-  say(opp().lines.hi);
-  announce(`New game against ${opp().name}. You play ${color === 'w' ? 'white' : 'black'}.`);
-  applyUpdateIfWaiting();
+  showOrUpdate(g, () => {
+    adopt(g);
+    requestAnimationFrame(intro); // staged in the next frame (before it paints), so the tap that started the game returns at once
+    sound.start();
+    say(opp().lines.hi);
+    announce(`New game against ${opp().name}. You play ${color === 'w' ? 'white' : 'black'}.`);
+  });
 }
 
 // A two-player game. players: { w, b } names ('' = the colour). Rematch swaps them; Home places Player 1 by `chose`.
@@ -423,11 +424,12 @@ function newDuo(players, chose) {
   persist();
   if (planning) setPlanning(false, true);
   bubbleText = ''; // no opponent's lines
-  adopt(g);
-  requestAnimationFrame(intro);
-  sound.start();
-  announce(`New game. ${nameOf(WHITE)} plays white, ${nameOf(BLACK)} plays black. ${nameOf(WHITE)} to move.`);
-  applyUpdateIfWaiting();
+  showOrUpdate(g, () => {
+    adopt(g);
+    requestAnimationFrame(intro);
+    sound.start();
+    announce(`New game. ${nameOf(WHITE)} plays white, ${nameOf(BLACK)} plays black. ${nameOf(WHITE)} to move.`);
+  });
 }
 function startFromHome(mode = homeMode) {
   if (mode !== 'duo') { newGame(homeOpp, homeColor); return; }
@@ -625,9 +627,10 @@ function startPuzzle(p, { daily = null, rated = true } = {}) {
   if (planning) setPlanning(false, true);
   game = g;
   persist();
-  adopt(g); // the position before the opponent's move; puzzleStep plays it
-  if (motion()) $('scene').animate([{ opacity: 0.3 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
-  applyUpdateIfWaiting(); // between puzzles: an update reloads straight onto this one
+  showOrUpdate(g, () => {
+    adopt(g); // the position before the opponent's move; puzzleStep plays it
+    if (motion()) $('scene').animate([{ opacity: 0.3 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+  });
 }
 
 // What happens next, by itself: the opponent's move that sets the puzzle, a reply from the line, taking back a move
@@ -2297,10 +2300,20 @@ async function registerSW() {
 
 // Never interrupt a game in progress: apply only between games, or when the player asks.
 function applyUpdateIfWaiting(force = false) {
-  if (!updateWaiting || !swReg || !swReg.waiting) return;
+  if (!updateWaiting || !swReg || !swReg.waiting) return false;
   const midGame = game && !game.result && game.moves.length > 0;
   const between = homeOpen || !game || (game && !game.moves.length);
-  if (force || (!midGame && between)) swReg.waiting.postMessage({ type: 'SKIP_WAITING' });
+  if (!force && (midGame || !between)) return false;
+  swReg.waiting.postMessage({ type: 'SKIP_WAITING' });
+  return true; // the page reloads on controllerchange
+}
+// A new game or puzzle (already saved): an update waiting goes in now and the reload opens on it. It isn't drawn
+// first: in Chromium, a new piece image requested while the old service worker was stopping stalled the switch for
+// good (DECISIONS §24). Nothing can be tapped meanwhile; if the switch hasn't happened in 3 s, it's drawn after all.
+function showOrUpdate(g, show) {
+  if (!applyUpdateIfWaiting()) return show();
+  $('app').inert = true;
+  setTimeout(() => { $('app').inert = false; if (game === g) show(); }, 3000);
 }
 
 let lastUpdateCheck = 0;
@@ -2380,7 +2393,7 @@ function wire() {
     if (t !== homeTab) navigate(t, { remember: true, focus: false });
   });
   $('setup-back').addEventListener('click', () => { const from = setupMode; navigate('hub', { focus: false }); $(from === 'duo' ? 'go-duo' : 'go-solo').focus({ preventScroll: true }); });
-  for (const [id, to] of [['go-solo', 'solo'], ['go-duo', 'duo'], ['to-duo', 'duo'], ['to-solo', 'solo']]) $(id).addEventListener('click', () => navigate(to, { remember: true }));
+  for (const [id, to] of [['go-solo', 'solo'], ['go-duo', 'duo'], ['to-duo', 'duo'], ['to-solo', 'solo']]) $(id).addEventListener('click', () => { $('setup-scroll').scrollTop = 0; navigate(to, { remember: true }); }); // a set-up opens at its top (the two share one scroller)
   $('hub-go').addEventListener('click', () => { if (gameInProgress()) resumeGame(); else { const m = lastPlay(); closeHome(() => startFromHome(m)); } });
   $('continue-game').addEventListener('click', resumeGame);
   $('continue-puzzle').addEventListener('click', resumePuzzle);

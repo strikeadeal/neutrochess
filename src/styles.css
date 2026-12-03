@@ -672,7 +672,7 @@ svg { display: block; }
 .colors [aria-checked="true"] { box-shadow: 0 0 0 3px var(--room), 0 0 0 6px var(--brass), 0 4px 0 6px var(--brass-edge); }
 .colors button:focus-visible { outline-offset: 8px; }
 .go-row { display: flex; flex-wrap: wrap; gap: 10px; }
-.go-row .btn { flex: 1 1 7em; }
+.go-row .btn { flex: 1 1 auto; width: auto; } /* side by side when both labels fit on one line, else one per row */
 .go-row #continue-game { flex-grow: 1.7; }
 .dock.last #continue-game { order: -1; flex-grow: 1; } /* finished: Last game, then Play (the rematch) */
 .dock.last #play { flex-grow: 1.7; }

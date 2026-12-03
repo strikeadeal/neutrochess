@@ -1024,6 +1024,8 @@ The art made Home much heavier than §23's, and the dead-button test caught it: 
 
 Result, throttled Chromium: **22–26 ms** to open Home from a game, the first time and after; WebKit 42 ms before the last two fixes. iOS 16–17 lack `content-visibility`, so there Home simply stays rendered, as §23's did.
 
+**A side effect, found by the offline spec and fixed.** Building Home early also loads the puzzle set, so Next now starts the next puzzle within the tap, and an update waiting at that moment stopped going in. In Chromium, the new board asked for a piece image while the old service worker was stopping for the switch; the old worker started again to answer it, and the switch stalled for good. Now a new game or puzzle is saved first, and if an update is waiting the reload draws it. Nothing can be tapped meanwhile, and if the switch hasn't happened within 3 s the game is drawn anyway. Whether iOS has the same race is unknown; the fix holds either way.
+
 ### How the assets were made
 
 - **Portraits** (`src/portraits.js`, 21 KB): hand-built SVG, shown as images (see Keeping it fast), from shared parts (face outline, eyes with five expressions, brows, nose, cheeks, mouths, hair, clothes) and a drawing per character that acts out their style: Pip's backwards cap, freckles and big grin; Rosa laughing in curls and hoops; Marco's quiff, brows down, shouting the charge; Priya with one brow up, eyes on your weak square; Tomasz at ease, moustache and cardigan; Aiko's sideways look and the smile of someone who's seen the fork; Dr. Ofori's round glasses, bow tie and tweed; Neutro's screen face and eyes of light. Drawn once on a 120 × 120 canvas as a bust; the grid, the set-up header, the stage, the game's panel and Records crop the same drawing.
@@ -1039,6 +1041,7 @@ Static HTML mock-ups of the hub, the set-up screen (with the options sheet, and 
 - **"Last game":** missing from the mock-ups; restored on the set-up screen as the secondary button after a finished game.
 - **Records from a game:** back to the game took two taps (Play, Continue); Records opened from Options now has a back button to the game.
 - **Large text:** the mock-ups were drawn at normal size. In the build, the dock, the puzzle world and its dock are capped (22 px) so the start button never leaves the screen, the path shows fewer tiles, and the grid reflows to two columns.
+- **Found in the screenshots, after building:** on an SE, "Continue game" wrapped onto two lines beside "New game" (the two buttons now share the row by their labels' widths, and stack with large text); and Two players, reached from Computer, opened scrolled to the bottom because the two set-ups share a scroller (switching now starts at the top).
 
 ### Every control, old place → new place
 
@@ -1100,15 +1103,15 @@ Nothing new is stored and no store code changed. Settings keep every field and i
 
 | File | Before | After | Gzipped change |
 |---|---|---|---|
-| `styles.css` | 59.6 KB | 68.5 KB | +2.0 KB |
-| `index.html` | 21.3 KB | 23.5 KB | +0.3 KB |
-| `app.js` | 136.9 KB | 146.6 KB | +3.3 KB |
+| `styles.css` | 59.6 KB | 68.7 KB | +2.0 KB |
+| `index.html` | 21.3 KB | 23.7 KB | +0.3 KB |
+| `app.js` | 136.9 KB | 148.2 KB | +3.8 KB |
 | `opponents.js` | 7.7 KB | 2.7 KB (drawing moved out) | −1.9 KB |
-| `portraits.js` | — | 21.2 KB | +6.7 KB |
+| `portraits.js` | — | 21.5 KB | +6.9 KB |
 | `art.js` | — | 9.5 KB | +3.6 KB |
 | `fonts/nunito-display.woff2` | — | 14.5 KB | +14.5 KB (already compressed) |
 | `fonts/OFL.txt` | — | 4.4 KB | +2.0 KB |
-| **Total** (`dist/`: 1,474 KB → 1,540 KB) | | **+65.5 KB** | **about +30 KB** over the wire |
+| **Total** (`dist/`: 1,474 KB → 1,542 KB) | | **+67.9 KB** | **about +31 KB** over the wire |
 
 Justified: the font is the single biggest visual change for its size, and every illustration is code, so eight characters at any size, a hero and a puzzle world cost less than one photograph. Everything is precached for offline use like the rest (§1).
 
@@ -1125,4 +1128,10 @@ Justified: the font is the single biggest visual change for its size, and every 
 
 ### Where it still falls short
 
-The screen-by-screen self-review is in `review/home-v2/README.md`. In short: the portraits are good flat illustration but not the references' painted, three-quarter characters; the puzzle world is one scene, not a world that changes as you progress; the opponents' speech bubbles are their existing lines, not new writing; and the stage is a single composition for every opponent.
+The screen-by-screen self-review is in `review/home-v2/README.md`. In short:
+
+- **The portraits** are good flat illustration but not the references' painted, three-quarter characters, and the eight share one face construction.
+- **The puzzle world is plainer than the reference's,** and it doesn't change as you progress.
+- **On the Computer screen,** a 393×852 shows 3 of the 8 portraits before scrolling (§23 showed all eight), and with large text the dock covers the grid on the first screen.
+- **The hub's row icons are composites,** the weakest illustrations here.
+- **The speech bubbles** reuse the opponents' existing lines.

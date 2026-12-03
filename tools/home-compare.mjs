@@ -2,14 +2,15 @@
 // screenshot. The references are another company's app, and this repository is public, so they aren't committed:
 // without --refs the third panel says which reference it is; with --refs=DIR (files named 1…, 2…, … 5… in the brief's
 // order) it shows them, written to review/home-v2/compare-refs/ (git-ignored). Dev-only.
-//   node tools/home-compare.mjs [--refs=DIR] [--out=DIR] [--height=900]
+//   node tools/home-compare.mjs [--refs=DIR] [--out=DIR] [--height=760] [--only=393-]   (--only: a file-name prefix)
 import { chromium } from '@playwright/test';
 import { readdirSync, readFileSync, mkdirSync, existsSync } from 'node:fs';
 
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=')[1] || d;
 const refs = arg('refs', '');
 const out = arg('out', refs ? 'review/home-v2/compare-refs' : 'review/home-v2/compare');
-const H = +arg('height', 900);
+const H = +arg('height', 760);
+const only = arg('only', '');
 const dir = 'review/home-v2';
 mkdirSync(out, { recursive: true });
 
@@ -26,6 +27,7 @@ const panel = (title, f, note = '') => `<figure><figcaption><b>${esc(title)}</b>
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1600, height: H + 80 } });
 for (const file of readdirSync(`${dir}/after`).filter((f) => f.endsWith('.jpg')).sort()) {
+  if (!file.startsWith(only)) continue;
   const [, phone, name, engine] = file.match(/^(se|393|promax)(?:-large)?-(.+?)(-chromium)?\.jpg$/) || [];
   if (!name) continue;
   const prefix = file.slice(0, file.indexOf(name));

@@ -324,9 +324,11 @@ test('every way through Home: hub, set-up screens and their cross-links, Back an
   await pushed(page); // a returning player: the set-up screen they used
   await expect(page.locator('#setup-title')).toHaveText('Computer');
   // The set-up screens link to each other, and the choice is what launch comes back to.
-  await page.click('#to-duo');
+  await page.click('#to-duo'); // at the end of the Computer list: the page is scrolled to reach it
   await expect(page.locator('#setup-title')).toHaveText('Two players');
   await expect(page.locator('#duo-setup')).toBeVisible();
+  await expect(page.locator('#setup-scroll')).toHaveJSProperty('scrollTop', 0); // Two players opens at its top, names in view
+  await expect(page.locator('#name-1')).toBeInViewport();
   expect((await settingsOf(page)).mode).toBe('duo');
   await page.reload();
   await expect(page.locator('#duo-setup')).toBeVisible();
