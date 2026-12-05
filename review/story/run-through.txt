@@ -1,0 +1,30 @@
+01:37:44 offline: true | version 5ca917dfd5
+01:37:46 cards: The Ladder / The bottom rung / No takebacks. No hints. / The front room / Pip / Pip
+01:37:46 game 1: {"id":"mx9qtg99d3h4","opp":"pip","color":"w","feedback":false,"moves":0,"result" | hint hidden true | undo hidden true
+01:37:51 resigned: card says Try again as Black
+01:38:01 game 2 (Pip, Black): win {"result":"0-1","reason":"checkmate"} 22 plies
+01:38:05 cards: Pip / Rosa / Rosa
+01:38:20 game 3 (Rosa, White): win {"result":"1-0","reason":"checkmate"} 29 plies
+01:38:23 cards: Rosa / Marco / Marco
+01:38:26 relaunched mid-game: resumed exactly (5 plies, marco) | hint hidden true
+01:38:26 Marco, hook: draw; card says Try again as White
+01:38:27 Marco, hook: win; card says Continue
+01:38:28 cards: Marco / Priya / Priya
+01:38:29 priya, hook: win; card says Continue
+01:38:30 cards: Priya / The long tables / Tomasz / Tomasz
+01:38:31 tomasz, hook: win; card says Continue
+01:38:32 cards: Tomasz / Aiko / Aiko
+01:38:33 aiko, hook: win; card says Continue
+01:38:34 cards: Aiko / Ines / Ines
+01:38:34 ines, hook: win; card says Continue
+01:38:36 cards: Ines / The back room / Dr. Ofori / Dr. Ofori
+01:38:37 ofori, hook: win; card says Continue
+01:38:38 cards: Dr. Ofori / Emil / Emil
+01:38:38 emil, hook: win; card says Continue
+01:38:40 cards: Emil / The last door / Neutro / Neutro / Neutro
+01:39:43 boss game 1 (Neutro, Black): win {"result":"0-1","reason":"checkmate"} 54 plies 62 s
+01:39:45 card says Continue
+01:39:48 finale: Neutro / Your plate / Emil / Pip / Every rung stays open | ladder: Every rung beaten. The top plate is yours. | done: true
+01:39:48 replay card: Rung 7 of 10 · beaten | Play as White
+01:39:51 replay resigned: card says Play again as Black | progress unchanged: true
+01:39:51 errors: none

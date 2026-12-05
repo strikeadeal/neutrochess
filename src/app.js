@@ -2178,9 +2178,9 @@ function playScene(beats) {
   updateInert();
   showBeat();
 }
-function showBeat() {
+function showBeat(refresh = false) { // refresh: another tab moved the ladder; the same card, its facts and button brought up to date
   const b = scene.beats[scene.at], ch = b.kind === 'challenge', o = b.who && opponentById(b.who), i = o ? rungIndex(o.id) : -1;
-  if (b.seen) store.update('story', (p) => markSeen(p, b, Date.now())); // shown counts as seen: Skip and leaving too
+  if (b.seen && !refresh) store.update('story', (p) => markSeen(p, b, Date.now())); // shown counts as seen: Skip and leaving too
   const el = $('story-scene'), p = storyData();
   el.dataset.kind = b.kind;
   el.classList.toggle('dark', b.kind === 'boss' || (ch && i === BOSS));
@@ -2199,6 +2199,7 @@ function showBeat() {
   $('beat-skip').textContent = ch ? 'Not now' : 'Skip';
   $('beat-skip').hidden = !ch && (last || !more);
   $('story-scene').querySelector('.scene-foot').classList.toggle('single', $('beat-skip').hidden);
+  if (refresh) return;
   $('story-scene').querySelector('.screen-scroll').scrollTop = 0;
   if (motion()) $('beat').animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
   $('beat-title').focus({ preventScroll: true }); // VoiceOver reads the card from its heading
@@ -2570,6 +2571,7 @@ function wire() {
     if (e.key === store.key(saveKey()) && !drag && !promoPending) resync();
     if (e.key === store.key('puzzles') && homeOpen && homeMode === 'puzzle') renderPuzzleHome(); // another tab's progress
     if ((e.key === store.key('story') || e.key === store.key('story-game')) && subOpen === 'story' && !scene) renderLadder();
+    if (e.key === store.key('story') && scene && scene.beats[scene.at].kind === 'challenge') showBeat(true); // its colour follows the other tab's games
   });
   reducedMotion.addEventListener?.('change', () => renderBoard());
 }

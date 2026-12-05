@@ -985,9 +985,31 @@ Every chess club has a ladder: a board of name plates, and you move up by beatin
 
 ### Calibration of the two new rungs (measured)
 
-Same method as §12: matches over 12 openings with colours alternated, and Stockfish 16's `UCI_Elo` at 1 s a move as the anchor.
+Same method and tool as §12: matches of 16–20 games over 8–10 openings with colours alternated, and Stockfish 16's `UCI_Elo` at 1 s a move as the anchor.
 
-CALIBRATION_TABLE
+**The captain** (`captain`: depth 7, 130k nodes, temperature 25, top 3, tunnel vision 1.2%), labelled **1750**:
+
+| Match | Result | Reading |
+|---|---|---|
+| Captain v L6 Aiko | 80% (+16 −4) | 240 above Aiko (≈ 1450): ≈ 1690 |
+| Captain v L7 Dr. Ofori | 25% (+5 −15) | 190 below Dr. Ofori (≈ 2000): ≈ 1810 |
+| Captain v Stockfish `UCI_Elo` 1750 | 53% (+8 =1 −7) | ≈ 1770 |
+
+**The champion** (`champion`: 450k nodes, temperature 10, top 2, tunnel vision 0.4%, capped at 5 s a move), labelled **2250**:
+
+| Match | Result | Reading |
+|---|---|---|
+| Champion v L7 Dr. Ofori | 88% (+17 =1 −2) | 340 above Dr. Ofori: ≈ 2340 |
+| Champion v L8 Neutro | 31% (+3 =4 −9) | 140 below Neutro (≈ 2590): ≈ 2450 |
+| Champion v Stockfish `UCI_Elo` 2250 | 56% (+9 −7) | ≈ 2295 |
+
+**And one §12 never measured:** L8 Neutro v L7 Dr. Ofori directly, 100% (+16). Sixteen straight wins can't size a gap, only bound it: at least about 300 points, consistent with §12's ≈ 590 from the anchors.
+
+- **The steps, on the Stockfish scale §12 uses:** Aiko ≈ 1450, the captain ≈ 1770 (+320), Dr. Ofori ≈ 2000 (+230), the champion ≈ 2295 (+295), Neutro ≈ 2590 (+295). The two 550–590-point walls become four steps of 230–320. A player who has just beaten the rung below scores about 14% against the next at 320 points, against 3–4% at 550–590: still a real step, no longer a wall.
+- **Labels** follow the Stockfish anchor, as §12's do for levels 5–8, rounded down: 1750 for ≈ 1770, and 2250 for ≈ 2295, which also keeps the labels' steps even (2000, 2250, 2400 for Neutro's conservative 2400).
+- **Both sit where they should in direct matches too:** each beats the rung below (80%, 88%) and loses to the rung above (25%, 31%).
+- **Noise:** 16–20 games leave about ±150–170 points of doubt either way, as in §12. Some of these matches ran side by side on the same four cores. The two new settings and Neutro are limited by nodes, not time, at these speeds, so only Stockfish's 1 s a move could have been squeezed. That would flatter the anchors slightly, by an amount I can't measure here.
+- **A setting I tried and rejected:** a weaker champion (300k nodes, temperature 15, top 3, tunnel vision 0.6%) scored only 59% against Dr. Ofori (+9 =1 −6). That's too close to tell apart from the rung below, so the climb would have stalled at Dr. Ofori and then jumped to Neutro.
 
 ### Moving up
 
@@ -1002,7 +1024,7 @@ CALIBRATION_TABLE
 ### The boss: Neutro at full strength
 
 - **The boss is the same Neutro as in normal play: level 8, every setting unchanged** (1.2M nodes, no randomness, capped at 6 s a move). A test checks the Story's Neutro resolves to exactly `LEVELS[7]`, and the e2e tests watch the messages sent to the engine worker and fail if the boss game ever asks for anything but level 8.
-- **Why full strength.** The boss battle has to be the hardest game in the app, and by §12 that's level 8 (≈ 2590 on the Stockfish scale, labelled 2400). A weaker "Story Neutro" would make the story's last fight easier than the Neutro anyone can pick on Home, which is backwards. The two new rungs are what make the climb fair, not a weaker boss: the champion sits BOSS_GAP below Neutro (measured below), where Dr. Ofori sat about 600 below.
+- **Why full strength.** The boss battle has to be the hardest game in the app, and by §12 that's level 8 (≈ 2590 on the Stockfish scale, labelled 2400). A weaker "Story Neutro" would make the story's last fight easier than the Neutro anyone can pick on Home, which is backwards. The two new rungs are what make the climb fair, not a weaker boss: the champion sits about 300 below Neutro on the Stockfish scale (measured above), where Dr. Ofori sat about 590 below.
 - **Honestly: most players won't beat it.** At about 2590 on that scale, finishing the story is for strong club players. Everyone else climbs as far as their chess takes them, and every rung below is still a real step. That's what a ladder is, and it's why the rest of the app (hints, takebacks, feedback) is still there for learning.
 - **Rejected: a Neutro with a time limit or extra randomness for the story.** Above. Also rejected: a scripted boss (special rules, extra pieces). It would no longer be chess against the house engine, which is the point of the boss.
 
@@ -1034,13 +1056,13 @@ A Story game is played under club rules: **no takebacks, no hints and no move fe
   - **Prologue** (three cards): the ladder by the door, the rule for moving up, club rules.
   - **Chapter title** before the first opponent of each room.
   - **Introduction:** the opponent's first words, the first time you challenge them.
-  - **The challenge** (every time, from the ladder): portrait, name, rung, rating, their description, your colour, the rules, and Play.
+  - **The challenge** (every time, from the ladder): portrait, name, rung, rating, their description, your colour, the rules, and Play. It names exactly what Play starts, even when another tab plays meanwhile: an open challenge card follows the other tab's games (its colour, and "beaten").
   - **Onward:** after your first win against them, their words, then the next opponent's introduction. If you closed the result card or the app first, it plays the next time you open the ladder.
   - **The boss's arrival** (three cards) before the first challenge to Neutro, on a darker plate.
   - **Finale** (four cards) after beating Neutro: your name on the top plate, Emil and Pip react, and every rung stays open.
 - **Read at your own pace, and skippable.** Nothing advances on a timer. Every card has Continue and Skip; Skip goes straight to the challenge (or closes the story moment). VoiceOver moves to each card's heading, so the card is read from the top. With Reduce Motion, cards change without sliding. Text uses the app's em-based type, so it grows with the iPhone's text size and the card scrolls rather than clipping.
 - **The ladder screen** is the board by the door: ten plates, Neutro at the top and Pip at the bottom, grouped by room. Beaten plates carry a brass check, the rung you're climbing to is marked "Next" and scrolled into view, and the rungs above it are dimmed and can't be tapped. A plate you can play opens its challenge. The button at the foot plays the next rung (or continues the Story game in progress, or, when the story is complete, replays Neutro).
-- **One illustration style:** the existing SVG portraits and brass-on-dark plates. No new images: the Story adds about STORY_KB KB of code and text, nothing else to download.
+- **One illustration style:** the existing SVG portraits and brass-on-dark plates. No new images: the Story adds about 36 KB of code and text (about 11 KB compressed, as GitHub Pages serves it), nothing else to download.
 - **On Home: one button.** A third tool in Home's header, **Story** (a ladder icon), beside Records and Settings. It opens the ladder. Home's layout, tabs and start button are unchanged, and a single button carries over to any future Home. To fit three tools at 375 px without wrapping the header (measured with the dev fonts and the CI runner's wider fonts), each tool's side padding went from 7 px to 5 px; the labels stay 14 px apart, the §23 fix for "Records Settings" reading as one phrase.
 - **In the game:** the opponent's chip says "Rung 7 of 10 · 1750" instead of a level. Hint and Undo aren't in the action bar. The boss game sets a darker, cooler table plate behind Neutro's panel; the board is unchanged.
 - **The result card** (a Story game): the result and their words as usual, then:

@@ -422,7 +422,7 @@ export const LEVELS = [
 // where the steps are ~550 points. Never used in normal play, so the eight levels above are untouched.
 export const STORY_LEVELS = {
   captain: { depth: 7, nodes: 130000, temp: 25, top: 3, blunder: 0.012 },
-  champion: { depth: 64, nodes: 300000, temp: 15, top: 3, blunder: 0.006, maxMs: 5000 },
+  champion: { depth: 64, nodes: 450000, temp: 10, top: 2, blunder: 0.004, maxMs: 5000 },
 };
 export const levelOf = (level) => (typeof level === 'string' ? STORY_LEVELS[level] : LEVELS[level - 1]);
 export const HINT = { depth: 64, nodes: 600000, temp: 0, blunder: 0, maxMs: 2000 };

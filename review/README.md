@@ -39,3 +39,11 @@ Everything here was produced by the tools in `tools/`; nothing in this folder sh
 
 - `before/` (the previous release): 01 first launch, 02 the Computer tab with records, 03 scrolled to the end, 04 Two players, 05 Puzzles, 06 a game in progress, 07 Home over it, 08 a puzzle in progress, 09 Home over it, 10 Options. Its large-text stills are identical to normal text: the old Home ignored text size.
 - `after/` (DECISIONS §23): 01 first launch, 02 Computer (returning player, with records), 03 scrolled to the end, 04 Two players, 05 Puzzles, 06 Records, 07 Settings, 08 a game in progress, 09 Home over it (the game's card), 10 a puzzle in progress, 11 Home over it (both cards), 12 Options, 13 Options scrolled, 14 Records over the game, 15 the 2D view's Home, 16 the 2D view's Settings, 17 Home with a game and a puzzle in progress on Computer in 2D (the state in the first iPhone screenshots after release), 18 the 2D Options sheet. Regenerated after the visual fixes at the end of DECISIONS §23, so these show the current design.
+
+## Story (`story/`)
+
+`tools/story-shots.mjs`: Chromium stills at device scale 2, `{se,393,promax}-NN-*.jpg`. Progress and games are seeded in storage. Where a game would have to be played out to reach a moment (07, 08, 13, 14), the result is set with the test hook (`__nc.endStory`), so the board behind those cards is not a real mate. The 3D board needs Chromium for its stills, as above.
+
+01 Home with the Story button, 02 the ladder (six rungs climbed, Ines next), 03 an introduction (Ines's first words), 04 the challenge (rung, rating, colour, club rules), 05 a game in progress, 06 a loss (by resignation), 07 a win, 08 what follows a first win (her words, then the next rung's introduction), 09 the boss's arrival, 10 Neutro's words, 11 the boss challenge, 12 the boss game, 13 the finale, 14 the finale (Emil), 15 the completed ladder, 16 Records with the Story section.
+
+`run-through.txt`: the log of `tools/story-run.mjs`, the full story by touch on the built app under /neutrochess/, offline, in Chromium (see VERIFICATION.md).

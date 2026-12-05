@@ -87,14 +87,15 @@ const elo = (score) => (score <= 0 ? -999 : score >= 1 ? 999 : Math.round(-400 *
 
 async function match(nameA, a, nameB, b, games) {
   let score = 0, w = 0, d = 0, l = 0;
-  for (let g = 0; g < games; g++) {
+  const from = +(process.env.FROM || 1) - 1; // FROM=11: finish a stopped match from game 11 (add the earlier games by hand)
+  for (let g = from; g < games; g++) {
     const line = OPENINGS[Math.floor(g / 2) % OPENINGS.length], aWhite = g % 2 === 0;
     const r = await playGame(aWhite ? a : b, aWhite ? b : a, line);
     const p = pts(r.result, aWhite);
     score += p; if (p === 1) w++; else if (p === 0.5) d++; else l++;
     process.stdout.write(`  g${g + 1} ${line.padEnd(14)} ${aWhite ? nameA + ' (W)' : nameB + ' (W)'} ${r.result} ${r.reason} ${r.moves.length} plies\n`);
   }
-  console.log(`${nameA} vs ${nameB}: +${w} =${d} -${l}  score ${(100 * score / games).toFixed(0)}%  (≈ ${elo(score / games)} Elo diff)`);
+  console.log(`${nameA} vs ${nameB}: +${w} =${d} -${l}  score ${(100 * score / (games - from)).toFixed(0)}%  (≈ ${elo(score / (games - from))} Elo diff)`);
 }
 
 const [mode, ...args] = process.argv.slice(2);

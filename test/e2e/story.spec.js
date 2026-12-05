@@ -44,6 +44,11 @@ async function clubRules(page) {
   await expect(page.locator('html')).not.toHaveClass(/\bfb\b/); // no room kept for move feedback
   await expect(page.locator('#feedback')).toBeEmpty();
   expect((await hook(page)).game.feedback).toBe(false);
+  // The rules are the game's, not the buttons': even a hidden button reached some other way does nothing.
+  const before = (await hook(page)).game.moves;
+  await page.evaluate(() => { document.getElementById('btn-undo').click(); document.getElementById('btn-hint').click(); });
+  await page.waitForTimeout(300);
+  expect((await hook(page)).game.moves, 'no takeback').toBe(before);
   const help = (await posts(page)).filter((p) => p.opts.hint || p.opts.analyse);
   expect(help, 'no hint search and no move analysis during a Story game').toEqual([]);
 }
@@ -233,6 +238,37 @@ test('leaving mid-game: a Story game resumes on relaunch, from Home and from the
   await page.click('#story-body [data-rung="rosa"]'); // the game in progress: straight back to it
   await waitState(page, 'player');
   expect((await hook(page)).game).toMatchObject({ opp: 'rosa', moves: 4 });
+});
+
+test('progress is never lost: a game that ended before the ladder moved is settled at the next launch, once; a win in one tab moves the ladder in another', async ({ page, context }) => {
+  const won = storyGame({ moves: ['e2e4', 'e7e5'], result: { result: '1-0', reason: 'checkmate' }, endedAt: 5 });
+  await seed(page, null, { ...SETTINGS({ mode: 'story' }), ...progress(0), ...STORY_SAVE(won) }); // killed between the two writes
+  await page.goto('./');
+  await expect(page.locator('#home')).toHaveClass(/open/);
+  await page.waitForFunction(() => window.__nc.story().progress.beaten);
+  expect((await hook(page)).progress.beaten).toEqual({ pip: { at: 5, gid: won.id } });
+  await page.reload();
+  await expect(page.locator('#home')).toHaveClass(/open/);
+  expect((await hook(page)).progress.beaten).toEqual({ pip: { at: 5, gid: won.id } });
+  // Two tabs: a challenge card open in one keeps up with the other's games, and the ladder behind it moves up.
+  await page.click('#go-story');
+  await expect(page.locator('#story-scene')).toHaveClass(/open/); // Pip's words, not yet seen
+  await page.click('#beat-skip'); // to Rosa's challenge
+  await expect(page.locator('#beat-next')).toHaveText('Play as White');
+  const b = await context.newPage();
+  await b.goto('./');
+  await b.click('#go-story');
+  await b.click('#story-play');
+  await waitState(b, 'player');
+  expect((await hook(b)).game).toMatchObject({ opp: 'rosa', color: 'w' });
+  await expect(page.locator('#beat-next')).toHaveText('Play as Black'); // what it would start now: colours alternate
+  await expect(page.locator('#beat-facts')).toContainText('You play Black');
+  await b.evaluate(() => window.__nc.endStory('win'));
+  await expect(page.locator('#beat-kick')).toHaveText('Rung 2 of 10 · beaten');
+  await page.click('#beat-skip'); // Not now
+  await expect(page.locator('#story-play')).toContainText('Marco');
+  await expect(page.locator('#story-body .rung.next')).toHaveAttribute('data-rung', 'marco');
+  expect(Object.keys((await hook(page)).progress.beaten)).toEqual(['pip', 'rosa']);
 });
 
 test('club rules hold in a second tab, and against a save that asks for feedback', async ({ page, context }) => {
