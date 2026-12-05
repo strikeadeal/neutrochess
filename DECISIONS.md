@@ -1071,7 +1071,7 @@ A Story game is played under club rules: **no takebacks, no hints and no move fe
   - a loss or draw on the rung you're climbing: **Try again as Black** (the next colour) and **The ladder**;
   - a replay: **Play again as Black** and **The ladder**;
   - always **Review** and **Share PGN**.
-- **Updates** (§11): as with games, an update is never applied mid-game, and never while a story card is open.
+- **Updates** (§11): as with games, an update is never applied mid-game, and never while a story card is open. It installs as the card closes, if that leaves you between games, or as the next Story game starts. In that second case it installs before the game loads, and the saved game survives the reload. Applied after the board had started loading, Chromium never switched to the new version (found by the tests).
 
 ### Alternatives rejected
 
