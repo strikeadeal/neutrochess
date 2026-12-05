@@ -1,11 +1,12 @@
 // Dev-only level calibration (not shipped, not run in CI).
 //   node tools/calibrate.mjs ladder <games> [from] [to]       adjacent levels play each other
+//   node tools/calibrate.mjs pair <a> <b> <games>             any two levels (1-8, or a story rung: captain, champion)
 //   node tools/calibrate.mjs sf <level> <elo> <games>         level vs Stockfish UCI_Elo (needs `stockfish` on PATH)
 //   node tools/calibrate.mjs acpl <level> <games>             average centipawn loss of a level, judged by Stockfish
 // Stockfish (GPL-3.0) is only used as an external measuring stick here; nothing from it is bundled.
 import { spawn } from 'node:child_process';
 import { Position, START_FEN } from '../src/chess.js';
-import { think, LEVELS, seedRandom, clearMemory } from '../src/engine.js';
+import { think, levelOf, seedRandom, clearMemory } from '../src/engine.js';
 
 const OPENINGS = [
   'e4 e5', 'd4 d5', 'e4 c5', 'e4 e6', 'e4 c6', 'd4 Nf6 c4 e6', 'c4 e5', 'Nf3 d5',
@@ -79,7 +80,8 @@ async function playGame(white, black, line) {
   return { result: Math.abs(m) >= 5 ? (m > 0 ? '1-0' : '0-1') : '1/2-1/2', reason: 'maxlen+adj', moves };
 }
 
-const levelPlayer = (lvl, extra = {}) => async (pos) => pos.uci(think(pos, { ...LEVELS[lvl - 1], ...extra }).move);
+const lv = (x) => (/^\d+$/.test(String(x)) ? +x : x); // 1-8, or a story rung's name (DECISIONS §24)
+const levelPlayer = (lvl, extra = {}) => async (pos) => pos.uci(think(pos, { ...levelOf(lv(lvl)), ...extra }).move);
 const pts = (res, asWhite) => (res === '1/2-1/2' ? 0.5 : (res === '1-0') === asWhite ? 1 : 0);
 const elo = (score) => (score <= 0 ? -999 : score >= 1 ? 999 : Math.round(-400 * Math.log10(1 / score - 1)));
 
@@ -100,8 +102,10 @@ seedRandom(Number(process.env.SEED || 7));
 if (mode === 'ladder') {
   const games = +args[0] || 12, from = +args[1] || 1, to = +args[2] || from;
   for (let i = from; i <= to; i++) await match(`L${i + 1}`, levelPlayer(i + 1), `L${i}`, levelPlayer(i), games);
+} else if (mode === 'pair') {
+  await match(`L${args[0]}`, levelPlayer(args[0]), `L${args[1]}`, levelPlayer(args[1]), +args[2] || 16);
 } else if (mode === 'sf') {
-  const [lvl, eloSf, games] = args.map(Number);
+  const [lvl, eloSf, games] = [args[0], +args[1], +args[2]];
   const sf = new Stockfish();
   sf.send('uci'); sf.send('setoption name UCI_LimitStrength value true'); sf.send(`setoption name UCI_Elo value ${eloSf}`);
   sf.send('setoption name Threads value 1'); sf.send('setoption name Hash value 32');
@@ -132,5 +136,5 @@ if (mode === 'ladder') {
   console.log(`L${lvl}: ${n} moves, ACPL ${(loss / n).toFixed(0)}, blunders(>=300cp) ${(100 * blunders / n).toFixed(1)}%, mistakes(100-299cp) ${(100 * mistakes / n).toFixed(1)}%`);
   sf.quit();
 } else {
-  console.log('usage: ladder <games> [from] [to] | sf <level> <elo> <games> | acpl <level> <games>');
+  console.log('usage: ladder <games> [from] [to] | pair <a> <b> <games> | sf <level> <elo> <games> | acpl <level> <games>');
 }

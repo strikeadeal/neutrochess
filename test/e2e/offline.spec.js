@@ -106,6 +106,61 @@ test('an update never interrupts a two-player game either; it installs between g
   }
 });
 
+// Story (DECISIONS §24): an update waits for the end of a story card and of a Story game, and the game it installs
+// in front of survives it.
+test('an update never interrupts a Story game or a story card; it installs as the next Story game starts, which survives it', async ({ page }) => {
+  const files = ['sw.js', 'app.js'], saved = files.map((f) => readFileSync(dist + f, 'utf8'));
+  const story = () => page.evaluate(() => window.__nc.story());
+  try {
+    await seed(page, null, { 'neutrochess:v1:settings': JSON.stringify({ schema: 1, rev: 1, data: { sound: false } }) });
+    await page.goto('./');
+    await controlled(page);
+    const v1 = await version(page);
+    // Home is "between games", but a story card is open: the update waits.
+    await page.click('#go-story');
+    await expect(page.locator('#beat-title')).toHaveText('The Ladder');
+    files.forEach((f, i) => writeFileSync(dist + f, saved[i].replaceAll(v1, 'v2test0002')));
+    await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+    await expect(page.locator('#settings-dot')).toBeVisible({ timeout: 15000 });
+    await page.waitForTimeout(1500);
+    expect(await version(page)).toBe(v1);
+    await expect(page.locator('#beat-title')).toHaveText('The Ladder');
+    // Starting the Story game installs it; the app reloads into the new game.
+    await page.click('#beat-skip');
+    await page.click('#beat-next'); // Play as White
+    await page.waitForFunction(() => document.getElementById('about-version').textContent === 'v2test0002', null, { timeout: 15000 });
+    await waitState(page, 'player');
+    expect((await story()).game).toMatchObject({ opp: 'pip', color: 'w', moves: 0 });
+    expect((await story()).progress.seen.prologue).toBeTruthy();
+    await expect(page.locator('#btn-hint')).toBeHidden();
+
+    // Mid-game: an update waits, through Home, the ladder and back.
+    await move(page, 'e2', 'e4');
+    await waitState(page, 'player');
+    files.forEach((f, i) => writeFileSync(dist + f, saved[i].replaceAll(v1, 'v3test0003')));
+    await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+    await expect(page.locator('#update-dot')).toBeVisible({ timeout: 15000 });
+    await page.waitForTimeout(1000);
+    await page.click('#btn-options');
+    await page.click('#opt-home');
+    await page.click('#go-story');
+    await page.click('#story-play'); // Continue against Pip
+    await page.waitForTimeout(800);
+    expect(await version(page)).toBe('v2test0002');
+    expect((await story()).game.moves).toBe(2);
+    // Lose it, try again: the update installs as the new Story game starts, which survives it.
+    await page.click('#btn-resign');
+    await page.click('#resign-confirm');
+    await page.click('#over-rematch'); // Try again as Black
+    await page.waitForFunction(() => document.getElementById('about-version').textContent === 'v3test0003', null, { timeout: 15000 });
+    await waitState(page, ['player', 'thinking', 'waiting']);
+    expect((await story()).game).toMatchObject({ opp: 'pip', color: 'b' });
+    expect(await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('neutrochess:v1:records')).data.games))).toMatchObject([{ opp: 'pip', res: 'loss', story: true }]);
+  } finally {
+    files.forEach((f, i) => writeFileSync(dist + f, saved[i]));
+  }
+});
+
 // Puzzles (DECISIONS §22).
 const pzSettings = { 'neutrochess:v1:settings': JSON.stringify({ schema: 1, rev: 1, data: { sound: false, mode: 'puzzle' } }) };
 const BACKRANK3 = { id: 'pz-off', mode: 'puzzle', color: 'w', fen: '1r4k1/r4ppp/BR3b2/8/b4NP1/7P/5P2/2R3K1 b - - 0 28', moves: [], result: null, hints: 0, undos: 0, startedAt: 0, endedAt: null,

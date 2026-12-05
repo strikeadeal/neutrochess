@@ -146,3 +146,64 @@ test('a schema-2 game save that is not a two-player game is treated as newer and
   assert.equal(s.saveGame(SOLO).reason, 'newer-schema');
   assert.equal(JSON.parse(ls.getItem('neutrochess:v1:game')).data.future, true);
 });
+
+// Story mode (DECISIONS §24): the Story game in progress has its own key and envelope schema 3.
+import { createStore as createV2Store } from './fixtures/store-v2.js'; // store.js as it shipped before Story mode
+const storyGame = (extra = {}) => ({ id: 's1', mode: 'story', opp: 'marco', color: 'b', fen: 'start', moves: ['e2e4'], result: null, hints: 0, undos: 0, feedback: false, ...extra });
+
+test('a Story game is saved in its own key as schema 3; the game key and other saves keep their shapes', () => {
+  const ls = fakeLS();
+  const s = createStore(ls, 'A');
+  assert.ok(s.saveGame({ id: 'g1', opp: 'pip', moves: ['d2d4'] }).ok);
+  assert.ok(s.saveGame(storyGame(), 'story-game').ok);
+  assert.equal(JSON.parse(ls.getItem('neutrochess:v1:story-game')).schema, 3);
+  assert.equal(JSON.parse(ls.getItem('neutrochess:v1:game')).schema, 1);
+  assert.deepEqual(s.loadGame().game, { id: 'g1', opp: 'pip', moves: ['d2d4'] }, 'the normal game is untouched');
+  assert.deepEqual(createStore(ls, 'B').loadGame('story-game').game, storyGame());
+  assert.ok(s.saveGame({ id: 'd1', mode: 'duo', moves: [] }).ok);
+  assert.equal(JSON.parse(ls.getItem('neutrochess:v1:game')).schema, 2, 'two-player games are still schema 2');
+});
+
+for (const [name, create] of [['before Story', createV2Store], ['before pass-and-play', createOldStore]]) {
+  test(`older code (${name}) refuses a Story game: it never loads it as a normal game, and never overwrites it`, () => {
+    const ls = fakeLS();
+    const s = createStore(ls, 'A');
+    s.saveGame({ id: 'g1', opp: 'pip', moves: ['d2d4'] });
+    s.saveGame(storyGame(), 'story-game');
+    const before = ls.getItem('neutrochess:v1:story-game');
+    const old = create(ls, 'OLD');
+    // Its game is the normal game: the Story game is in a key it doesn't read.
+    assert.deepEqual(old.loadGame().game, { id: 'g1', opp: 'pip', moves: ['d2d4'] });
+    // Pointed at the Story game's key anyway (only the store from before Story can name a key), it refuses it as newer and
+    // can't write over it.
+    if (name === 'before Story') {
+      const r = old.loadGame('story-game');
+      assert.equal(r.game, null);
+      assert.equal(r.newer, true);
+      assert.equal(old.saveGame({ id: 'x', moves: [] }, 'story-game').reason, 'newer-schema');
+    }
+    assert.equal(ls.getItem('neutrochess:v1:story-game'), before);
+    // A Story game that somehow sat in the game key is refused too (schema 3 is newer than it knows).
+    ls.setItem('neutrochess:v1:game', before);
+    assert.equal(create(ls, 'OLD2').loadGame().game, null);
+    assert.equal(create(ls, 'OLD3').loadGame().newer, true);
+  });
+}
+
+test('a schema-3 save that is not a Story game is treated as newer and never overwritten', () => {
+  const ls = fakeLS();
+  ls.setItem('neutrochess:v1:story-game', JSON.stringify({ schema: 3, rev: 2, tab: 'X', data: { id: 'z', opp: 'pip', moves: [] } }));
+  const s = createStore(ls, 'A');
+  assert.equal(s.loadGame('story-game').newer, true);
+  assert.equal(s.saveGame(storyGame(), 'story-game').reason, 'newer-schema');
+});
+
+test('a stale tab cannot overwrite a newer Story game; it gets the current one back', () => {
+  const ls = fakeLS();
+  const a = createStore(ls, 'A'), b = createStore(ls, 'B');
+  a.saveGame(storyGame({ moves: [] }), 'story-game'); a.loadGame('story-game'); b.loadGame('story-game');
+  assert.ok(b.saveGame(storyGame({ moves: ['e2e4'] }), 'story-game').ok);
+  const r = a.saveGame(storyGame({ moves: ['d2d4'] }), 'story-game');
+  assert.equal(r.reason, 'conflict');
+  assert.deepEqual(r.current.moves, ['e2e4']);
+});

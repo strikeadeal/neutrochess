@@ -1,7 +1,8 @@
 // NeutroChess UI. Main thread only does cheap work: legal moves for one position, DOM updates.
 // All searching happens in engine-worker.js.
 import { Position, START_FEN, WHITE, BLACK, FLAG_CASTLE, moveFrom, moveTo, movePromo, sqName } from './chess.js';
-import { OPPONENTS, opponentById, avatarSvg } from './opponents.js';
+import { OPPONENTS, STORY_CAST, opponentById, avatarSvg } from './opponents.js';
+import { RUNGS, BOSS, CHAPTERS, RULES, rungIndex, nextRung, isBeaten, complete, canPlay, colourFor, settle, introScene, onwardScene, pendingScene, markSeen } from './story.js';
 import { createStore } from './store.js';
 import { classify, moveInfo, accuracy, CATEGORIES, KEY, MATE } from './review.js';
 import {
@@ -83,8 +84,11 @@ const moveNo = (i) => Math.floor((i + startSide()) / 2) + (parseInt(game.fen.spl
 const isPlayerTurn = () => game && !game.result && pos.side === playerSide();
 const opp = () => opponentById(game.opp);
 // Puzzles (DECISIONS §22) play on the game screen, but are saved in their own key: the game in progress stays saved.
+// So do Story games (§24), played under club rules: no takebacks, no hints, no move feedback.
 const puzzled = () => !!game && game.mode === 'puzzle';
-const saveKey = () => (puzzled() ? 'puzzle' : 'game');
+const story = () => !!game && game.mode === 'story';
+const saveKey = () => (puzzled() ? 'puzzle' : story() ? 'story-game' : 'game');
+const aside = () => puzzled() || story(); // the normal game is in storage, not on screen
 
 function persistSettings() { store.saveSettings(settings); }
 
@@ -185,6 +189,7 @@ function maybeEngineMove(retries = 2) {
 
 function requestHint() {
   if (puzzled()) { puzzleHint(); return; }
+  if (story()) return; // club rules (§24)
   if (!isPlayerTurn() || viewPly !== null || hintBusy) return;
   if (hint) { announce(`Hint: ${hint.spoken}`); return; }
   const token = ++engineToken, gid = game.id, ply = game.moves.length;
@@ -230,7 +235,7 @@ function trimAnalysis() { // after undo: the scores for positions that no longer
   a.info.length = n;
 }
 function analyse() {
-  if (engineHold || readOnly || document.hidden || homeOpen || !game || puzzled() || !(game.result || game.feedback)) return;
+  if (engineHold || readOnly || document.hidden || homeOpen || !game || puzzled() || !(game.result || (game.feedback && !story()))) return;
   const a = analysisOf() || (analysis = { gid: game.id, evals: [], best: [], better: [], second: [], book: [], info: [], busy: false, epoch: 0, fails: 0 });
   const i = a.evals.length, n = game.moves.length;
   if (a.busy || a.fails > 2 || i > n) return; // running, given up, or up to date
@@ -299,7 +304,7 @@ const sanHtml = (ply) => { const mk = markAt(ply), g = mk && KIND[mk.kind][1]; r
 let fbShown = '';
 function renderFeedback() {
   if (puzzled()) { renderPuzzleLine(); return; }
-  let k = game.feedback && !game.result ? sans.length : 0;
+  let k = game.feedback && !story() && !game.result ? sans.length : 0;
   while (k && moverAt(k - 1) !== playerSide()) k--;
   const mk = k && markAt(k), i = k - 1, n = moveNo(i), white = ((i + startSide()) & 1) === 0;
   const html = !mk ? '' : `<span class="k-${mk.kind}"><i class="fb-n">${n}${white ? '.' : '…'} </i>${sans[i]} ${kicon(mk.kind)}<b>${KIND[mk.kind][0]}</b></span>`
@@ -361,6 +366,7 @@ function adopt(g) {
   game = g;
   if (duo()) { game.players ||= { w: '', b: '' }; game.hintsBy ||= [0, 0]; game.undosBy ||= [0, 0]; }
   if (puzzled()) settlePuzzle();
+  if (story()) { game.feedback = false; if (game.result) settleStory(); } // club rules whatever the save says; progress from a game that ended elsewhere
   // The feedback line takes its room for the whole game (DECISIONS §20) and every puzzle (§22); the 3D camera refits round it.
   const root = document.documentElement, fb = !!game.feedback || puzzled();
   if (root.classList.contains('fb') !== fb) { root.classList.toggle('fb', fb); layoutBoard(); }
@@ -427,6 +433,35 @@ function newDuo(players, chose) {
   announce(`New game. ${nameOf(WHITE)} plays white, ${nameOf(BLACK)} plays black. ${nameOf(WHITE)} to move.`);
   applyUpdateIfWaiting();
 }
+// A Story game (§24) against the opponent on rung `id`: in its own save, under club rules, colours alternating.
+const storyData = () => store.load('story');
+const rungOf = (id) => `Rung ${rungIndex(id) + 1} of ${RUNGS.length}`;
+function settleStory() { // the finished Story game moves the ladder (only a first win on the rung you're climbing to)
+  const g = game, oc = outcome();
+  store.update('story', (p) => settle(p, { id: g.opp, gid: g.id, outcome: oc, at: g.endedAt || Date.now() }));
+}
+function newStory(id) {
+  cancelEngine();
+  let color = colourFor(storyData());
+  store.update('story', (p) => { color = colourFor(p); p.last = color; });
+  const g = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    mode: 'story', opp: id, color, chose: color, fen: START_FEN, moves: [], result: null, hints: 0, undos: 0, startedAt: Date.now(), endedAt: null,
+    feedback: false,
+  };
+  settings.mode = 'story'; settings.flip = false; // Home's choices (opponent, colour, feedback) are left as they were
+  persistSettings();
+  store.loadGame('story-game'); // re-sync revision: starting fresh deliberately replaces a finished (or abandoned) Story game
+  game = g;
+  persist();
+  if (planning) setPlanning(false, true);
+  adopt(g);
+  requestAnimationFrame(intro);
+  sound.start();
+  say(opp().lines.hi);
+  announce(`${rungOf(id)}: ${opp().name}. You play ${color === 'w' ? 'white' : 'black'}. Club rules: no takebacks, no hints.`);
+  applyUpdateIfWaiting();
+}
 function startFromHome(mode = homeMode) {
   if (mode !== 'duo') { newGame(homeOpp, homeColor); return; }
   const [p1, p2] = settings.names.map(cleanName), first = homeColor === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : homeColor;
@@ -477,12 +512,17 @@ function outcome() {
 
 function recordResult() {
   const g = game;
+  if (story()) { // a game against the computer like any other, marked as Story (§24); then the ladder moves
+    store.updateRecords((recs) => { recs[g.id] = { opp: g.opp, res: outcome(), color: g.color, plies: g.moves.length, at: g.endedAt, story: true }; });
+    settleStory();
+    return;
+  }
   if (duo()) store.updateRecords((recs) => { recs[g.id] = { w: g.players.w, b: g.players.b, res: g.result.result, reason: g.result.reason, plies: g.moves.length, at: g.endedAt }; }, 'duo-records');
   else store.updateRecords((recs) => { recs[g.id] = { opp: g.opp, res: outcome(), color: g.color, plies: g.moves.length, at: g.endedAt }; });
 }
 
 function canUndo() {
-  if (!game || readOnly || puzzled()) return false;
+  if (!game || readOnly || puzzled() || story()) return false; // a Story game: club rules (§24)
   if (duo()) return game.moves.length > 0; // two players: the last move, whoever made it
   for (let i = 0; i < game.moves.length; i++) if (moverAt(i) === playerSide()) return true;
   return false;
@@ -1355,7 +1395,7 @@ function renderOpponent() {
     const o = opp();
     $('opp-avatar').innerHTML = avatarSvg(o);
     $('opp-name').textContent = o.name;
-    chip.textContent = `Level ${o.level} · ${o.rating}`; chip.hidden = false;
+    chip.textContent = story() ? `${rungOf(o.id)} · ${o.rating}` : `Level ${o.level} · ${o.rating}`; chip.hidden = false;
     $('me-name').textContent = 'You';
     $('me-dot').className = 'side-dot ' + game.color;
     $('opp-panel').setAttribute('aria-label', 'Opponent');
@@ -1372,6 +1412,8 @@ function renderSeats() {
   root.classList.toggle('swap', !!game && !duo() && bottomSide() !== playerSide()); // two players: the panels are seats
   root.classList.toggle('duo', duo());
   root.classList.toggle('pz', puzzled());
+  root.classList.toggle('story', story());
+  root.classList.toggle('boss', story() && rungIndex(game.opp) === BOSS); // the last door (§24): a darker table behind Neutro
 }
 
 let bubbleText = '';
@@ -1412,7 +1454,9 @@ function renderButtons() {
   const live = game && !readOnly, pz = puzzled(), P = pz && game.pz;
   // Puzzles (§22): Solution (Retry once it's over) in Resign's place, Next in Undo's. Plan's Erase takes the last place.
   $('btn-resign').hidden = pz; $('btn-solution').hidden = !pz || !!P.done; $('btn-retry').hidden = !pz || !P.done;
-  $('btn-undo').hidden = pz || planning; $('btn-next').hidden = !pz || planning; $('btn-erase').hidden = !planning;
+  // Story (§24): club rules, so no Hint or Undo at all (a button that never works would be a dead one).
+  $('btn-undo').hidden = pz || story() || planning; $('btn-next').hidden = !pz || planning; $('btn-erase').hidden = !planning;
+  $('btn-hint').hidden = story();
   $('btn-resign').disabled = !live || !!game.result;
   $('btn-solution').disabled = !live || !pz || viewPly !== null;
   $('btn-next').classList.toggle('ready', !!P && !!P.done);
@@ -1486,7 +1530,7 @@ let drag = null, suppressClickUntil = 0, promoPress = false;
 // Plan mode (the Plan key): the board draws instead of moving. Arrows and marked squares belong to the position they
 // were drawn on (cleared in renderBoard when it changes); nothing is saved.
 let planning = false, erasing = false, planFrom = -1, pdrag = null, marks = { key: '', arrows: [], squares: new Set() };
-const canInteract = () => game && !readOnly && viewPly === null && isPlayerTurn() && !promoPending && !sheetOpen && !homeOpen && !subOpen;
+const canInteract = () => game && !readOnly && viewPly === null && isPlayerTurn() && !promoPending && !sheetOpen && !homeOpen && !subOpen && !scene;
 // A castle can also be entered as king onto its own rook (tap or drag), as most chess apps accept.
 const castleRook = (m) => moveTo(m) + (moveTo(m) > moveFrom(m) ? 1 : -2);
 const reaches = (m, from, to) => moveFrom(m) === from && (moveTo(m) === to || ((m & FLAG_CASTLE) && castleRook(m) === to));
@@ -1668,7 +1712,7 @@ function onSquareClick(e) {
 
 // ---- plan mode: drag from one square to another for an arrow, tap a square to mark it. Doing either again removes it.
 // While planning, the Undo key becomes Erase: tap or swipe over lines (and marked squares) to remove them.
-const canPlan = () => game && !promoPending && !sheetOpen && !homeOpen && !subOpen;
+const canPlan = () => game && !promoPending && !sheetOpen && !homeOpen && !subOpen && !scene;
 const hasPlan = () => marks.arrows.length > 0 || marks.squares.size > 0;
 function setPlanning(on, quietly = false) {
   planning = on; erasing = false; planFrom = -1; pdrag = null;
@@ -1781,9 +1825,11 @@ function setView(ply) {
 
 // ---------------------------------------------------------------- sheets & screens
 function updateInert() {
-  $('game').inert = homeOpen || !!subOpen || !!sheetOpen;
-  $('home').inert = !!subOpen || !!sheetOpen;
-  for (const id of ['records', 'settings']) $(id).inert = id !== subOpen || !!sheetOpen;
+  const sc = !!scene; // a story card is over everything but the sheets
+  $('game').inert = homeOpen || !!subOpen || !!sheetOpen || sc;
+  $('home').inert = !!subOpen || !!sheetOpen || sc;
+  for (const id of ['records', 'settings', 'story']) $(id).inert = id !== subOpen || !!sheetOpen || sc;
+  $('story-scene').inert = !sc || !!sheetOpen;
 }
 
 function openSheet(id) {
@@ -1816,6 +1862,7 @@ function closeAllSheets() { closeSheet(false); }
 // tab: which Home tab to show; by default the one for what's on the game screen.
 function openHome(focus = true, tab = null) {
   closeSheet(false);
+  closeScene(false);
   closeSub(false);
   stopAnalysis(); // paused: closing Home resumes it
   clearTimeout(ptimer); ptimer = 0; // a puzzle's next step waits too
@@ -1837,14 +1884,20 @@ function closeHome(then = null) {
   updateInert();
   if (then) then();
   // Launch resumes what was on screen last (§22), so the remembered tab follows it.
-  const m = !game ? settings.mode : puzzled() ? 'puzzle' : duo() ? 'duo' : 'solo';
+  const m = !game ? settings.mode : puzzled() ? 'puzzle' : duo() ? 'duo' : story() ? 'story' : 'solo';
   if (settings.mode !== m) { settings.mode = m; persistSettings(); }
   if (puzzled()) puzzleStep();
   analyse();
 }
 // The Continue cards: the game (on screen, or saved while a puzzle is on screen) and the puzzle (on screen, or saved).
-const resumeGame = () => closeHome(() => { if (puzzled()) { const { game: g } = store.loadGame(); if (g) adopt(g); } });
+const resumeGame = () => closeHome(() => { if (aside()) { const { game: g } = store.loadGame(); if (g) adopt(g); } });
 const resumePuzzle = () => closeHome(() => { if (!puzzled()) startPuzzles(); });
+const storySaved = () => store.loadGame('story-game').game;
+function resumeStory() { // from Home or the ladder: back to the Story game, on screen or saved
+  const go = () => { if (!story()) { const g = storySaved(); if (g) adopt(g); } };
+  closeScene(); closeSub(false);
+  if (homeOpen) closeHome(go); else { go(); closeHome(); }
+}
 
 let homeOpp = settings.opp, homeColor = settings.color, homeMode = ['duo', 'puzzle'].includes(settings.mode) ? settings.mode : 'solo';
 // Two players: the head-to-head for the names entered, in either colour (unnamed games aren't tallied).
@@ -1951,9 +2004,9 @@ function fillResume(el, g, kick, title, meta, label) {
   el.hidden = false;
 }
 function renderResume() {
-  const cg = $('continue-game'), cp = $('continue-puzzle');
-  cg.hidden = cp.hidden = true;
-  const g = puzzled() ? store.loadGame().game : game;
+  const cg = $('continue-game'), cp = $('continue-puzzle'), cs = $('continue-story');
+  cg.hidden = cp.hidden = cs.hidden = true;
+  const g = aside() ? store.loadGame().game : game;
   if (g) {
     const p = new Position(g.fen); let n = 0;
     for (const u of g.moves) { const m = p.moveFromUci(u); if (!m) break; p.make(m); n++; }
@@ -1971,8 +2024,19 @@ function renderResume() {
     const meta = done || `${goalOf({ ...P, fen: pz.fen })} · ${COLOUR[pz.color === 'w' ? WHITE : BLACK]} to play`;
     fillResume(cp, pz, P.daily ? 'Puzzle of the day' : 'Your puzzle', `Rated ${P.rating}`, meta, `${done ? 'Back to' : 'Continue'} your puzzle, rated ${P.rating}. ${meta}.`);
   }
+  // Story (§24): the game on screen, or one in progress.
+  const sg = story() ? game : (() => { const s = storySaved(); return s && !s.result ? s : null; })();
+  if (sg) {
+    const p = new Position(sg.fen); let n = 0;
+    for (const u of sg.moves) { const m = p.moveFromUci(u); if (!m) break; p.make(m); n++; }
+    const o = opponentById(sg.opp), you = p.side === (sg.color === 'w' ? WHITE : BLACK) ? 'Your move' : `${o.name} to move`;
+    const res = sg.result && (sg.result.result === '1/2-1/2' ? 'Draw' : (sg.result.result === '1-0') === (sg.color === 'w') ? 'You won' : 'You lost');
+    const meta = res ? `${res} · ${plural(Math.ceil(n / 2), 'move')}` : n ? `Move ${Math.floor(n / 2) + 1} · ${you}` : `Not started · ${you}`;
+    fillResume(cs, sg, `Story · ${rungOf(o.id)}`, `You v ${o.name}`, meta, `${res ? 'Back to your last Story game' : 'Continue your Story game'}, against ${o.name}, ${rungOf(o.id).toLowerCase()}. ${meta}.`);
+  }
   // What's on screen comes first.
-  if (puzzled()) cp.after(cg); else cg.after(cp);
+  const cards = puzzled() ? [cp, cg, cs] : story() ? [cs, cg, cp] : [cg, cp, cs];
+  $('resume-title').after(...cards);
   const shown = [...$('resume').querySelectorAll('.resume-card:not([hidden])')];
   shown.forEach((el, i) => el.classList.toggle('minor', i > 0)); // the second is smaller
   $('resume').hidden = !shown.length;
@@ -1989,6 +2053,7 @@ function openSub(id) {
   subOpen = id;
   if (id === 'settings') { $('settings-body').append($('settings-list')); fillOptions(); }
   if (id === 'records') requestAnimationFrame(renderRecords); // the screen opens at once; its tables (eight portraits) follow in the next frame, while it slides in
+  if (id === 'story') requestAnimationFrame(renderLadder); // the same, for the ten plates
   const el = $(id);
   el.querySelector('[data-back] span').textContent = from;
   el.querySelector('[data-back]').setAttribute('aria-label', `Back to ${from.toLowerCase()}`);
@@ -2008,11 +2073,14 @@ function closeSub(restore = true) {
 function renderRecords() {
   const recs = Object.values(store.loadRecords()), pr = puzzleProgress(puzzleData());
   let wins = 0, games = 0;
-  const rows = OPPONENTS.map((o) => {
-    const r = wdl(o.id, recs); wins += r.w; games += r.n;
-    return `<tr${r.w ? ' class="beaten"' : ''}><th scope="row"><span class="rt"><span class="avatar" aria-hidden="true">${avatarSvg(o)}</span><span class="rt-name">${o.name}<small>Level ${o.level} · ${o.rating}${r.w ? ' · beaten' : ''}</small></span></span></th>`
-      + `<td>${r.w}</td><td>${r.d}</td><td>${r.l}</td></tr>`;
-  }).join('');
+  const row = (o, r, what) => `<tr${r.w ? ' class="beaten"' : ''}><th scope="row"><span class="rt"><span class="avatar" aria-hidden="true">${avatarSvg(o)}</span><span class="rt-name">${o.name}<small>${what} · ${o.rating}${r.w ? ' · beaten' : ''}</small></span></span></th>`
+    + `<td>${r.w}</td><td>${r.d}</td><td>${r.l}</td></tr>`;
+  const head = '<thead><tr><th scope="col">Opponent</th><th scope="col"><abbr title="Wins">W</abbr></th><th scope="col"><abbr title="Draws">D</abbr></th><th scope="col"><abbr title="Losses">L</abbr></th></tr></thead>';
+  const rows = OPPONENTS.map((o) => { const r = wdl(o.id, recs); wins += r.w; games += r.n; return row(o, r, `Level ${o.level}`); }).join('');
+  // Story (§24): how far up the ladder, and the two opponents only the story has (games against the eight count above).
+  const sp = storyData(), sn = nextRung(sp);
+  const climb = complete(sp) ? 'Complete: every rung beaten, Neutro included.' : sn ? `${plural(sn, 'rung')} of ${RUNGS.length} beaten. Next: ${opponentById(RUNGS[sn].id).name}.` : 'Not started yet. Open Story on Home to begin.';
+  const storyRows = STORY_CAST.map((o) => row(o, wdl(o.id, recs), rungOf(o.id))).join('');
   // Two players: each pair of names, in either colour, with its tally (unnamed games are kept but not tallied).
   const pairs = new Map();
   for (const r of Object.values(store.loadRecords('duo-records'))) {
@@ -2026,7 +2094,10 @@ function renderRecords() {
   $('records-body').innerHTML = `
     <section aria-labelledby="rec-solo"><h3 class="rec-head" id="rec-solo">Against the computer</h3>
       <p class="note">${games ? `${plural(games, 'game')}, ${plural(wins, 'win')}.` : 'No games finished yet.'}</p>
-      <table class="rec-table"><thead><tr><th scope="col">Opponent</th><th scope="col"><abbr title="Wins">W</abbr></th><th scope="col"><abbr title="Draws">D</abbr></th><th scope="col"><abbr title="Losses">L</abbr></th></tr></thead><tbody>${rows}</tbody></table></section>
+      <table class="rec-table">${head}<tbody>${rows}</tbody></table></section>
+    <section aria-labelledby="rec-story"><h3 class="rec-head" id="rec-story">Story</h3>
+      <p class="note">${climb}</p>
+      <table class="rec-table">${head}<tbody>${storyRows}</tbody></table></section>
     <section aria-labelledby="rec-pz"><h3 class="rec-head" id="rec-pz">Puzzles</h3>
       <div class="pz-card"><p class="pz-big"><b>${pr.rating.toLocaleString('en')}${pr.provisional ? '?' : ''}</b><span>Puzzle rating</span></p>
       <div class="pz-stats"><p><b>${pr.streak}</b><span>Streak</span></p><p><b>${pr.best}</b><span>Best</span></p><p><b>${pr.solved}</b><span>Solved</span></p></div></div>
@@ -2035,6 +2106,131 @@ function renderRecords() {
       ${duoRows ? `<ul class="h2h-list">${duoRows}</ul>` : '<p class="note">Games between two named players show here.</p>'}</section>`;
 }
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+// ---- Story (DECISIONS §24): the ladder, and the story's cards over it
+let scene = null, abandoned = null; // scene: { beats, at, from } while cards are shown; abandoned: what starts once the game in progress is given up
+const storyInProgress = () => (story() && !game.result ? game : (() => { const s = storySaved(); return s && !s.result ? s : null; })());
+const colourName = (c) => (c === 'w' ? 'White' : 'Black');
+const EMBLEM = '<svg class="emblem" viewBox="0 0 24 24"><path d="M7.5 3v18M16.5 3v18M7.5 7h9M7.5 12h9M7.5 17h9"/></svg>';
+
+// Opens the ladder (over Home or the game) and plays whatever it has to say first: the prologue, or a first win's words.
+function openLadder() {
+  openSub('story');
+  playScene(pendingScene(storyData()));
+}
+
+// The board by the door: ten plates, Neutro at the top, grouped by room. The rung you're climbing to is in view.
+function renderLadder() {
+  const p = storyData(), next = nextRung(p), sg = storyInProgress();
+  const plate = (r, i) => {
+    const o = opponentById(r.id), won = isBeaten(p, r.id), here = i === next, playing = !!sg && sg.opp === r.id;
+    const state = playing ? 'game in progress' : won ? 'beaten' : here ? 'next' : 'not reached yet';
+    const cls = `rung${won ? ' climbed' : ''}${here ? ' next' : ''}${r.boss ? ' boss' : ''}`;
+    const inner = `<span class="rung-no" aria-hidden="true">${i + 1}</span><span class="avatar" aria-hidden="true">${avatarSvg(o)}</span>`
+      + `<span class="rung-text"><span class="rung-name">${o.name}</span><small>${playing ? 'In progress' : `Rated ${o.rating}`}</small></span>`
+      + (won ? '<i class="rung-won" aria-hidden="true"></i>' : here ? '<b class="rung-next" aria-hidden="true">Next</b>' : '');
+    return canPlay(p, r.id)
+      ? `<li><button class="${cls}" data-rung="${r.id}" aria-label="Rung ${i + 1}, ${o.name}, rated about ${o.rating}: ${state}.">${inner}</button></li>`
+      : `<li><div class="${cls} locked"><span class="sr-only">Rung ${i + 1}: </span>${inner}<span class="sr-only">, ${state}.</span></div></li>`;
+  };
+  const rooms = CHAPTERS.map((c, ch) => `<section class="room" aria-labelledby="room-${ch}"><h3 class="rec-head" id="room-${ch}">${c.n}. ${c.title}</h3><ul class="rungs">`
+    + RUNGS.map((r, i) => [r, i]).filter(([r]) => r.ch === ch).reverse().map(([r, i]) => plate(r, i)).join('') + '</ul></section>').reverse().join('');
+  const done = complete(p), status = done ? 'Every rung beaten. The top plate is yours.'
+    : next ? `${plural(next, 'rung')} climbed. ${opponentById(RUNGS[next].id).name} is next.` : 'Ten rungs. Beat the player above you to climb.';
+  $('story-body').innerHTML = `<p class="ladder-status">${status}</p><p class="note ladder-rules">${RULES}</p>${rooms}`;
+  // The foot: the Story game in progress, or the next rung (Neutro again, once the story is complete).
+  const target = sg ? opponentById(sg.opp) : opponentById(RUNGS[done ? BOSS : next].id);
+  const [label, sub] = sg ? [`Continue against ${target.name}`, `${rungOf(target.id)} · ${sg.moves.length ? `move ${Math.floor(sg.moves.length / 2) + 1}` : 'not started'}`]
+    : [`Play ${target.name} as ${colourName(colourFor(p))}`, `${done ? 'Replay' : rungOf(target.id)} · club rules`];
+  $('story-play-label').textContent = label; $('story-play-sub').textContent = sub;
+  $('story-play').setAttribute('aria-label', `${label}. ${sub}.`);
+  const sc = $('story-body'), el = sc.querySelector('.rung.next') || sc.querySelector('.rung.boss');
+  if (el) { const a = el.getBoundingClientRect(), b = sc.getBoundingClientRect(); sc.scrollTop += a.top - b.top - (b.height - a.height) / 2; }
+}
+
+// The opponent on rung `id`: their introduction (the first time), then the challenge card. quick: the foot button,
+// which skips the card when there's nothing new to read.
+function challenge(id, quick = false) {
+  const p = storyData(), sg = storyInProgress();
+  if (!canPlay(p, id)) return;
+  if (sg && sg.opp === id) { resumeStory(); return; }
+  const beats = introScene(p, id);
+  if (quick && beats.length === 1) playRung(id); else playScene(beats);
+}
+function playRung(id) {
+  const sg = storyInProgress(), go = () => { closeScene(false); closeSub(false); if (homeOpen) closeHome(() => newStory(id)); else newStory(id); };
+  if (sg && sg.opp !== id && sg.moves.length) { abandoned = go; closeScene(); openSheet('sheet-abandon'); return; } // a replay over a Story game in progress
+  go();
+}
+// The result card's Continue, after a win that moved you up: their words, then the next opponent (or the finale).
+function continueStory() {
+  closeSheet(false);
+  const p = storyData(), pend = pendingScene(p);
+  if (pend) playScene(pend); else if (complete(p)) openLadder(); else challenge(RUNGS[nextRung(p)].id);
+}
+
+// Story cards: read at your own pace (Continue), skippable (Skip goes to the challenge, or closes). Nothing is timed.
+function playScene(beats) {
+  if (!beats || !beats.length) return;
+  closeSheet(false);
+  scene = { beats, at: 0, from: scene ? scene.from : document.activeElement };
+  $('story-scene').classList.add('open');
+  updateInert();
+  showBeat();
+}
+function showBeat() {
+  const b = scene.beats[scene.at], ch = b.kind === 'challenge', o = b.who && opponentById(b.who), i = o ? rungIndex(o.id) : -1;
+  if (b.seen) store.update('story', (p) => markSeen(p, b, Date.now())); // shown counts as seen: Skip and leaving too
+  const el = $('story-scene'), p = storyData();
+  el.dataset.kind = b.kind;
+  el.classList.toggle('dark', b.kind === 'boss' || (ch && i === BOSS));
+  $('beat-art').innerHTML = o ? `<span class="avatar">${avatarSvg(o)}</span>` : EMBLEM;
+  const kick = ch ? `${i === BOSS ? 'The final rung' : rungOf(o.id)}${isBeaten(p, o.id) ? ' · beaten' : ''}` : b.kind === 'line' ? '' : b.kick || '';
+  $('beat-kick').textContent = kick; $('beat-kick').hidden = !kick;
+  $('beat-title').textContent = o && !b.title ? o.name : b.title || o.name;
+  $('beat-text').textContent = ch ? o.blurb : b.kind === 'line' || (b.who && b.kind === 'boss') ? `“${b.text}”` : b.text;
+  $('beat-text').classList.toggle('said', !ch && !!b.who);
+  const r = ch && wdl(o.id), colour = colourName(colourFor(p));
+  $('beat-facts').innerHTML = !ch ? '' : [`Rated about ${o.rating}`, `You play ${colour}`, 'Club rules: no takebacks, no hints, no move feedback', r.n ? `Your record: ${recText(r)}` : '']
+    .filter(Boolean).map((t) => `<li>${t}</li>`).join('');
+  const last = scene.at === scene.beats.length - 1, more = scene.beats.slice(scene.at + 1).some((x) => x.kind !== 'challenge');
+  $('beat-next').textContent = ch ? `Play as ${colour}` : 'Continue';
+  $('beat-next').setAttribute('aria-label', ch ? `Play ${o.name} as ${colour}` : 'Continue');
+  $('beat-skip').textContent = ch ? 'Not now' : 'Skip';
+  $('beat-skip').hidden = !ch && (last || !more);
+  $('story-scene').querySelector('.scene-foot').classList.toggle('single', $('beat-skip').hidden);
+  $('story-scene').querySelector('.screen-scroll').scrollTop = 0;
+  if (motion()) $('beat').animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+  $('beat-title').focus({ preventScroll: true }); // VoiceOver reads the card from its heading
+}
+function nextBeat() {
+  if (!scene) return;
+  const b = scene.beats[scene.at];
+  if (b.kind === 'challenge') { playRung(b.who); return; }
+  if (scene.at < scene.beats.length - 1) { scene.at++; showBeat(); return; }
+  closeScene(); // the last card with no challenge after it (the finale): the ladder
+  if (subOpen !== 'story') openLadder();
+}
+function skipBeats() {
+  if (!scene) return;
+  const b = scene.beats[scene.at];
+  if (b.kind === 'challenge') { closeScene(); return; } // Not now
+  const rest = scene.beats.slice(scene.at + 1), c = rest.findIndex((x) => x.kind === 'challenge');
+  store.update('story', (p) => { for (const x of rest) markSeen(p, x, Date.now()); });
+  if (c >= 0) { scene.at += c + 1; showBeat(); } else { scene.at = scene.beats.length - 1; nextBeat(); }
+}
+function closeScene(restore = true) {
+  if (!scene) return;
+  const from = scene.from, rung = from && from.dataset && from.dataset.rung;
+  scene = null;
+  $('story-scene').classList.remove('open');
+  updateInert();
+  if (subOpen === 'story') renderLadder();
+  if (!restore) return;
+  const el = subOpen === 'story' ? (rung && $('story-body').querySelector(`[data-rung="${rung}"]`)) || $('story-play')
+    : from && document.contains(from) && !from.closest('[inert], .sheet:not(.open)') ? from : homeOpen ? null : $('btn-options');
+  el?.focus({ preventScroll: true });
+}
 
 function fillOptions() {
   $('opt-sound').checked = settings.sound;
@@ -2053,6 +2249,7 @@ function fillGameOver() {
   if (!game || !game.result) return;
   $('over-say').hidden = duo();
   $('over-new').textContent = duo() ? 'New game' : 'New opponent';
+  $('over-rematch').textContent = 'Rematch';
   $('over-rematch').setAttribute('aria-label', duo() ? 'Rematch, with colours swapped' : 'Rematch');
   if (duo()) {
     const r = game.result, t = resultText(), win = r.result === '1-0' ? WHITE : r.result === '0-1' ? BLACK : -1;
@@ -2065,12 +2262,16 @@ function fillGameOver() {
     return;
   }
   const o = opp(), t = resultText(), oc = outcome();
+  const st = story(), p = st && storyData(), mine = st && isBeaten(p, o.id) && p.beaten[o.id].gid === game.id; // mine: this game moved you up
+  $('over-new').textContent = st ? 'The ladder' : 'New opponent';
+  $('over-rematch').textContent = !st ? 'Rematch' : mine ? 'Continue' : `${isBeaten(p, o.id) ? 'Play again' : 'Try again'} as ${colourFor(p) === 'w' ? 'White' : 'Black'}`;
+  $('over-rematch').setAttribute('aria-label', !st ? 'Rematch' : mine ? `Continue the story` : $('over-rematch').textContent);
   $('over-avatar').innerHTML = avatarSvg(o);
   $('over-say').textContent = o.lines[oc === 'win' ? 'lose' : oc === 'loss' ? 'win' : 'draw'];
   $('over-title').textContent = t.title;
   $('over-reason').textContent = `${t.reason[0].toUpperCase()}${t.reason.slice(1)} against ${o.name}.`;
   const moves = Math.ceil(game.moves.length / 2);
-  $('over-stats').textContent = `${moves} move${moves === 1 ? '' : 's'} · ${game.hints} hint${game.hints === 1 ? '' : 's'} · ${game.undos} takeback${game.undos === 1 ? '' : 's'}`;
+  $('over-stats').textContent = `${moves} move${moves === 1 ? '' : 's'} · ${st ? `${rungOf(o.id)} · club rules` : `${game.hints} hint${game.hints === 1 ? '' : 's'} · ${game.undos} takeback${game.undos === 1 ? '' : 's'}`}`;
   fillMarks();
 }
 
@@ -2079,12 +2280,12 @@ function pgn() {
   const o = duo() ? null : opp(), d = new Date(game.startedAt);
   const date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
   const res = game.result ? game.result.result : '*';
-  const them = o && `${o.name} (Level ${o.level})`, tag = (v) => v.replace(/[\\"]/g, '\\$&'), plain = (v) => v.replace(/[{}]/g, '');
-  const tags = [['Event', 'Casual game'], ['Site', 'NeutroChess'], ['Date', date], ['White', duo() ? tag(nameOf(WHITE)) : game.color === 'w' ? 'You' : them], ['Black', duo() ? tag(nameOf(BLACK)) : game.color === 'b' ? 'You' : them], ['Result', res]];
+  const them = o && `${o.name} (${story() ? rungOf(o.id) : `Level ${o.level}`})`, tag = (v) => v.replace(/[\\"]/g, '\\$&'), plain = (v) => v.replace(/[{}]/g, '');
+  const tags = [['Event', story() ? 'Story: the club ladder' : 'Casual game'], ['Site', 'NeutroChess'], ['Date', date], ['White', duo() ? tag(nameOf(WHITE)) : game.color === 'w' ? 'You' : them], ['Black', duo() ? tag(nameOf(BLACK)) : game.color === 'b' ? 'You' : them], ['Result', res]];
   if (game.result) tags.push(['Termination', resultText().reason.replace(/^by /, '')]);
   if (game.fen !== START_FEN) tags.push(['SetUp', '1'], ['FEN', game.fen]);
   const each = (a) => `${plain(nameOf(WHITE))} ${a[WHITE]}, ${plain(nameOf(BLACK))} ${a[BLACK]}`;
-  let body = duo() ? `{Pass and play. Hints: ${each(game.hintsBy)}; takebacks: ${each(game.undosBy)}} ` : `{Hints: ${game.hints}, takebacks: ${game.undos}} `, start = startSide();
+  let body = duo() ? `{Pass and play. Hints: ${each(game.hintsBy)}; takebacks: ${each(game.undosBy)}} ` : story() ? `{Story: ${rungOf(game.opp).toLowerCase()}, club rules (no takebacks, no hints)} ` : `{Hints: ${game.hints}, takebacks: ${game.undos}} `, start = startSide();
   sans.forEach((s, i) => {
     const white = ((i + start) & 1) === 0, no = moveNo(i);
     if (white) body += `${no}. `; else if (i === 0) body += `${no}... `;
@@ -2172,7 +2373,7 @@ function applyUpdateIfWaiting(force = false) {
   if (!updateWaiting || !swReg || !swReg.waiting) return;
   const midGame = game && !game.result && game.moves.length > 0;
   const between = homeOpen || !game || (game && !game.moves.length);
-  if (force || (!midGame && between)) swReg.waiting.postMessage({ type: 'SKIP_WAITING' });
+  if (force || (!midGame && between && !scene)) swReg.waiting.postMessage({ type: 'SKIP_WAITING' }); // nor in the middle of a story card (§24)
 }
 
 let lastUpdateCheck = 0;
@@ -2193,7 +2394,7 @@ function resync() {
     else if (!homeOpen) puzzleStep(); // re-arm a step lost while suspended
     return;
   }
-  const { game: stored, newer } = store.loadGame();
+  const { game: stored, newer } = store.loadGame(saveKey());
   if (newer) { goReadOnly(); return; }
   if (stored && game && stored.id === game.id && stored.moves.length === game.moves.length && !!stored.result === !!game.result) {
     if (!engine.pending && !thinking) maybeEngineMove(); // a search lost while suspended
@@ -2242,6 +2443,12 @@ function wire() {
   $('opt-home').addEventListener('click', () => openHome());
   $('opt-records').addEventListener('click', () => openSub('records'));
   $('go-records').addEventListener('click', () => openSub('records'));
+  $('go-story').addEventListener('click', openLadder);
+  $('story-body').addEventListener('click', (e) => { const b = e.target.closest('button[data-rung]'); if (b) challenge(b.dataset.rung); });
+  $('story-play').addEventListener('click', () => { if (storyInProgress()) resumeStory(); else { const p = storyData(); challenge(RUNGS[complete(p) ? BOSS : nextRung(p)].id, true); } });
+  $('beat-next').addEventListener('click', nextBeat);
+  $('beat-skip').addEventListener('click', skipBeats);
+  $('continue-story').addEventListener('click', resumeStory);
   $('go-settings').addEventListener('click', () => openSub('settings'));
   for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', () => closeSub());
   $('continue-game').addEventListener('click', resumeGame);
@@ -2265,10 +2472,11 @@ function wire() {
   $('opt-report').addEventListener('click', () => openSheet('sheet-report'));
   $('report-start').addEventListener('click', startReview);
   $('over-rematch').addEventListener('click', () => { // two players: colours swap, names stay with the people
+    if (story()) { const p = storyData(); if (isBeaten(p, game.opp) && p.beaten[game.opp].gid === game.id) continueStory(); else { closeSheet(false); newStory(game.opp); } return; }
     closeSheet(false);
     if (duo()) newDuo({ w: game.players.b, b: game.players.w }, game.chose); else newGame(game.opp, game.chose || game.color);
   });
-  $('over-new').addEventListener('click', () => openHome());
+  $('over-new').addEventListener('click', () => (story() ? openLadder() : openHome()));
   $('over-share').addEventListener('click', shareGame);
 
   $('moves').addEventListener('click', (e) => { const b = e.target.closest('.san'); if (b) setView(+b.dataset.ply); });
@@ -2296,11 +2504,12 @@ function wire() {
   $('play').addEventListener('click', () => {
     if (homeMode === 'puzzle') { fromHome(); return; }
     starting = homeMode;
-    const g = puzzled() ? store.loadGame().game : game; // while a puzzle is on screen, the game in progress is in storage
+    const g = aside() ? store.loadGame().game : game; // while a puzzle or Story game is on screen, the game in progress is in storage
+    abandoned = () => closeHome(() => startFromHome(starting));
     if (g && !g.result && g.moves.length) { openSheet('sheet-abandon'); return; }
-    closeHome(() => startFromHome(starting));
+    abandoned();
   });
-  $('abandon-confirm').addEventListener('click', () => { closeSheet(false); closeHome(() => startFromHome(starting)); });
+  $('abandon-confirm').addEventListener('click', () => { closeSheet(false); abandoned(); });
   $('pz-daily').addEventListener('click', () => fromHome('daily'));
   $('pz-theme').addEventListener('change', (e) => { settings.ptheme = e.target.value; persistSettings(); renderStart(); });
   $('diff-pick').addEventListener('click', (e) => {
@@ -2341,6 +2550,7 @@ function wire() {
     if (e.key !== 'Escape') return;
     if (promoPending) { closePromo(); selected = -1; renderBoard(); }
     else if (sheetOpen) closeSheet();
+    else if (scene) closeScene();
     else if (subOpen) closeSub();
     else if (homeOpen && game) closeHome();
   });
@@ -2359,6 +2569,7 @@ function wire() {
   addEventListener('storage', (e) => {
     if (e.key === store.key(saveKey()) && !drag && !promoPending) resync();
     if (e.key === store.key('puzzles') && homeOpen && homeMode === 'puzzle') renderPuzzleHome(); // another tab's progress
+    if ((e.key === store.key('story') || e.key === store.key('story-game')) && subOpen === 'story' && !scene) renderLadder();
   });
   reducedMotion.addEventListener?.('change', () => renderBoard());
 }
@@ -2446,6 +2657,10 @@ function exposeForTests() {
     facing: () => (game && !spinning && !turnTimer ? 'wb'[bottomSide()] : null), // the colour at the bottom, once settled
     failEngine: () => engine.fail('timeout'), // the watchdog firing
     puzzle: () => (puzzled() ? { ...game.pz, fen: game.fen, moves: [...game.moves], judging: !!judging, flipped: flipped() } : null),
+    // Story (§24): the game on screen, progress, the card showing; and ending the Story game on screen with a given result.
+    story: () => ({ game: story() ? { id: game.id, opp: game.opp, color: game.color, feedback: game.feedback, moves: game.moves.length, result: game.result, fen: pos.fen() } : null, progress: storyData(), beat: scene ? scene.beats[scene.at] : null, mode: game && game.mode || null }),
+    pgn: () => (game ? pgn() : null),
+    endStory: (oc) => { if (story() && !game.result) endGame({ result: oc === 'draw' ? '1/2-1/2' : (oc === 'win') === (game.color === 'w') ? '1-0' : '0-1', reason: oc === 'draw' ? 'agreed' : 'checkmate' }, 'Test result.'); },
   };
 }
 
@@ -2468,7 +2683,10 @@ function boot() {
   document.documentElement.classList.add('booting');
   // Puzzles (§22): a puzzle in progress resumes exactly where it was; with puzzles chosen, Home opens on that tab.
   const pzSaved = settings.mode === 'puzzle' ? store.loadGame('puzzle').game : null;
+  // Story (§24): the Story game resumes the same way; once it's over, launch opens Home.
+  const stSaved = settings.mode === 'story' ? storySaved() : null;
   if (pzSaved && pzSaved.pz && !pzSaved.pz.done) { adopt(pzSaved); if (game.moves.length) announce(puzzleIntro()); } // else the first move announces it
+  else if (stSaved) { adopt(stSaved); if (stSaved.result) openHome(false); else if (!stSaved.moves.length) say(opp().lines.hi); }
   else {
     if (saved) adopt(saved);
     if (!saved || saved.result || settings.mode === 'puzzle') openHome(false, settings.mode === 'puzzle' ? 'puzzle' : null);

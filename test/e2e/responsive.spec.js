@@ -200,7 +200,7 @@ async function hitTest(page, root) {
     const r = b.getBoundingClientRect();
     if (!r.width || b.closest('[hidden]') || r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) return false; // on screen now (a screen may still be sliding in)
     const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    const foot = document.querySelector('.home-foot .primary');
+    const foot = document.querySelector(`${sel} .home-foot .primary`) || document.querySelector('.home-foot .primary');
     return !b.contains(el) && !(foot && foot !== b && foot.contains(el)); // scrolled under the start button is fine
   }).map((b) => b.id || b.textContent.trim()), root);
   expect(misses, `${root} receives taps`).toEqual([]);
@@ -256,6 +256,63 @@ test('buttons work immediately after every Home screen change', async ({ page, b
   const worstDelay = Math.max(...m.input.map((i) => i.delay));
   console.log(`[${browserName}] Home screen changes (ms): ${steps.join(', ')}`);
   console.log(`[${browserName}] Home screen changes: worst input delay ${worstDelay.toFixed(1)}ms, worst response ${Math.max(...times).toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
+  expect(worstDelay).toBeLessThan(BUDGET);
+  expect(Math.max(...times)).toBeLessThan(BUDGET);
+  expect(m.maxGap).toBeLessThan(GAP_BUDGET);
+});
+
+// Story (DECISIONS §24): the ladder, the story cards and the result card's ways back into the story.
+test('buttons work immediately after every Story screen change', async ({ page, browserName }) => {
+  const env = (data, schema = 1) => JSON.stringify({ schema, rev: 1, tab: 'seed', at: 0, data });
+  await page.addInitScript(probe);
+  await seed(page, null, {
+    'neutrochess:v1:settings': env({ sound: false, mode: 'story' }),
+    'neutrochess:v1:story': env({ beaten: { pip: { at: 1, gid: 'x' } }, seen: { prologue: 1, 'ch:0': 1, 'intro:pip': 1, 'onward:pip': 1 }, last: 'b' }),
+    'neutrochess:v1:story-game': env({ id: 's-resp', mode: 'story', opp: 'pip', color: 'w', chose: 'w', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', moves: ['e2e4', 'e7e5'], result: null, hints: 0, undos: 0, startedAt: 0, endedAt: null, feedback: false }, 3),
+  });
+  await throttle(page, browserName);
+  await page.goto('./');
+  await waitState(page, 'player');
+  await settled(page);
+  await resetGap(page);
+  const times = [], steps = [];
+  const open = async (click, target, isOpen = true) => {
+    await page.click(click.startsWith('#') || click.includes('[') ? click : `#${click}`, { timeout: 5000 });
+    const id = click.replace(/^#/, '');
+    if (isOpen) await expect(page.locator(`#${target}`)).toHaveClass(/open/, { timeout: 3000 });
+    else await expect(page.locator(`#${target}`)).not.toHaveClass(/open/, { timeout: 3000 });
+    if (/^[\w-]+$/.test(id)) { times.push(await responseTime(page, id, target, isOpen)); steps.push(`${id} ${times.at(-1).toFixed(0)}`); }
+  };
+  await page.click('#btn-options');
+  await open('opt-home', 'home');
+  await open('go-story', 'story');
+  await hitTest(page, '#story');
+  await open('#story-body [data-rung="rosa"]', 'story-scene'); // her introduction, a card at a time
+  await hitTest(page, '#story-scene');
+  await page.click('#beat-next', { timeout: 5000 }); // straight on: the challenge
+  await expect(page.locator('#beat-next')).toHaveText('Play as White', { timeout: 3000 });
+  await hitTest(page, '#story-scene');
+  await open('beat-skip', 'story-scene', false); // Not now
+  await hitTest(page, '#story');
+  await page.click('#story [data-back]', { timeout: 5000 });
+  await hitTest(page, '#home');
+  await open('continue-story', 'home', false);
+  await hitTestActions(page);
+  // The result card: The ladder, then its foot starts the next Story game, then the game's keys answer at once.
+  await page.click('#btn-resign', { timeout: 5000 });
+  await page.click('#resign-confirm', { timeout: 5000 });
+  await expect(page.locator('#sheet-over')).toHaveClass(/open/, { timeout: 5000 });
+  await open('over-new', 'story');
+  await hitTest(page, '#story');
+  await page.click('#story-play', { timeout: 5000 }); // Play Rosa: her introduction was read, so straight in
+  await expect(page.locator('#story')).not.toHaveClass(/open/, { timeout: 3000 });
+  await hitTestActions(page);
+  await page.click('#btn-plan', { timeout: 5000 });
+  await expect(page.locator('#btn-plan')).toHaveAttribute('aria-pressed', 'true', { timeout: 3000 });
+  const m = await metrics(page);
+  const worstDelay = Math.max(...m.input.map((i) => i.delay));
+  console.log(`[${browserName}] Story screen changes (ms): ${steps.join(', ')}`);
+  console.log(`[${browserName}] Story screen changes: worst input delay ${worstDelay.toFixed(1)}ms, worst response ${Math.max(...times).toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
   expect(worstDelay).toBeLessThan(BUDGET);
   expect(Math.max(...times)).toBeLessThan(BUDGET);
   expect(m.maxGap).toBeLessThan(GAP_BUDGET);

@@ -44,7 +44,22 @@ export const OPPONENTS = [
   },
 ];
 
-export const opponentById = (id) => OPPONENTS.find((o) => o.id === id) || OPPONENTS[0];
+// Story mode's two rungs that aren't in normal play (DECISIONS §24): the club captain, between Aiko and Dr. Ofori, and the
+// club champion, between Dr. Ofori and Neutro. `level` names their engine setting (STORY_LEVELS in engine.js).
+export const STORY_CAST = [
+  {
+    id: 'ines', name: 'Ines', level: 'captain', thinkMs: 450, rating: 1750, blurb: 'The club captain. Solid in defence, quick on the counter.',
+    look: { bg: '#6f8fc4', skin: '#d9a57c', shirt: '#9e3b3b', hair: 'pony', hairColor: '#2a1c17' },
+    lines: { hi: 'Captain’s table. Good luck.', win: 'Defend first, then strike.', lose: 'Well played. You’ve earned it.', draw: 'Honours even.' },
+  },
+  {
+    id: 'emil', name: 'Emil', level: 'champion', thinkMs: 350, rating: 2250, blurb: 'Club champion, eleven years running. Plays the whole board.',
+    look: { bg: '#a65562', skin: '#f0c9a8', shirt: '#26292f', hair: 'swept', hairColor: '#3b2d24', temples: '#bdb6ac', collar: true },
+    lines: { hi: 'So you’re the one climbing.', win: 'Not this year.', lose: 'It’s been a long time since I lost.', draw: 'Even. For now.' },
+  },
+];
+
+export const opponentById = (id) => OPPONENTS.find((o) => o.id === id) || STORY_CAST.find((o) => o.id === id) || OPPONENTS[0];
 
 const shade = (hex, amt) => {
   const n = parseInt(hex.slice(1), 16);
@@ -55,6 +70,7 @@ const shade = (hex, amt) => {
 function hairBack(l) {
   if (l.hair === 'long') return `<path d="M29 44C27 24 38 17 50 17C63 17 73 24 71 44L74 78H26Z" fill="${l.hairColor}"/>`;
   if (l.hair === 'bob') return `<path d="M30 46C28 26 38 18 50 18C62 18 72 26 70 46L71 62C64 64 36 64 29 62Z" fill="${l.hairColor}"/>`;
+  if (l.hair === 'pony') return `<path d="M58 23C74 18 84 32 80 52C78 62 72 70 66 70C71 58 72 42 62 33Z" fill="${l.hairColor}"/>`;
   return '';
 }
 
@@ -67,6 +83,8 @@ function hairFront(l) {
     case 'long': return `<path d="M32 43C32 29 40 23 50 23C60 23 68 29 68 43C62 36 55 30 47 31C41 32 36 37 32 43Z" fill="${c}"/>`;
     case 'short': return `<path d="M32 42C31 27 40 22 50 22C61 22 70 27 68 42C66 34 60 30 50 30C42 30 35 33 32 42Z" fill="${c}"/>`;
     case 'bob': return `<path d="M32 44C33 30 41 24 50 24C60 24 68 31 68 44C60 41 52 35 48 29C45 36 38 41 32 44Z" fill="${c}"/>`;
+    case 'pony': return `<path d="M32 44C30 29 39 22 51 22C62 22 70 29 68 43C64 34 57 29 49 30C41 31 35 36 32 44Z" fill="${c}"/><path d="M60 25L66 29" stroke="${shade(c, 50)}" stroke-width="1.6" stroke-linecap="round"/><circle cx="63.5" cy="27" r="2.6" fill="#d8a541"/>`;
+    case 'swept': return `<path d="M33 41C31 27 40 20 50 20C61 20 70 27 67 41C65 33 60 28 52 28C44 28 38 31 33 41Z" fill="${c}"/><path d="M33 41C32 36 33 33 35 31L37 39ZM67 41C68 36 67 33 65 31L63 39Z" fill="${l.temples || c}"/>`;
     case 'grey': return `<path d="M32 42C31 35 33 31 36 30L37 38ZM68 42C69 35 67 31 64 30L63 38Z" fill="${c}"/><path d="M37 30C41 25 59 25 63 30C58 28 42 28 37 30Z" fill="${c}"/>`;
     default: return '';
   }
@@ -90,7 +108,7 @@ export function avatarSvg(o) {
   const inner = l.robot ? robot(l) : `<rect width="100" height="100" fill="${l.bg}"/><g transform="translate(-9 -4) scale(1.18)">
     ${hairBack(l)}
     <path d="M16 100C16 82 31 74 50 74C69 74 84 82 84 100Z" fill="${l.shirt}"/>
-    <path d="M42 74C44 79 56 79 58 74Z" fill="${shade(l.shirt, -25)}"/>
+    ${l.collar ? `<path d="M39 76C40 69 60 69 61 76C57 79 43 79 39 76Z" fill="${shade(l.shirt, 22)}"/>` : `<path d="M42 74C44 79 56 79 58 74Z" fill="${shade(l.shirt, -25)}"/>`}
     <rect x="43" y="58" width="14" height="18" rx="6" fill="${shade(l.skin, -22)}"/>
     <circle cx="33" cy="47" r="4.5" fill="${shade(l.skin, -10)}"/><circle cx="67" cy="47" r="4.5" fill="${shade(l.skin, -10)}"/>
     <ellipse cx="50" cy="45" rx="17.5" ry="20" fill="${l.skin}"/>
