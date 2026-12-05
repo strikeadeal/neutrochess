@@ -92,6 +92,7 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
       <header class="home-head">
         <div class="brand"><span class="brand-mark" id="brand-mark" aria-hidden="true"></span><h1 id="home-title">NeutroChess</h1></div>
         <div class="tools">
+          <button class="tool" id="go-story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 3v18M16.5 3v18M7.5 7h9M7.5 12h9M7.5 17h9"/></svg><span>Story</span></button>
           <button class="tool" id="go-records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5.5H5.5A3 3 0 0 0 8 10M16 5.5h2.5A3 3 0 0 1 16 10M12 13v4M9 20h6M10 17h4"/></svg><span>Records</span></button>
           <button class="tool" id="go-settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></svg><span>Settings</span><i class="badge" id="settings-dot" hidden></i></button>
         </div>
@@ -100,6 +101,7 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
       <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
         <h2 class="sr-only" id="resume-title">In progress</h2>
         <button class="resume-card" id="continue-game" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-kick"></span><span class="rc-title"></span><span class="rc-meta"></span></span><span class="rc-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l10 7-10 7z"/></svg></span></button>
+        <button class="resume-card" id="continue-story" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-kick"></span><span class="rc-title"></span><span class="rc-meta"></span></span><span class="rc-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l10 7-10 7z"/></svg></span></button>
         <button class="resume-card" id="continue-puzzle" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-kick"></span><span class="rc-title"></span><span class="rc-meta"></span></span><span class="rc-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l10 7-10 7z"/></svg></span></button>
       </section>
 
@@ -178,6 +180,29 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
   <section id="settings" class="screen sub" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <header class="sub-head"><button class="back" data-back><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Home</span></button><h2 id="settings-title">Settings</h2></header>
     <div class="screen-scroll" id="settings-body"></div>
+  </section>
+
+  <!-- Story (DECISIONS §24): the club ladder, over Home or the game, and the story's cards over that -->
+  <section id="story" class="screen sub" role="dialog" aria-modal="true" aria-labelledby="story-title">
+    <header class="sub-head"><button class="back" data-back><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Home</span></button><h2 id="story-title">The Ladder</h2></header>
+    <div class="screen-scroll" id="story-body"></div>
+    <div class="home-foot">
+      <button class="primary" id="story-play"><span id="story-play-label">Play</span><small id="story-play-sub"></small></button>
+    </div>
+  </section>
+  <section id="story-scene" class="screen" role="dialog" aria-modal="true" aria-labelledby="beat-title">
+    <div class="screen-scroll">
+      <div class="beat" id="beat">
+        <div class="beat-art" id="beat-art" aria-hidden="true"></div>
+        <p class="beat-kick" id="beat-kick"></p>
+        <h2 id="beat-title" tabindex="-1"></h2>
+        <p class="beat-text" id="beat-text"></p>
+        <ul class="beat-facts" id="beat-facts"></ul>
+      </div>
+    </div>
+    <div class="scene-foot btn-pair">
+      <button class="secondary" id="beat-skip">Skip</button><button class="primary" id="beat-next">Continue</button>
+    </div>
   </section>
 
   <div class="scrim" id="scrim"></div>

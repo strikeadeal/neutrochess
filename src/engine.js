@@ -418,6 +418,13 @@ export const LEVELS = [
   { depth: 64, nodes: 200000, temp: 20, top: 3, blunder: 0.01 },
   { depth: 64, nodes: 1200000, temp: 0, top: 1, blunder: 0, maxMs: 6000 },
 ];
+// Story-only rungs (DECISIONS §24): the same knobs, set between levels 6 and 7 (the captain) and 7 and 8 (the champion),
+// where the steps are ~550 points. Never used in normal play, so the eight levels above are untouched.
+export const STORY_LEVELS = {
+  captain: { depth: 7, nodes: 130000, temp: 25, top: 3, blunder: 0.012 },
+  champion: { depth: 64, nodes: 450000, temp: 10, top: 2, blunder: 0.004, maxMs: 5000 },
+};
+export const levelOf = (level) => (typeof level === 'string' ? STORY_LEVELS[level] : LEVELS[level - 1]);
 export const HINT = { depth: 64, nodes: 600000, temp: 0, blunder: 0, maxMs: 2000 };
 // Post-game review scores every position at this budget (DECISIONS §18-19). exact: no opening variety, and a forced
 // move is searched rather than played at once, so every score is a real one. margin: other moves within this many

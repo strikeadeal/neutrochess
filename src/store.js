@@ -13,9 +13,16 @@
 //
 // Puzzles (DECISIONS §22) use two keys of their own, both schema 1, which code from before them never reads: 'puzzle'
 // (the puzzle in progress, with the same revision guard as the game) and 'puzzles' (progress, merged like records).
+//
+// Story mode (DECISIONS §24) uses two keys of its own: 'story-game' (the Story game in progress, mode 'story', saved with
+// envelope schema 3 and the same revision guard) and 'story' (progress, schema 1, merged like puzzle progress). Code
+// from before Story never reads either key, and if it were ever pointed at a Story game it would refuse it as newer,
+// so it can never load one as a normal game where undo and hints work.
 
-export const SCHEMA = 2; // the newest schema this code understands
+export const SCHEMA = 3; // the newest schema this code understands
 export const DUO_SCHEMA = 2;
+export const STORY_SCHEMA = 3;
+const MODE_OF = { [DUO_SCHEMA]: 'duo', [STORY_SCHEMA]: 'story' }; // a game save above schema 1 must be this kind of game
 const BASE = 1; // what every other save is written as
 const PREFIX = 'neutrochess:v1:';
 const MAX_RECORDS = 500;
@@ -29,14 +36,15 @@ export function createStore(ls = globalThis.localStorage, tab = Math.random().to
     try { ls.setItem(PREFIX + key, JSON.stringify(env)); return true; } catch { return false; }
   };
   const newer = (env) => env && env.schema > SCHEMA;
-  // A game save at schema 2 must be a two-player game; anything else there is from a version this code doesn't know.
-  const newerGame = (env) => newer(env) || (!!env && env.schema === DUO_SCHEMA && !(env.data && env.data.mode === 'duo'));
+  // A game save at schema 2 must be a two-player game, at schema 3 a Story game; anything else there is from a version
+  // this code doesn't know.
+  const newerGame = (env) => newer(env) || (!!env && env.schema > BASE && !(env.data && env.data.mode === MODE_OF[env.schema]));
 
   return {
     tab,
     key: (k) => PREFIX + k,
 
-    // key: 'game', or 'puzzle' for the puzzle in progress.
+    // key: 'game', 'puzzle' for the puzzle in progress, or 'story-game' for the Story game in progress.
     loadGame(key = 'game') {
       const env = read(key);
       if (!env || newerGame(env)) return { game: null, newer: newerGame(env) };
@@ -50,7 +58,7 @@ export function createStore(ls = globalThis.localStorage, tab = Math.random().to
       if (newerGame(env)) return { ok: false, reason: 'newer-schema' };
       if (env && (env.rev || 0) !== (seenRev[key] || 0) && env.tab !== tab) return { ok: false, reason: 'conflict', current: env.data };
       const rev = (env ? env.rev || 0 : 0) + 1;
-      const schema = game && game.mode === 'duo' ? DUO_SCHEMA : BASE;
+      const schema = (game && { duo: DUO_SCHEMA, story: STORY_SCHEMA }[game.mode]) || BASE;
       if (!write(key, { schema, rev, tab, at: Date.now(), data: game })) return { ok: false, reason: 'storage' };
       seenRev[key] = rev;
       return { ok: true };

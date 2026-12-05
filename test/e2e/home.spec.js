@@ -3,7 +3,7 @@
 // and VoiceOver paths, large text and reduced motion. The dead-button checks after every screen change are in
 // responsive.spec.js (they need its throttled-CPU probe).
 import { test, expect } from '@playwright/test';
-import { seed, savedGame, duoGame, move, waitState, moves } from './helpers.js';
+import { seed, savedGame, duoGame, move, waitState, moves, reachable, noClipping } from './helpers.js';
 
 const env = (data) => JSON.stringify({ schema: 1, rev: 1, data });
 const settingsOf = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('neutrochess:v1:settings') || 'null')?.data);
@@ -15,39 +15,6 @@ test.beforeEach(async ({ page }) => {
   page.errors = errors;
 });
 test.afterEach(async ({ page }) => expect(page.errors, 'no errors in the console').toEqual([]));
-
-// Every control in the given screen that's on screen: taps at its centre land on it (nothing invisible covers it), and
-// it's at least 44 x 44 px.
-async function reachable(page, root) {
-  const bad = await page.evaluate((sel) => [...document.querySelector(sel).querySelectorAll('button, input, select, summary, [role="tab"]')].filter((b) => {
-    const r = b.getBoundingClientRect();
-    if (!r.width || !r.height || b.closest('[hidden]') || r.top + r.height / 2 < 0 || r.top > innerHeight) return false; // scrolled out of view
-    if (b.matches('input[type="checkbox"]')) return false; // a switch: its whole row is the target (checked below)
-    const cx = r.left + r.width / 2, cy = Math.min(r.top + r.height / 2, innerHeight - 1);
-    const hit = document.elementFromPoint(cx, cy), covered = !(b.contains(hit) || (b.labels && [...b.labels].some((l) => l.contains(hit))));
-    const f = document.querySelector('.home-foot'), fr = f && f.getBoundingClientRect(), under = !!f && !f.contains(b) && cy >= fr.top && f.closest('.open'); // scrolled under the start bar: not a fault
-    return (covered && !under) || r.height < 43.5 || r.width < 43.5;
-  }).map((b) => { const r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 1)); return `${b.id || b.textContent.trim().slice(0, 20)} (${Math.round(r.width)}x${Math.round(r.height)} at ${Math.round(r.left)},${Math.round(r.top)}; under the finger: ${h ? h.id || h.className || h.tagName : 'nothing'})`; }), root);
-  expect(bad, `controls in ${root} are reachable and at least 44 px`).toEqual([]);
-}
-// Nothing scrolls sideways or clips its text.
-async function noClipping(page, root) {
-  const bad = await page.evaluate((sel) => {
-    const el = document.querySelector(sel), out = [];
-    for (const n of [el, ...el.querySelectorAll('*')]) {
-      if (!n.getClientRects().length || n.closest('[hidden]') || n.closest('svg') || n.closest('.thumb') || n.closest('.sr-only')) continue;
-      const cs = getComputedStyle(n);
-      if (n.scrollWidth > n.clientWidth + 1 && cs.overflowX !== 'visible' && !n.matches('.moves, select')) out.push(`${n.id || n.className || n.tagName} ${n.scrollWidth}>${n.clientWidth}`);
-      if (n.children.length === 0 && n.textContent.trim()) { // text stays inside the screen, and inside its own control
-        const r = n.getBoundingClientRect(), p = el.getBoundingClientRect(), c = n.closest('button, label, [role="tab"], select, summary');
-        if (r.right > p.right + 1 || r.left < p.left - 1) out.push(`${n.textContent.trim().slice(0, 20)} outside`);
-        else if (c && c !== n) { const q = c.getBoundingClientRect(); if (r.right > q.right + 1 || r.left < q.left - 1) out.push(`${n.textContent.trim().slice(0, 20)} spills out of its control`); }
-      }
-    }
-    return out;
-  }, root);
-  expect(bad, `nothing in ${root} clips or overflows sideways`).toEqual([]);
-}
 
 test('first launch: Home says what you can do, settings and records work before any game, and Play names what it starts', async ({ page }) => {
   await seed(page, null, { 'neutrochess:v1:settings': env({ sound: true }) });
@@ -108,7 +75,9 @@ test('first launch: Home says what you can do, settings and records work before 
   // Records, before any game.
   await page.click('#go-records');
   await expect(page.locator('#records-body')).toContainText('No games finished yet.');
-  await expect(page.locator('#records tbody tr')).toHaveCount(8);
+  await expect(page.locator('#records section:first-child tbody tr')).toHaveCount(8); // against the computer: the eight
+  await expect(page.locator('#records section:nth-child(2) tbody tr')).toHaveCount(2); // Story (§24): the captain and the champion
+  await expect(page.locator('#records section:nth-child(2) .note')).toHaveText('Not started yet. Open Story on Home to begin.');
   await expect(page.locator('#records-body .pz-big b')).toHaveText('1,200?');
   await expect(page.locator('#records-body')).toContainText('Games between two named players show here.');
   await page.keyboard.press('Escape'); // Escape is back, too
@@ -267,9 +236,9 @@ test('keyboard and VoiceOver paths: tabs and choices by arrow keys, activation b
   await page.click('#go-records');
   await expect(page.locator('#records')).toHaveAttribute('aria-modal', 'true');
   await expect(page.locator('#records h2')).toHaveText('Records');
-  await expect(page.locator('#records h3')).toHaveText(['Against the computer', 'Puzzles', 'Two players']);
-  await expect(page.locator('#records th[scope="col"]')).toHaveCount(4);
-  await expect(page.locator('#records th[scope="row"]')).toHaveCount(8);
+  await expect(page.locator('#records h3')).toHaveText(['Against the computer', 'Story', 'Puzzles', 'Two players']);
+  await expect(page.locator('#records th[scope="col"]')).toHaveCount(8); // two tables, four columns each
+  await expect(page.locator('#records th[scope="row"]')).toHaveCount(10); // the eight, then Ines and Emil
 });
 
 for (const [name, w, h] of [['SE', 375, 667], ['393x852', 393, 852]]) {
@@ -310,9 +279,14 @@ test('normal text, SE: the start button, the opponents and the colour are on the
   await page.setViewportSize({ width: 375, height: 667 });
   await seed(page, null, { 'neutrochess:v1:settings': env({ sound: false }) });
   await page.goto('./?debugsafe=20,0');
-  for (const id of ['#play', '#color-pick', '#home-fb-row', '.opp-card >> nth=7', '#go-records', '#go-settings', '#tab-puzzle']) await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
-  const [a, b] = await page.locator('.tool span').evaluateAll((s) => s.map((e) => e.getBoundingClientRect()));
-  expect(b.left - a.right).toBeGreaterThanOrEqual(12); // "Records" and "Settings" read as two labels, not one phrase
+  for (const id of ['#play', '#color-pick', '#home-fb-row', '.opp-card >> nth=7', '#go-story', '#go-records', '#go-settings', '#tab-puzzle']) await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
+  const [a, b, c] = await page.locator('.tool span').evaluateAll((s) => s.map((e) => e.getBoundingClientRect()));
+  expect(b.left - a.right).toBeGreaterThanOrEqual(12); // "Story", "Records" and "Settings" read as three labels, not one phrase
+  expect(c.left - b.right).toBeGreaterThanOrEqual(12);
+  // Story's button (§24) fits beside them without wrapping the header onto a second line.
+  const head = await page.locator('.home-head').boundingBox(), brand = await page.locator('.brand').boundingBox(), tools = await page.locator('.tools').boundingBox();
+  expect(tools.y).toBeLessThan(brand.y + brand.height);
+  expect(head.height).toBeLessThan(60);
   await reachable(page, '#home');
 });
 

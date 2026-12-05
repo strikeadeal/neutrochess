@@ -955,3 +955,133 @@ Screenshots from an iPhone (393×852, 2D, a game against Neutro and a puzzle bot
 - **The chosen board was a brass slab round one tile and its name,** next to two bare tiles. It now gets the same ring and name plate as the chosen opponent.
 - **Every list had a line under its last row,** right above the next heading or Close. The last row has none now.
 - **"against Neutro" as a title** started in lower case in large serif type. The card now says **You v Neutro**, like two-player games ("Ada v Ben"). VoiceOver still reads "Continue your game against Neutro".
+
+## 24. Story mode: the club ladder
+
+- **Asked for:** a Story mode. A run of steadily harder opponents, ending in a boss battle against Neutro, played with no help. The ladder, the rules for moving up, the boss's strength, the story and how it's shown were left to me. Normal games, the eight levels and their calibration, pass-and-play, puzzles, review and records keep working as they did.
+- **Settled here first, then built.** Where this section says "measured", the numbers come from `tools/calibrate.mjs`, the same tool and method as §12.
+
+### The ladder
+
+Every chess club has a ladder: a board of name plates, and you move up by beating the player one rung above you. The story is that ladder, at a club with three rooms.
+
+| Rung | Opponent | Strength setting | Label | Room (chapter) |
+|---|---|---|---|---|
+| 1 | Pip | level 1 | 200 | I. The front room |
+| 2 | Rosa | level 2 | 400 | I |
+| 3 | Marco | level 3 | 600 | I |
+| 4 | Priya | level 4 | 800 | I |
+| 5 | Tomasz | level 5 | 1100 | II. The long tables |
+| 6 | Aiko | level 6 | 1500 | II |
+| 7 | **Ines**, the club captain (Story only) | `captain` | 1750 | II |
+| 8 | Dr. Ofori | level 7 | 2000 | III. The back room |
+| 9 | **Emil**, the club champion (Story only) | `champion` | 2250 | III |
+| 10 | **Neutro** (the boss) | level 8, unchanged | 2400 | III |
+
+- **Why two new rungs, and why there.** §12 measured the steps between the top three levels at about 550 points each (Aiko ≈ 1450, Dr. Ofori ≈ 2000, Neutro ≈ 2590 on the Stockfish scale) and listed "the step into the strong levels may be too steep" as its main doubt. In a ladder you must beat each rung to go on, so a 550-point step is a wall: a player who has just beaten Aiko scores about 4% against Dr. Ofori. The captain and the champion halve those two steps.
+- **Why none lower down.** The bottom steps look big in bot-against-bot matches, but §12 notes those overstate what a human feels, and the tactical-awareness ramp (mate-in-one, free queen) climbs smoothly. A human improving through levels 1–6 finds each one a little harder, not a wall.
+- **They're Story only.** The new settings live in `STORY_LEVELS` in `src/engine.js`, made from the same knobs as the eight levels (depth, nodes, temperature, top-K, tunnel vision). `LEVELS` is unchanged, Home still shows eight opponents, and a test pins the eight levels to their §12 values.
+- **The new characters** are drawn in the same SVG portrait system as the other eight (same frame, face, shading and palette rules), so the ten read as one set. Ines: ponytail with a brass hair tie, red top. Emil: swept-back hair, grey at the temples, dark turtleneck. They have voices of their own (`lines` in `src/opponents.js`), like the others.
+
+### Calibration of the two new rungs (measured)
+
+Same method and tool as §12: matches of 16–20 games over 8–10 openings with colours alternated, and Stockfish 16's `UCI_Elo` at 1 s a move as the anchor.
+
+**The captain** (`captain`: depth 7, 130k nodes, temperature 25, top 3, tunnel vision 1.2%), labelled **1750**:
+
+| Match | Result | Reading |
+|---|---|---|
+| Captain v L6 Aiko | 80% (+16 −4) | 240 above Aiko (≈ 1450): ≈ 1690 |
+| Captain v L7 Dr. Ofori | 25% (+5 −15) | 190 below Dr. Ofori (≈ 2000): ≈ 1810 |
+| Captain v Stockfish `UCI_Elo` 1750 | 53% (+8 =1 −7) | ≈ 1770 |
+
+**The champion** (`champion`: 450k nodes, temperature 10, top 2, tunnel vision 0.4%, capped at 5 s a move), labelled **2250**:
+
+| Match | Result | Reading |
+|---|---|---|
+| Champion v L7 Dr. Ofori | 88% (+17 =1 −2) | 340 above Dr. Ofori: ≈ 2340 |
+| Champion v L8 Neutro | 31% (+3 =4 −9) | 140 below Neutro (≈ 2590): ≈ 2450 |
+| Champion v Stockfish `UCI_Elo` 2250 | 56% (+9 −7) | ≈ 2295 |
+
+**And one §12 never measured:** L8 Neutro v L7 Dr. Ofori directly, 100% (+16). Sixteen straight wins can't size a gap, only bound it: at least about 300 points, consistent with §12's ≈ 590 from the anchors.
+
+- **The steps, on the Stockfish scale §12 uses:** Aiko ≈ 1450, the captain ≈ 1770 (+320), Dr. Ofori ≈ 2000 (+230), the champion ≈ 2295 (+295), Neutro ≈ 2590 (+295). The two 550–590-point walls become four steps of 230–320. A player who has just beaten the rung below scores about 14% against the next at 320 points, against 3–4% at 550–590: still a real step, no longer a wall.
+- **Labels** follow the Stockfish anchor, as §12's do for levels 5–8, rounded down: 1750 for ≈ 1770, and 2250 for ≈ 2295, which also keeps the labels' steps even (2000, 2250, 2400 for Neutro's conservative 2400).
+- **Both sit where they should in direct matches too:** each beats the rung below (80%, 88%) and loses to the rung above (25%, 31%).
+- **Noise:** 16–20 games leave about ±150–170 points of doubt either way, as in §12. Some of these matches ran side by side on the same four cores. The two new settings and Neutro are limited by nodes, not time, at these speeds, so only Stockfish's 1 s a move could have been squeezed. That would flatter the anchors slightly, by an amount I can't measure here.
+- **A setting I tried and rejected:** a weaker champion (300k nodes, temperature 15, top 3, tunnel vision 0.6%) scored only 59% against Dr. Ofori (+9 =1 −6). That's too close to tell apart from the rung below, so the climb would have stalled at Dr. Ofori and then jumped to Neutro.
+
+### Moving up
+
+- **A win on the rung you're climbing to moves you up.** That rung's plate is yours, and the next opponent is waiting.
+- **A loss or a draw costs nothing:** you play them again. Retries are unlimited. A ladder at a club works this way: losing a challenge doesn't knock you down.
+- **Draws don't move you up.** "Beat the player one rung above you" is the rule the story states on its first screen. A draw against Neutro is a fine result, and the result card says so in Neutro's own words, but it isn't the finale.
+- **No skipping, and nothing above you is open.** You can replay any rung you've already beaten, any time. A replay never changes your progress, win or lose.
+- **Colours alternate from one Story game to the next, starting with White.** It's the tournament rule, it's simple to explain ("Try again as Black"), and every opponent is met with both colours over a few tries. Rejected: always White (you'd never learn to defend as Black against the strong ones); a choice (everyone would pick White against Neutro, and the choice would be a setup screen); random (luck would choose the boss's colour).
+- **Resigning counts as a loss,** so it costs nothing but the retry. It asks first, as everywhere.
+- **Leaving mid-game is not losing:** the Story game stays saved and resumes, from Home, the ladder or the next launch.
+
+### The boss: Neutro at full strength
+
+- **The boss is the same Neutro as in normal play: level 8, every setting unchanged** (1.2M nodes, no randomness, capped at 6 s a move). A test checks the Story's Neutro resolves to exactly `LEVELS[7]`, and the e2e tests watch the messages sent to the engine worker and fail if the boss game ever asks for anything but level 8.
+- **Why full strength.** The boss battle has to be the hardest game in the app, and by §12 that's level 8 (≈ 2590 on the Stockfish scale, labelled 2400). A weaker "Story Neutro" would make the story's last fight easier than the Neutro anyone can pick on Home, which is backwards. The two new rungs are what make the climb fair, not a weaker boss: the champion sits about 300 below Neutro on the Stockfish scale (measured above), where Dr. Ofori sat about 590 below.
+- **Honestly: most players won't beat it.** At about 2590 on that scale, finishing the story is for strong club players. Everyone else climbs as far as their chess takes them, and every rung below is still a real step. That's what a ladder is, and it's why the rest of the app (hints, takebacks, feedback) is still there for learning.
+- **Rejected: a Neutro with a time limit or extra randomness for the story.** Above. Also rejected: a scripted boss (special rules, extra pieces). It would no longer be chess against the house engine, which is the point of the boss.
+
+### Club rules: no help
+
+A Story game is played under club rules: **no takebacks, no hints and no move feedback.** The rules belong to the game itself (`mode: 'story'`), not to a setting or a screen, so they hold on every route into it: starting it, resuming it, launching the app, another tab, a retry, and after an update.
+
+- **No move feedback:** a Story game is created with `feedback: false` whatever the Home switch says, and the analysis worker doesn't start until the game is over, so no rating can appear early.
+- **No undo:** `canUndo()` is false for a Story game and Undo isn't shown.
+- **No hints:** `requestHint()` refuses a Story game and Hint isn't shown. The buttons are removed rather than greyed out: a greyed button that never works is a dead button (§11).
+- **Kept:** resign (with its confirmation), the automatic draws (§3), plan mode, the move list and stepping back through it (it doesn't change the game), flip, sound, sharing the PGN, and Show legal moves. Legal-move dots show where a piece *can* go, not which move is good: they're how the board works by touch, and a display preference that applies everywhere.
+- **After the game: the full review** (§18, §19), as after any game.
+- **The PGN says so:** its comment reads "Story: rung 3 of 10, club rules (no takebacks, no hints)".
+
+### Saves, and the guard against older code
+
+- **Two new keys.** `neutrochess:v1:story-game` holds the Story game in progress (envelope schema 3, `mode: 'story'`). `neutrochess:v1:story` holds progress (schema 1): `{ beaten: { [rung]: { at, gid } }, seen: { [scene]: at }, last: 'w' | 'b', done }`.
+- **Why a key of its own** (where §21 put two-player games in the `game` key): a Story game is a second game in progress beside your normal one, as a puzzle is (§22). Starting the story doesn't discard the game you were playing against Tomasz, and starting a game against Tomasz doesn't discard your climb.
+- **Older code never meets a Story game.** It reads only `game` and `puzzle`. If it ever did (a bug, or pointed at the key), schema 3 makes its store refuse it: an older tab goes read-only and can't load, move in or overwrite it. The store's rule is now "an envelope above schema 1 must carry the mode its schema names (2: two players, 3: Story); anything else is newer". Tests run the Story saves through exact copies of both earlier `store.js` versions (`test/fixtures/`), and an e2e test runs the previous release's app, built from its commit, over Story saves.
+- **What was on screen last:** `settings.mode` gains the value `'story'`, so a launch resumes the Story game. Older code only accepts `'duo'` and `'puzzle'` there and treats anything else as the Computer tab, so it opens on that tab and plays your normal game.
+- **Progress can't be lost.** `beaten` only ever grows, and every write re-reads first (`store.update`), so two tabs merge rather than overwrite. A finished game is settled into progress when it ends and again whenever a finished Story game is opened (if the app was killed between the two writes, or the game ended in another tab). Settling is keyed by the game's id, so it's safe to repeat.
+- **Records:** Story games are recorded in `records` like any game against the computer, with `story: true`. A Story win against Rosa is a win against Rosa (same opponent, same strength, less help), so it counts on Home and in Records. Ines and Emil have their own rows in Records' new Story section. Older code shows only the eight opponents' rows, so it simply doesn't list them.
+- **If this release is reverted,** the two Story keys sit unused and everything else loads as before.
+
+### Story and presentation
+
+- **The voice.** Short lines in each character's existing voice (Pip excited, Priya blunt, Tomasz unhurried, Neutro terse and mechanical). Three rooms, each a chapter with a one-line title card. No narrator beyond those cards, no lore dumps. Every beat is at most a few lines on an SE.
+- **What's shown, and when (each once, except the challenge):**
+  - **Prologue** (three cards): the ladder by the door, the rule for moving up, club rules.
+  - **Chapter title** before the first opponent of each room.
+  - **Introduction:** the opponent's first words, the first time you challenge them.
+  - **The challenge** (every time, from the ladder): portrait, name, rung, rating, their description, your colour, the rules, and Play. It names exactly what Play starts, even when another tab plays meanwhile: an open challenge card follows the other tab's games (its colour, and "beaten").
+  - **Onward:** after your first win against them, their words, then the next opponent's introduction. If you closed the result card or the app first, it plays the next time you open the ladder.
+  - **The boss's arrival** (three cards) before the first challenge to Neutro, on a darker plate.
+  - **Finale** (four cards) after beating Neutro: your name on the top plate, Emil and Pip react, and every rung stays open.
+- **Read at your own pace, and skippable.** Nothing advances on a timer. Every card has Continue and Skip; Skip goes straight to the challenge (or closes the story moment). VoiceOver moves to each card's heading, so the card is read from the top. With Reduce Motion, cards change without sliding. Text uses the app's em-based type, so it grows with the iPhone's text size and the card scrolls rather than clipping.
+- **The ladder screen** is the board by the door: ten plates, Neutro at the top and Pip at the bottom, grouped by room. Beaten plates carry a brass check, the rung you're climbing to is marked "Next" and scrolled into view, and the rungs above it are dimmed and can't be tapped. A plate you can play opens its challenge. The button at the foot plays the next rung (or continues the Story game in progress, or, when the story is complete, replays Neutro).
+- **One illustration style:** the existing SVG portraits and brass-on-dark plates. No new images: the Story adds about 36 KB of code and text (about 11 KB compressed, as GitHub Pages serves it), nothing else to download.
+- **On Home: one button.** A third tool in Home's header, **Story** (a ladder icon), beside Records and Settings. It opens the ladder. Home's layout, tabs and start button are unchanged, and a single button carries over to any future Home. To fit three tools at 375 px, each tool's side padding went from 7 px to 5 px; the labels stay 14 px apart, the §23 fix for "Records Settings" reading as one phrase. That fits on one line with this container's fonts in Chromium, but not with wider ones: Linux WebKit's serif, and the CI runner's DejaVu, needed up to 36 px more. So where the header would wrap, the knight beside the name gives way (`fitHead` checks on launch, resize and return to the app), and only if that isn't enough does the header wrap as before. Rejected: dropping the labels (undoes §23), a smaller wordmark for everyone (needless where it fits). On an iPhone, New York and SF are narrower than those fallbacks, so the knight should stay; that's unverified.
+- **Found by the Story dead-button test in WebKit, and fixed (older than Story):** Home's start button kept taking taps while Home slid away, for a frame or two after a Continue card (140 ms once, on a cold start), over the game's action bar. It now takes taps only while its screen is open (Home and the ladder share it).
+- **In the game:** the opponent's chip says "Rung 7 of 10 · 1750" instead of a level. Hint and Undo aren't in the action bar. The boss game sets a darker, cooler table plate behind Neutro's panel; the board is unchanged.
+- **The result card** (a Story game): the result and their words as usual, then:
+  - a win that moves you up: **Continue** (onward to the next opponent);
+  - a loss or draw on the rung you're climbing: **Try again as Black** (the next colour) and **The ladder**;
+  - a replay: **Play again as Black** and **The ladder**;
+  - always **Review** and **Share PGN**.
+- **Updates** (§11): as with games, an update is never applied mid-game, and never while a story card is open. It installs as the card closes, if that leaves you between games, or as the next Story game starts. In that second case it installs before the game loads, and the saved game survives the reload. Applied after the board had started loading, Chromium never switched to the new version (found by the tests).
+
+### Alternatives rejected
+
+- **The Story game in the `game` key with a schema bump** (the §21 pattern). One game in progress at a time would mean starting the story discards your normal game, or the reverse.
+- **A weaker Story Neutro.** Above: the boss must be the hardest game.
+- **Only the existing eight rungs.** The 550-point walls at the top.
+- **More new rungs lower down.** The lower steps are already gentle for humans (§12); more games before anything interesting happens.
+- **Draws moving you up,** and **losses costing a rung.** Above: the ladder's rule is "beat the player above you", and losing costs a retry, not progress.
+- **Fixed, chosen or random colours.** Above.
+- **A fourth tab on Home** (Computer, Two players, Puzzles, Story). The tabs choose what the start button starts; Story has its own screen with progress and a start of its own. Four tabs would also squeeze each one to about 80 px on an SE and push Move feedback under the start button there.
+- **A Story banner on Home.** It pushes Move feedback under the start button on an SE's first screen (§23 settled that everything you choose fits on one screen there).
+- **Tap anywhere to advance a card.** A stray tap would skip a line you hadn't read, and VoiceOver users need a real button.
+- **Timed or animated text** (a typewriter effect). Reading speed is the player's own, and it would be an idle animation loop.

@@ -2,6 +2,82 @@
 
 What was checked, where, and what still needs a real iPhone. No iOS Simulator was available: the work was done in a Linux container, and the Simulator needs macOS and Xcode. So **nothing here was run on iOS itself.** The closest stand-ins were real WebKit on Linux (Playwright's WebKit 26.6, and WebKitGTK) and Chromium with iPhone emulation.
 
+## Story mode (DECISIONS.md §24)
+
+**Nothing here was run on an iPhone or in the Simulator.** Everything below is Chromium with iPhone 13 emulation and Playwright's WebKit (real WebKit, on Linux), in a Linux container. The two things I most want you to judge: whether the ladder and the story cards look and read like part of the same game, and whether the climb feels steady from rung to rung.
+
+### What to try first on your iPhone (about 15 minutes)
+
+1. **Find it.** Home → **Story** (the ladder icon, top right, beside Records and Settings). Three short cards, then chapter I and Pip. Nothing moves on until you tap **Continue**; **Skip** goes straight to the challenge.
+2. **Club rules.** Before you start, switch **Move feedback** on at Home. Then **Play as White** against Pip: there should be no Hint and no Undo in the action bar, and no ratings as you play. Plan, the move list (‹ ›) and Resign still work.
+3. **Lose, and try again.** Resign (it asks first): "You lost", then **Try again as Black**.
+4. **Leave and come back.** Mid-game, **Options → Home**: the Story card is at the top, any normal game below it. Then force-quit the app (swipe it away) and reopen it: the Story game, exactly as you left it.
+5. **Win.** Pip is the weakest rung: take what it hangs. The card says **Continue**: Pip's words, then Rosa's introduction. Tap **Not now** and look at the ladder: Pip's plate has a brass check, Rosa's says **Next**, the plates above are dimmed and don't respond.
+6. **The boss, without the climb.** From a Mac, open Safari's **Develop** menu → your iPhone → NeutroChess (inspecting Home Screen web apps needs iOS 16.4 or later; Safari and the Home Screen app keep separate storage, so use the one you play in). Paste this into the console:
+
+   ```js
+   const ids = ['pip','rosa','marco','priya','tomasz','aiko','ines','ofori','emil'], beaten = {}; ids.forEach((id, i) => { beaten[id] = { at: i + 1, gid: 'dev' }; }); localStorage.setItem('neutrochess:v1:story', JSON.stringify({ schema: 1, rev: 1e6, tab: 'dev', at: Date.now(), data: { beaten, seen: { prologue: 1 }, last: 'b' } })); location.reload();
+   ```
+
+   It marks rungs 1 to 9 as beaten (it replaces your Story progress, nothing else). Open **Story**: Emil's words, the last door and Neutro on darker cards, then the challenge. Play a few moves: Neutro should take up to about 3 s a move on a recent iPhone (6 s at most), exactly as on Home. Is the darker panel behind Neutro in the game noticeable, but not distracting?
+7. **VoiceOver.** On each card, VoiceOver should start at the heading (the name or title), then the words, then the buttons. On the ladder, a plate reads like "Rung 3, Marco, rated about 600: next." and a locked one as text ("Rung 4: Priya, Rated 800, not reached yet."), not as a button.
+8. **Larger Text and Reduce Motion.** At the first accessibility text size, the cards and the ladder should grow and scroll, with nothing cut off. With Reduce Motion on, cards appear in place, without rising.
+
+### Checked here
+
+- **The whole story by touch** (`tools/story-run.mjs`, log in `review/story/run-through.txt`): the built app served under /neutrochess/, the service worker installed, then **offline**, in Chromium at iPhone size, with Stockfish choosing your moves and every move made by tapping the board:
+  - the prologue's cards read; game 1 against Pip resigned → "Try again as Black"; **Pip (as Black) and Rosa (as White) played out to checkmate through the UI**;
+  - Marco: the app **relaunched mid-game** and resumed exactly (5 plies, Hint still hidden); a **draw** → "Try again as White"; then a win;
+  - Priya to Emil settled with the test hook (each card said Continue, and each onward scene played);
+  - **the boss game played out by tap**: won as Black by checkmate in 140 plies (Neutro at level 8; Stockfish at 400 ms a move, far stronger than the 2250-ish human this is meant for, so this proves the flow, not the difficulty);
+  - the finale's cards, the ladder saying "Every rung beaten. The top plate is yours.", `done` set; a **replay** of Ines resigned → "Play again as Black", progress unchanged. No console errors.
+- **Screenshots** in `review/story/` (`tools/story-shots.mjs`): the ladder, an introduction, a challenge, a game, a loss, a win and what follows it, the boss's arrival and words, the boss challenge and game, the finale, the completed ladder and Records, at iPhone SE, 393×852 and Pro Max. Chromium stills at device scale 2, because Playwright's WebKit screenshots flatten the 3D board (§15).
+- **Unit tests (Node): 89 of 89.** New: `test/story.test.mjs` (the ladder's order and ratings, normal play's eight levels pinned to their §12 values, the boss resolving to exactly level 8, advancing, colours, the scenes, the catch-up scene, two-tab progress merging) and Story saves in `test/store.test.mjs`, run through exact copies of both earlier `store.js` versions.
+- **End to end, the full suite with the CI runner's fonts and `CI=1`, as on GitHub:** Chromium and Playwright WebKit, 236 passed, 3 skipped (WebKit's offline reloads, as before), 1 flaky and 2 failed before the last fix. After it, the Story, update and layout tests were rerun in both browsers: 43 passed, 1 skipped. What failed and why:
+  - **the Story update test (Chromium): a real bug, fixed.** An update that had waited behind a story card was told to install as the Story game started, after the board had begun loading. Chromium then never switched service workers, even when told again by hand. It now installs as the card closes, or as the game starts but before it loads. 3 of 3 runs pass in Chromium, and it passes in WebKit.
+  - **the two-player 3D handover frame check (Chromium, throttled): not caused by Story.** Its p95 frame is 33 ms against 17.5 here; it fails 3 of 3 times on the commit before Story too, in this container (it's in the notes above as flaky here).
+  - **the first puzzle (Chromium, throttled), flaky:** passed on retry; an existing timing test that Story doesn't touch.
+  - Earlier in the day, with this container's own fonts: Chromium 118 of 121, the same handover check plus the puzzle-update and 2D handover tests, both of which passed when rerun on an idle CPU.
+- **The new tests** (`story.spec.js`, 11 tests; `story-old.spec.js`, 2; one each in `offline.spec.js` and `responsive.spec.js`):
+
+  | Test | What it covers |
+  |---|---|
+  | Story from Home | The prologue at your own pace (nothing advances by itself; focus on each card's heading), the challenge, a game under club rules with **move feedback switched on at Home**: no Hint, no Undo, no feedback line, **no hint or analysis request ever sent to the engine** (the worker's messages are watched), and **the hidden buttons clicked by script do nothing**; resign → loss → "Try again as Black"; the review's analysis starts only after the game; a **normal game from Home keeps Hint, Undo and feedback**, and the Story game waits beside it |
+  | Moving up | A win moves you up and plays the onward scene; a draw doesn't; the ladder's plates (climbed, next, locked); a replay changes nothing, win or lose; Story games count in the records against the eight |
+  | Leaving mid-game | A Story game resumes on relaunch, from Home and from the ladder, beside a normal game in progress; replaying another rung over it asks first |
+  | Progress is never lost | A game that ended before the ladder moved (killed between the two writes) is settled at the next launch, once; **two tabs**: a challenge card open in one follows the other's games, and its ladder moves up when the other wins |
+  | Club rules in a second tab | A save edited to ask for feedback, opened in two tabs, moves in each: club rules in both, and the save is written back with feedback off |
+  | The boss | The arrival plays once; **every search in the boss game asks for level 8** and nothing else; beating it plays the finale and completes the story; relaunching after it opens Home |
+  | Captain and champion | Their games ask for the Story-only settings by name, and normal play never does |
+  | Large text, SE and 393×852 | The ladder and every kind of card: nothing clips, every control at least 44 px and tappable at its centre |
+  | Reduced motion / no idle animation | Cards change in place; with motion a card rises once and then nothing runs |
+  | **The release before Story** (`story-old.spec.js`) | Built from its commit (`51c95ec`) and served over Story saves: it plays its own game, leaves the Story keys byte-for-byte untouched, and **refuses a Story game** put in its game key (read-only, never loaded, never overwritten) |
+  | Update during Story (`offline.spec.js`) | An update never installs while a story card is open or mid-game (through Home, the ladder and back); it installs as the next Story game starts, and that game survives the reload |
+  | Dead buttons (`responsive.spec.js`) | Options → Home, the ladder, a card, the challenge, Not now, back, Continue, the result card's The ladder, Play: each tapped the moment the last change happened, with every control on screen checked to receive a tap |
+
+- **The tests fail when Story breaks.** I broke each rule on purpose and ran its tests: Hint shown in Story; Undo allowed (`canUndo`); hints allowed (`requestHint`); feedback not forced off on load; the boss asking for level 7; draws moving you up (unit and e2e); the store accepting any schema-3 save; progress not saved at the end of a game; a finished game not settled when it's opened; the challenge card not following another tab. Every one failed a test. Two of them (Undo allowed with the button hidden; not settling on open) failed nothing at first, so I added the script-click check and the progress test above.
+- **Dead buttons, measured** (budgets 100 ms response, 250 ms main-thread gap; three runs in throttled Chromium on an idle CPU):
+
+  | | Worst input delay | Worst response | Longest main-thread gap |
+  |---|---|---|---|
+  | Story, Chromium 4× throttle | 17–20 ms | 64–77 ms (Options → Home) | 91–115 ms |
+  | Home (existing test, same runs) | 15–43 ms | 62–66 ms | 86–105 ms |
+  | Story, Playwright WebKit | 5 ms | 52 ms | 184 ms |
+
+- **Found by WebKit and the CI runner's fonts, and fixed:**
+  - **Home's header wrapped at SE width** with Story's button, in WebKit and with the runner's fonts in both browsers (up to 36 px too wide), pushing Move feedback under the start button. Where it would wrap, the knight beside the name now gives way, and only if that isn't enough does the header wrap as before. With this container's fonts, Chromium keeps the knight.
+  - **Home's start button took taps while Home slid away** (older than Story): for a frame or two after a Continue card, 140 ms once on a cold start, it sat over the game's action bar. It now takes taps only while its screen is open.
+- **Found by the tests, and fixed:** a challenge card open in one tab said "Play as White" after another tab's Story game had made the next one Black.
+- **Calibration** (DECISIONS.md §24): the captain ≈ 1770 and the champion ≈ 2295 on §12's Stockfish scale, labelled 1750 and 2250; each beats the rung below and loses to the rung above in direct matches. A weaker champion setting was measured and rejected. Neutro v Dr. Ofori directly: 16–0.
+
+### Not verified
+
+- **iOS itself:** the cards' focus moving to their heading under real VoiceOver, Dynamic Type through `-apple-system-body` (emulated here with a 28 px root, as for Home), and how the darker boss table looks on an OLED screen.
+- **How the climb feels to a person.** The two new rungs are placed by engine matches and Stockfish anchors (DECISIONS.md §24), with the same caveats as §12: bot-against-bot results overstate gaps, and 16–20 games leave about ±150–170 points of doubt either way.
+- **The words.** Read by me, not by anyone else. They're all in `src/story.js` (and the two new characters' lines in `src/opponents.js`), one place to change them.
+- **Updates on the phone.** The service-worker update during a Story game was checked in Chromium (below); the iPhone's own update timing wasn't.
+- **WebKitGTK (`tools/webkit-check.mjs`)** wasn't re-run; Playwright's WebKit was.
+
 ## Sound (DECISIONS.md §9, revised)
 
 **Not run on an iPhone.** Checked in Chromium with iPhone 13 emulation and `--autoplay-policy=user-gesture-required` (audio only after a gesture, like iOS), by logging every `AudioBufferSourceNode.start` (which recording, rate, when) against the moving piece's landing (the end of its flight animation in 3D, its `transitionend` in 2D).
