@@ -1,7 +1,8 @@
 // NeutroChess UI. Main thread only does cheap work: legal moves for one position, DOM updates.
 // All searching happens in engine-worker.js.
 import { Position, START_FEN, WHITE, BLACK, FLAG_CASTLE, moveFrom, moveTo, movePromo, sqName } from './chess.js';
-import { OPPONENTS, STORY_CAST, opponentById, avatarSvg } from './opponents.js';
+import { OPPONENTS, STORY_CAST, opponentById } from './opponents.js';
+import { avatarSvg } from './portraits.js'; // Option A: the repainted portraits
 import { RUNGS, BOSS, CHAPTERS, RULES, rungIndex, nextRung, isBeaten, complete, canPlay, colourFor, settle, introScene, onwardScene, pendingScene, markSeen } from './story.js';
 import { createStore } from './store.js';
 import { classify, moveInfo, accuracy, CATEGORIES, KEY, MATE } from './review.js';
@@ -1955,6 +1956,7 @@ function renderPlate() {
   $('plate-name').textContent = o.name;
   $('plate-level').textContent = `Level ${o.level} · ${o.rating}`;
   $('plate-blurb').textContent = o.blurb;
+  $('plate-say').textContent = `“${o.lines.hi}”`; // Option A: the character greets you
   $('plate-pips').innerHTML = OPPONENTS.map((_, i) => `<i${i < o.level ? ' class="on"' : ''}></i>`).join('');
   $('plate-rec').textContent = r.n ? [[r.w, 'win'], [r.d, 'draw'], [r.l, 'loss', 'losses']].filter(([n]) => n).map(([n, a, b]) => plural(n, a, b)).join(' · ') : 'Not played yet';
   $('plate-rec').setAttribute('aria-label', r.n ? `Your record: ${recText(r)}.` : 'Not played yet.');
@@ -1993,6 +1995,11 @@ function renderHome() {
   for (const b of $('color-pick').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.color === homeColor));
   renderPlate();
   renderStart();
+  { // Option A: the ladder teaser, a second way to the Story button on tall phones
+    const sp = storyData(), n = nextRung(sp), done = complete(sp);
+    $('ladder-teaser-text').textContent = done ? 'Every rung beaten' : n ? `Rung ${n + 1} of ${RUNGS.length} · ${opponentById(RUNGS[n].id).name} is next` : 'Ten rungs, from Pip to Neutro';
+    $('ladder-teaser').hidden = homeMode !== 'solo';
+  }
 }
 
 // A small board with the position, from the player's side: decoration for the Continue cards (the text says it all).
@@ -2456,6 +2463,7 @@ function wire() {
   $('opt-home').addEventListener('click', () => openHome());
   $('opt-records').addEventListener('click', () => openSub('records'));
   $('go-records').addEventListener('click', () => openSub('records'));
+  $('ladder-teaser').addEventListener('click', () => $('go-story').click());
   $('go-story').addEventListener('click', openLadder);
   $('story-body').addEventListener('click', (e) => { const b = e.target.closest('button[data-rung]'); if (b) challenge(b.dataset.rung); });
   $('story-play').addEventListener('click', () => { if (storyInProgress()) resumeStory(); else { const p = storyData(); challenge(RUNGS[complete(p) ? BOSS : nextRung(p)].id, true); } });

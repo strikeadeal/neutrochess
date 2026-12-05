@@ -51,7 +51,7 @@ export function fit(W, H) {
   let { top, bottom } = extent();
   const pad = 2;
   if (bottom - top > H - 2 * pad) { cam.k *= (H - 2 * pad) / (bottom - top); ({ top, bottom } = extent()); }
-  cam.cy = (H - (bottom - top)) / 2 - top;
+  cam.cy = (H - (bottom - top)) * (LOOK.camera.anchor ?? 0.5) - top; // Option A: the board sits nearer the player
   cam.s0 = cam.k / zcNear;
   return cam;
 }

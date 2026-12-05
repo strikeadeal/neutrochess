@@ -16,6 +16,9 @@ export const LOOK = {
     distance: 60,
     // RUNTIME. Gap (px) between the near rank and the screen edges. 0 = the near rank spans the screen; the frame bleeds off.
     nearMargin: 0,
+    // RUNTIME. Where the board sits in the spare height: 0.5 = centred, 1 = against your side. Option A: lower, in
+    // the thumb's reach, with the room across the table above it.
+    anchor: 0.78,
   },
   sprite: {
     // BAKED. The angle the pieces are drawn from. A little lower than the board camera, so every piece keeps

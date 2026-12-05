@@ -19,6 +19,7 @@
    'flat' was the 3D build's top-down view, which 2D replaced. */
 try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(localStorage.getItem('neutrochess:v1:view')).data.view) ? '2d' : '3d'; } catch { document.documentElement.dataset.view = '3d'; }</script>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="option.css"><!-- prototype: Option A, Honours Board (review/options/OPTIONS.md) -->
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -117,6 +118,7 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
         <div class="plate" id="opp-plate">
           <p class="plate-name"><span id="plate-name"></span><span class="chip" id="plate-level"></span></p>
           <p class="plate-blurb" id="plate-blurb"></p>
+          <p class="plate-say" id="plate-say" aria-hidden="true"></p>
           <p class="plate-rec"><span class="pips" id="plate-pips" aria-hidden="true"></span><span id="plate-rec"></span></p>
         </div>
         <div class="field" id="color-field">
@@ -129,6 +131,9 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
         </div>
         <label class="row toggle home-feedback" id="home-fb-row"><span>Move feedback<small>Rates your moves as you play</small></span><input type="checkbox" id="home-feedback" role="switch"></label>
       </div>
+
+      <!-- Option A: on tall phones, the ladder's next rung in the spare height (an SE has no room for it: §24) -->
+      <button class="ladder-teaser" id="ladder-teaser"><span class="lt-kick">The club ladder</span><span class="lt-text" id="ladder-teaser-text"></span></button>
 
       <div class="panel" id="duo-setup" role="tabpanel" aria-labelledby="tab-duo" hidden>
         <div class="duo-card">

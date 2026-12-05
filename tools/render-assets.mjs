@@ -375,6 +375,12 @@ void main() {
     float c = 0.105 + 0.03 * n;
     o = vec4(srgb(vec3(c * 1.06, c, c * 0.92)), 1.0); return;
   }
+  if (uPart == 3) { // Option A: a lacquered walnut panel for the honours board and the nameplates (grain along x)
+    vec2 q = vec2(uv.x * 4.2, uv.y * 4.6);
+    vec3 c = wood(q, 5.0, vec3(0.29, 0.18, 0.105), vec3(0.19, 0.11, 0.062), 2.7, 0.7) * 0.8;
+    c *= mix(1.08, 0.86, uv.y); // a little lighter at the top, where the room light falls
+    o = vec4(srgb(c), 1.0); return;
+  }
   if (uPart == 1) { // the board's front edge: frame material, grain along the edge, a lit chamfer on top
     vec2 q = vec2(uv.x * 8.84, uv.y * 0.34);
     vec3 c = frameMat(q * vec2(1.0, 3.0), 11.0) * mix(0.82, 0.5, uv.y);
@@ -554,6 +560,9 @@ if (only === 'icon') { // dev-only: a large white knight for tools/make-icons.mj
   const r = await page.evaluate(([W, H, s, uu]) => window.render('PIECE_FS', W, H, s, uu), [640, 640, 3, { ...lights, uElev: elev, uType: 1, uProf: prof, uProfN: prof.length, uPoly: poly, uPolyN: poly.length, uFallen: 0, uFrame: [SPRITE.x0, SPRITE.x1, SPRITE.y0, SPRITE.y1], uColor: 0, uMode: 0, __type: 'image/png' }]);
   writeFileSync(new URL('./icon-knight.png', import.meta.url), Buffer.from(r.split(',')[1], 'base64'));
   console.log('tools/icon-knight.png written');
+}
+if (only === 'panel') { // Option A: the walnut panel (src/assets/panel-walnut.webp)
+  save('panel-walnut.webp', await page.evaluate(([s, uu]) => window.render('BOARD_FS', 768, 512, s, uu), [2, { uTheme: 1, uPart: 3, __q: 0.82 }]));
 }
 if (!only || only === 'misc') {
   save('table.webp', await page.evaluate(([s, uu]) => window.render('BOARD_FS', 256, 256, s, uu), [1, { uTheme: 0, uPart: 2, __q: 0.8 }]));

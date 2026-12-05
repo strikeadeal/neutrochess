@@ -1,0 +1,240 @@
+/* Option A: Honours Board (prototype; review/options/OPTIONS.md). Loaded after styles.css.
+   The same room, finished like the club's own furniture: dark walnut panels, gilt signwriting, one brass action per
+   screen, the repainted portraits, and a book face (Newsreader, OFL) for names, titles and numbers. SF stays the
+   interface's text face. Both views share this chrome; only the boards differ. */
+
+@font-face { font-family: 'NC Display'; src: url(fonts/newsreader-display.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'NC Caps'; src: url(fonts/newsreader-caps.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'NC Quote'; font-style: italic; src: url(fonts/newsreader-italic.woff2) format('woff2'); font-display: swap; }
+
+:root {
+  --serif: 'NC Display', ui-serif, Georgia, serif;
+  --caps: 'NC Caps', 'NC Display', ui-serif, Georgia, serif;
+  --room: #171411;
+  --ink: #f2ebdc;
+  --ink-dim: #b0a690;
+  --gilt-1: #f6e3a8; --gilt-2: #d8b161; --gilt-3: #9e7330;
+  --gilt-solid: #dcb466;
+  --gilt: linear-gradient(180deg, var(--gilt-1) 0%, var(--gilt-2) 48%, var(--gilt-3) 100%);
+  --walnut: linear-gradient(180deg, rgba(40, 27, 18, 0.35), rgba(12, 8, 5, 0.55)), url(assets/panel-walnut.webp) 50% 0 / cover;
+  --bezel: 0 0 0 2px #120e0b, 0 0 0 3.5px rgba(214, 176, 97, 0.7);
+  --bezel-on: 0 0 0 2px #120e0b, 0 0 0 5px #e9bd5c, 0 0 18px rgba(233, 189, 92, 0.35);
+  --text: var(--ink);
+  --text-dim: var(--ink-dim);
+  --bg: var(--room);
+}
+
+/* Gilt signwriting: a gradient clipped to the letters, with a dark shade below (like gold leaf on wood) */
+.gilt, .rc-kick, .beat-kick, .room .rec-head, .rung-name, #story-title, .plate .chip, .list-head, .rec-head {
+  background: var(--gilt); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.55));
+}
+.caps { font-family: var(--caps); text-transform: uppercase; letter-spacing: 0.14em; }
+
+/* ---------- The room ---------- */
+.screen { background: radial-gradient(ellipse 120% 50% at 50% 0%, #2a241e 0%, #1a1714 60%, #131110 100%); }
+:where([data-view="3d"]) .game { background: radial-gradient(ellipse 95% 55% at 50% 50%, #2b2620 0%, #1d1a16 55%, #12100e 100%); }
+:where([data-view="2d"]) .game { background: radial-gradient(ellipse 110% 60% at 50% 45%, #25211c 0%, #171512 100%); }
+
+/* ---------- Home ---------- */
+.home-head { min-height: 64px; }
+.brand h1 { font: 400 min(1.5em, 32px)/1 var(--serif); letter-spacing: -0.01em; color: var(--ink); }
+.brand-mark { display: none; }
+.tool { color: var(--ink-dim); font-weight: 600; }
+.tool svg { stroke-width: 1.7; }
+
+/* In progress: a walnut plate with the position, a gilt line above the title */
+.resume-card { background: var(--walnut); box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.12), inset 0 0 0 1px rgba(214, 176, 97, 0.35), 0 10px 22px rgba(0, 0, 0, 0.4); border-radius: 14px; }
+.resume-card.minor { background: rgba(255, 240, 210, 0.04); box-shadow: inset 0 0 0 1px rgba(214, 176, 97, 0.18); }
+.rc-kick { font: 0.66em/1.2 var(--caps); letter-spacing: 0.16em; text-transform: uppercase; }
+.rc-title { font: 1.3em/1.1 var(--serif); }
+.thumb { border-radius: 3px; box-shadow: 0 0 0 1.5px #0d0a08, 0 0 0 2.5px rgba(214, 176, 97, 0.5); }
+
+/* The three ways to play: one engraved rail; where you are is a raised walnut plate with gilt letters */
+.seats { gap: 0; padding: 4px; border-radius: 14px; background: rgba(0, 0, 0, 0.32); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.04); margin-bottom: 16px; }
+.seats [role="tab"] { min-height: 48px; padding: 6px 4px; justify-content: center; border-radius: 10px; background: none; box-shadow: none; font-size: 0.9em; font-weight: 600; color: var(--ink-dim); }
+.seats [aria-selected="true"] { background: var(--walnut); box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.14), inset 0 0 0 1px rgba(214, 176, 97, 0.4), 0 4px 10px rgba(0, 0, 0, 0.35); color: var(--gilt-1); }
+.seats [aria-selected="true"]::after { display: none; }
+.seat-art { display: none; }
+
+/* Opponents: portrait miniatures in brass bezels; the chosen one's bezel is lit and its name sits on brass */
+.opp-card .avatar { box-shadow: var(--bezel); }
+.opp-card[aria-checked="true"] .avatar { box-shadow: var(--bezel-on); transform: none; }
+.opp-card .nm { font-weight: 600; color: var(--ink-dim); }
+.opp-card[aria-checked="true"] .nm { background: var(--brass); color: var(--accent-ink); }
+.won { background: var(--brass); box-shadow: 0 0 0 2px #120e0b; right: -4px; bottom: 0; }
+.won::after { border-color: #2b1d07; }
+
+/* The nameplate: walnut, the name in the book face, level and rating engraved in gilt capitals */
+.plate { background: var(--walnut); border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.12), inset 0 0 0 1px rgba(214, 176, 97, 0.3), 0 10px 22px rgba(0, 0, 0, 0.35); padding: 14px 16px 12px; }
+#plate-name { font: 1.75em/1 var(--serif); letter-spacing: -0.01em; }
+.plate .chip { padding: 0; font: 0.68em/1 var(--caps); letter-spacing: 0.16em; text-transform: uppercase; box-shadow: none; border-radius: 0; }
+.plate-blurb { font: 0.95em/1.35 -apple-system, BlinkMacSystemFont, system-ui, sans-serif !important; color: var(--ink); opacity: 0.88; margin: 6px 0 8px !important; }
+.pips i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 240, 210, 0.13); }
+.pips i.on { background: radial-gradient(circle at 35% 30%, #fbe3a4, #d39a35 70%); }
+
+/* Pick-one controls share the rail; the choice is a brass plate */
+.segmented { border-radius: 14px; background: rgba(0, 0, 0, 0.32); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.04); }
+.field-label { color: var(--ink-dim); font-weight: 600; }
+.home-foot { background: linear-gradient(180deg, rgba(19, 17, 16, 0), rgba(19, 17, 16, 0.9) 22px, #131110 36px); }
+.duo-card, .pz-card, .pz-daily, .pz-theme { background: var(--walnut); box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.1), inset 0 0 0 1px rgba(214, 176, 97, 0.25); border-radius: 14px; }
+.vs { font: italic 1.1em/1 'NC Quote', var(--serif); color: var(--gilt-solid); }
+.pz-big b { font: 2.4em/1 var(--serif); background: var(--gilt); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pz-stats b { font: 1.35em/1.1 var(--serif); }
+.pz-daily.done .pz-tick { background: var(--brass); }
+
+/* ---------- Game screen (both views) ---------- */
+/* The opponent across the table: a walnut nameplate, the portrait in its bezel, the name in the book face */
+.player.opp { border-radius: 14px; }
+:where([data-view="3d"]) .player.opp, :where([data-view="2d"]) .player.opp { background: var(--walnut); box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.12), inset 0 0 0 1px rgba(214, 176, 97, 0.28), 0 10px 22px rgba(0, 0, 0, 0.35); }
+:where([data-view="2d"]) .player.opp { margin: 4px 10px 0; padding: 0 12px 0 8px; }
+.avatar { box-shadow: var(--bezel) !important; }
+.player .name { font: 1.28em/1.05 var(--serif); letter-spacing: -0.005em; }
+.player.me .name { font-size: 1.2em; }
+.player .chip { background: none !important; box-shadow: none !important; padding: 0 0 0 2px; font: 10.5px/1 var(--caps); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gilt-solid); }
+/* The opponent's words on a slip of card, not another dark tray */
+.bubble, :where([data-view="3d"]) .bubble { background: #efe5cf; color: #2a2016; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35); border-radius: 12px; font-weight: 500; }
+.bubble::before, :where([data-view="3d"]) .bubble::before { border-right-color: #efe5cf; }
+.bubble .dots i { background: #8a7c66; }
+.player.to-move .name { color: var(--gilt-1); }
+
+/* The move tray: recessed in the table; the current move is a brass tab */
+.movebar { border-radius: 12px; }
+:where([data-view="2d"]) .movebar { margin: 4px 10px 0; background: rgba(0, 0, 0, 0.25); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45); }
+.moves .san { font-weight: 600; color: #dcd3c0; }
+.moves .num { font-family: var(--serif); font-size: 14px; color: #8f8574; }
+:where([data-view="2d"]) .moves .san[aria-current="true"] span { background: var(--brass); color: var(--accent-ink); }
+
+/* Your side: the status is a quiet engraved label; it lights in brass when it's your move */
+:where([data-view="3d"]) .status, :where([data-view="2d"]) .status { padding: 6px 12px; border-radius: 8px; background: rgba(0, 0, 0, 0.3); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5); color: var(--ink-dim); }
+body[data-state="player"] .status { color: var(--gilt-1) !important; box-shadow: inset 0 0 0 1px rgba(214, 176, 97, 0.55), 0 0 14px rgba(233, 189, 92, 0.14) !important; }
+
+/* The console: one walnut rail, the keys engraved into it rather than five separate caps */
+.actions, :where([data-view="3d"]) .actions { gap: 0; padding: 6px calc(8px + var(--safe-r)) calc(6px + var(--safe-b)) calc(8px + var(--safe-l)); background: var(--walnut); box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.14), 0 -8px 20px rgba(0, 0, 0, 0.35); border-top: 0; }
+.action, :where([data-view="3d"]) .action { height: 54px; border-radius: 10px; background: none; box-shadow: none; color: #d9cfbb; font-weight: 600; }
+.action + .action::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px; background: linear-gradient(180deg, transparent, rgba(214, 176, 97, 0.28), transparent); }
+.action:active:not(:disabled), :where([data-view="3d"]) .action:active:not(:disabled) { transform: none; background: rgba(0, 0, 0, 0.25); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45); color: var(--gilt-1); }
+.action[aria-pressed="true"], :where([data-view="3d"]) .action[aria-pressed="true"] { transform: none; background: rgba(0, 0, 0, 0.3); box-shadow: inset 0 0 0 1.5px rgba(233, 189, 92, 0.6); color: var(--gilt-1); }
+.action.ready:not(:disabled), :where([data-view="3d"]) .action.ready:not(:disabled) { color: var(--gilt-1); box-shadow: inset 0 0 0 1.5px rgba(233, 189, 92, 0.6); }
+
+/* ---------- Buttons and sheets ---------- */
+.primary, :where([data-view="3d"]) .primary { background: var(--brass); color: var(--accent-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 3px 0 #94621a, 0 8px 16px rgba(0, 0, 0, 0.35); border-radius: 12px; }
+.secondary, :where([data-view="3d"]) .secondary { background: rgba(255, 240, 210, 0.07); color: var(--ink); box-shadow: inset 0 0 0 1px rgba(214, 176, 97, 0.3); border-radius: 12px; }
+.secondary:active { background: rgba(255, 240, 210, 0.12); }
+.danger { border-radius: 12px; }
+.sheet, :where([data-view="3d"]) .sheet { background: linear-gradient(180deg, rgba(36, 25, 17, 0.2), rgba(14, 10, 7, 0.5) 160px), url(assets/panel-walnut.webp) 50% 0 / 768px auto, #1b1511; box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.14); }
+.sheet h2 { font: 1.55em/1.1 var(--serif); letter-spacing: -0.005em; margin-top: 6px; }
+.grabber { background: rgba(214, 176, 97, 0.4); }
+.row, :where([data-view="3d"]) .row { border-bottom-color: rgba(214, 176, 97, 0.14); }
+.list-head { font: 0.7em/1.2 var(--caps); letter-spacing: 0.16em; text-transform: uppercase; margin-top: 18px; }
+.go { background: rgba(0, 0, 0, 0.28); box-shadow: inset 0 0 0 1px rgba(214, 176, 97, 0.3); border-radius: 12px; }
+.go svg { color: var(--gilt-solid); }
+.toggle input:checked { background: var(--brass) !important; }
+
+/* The result card: the result in the book face, their words on card, the accuracy engraved, one brass Rematch */
+#sheet-over { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 8px; text-align: center; }
+#sheet-over > * { grid-column: 1 / -1; }
+#sheet-over .btn-pair { display: contents; }
+#sheet-over .over-head { flex-direction: column; gap: 10px; margin: 4px 0 6px; }
+#sheet-over .avatar.big { --av: 76px; }
+#sheet-over .bubble.static { margin: 0; flex: none; max-width: 30em; font: italic 1.08em/1.35 'NC Quote', var(--serif); padding: 9px 16px; }
+#sheet-over .bubble.static::before { left: 50%; top: -6px; margin: 0 0 0 -6px; border: 6px solid transparent; border-top: 0; border-bottom-color: #efe5cf; }
+#over-title { font: 2.2em/1 var(--serif); margin: 4px 0 6px; }
+#over-reason { margin: 0 0 4px; }
+.over-stats { margin: 0 0 2px; }
+#over-marks { margin: 6px auto 4px; padding: 8px 14px; border-radius: 10px; background: rgba(0, 0, 0, 0.3); box-shadow: inset 0 0 0 1px rgba(214, 176, 97, 0.28); color: var(--gilt-1); font-weight: 600; width: fit-content; max-width: 100%; }
+#over-marks:empty { display: none; }
+#over-rematch { grid-column: 1 / -1; order: 1; margin-top: 12px; height: 54px; font-size: 17px; }
+#over-review, #over-share, #over-new { grid-column: auto; order: 2; margin-top: 8px; height: 48px; font-size: 15px; }
+
+/* The game report: gilt headings, the accuracy in the book face */
+.report thead th { font: 11px/1 var(--caps); letter-spacing: 0.12em; text-transform: uppercase; color: var(--gilt-solid); }
+.report .acc th, .report .acc td { font: 1.5em/1.1 var(--serif); }
+.report th, .report td { border-bottom-color: rgba(214, 176, 97, 0.14); }
+
+/* ---------- Records and Settings ---------- */
+.sub-head h2 { font: min(1.9em, 44px)/1.1 var(--serif); }
+.back { color: var(--gilt-solid); }
+.rec-head { font: 0.72em/1.2 var(--caps); letter-spacing: 0.16em; text-transform: uppercase; margin: 22px 4px 8px; }
+.rec-table th, .rec-table td { border-bottom-color: rgba(214, 176, 97, 0.12); }
+.rec-table thead th { font: 10.5px/1 var(--caps); letter-spacing: 0.12em; text-transform: uppercase; color: var(--gilt-solid); }
+.rt-name { font: 1.08em/1.15 var(--serif); }
+.rt-name small { font-family: -apple-system, system-ui, sans-serif; }
+.rec-table tr.beaten td:nth-child(2) { color: var(--gilt-1); }
+.rec-table td { font-family: var(--serif); font-size: 1.1em; font-weight: 400; }
+
+/* ---------- Story: the honours board ---------- */
+/* The ladder is the board by the door: walnut, names signwritten in gilt, the next rung on a brass plate */
+#story { background: linear-gradient(180deg, rgba(23, 16, 10, 0.25), rgba(10, 7, 5, 0.6)), url(assets/panel-walnut.webp) 50% 0 / 1100px auto, #1a130e; }
+#story .sub-head { text-align: center; position: relative; }
+#story .back { position: absolute; left: 8px; top: 4px; }
+#story-title { font: min(1.25em, 30px)/1.2 var(--caps); letter-spacing: 0.2em; text-transform: uppercase; margin: 46px 0 2px; }
+.ladder-status { text-align: center; font: 1.05em/1.3 var(--serif); color: var(--ink); }
+.ladder-rules { text-align: center; }
+.room .rec-head { display: flex; align-items: center; gap: 10px; font-size: 0.7em; letter-spacing: 0.2em; margin: 22px 8px 6px; }
+.room .rec-head::before, .room .rec-head::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(214, 176, 97, 0.6)); }
+.room .rec-head::after { background: linear-gradient(90deg, rgba(214, 176, 97, 0.6), transparent); }
+.rungs { gap: 2px; }
+.rung { min-height: 3.4em; border-radius: 10px; background: none; box-shadow: none; padding: 6px 14px 6px 6px; }
+.rung-no { font: 0.95em/1 var(--caps); letter-spacing: 0.04em; color: var(--gilt-solid); width: 2em; }
+.rung .avatar { --av: 2.4em; }
+.rung-name { font: 1.12em/1.15 var(--caps); letter-spacing: 0.12em; text-transform: uppercase; }
+.rung-text small { color: var(--ink-dim); }
+.rung.climbed { box-shadow: none; }
+.rung-won { background: var(--brass); }
+.rung.next { background: linear-gradient(180deg, #f3cd78, #d9a142); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 3px 0 #8f5f19, 0 10px 20px rgba(0, 0, 0, 0.4); }
+.rung.next .rung-name, .rung.next .rung-no { background: none; -webkit-background-clip: initial; background-clip: initial; color: #2b1c06; filter: none; }
+.rung.next small { color: #5a3f12; }
+.rung.next .rung-next { background: #2b1c06; color: #f3cd78; }
+.rung.locked { background: none; box-shadow: none; }
+.rung.locked .rung-name { background: none; color: #a2988a; filter: none; }
+.rung.locked .rung-no { color: #8d8373; }
+.rung.boss:not(.locked) { background: rgba(10, 14, 20, 0.45); box-shadow: inset 0 0 0 1px rgba(150, 175, 205, 0.25); }
+#story .home-foot { background: linear-gradient(180deg, rgba(14, 10, 7, 0), rgba(14, 10, 7, 0.92) 22px, #0f0b08 36px); }
+
+/* A story card: the portrait in a double bezel, a gilt line above the name, their words in italic */
+#story-scene { background: linear-gradient(180deg, rgba(23, 16, 10, 0.35), rgba(10, 7, 5, 0.75)), url(assets/panel-walnut.webp) 50% 0 / 1100px auto, #1a130e; }
+.beat-art .avatar { --av: 7.5em; max-width: 148px; max-height: 148px; box-shadow: 0 0 0 3px #120e0b, 0 0 0 6px #d9b161, 0 0 0 8px #120e0b, 0 0 0 9.5px rgba(214, 176, 97, 0.5), 0 18px 40px rgba(0, 0, 0, 0.6) !important; }
+.beat-kick { font: 0.72em/1.2 var(--caps); letter-spacing: 0.2em; }
+#beat-title { font: min(2.3em, 50px)/1.05 var(--serif); }
+.beat-text.said { font: italic 1.3em/1.4 'NC Quote', var(--serif); color: var(--ink); }
+.beat-facts { background: rgba(0, 0, 0, 0.3); box-shadow: inset 0 0 0 1px rgba(214, 176, 97, 0.25); border-radius: 12px; }
+.beat-facts li { border-bottom-color: rgba(214, 176, 97, 0.15); }
+.beat-art .emblem { background: var(--brass); }
+#story-scene.dark { background: radial-gradient(ellipse 110% 60% at 50% 18%, #2a323b 0%, #15181c 60%, #0d0f12 100%); }
+
+/* The boss: the back room's last door (kept: a cooler, darker plate behind Neutro) */
+:root.boss .player.opp { background: linear-gradient(180deg, #2b323a, #1c2025) !important; }
+
+@media (max-height: 700px) {
+  .home-head { min-height: 54px; }
+  .seats { margin-bottom: 10px; }
+  .plate { padding: 10px 14px 9px; }
+  #plate-name { font-size: 1.55em; }
+}
+
+/* The nameplate's order: name, their greeting, how they play, your record */
+.plate { display: flex; flex-direction: column; }
+.plate-name { order: 0; } .plate-say { order: 1; } .plate-blurb { order: 2; } .plate-rec { order: 3; }
+.plate-say { margin: 6px 0 0 !important; font: italic 1.15em/1.3 'NC Quote', var(--serif); color: var(--gilt-1); }
+
+/* Tall phones: the spare height goes to the people, not to gaps */
+@media (min-height: 780px) {
+  :root { --av: 68px; --opp-h: 96px; --me-h: 56px; }
+  .opp-card .avatar { --av: 4.1em; max-width: 76px; max-height: 76px; }
+  .lineup { gap: 10px 4px; }
+  .player .name { font-size: 1.42em; }
+  .player.opp .who { gap: 6px; }
+}
+
+/* Tall phones: the ladder's next rung in the height that was empty above the start button */
+.ladder-teaser { display: none; }
+@media (min-height: 820px) {
+  #solo-setup:not([hidden]) + .ladder-teaser:not([hidden]) { display: flex; }
+  .ladder-teaser { width: 100%; margin: 14px 0 0; padding: 12px 16px; flex-direction: column; align-items: flex-start; gap: 3px; border-radius: 14px; text-align: left;
+    background: var(--walnut); box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.12), inset 0 0 0 1px rgba(214, 176, 97, 0.3); }
+  .lt-kick { font: 0.66em/1.2 var(--caps); letter-spacing: 0.18em; text-transform: uppercase; background: var(--gilt); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lt-text { font: 1.12em/1.2 var(--serif); }
+  .lt-text::after { content: " →"; color: var(--gilt-solid); }
+}
+#over-review, #over-share, #over-new { font-size: 14px; padding: 0 4px; }
