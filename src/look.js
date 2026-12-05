@@ -39,7 +39,7 @@ export const LOOK = {
   },
   material: {
     // BAKED. Lacquer: 0 = matte, 1 = mirror-like coat. Pieces.
-    gloss: 0.72,
+    gloss: 0.45, // Option C: satin enamel
     // RUNTIME. Board sheen (the soft reflection of the light across the board), 0..1.
     boardSheen: 0.55,
     // RUNTIME. How strongly piece shadows darken the board, 0..1.

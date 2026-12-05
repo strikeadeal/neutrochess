@@ -1,0 +1,229 @@
+/* Option C: Poster (prototype; review/options/OPTIONS.md). Loaded after styles.css.
+   A printed sports poster, not a room: one flat ultramarine field, paper cards, a heavy expanded grotesque
+   (Archivo, OFL) for names and numbers, lemon for the one thing that starts something, tomato only for danger.
+   No gradients, no glows, no bevels. The opponents are printed tiles (tiles.js). Both views share this chrome. */
+
+@font-face { font-family: 'NC Display'; src: url(fonts/archivo-display.woff2) format('woff2'); font-weight: 800 900; font-stretch: 100% 125%; font-display: swap; }
+@font-face { font-family: 'NC Text'; src: url(fonts/archivo-text.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
+
+:root {
+  --blue: #2337C6; --blue-deep: #1A2A9C; --blue-ink: #101C78;
+  --paper: #FBFAF7; --paper-2: #ECEEF6; --ink: #0F1226; --ink-dim: #4B5175;
+  --lemon: #FFD84A; --tomato: #FF5A36;
+  --on-blue-dim: #C3C9F0;
+  --display: 'NC Display', 'Arial Black', system-ui, sans-serif;
+  --serif: var(--display);
+  --bg: var(--blue); --bg-elev: var(--blue-deep); --bg-elev2: #3247D4; --bar: var(--blue-deep);
+  --text: var(--paper); --text-dim: var(--on-blue-dim);
+  --accent: var(--lemon); --accent-ink: var(--ink); --danger: var(--tomato);
+  --brass: var(--lemon); --lacquer: var(--blue-deep);
+  --hair: rgba(251, 250, 247, 0.16);
+  /* 2D board: printed paper and cornflower, matching the 3D board's re-rendered squares */
+  --light: #EDEEF2; --dark: #6D86E6; --coord-on-light: #3F55C4; --coord-on-dark: #FBFAF7; --dot: rgba(15, 18, 38, 0.28);
+  --hl: rgba(255, 216, 74, 0.62); --hl-sel: rgba(255, 216, 74, 0.85);
+}
+body { font-family: 'NC Text', -apple-system, system-ui, sans-serif; }
+.big, .card-title, #over-title, #beat-title, .sub-head h2, #story-title, .brand h1 { font-family: var(--display); font-weight: 900; font-stretch: 125%; text-transform: uppercase; letter-spacing: -0.01em; }
+
+/* Paper: a card printed on the poster. Everything inside reads ink on paper. */
+.card, .sheet, :where([data-view="3d"]) .sheet, .resume-card {
+  --text: var(--ink); --text-dim: var(--ink-dim); --hair: rgba(15, 18, 38, 0.12); --lacquer: var(--paper-2); --bg-elev2: var(--paper-2);
+  color: var(--ink); background: var(--paper); box-shadow: none; border-radius: 6px;
+}
+
+/* ---------- The field ---------- */
+.screen, :where([data-view="3d"]) .game, :where([data-view="2d"]) .game { background: var(--blue); }
+
+/* ---------- Home: a feed of cards, each one ready to start ---------- */
+#mode-pick, #home > .home-foot { display: none; }
+.home-head { min-height: 64px; }
+.brand-mark { display: none; }
+.brand h1 { font-size: min(1.2em, 24px); font-stretch: 112%; line-height: 1; color: var(--paper); }
+.tool { color: var(--paper); font-weight: 600; }
+
+.resume { gap: 10px; margin: 2px 0 14px; }
+.resume-card { padding: 10px 12px 10px 10px; }
+.resume-card.minor { background: var(--paper); }
+.rc-kick { font: 900 0.7em/1.2 var(--display); font-stretch: 125%; letter-spacing: 0.06em; text-transform: uppercase; color: var(--blue); }
+.rc-title { font: 800 1.2em/1.1 var(--display); font-stretch: 112%; }
+.rc-go, .minor .rc-go { border-radius: 6px; background: var(--lemon); color: var(--ink); box-shadow: none; }
+.thumb { border-radius: 2px; box-shadow: none; }
+
+.card { margin: 0 0 14px; padding: 14px 14px 0; color-scheme: light; } /* native controls (the theme menu) draw light on paper */
+/* each card's start button stays in reach while any of its card is on screen */
+.card-go { position: sticky; bottom: 0; z-index: 2; border-radius: 0 0 6px 6px !important; }
+.card .panel { display: block; }
+.card-title { margin: 2px 2px 12px; font-size: 1.35em; line-height: 1; color: var(--ink); }
+.card-go { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; margin: 12px -14px 0; width: calc(100% + 28px); height: auto; min-height: 60px; padding: 10px 16px; border-radius: 0; }
+.card-go .go-label { font: 900 1em/1.1 var(--display); font-stretch: 112%; text-transform: uppercase; letter-spacing: 0.01em; }
+.card-go .go-sub { font-size: 0.78em; font-weight: 600; opacity: 0.8; }
+.link-btn { display: block; width: calc(100% + 28px); margin: 0 -14px; min-height: 48px; border-top: 1px solid rgba(15, 18, 38, 0.12); font-weight: 700; color: var(--blue); }
+
+/* Opponents: eight tiles, one row of four per room-colour run; the chosen tile gets an ink frame and lifts */
+.lineup { gap: 8px 0; }
+.opp-card { padding: 4px 0; gap: 6px; }
+.opp-card .avatar, .avatar { border-radius: 4px; background: none; box-shadow: none; }
+.opp-card .avatar { --av: 3.6em; max-width: 72px; max-height: 72px; }
+.opp-card[aria-checked="true"] .avatar { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--ink); transform: none; }
+.opp-card .nm { font-weight: 700; color: var(--ink-dim); }
+.opp-card[aria-checked="true"] .nm { background: var(--ink); color: var(--paper); border-radius: 3px; }
+.won { background: var(--blue); box-shadow: 0 0 0 2px var(--paper); border-radius: 50%; right: -2px; bottom: -2px; }
+.won::after { border-color: var(--paper); }
+.avatar svg, :where([data-view="3d"]) .avatar svg { border-radius: 3px; }
+.tile-num { font: 700 13px/1 'NC Text', system-ui, sans-serif; letter-spacing: 0.02em; }
+.tile-sym { font: 900 44px/1 var(--display); font-stretch: 125%; letter-spacing: -0.03em; }
+
+/* The chosen opponent: name huge, the rest small */
+.plate { margin: 12px 0 14px; padding: 12px 0 10px; border-radius: 0; background: none; box-shadow: none; border-top: 3px solid var(--ink); }
+#plate-name { font: 900 1.9em/0.95 var(--display); font-stretch: 125%; text-transform: uppercase; letter-spacing: -0.015em; }
+.plate .chip { background: var(--blue); color: var(--paper); border-radius: 3px; font-weight: 800; letter-spacing: 0.02em; box-shadow: none; }
+.plate-blurb { font: 500 0.98em/1.35 'NC Text', system-ui, sans-serif !important; color: var(--ink); }
+.pips i { border-radius: 1px; background: rgba(15, 18, 38, 0.14); }
+.pips i.on { background: var(--blue); }
+
+/* Pick-one controls: a printed strip; the choice is solid ink */
+.segmented { border-radius: 6px; background: var(--paper-2); box-shadow: none; }
+.segmented button { border-radius: 4px; font-weight: 700; }
+.segmented button[aria-checked="true"] { background: var(--ink); color: var(--paper); box-shadow: none; }
+.seg-piece.half { box-shadow: 0 0 0 2px var(--ink-dim); }
+.field-label { color: var(--ink-dim); font-weight: 700; }
+.toggle input, :where([data-view="3d"]) .toggle input { background: #C9CCDB; box-shadow: none; }
+.toggle input:checked, :where([data-view="3d"]) .toggle input:checked { background: var(--blue); }
+
+/* The ladder card: the rung number is the poster */
+.ladder-card .lc-body { display: flex; align-items: center; gap: 14px; }
+.lc-num { font: 900 4.6em/0.8 var(--display); font-stretch: 125%; color: var(--blue); letter-spacing: -0.04em; min-width: 1.1em; }
+.lc-text { margin: 0; display: flex; flex-direction: column; gap: 4px; font: 800 1.2em/1.1 var(--display); font-stretch: 112%; }
+.lc-text small { font: 600 0.68em/1.3 'NC Text', system-ui, sans-serif; color: var(--ink-dim); }
+
+.duo-card, .pz-card { background: var(--paper-2); box-shadow: none; border-radius: 6px; }
+.name-field input { background: var(--paper); box-shadow: inset 0 0 0 1.5px rgba(15, 18, 38, 0.2); border-radius: 4px; color: var(--ink); }
+.name-field input::placeholder { color: #7A7F9C; }
+.vs { font: 900 1.1em/1 var(--display); font-stretch: 125%; color: var(--blue); text-transform: uppercase; }
+.duo-h2h { color: var(--blue); }
+.pz-big b { font: 900 3em/0.9 var(--display); font-stretch: 125%; letter-spacing: -0.03em; color: var(--blue); }
+.pz-stats b { font: 900 1.4em/1 var(--display); font-stretch: 112%; }
+.pz-daily, .pz-theme { background: var(--paper-2); box-shadow: none; border-radius: 6px; }
+.pz-daily.done .pz-tick { background: var(--blue); }
+.note, details.note summary { color: var(--ink-dim); }
+
+/* ---------- Buttons ---------- */
+.primary, :where([data-view="3d"]) .primary { background: var(--lemon); color: var(--ink); box-shadow: none; border-radius: 6px; font-weight: 800; }
+.secondary, :where([data-view="3d"]) .secondary { background: none; color: inherit; box-shadow: inset 0 0 0 2px currentColor; border-radius: 6px; }
+.danger { background: var(--tomato); color: var(--ink); border-radius: 6px; }
+.primary:active, .secondary:active, .danger:active { filter: none; transform: translateY(1px); }
+
+/* ---------- Game screen (both views) ---------- */
+.player.opp, :where([data-view="3d"]) .player.opp, :where([data-view="2d"]) .player.opp { background: none; box-shadow: none; }
+:where([data-view="3d"]) .avatar, .avatar { border-radius: 4px; box-shadow: none !important; }
+.player .name { font: 900 1.15em/1 var(--display); font-stretch: 125%; text-transform: uppercase; letter-spacing: -0.005em; color: var(--paper); }
+.player.me .name { font-size: 1.05em; }
+.player .chip { background: rgba(251, 250, 247, 0.16) !important; color: var(--paper); box-shadow: none !important; border-radius: 3px; font-weight: 700; }
+.player.to-move .name { color: var(--lemon); }
+.player.opp.to-move .name::after { background: var(--lemon); border-radius: 1px; }
+.bubble, :where([data-view="3d"]) .bubble { background: var(--paper); color: var(--ink); box-shadow: none; border-radius: 6px; font-weight: 600; }
+.bubble::before, :where([data-view="3d"]) .bubble::before { border-right-color: var(--paper); }
+.bubble .dots i { background: var(--ink-dim); }
+
+/* The moves: a paper strip; the current move is lemon */
+.movebar, :where([data-view="3d"]) .movebar, :where([data-view="2d"]) .movebar { background: var(--paper); border-radius: 6px; box-shadow: none; margin-left: 10px; margin-right: 10px; }
+.moves .san { color: var(--ink); font-weight: 700; }
+.moves .num { color: var(--ink-dim); }
+.moves .san[aria-current="true"] span, :where([data-view="3d"]) .moves .san[aria-current="true"] span, :where([data-view="2d"]) .moves .san[aria-current="true"] span { background: var(--lemon); color: var(--ink); border-radius: 3px; box-shadow: none; }
+.movebar button, .movebar .nav { color: var(--ink); }
+
+:where([data-view="3d"]) .status, :where([data-view="2d"]) .status { padding: 6px 12px; border-radius: 4px; background: rgba(251, 250, 247, 0.14); box-shadow: none; color: var(--paper); }
+body[data-state="player"] .status { background: var(--lemon) !important; color: var(--ink) !important; box-shadow: none !important; }
+.status.alert { background: var(--tomato) !important; color: var(--ink) !important; }
+
+/* The console: an ink bar, white keys */
+.actions, :where([data-view="3d"]) .actions { background: var(--ink); border-top: 0; box-shadow: none; gap: 0; }
+.action, :where([data-view="3d"]) .action { background: none; box-shadow: none; border-radius: 0; color: var(--paper); font-weight: 700; }
+.action:active:not(:disabled), :where([data-view="3d"]) .action:active:not(:disabled) { transform: none; background: rgba(251, 250, 247, 0.1); }
+.action[aria-pressed="true"], :where([data-view="3d"]) .action[aria-pressed="true"], .action.ready:not(:disabled), :where([data-view="3d"]) .action.ready:not(:disabled) { transform: none; background: var(--lemon); color: var(--ink); box-shadow: none; }
+
+/* ---------- Sheets ---------- */
+.sheet, :where([data-view="3d"]) .sheet { border-radius: 10px 10px 0 0; }
+.sheet h2 { font: 900 1.4em/1 var(--display); font-stretch: 125%; text-transform: uppercase; }
+.grabber { background: rgba(15, 18, 38, 0.25); }
+.row, :where([data-view="3d"]) .row { border-bottom-color: rgba(15, 18, 38, 0.1); }
+.row.accent { color: var(--blue); }
+.list-head { font: 900 0.72em/1.2 var(--display); font-stretch: 125%; letter-spacing: 0.06em; text-transform: uppercase; color: var(--blue); }
+.go { background: var(--paper-2); box-shadow: none; border-radius: 6px; }
+.go svg { color: var(--blue); }
+:where([data-view="3d"]) .themes [data-theme="sage"], .themes [data-theme="sage"] { --tl: #EDEEF2; --td: #6D86E6; --fr: #0F1226; }
+.themes [aria-checked="true"] i { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink); }
+.themes [aria-checked="true"] span { background: var(--ink); color: var(--paper); }
+
+/* The result card: the result is the headline */
+#sheet-over { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 8px; text-align: center; }
+#sheet-over > * { grid-column: 1 / -1; }
+#sheet-over .btn-pair { display: contents; }
+#sheet-over .over-head { flex-direction: column; gap: 10px; margin: 4px 0 4px; }
+#sheet-over .avatar.big { --av: 72px; }
+#sheet-over .bubble.static { margin: 0; flex: none; background: var(--paper-2); padding: 8px 14px; }
+#sheet-over .bubble.static::before { left: 50%; top: -6px; margin: 0 0 0 -6px; border: 6px solid transparent; border-top: 0; border-bottom-color: var(--paper-2); }
+#over-title { font-size: 3em; line-height: 0.9; margin: 6px 0 6px; color: var(--blue); letter-spacing: -0.03em; }
+#over-marks { margin: 8px auto 4px; padding: 6px 12px; border-radius: 4px; background: var(--ink); color: var(--paper); font-weight: 700; width: fit-content; max-width: 100%; }
+#over-marks:empty { display: none; }
+#over-rematch { grid-column: 1 / -1; order: 1; margin-top: 12px; height: 56px; font: 900 1.05em/1 var(--display); font-stretch: 125%; text-transform: uppercase; }
+#over-review, #over-share, #over-new { grid-column: auto; order: 2; margin-top: 8px; height: 48px; font-size: 14px; padding: 0 4px; }
+
+.report thead th { font: 800 11px/1 'NC Text', sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-dim); }
+.report .acc th, .report .acc td { font: 900 1.6em/1 var(--display); font-stretch: 112%; color: var(--blue); }
+
+/* ---------- Records and Settings: type on the field ---------- */
+.sub-head { background: var(--blue); position: relative; z-index: 1; padding-bottom: 8px; }
+.sub-head h2 { font-size: min(2.1em, 46px); line-height: 1; color: var(--paper); }
+.back { color: var(--paper); font-weight: 700; }
+.rec-head { font: 900 0.78em/1.2 var(--display); font-stretch: 125%; letter-spacing: 0.06em; text-transform: uppercase; color: var(--lemon); }
+.rec-table thead th { font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--on-blue-dim); }
+.rec-table td { font: 900 1.15em/1 var(--display); font-stretch: 112%; }
+.rec-table tr.beaten td:nth-child(2) { color: var(--lemon); }
+.rt-name { font-weight: 700; }
+#settings .row, #records .row { border-bottom-color: rgba(251, 250, 247, 0.14); }
+#settings .segmented, #settings .toggle input { background: var(--blue-deep); }
+#settings .segmented button[aria-checked="true"] { background: var(--lemon); color: var(--ink); }
+#settings .toggle input:checked { background: var(--lemon); }
+#settings .toggle input:checked::before { background: var(--ink); }
+
+/* ---------- Story: the ladder is a fixture list ---------- */
+#story-title { font-size: min(2.1em, 46px); }
+.ladder-status { font: 800 1.15em/1.2 var(--display); font-stretch: 112%; color: var(--paper); }
+.room .rec-head { font: 900 0.78em/1.2 var(--display); font-stretch: 125%; letter-spacing: 0.06em; color: var(--lemon); border-top: 2px solid var(--paper); padding-top: 10px; }
+.rungs { gap: 0; }
+.rung { min-height: 3.6em; border-radius: 0; background: none; box-shadow: none; border-bottom: 1px solid rgba(251, 250, 247, 0.18); padding: 6px 8px 6px 0; }
+.rung-no { font: 900 1.7em/1 var(--display); font-stretch: 125%; width: 1.5em; color: var(--paper); letter-spacing: -0.03em; }
+.rung .avatar { box-shadow: none; }
+.rung-name { font: 900 1.05em/1.05 var(--display); font-stretch: 125%; text-transform: uppercase; }
+.rung.climbed { box-shadow: none; }
+.rung.climbed .rung-no { color: var(--paper); }
+.rung-won { background: var(--paper); border-radius: 4px; box-shadow: none; }
+.rung-won::after { border-color: var(--blue); }
+.rung.next { background: var(--lemon); color: var(--ink); box-shadow: none; border-radius: 4px; border-bottom-color: transparent; padding-left: 8px; margin: 4px 0; --text-dim: var(--ink-dim); }
+.rung.next .rung-no { color: var(--ink); }
+.rung.next .rung-next { background: var(--ink); color: var(--lemon); border-radius: 3px; }
+.rung.locked { background: none; box-shadow: none; color: var(--on-blue-dim); }
+.rung.locked .avatar { filter: none; opacity: 0.4; }
+.rung.locked .rung-no { color: rgba(251, 250, 247, 0.4); }
+.rung.boss:not(.locked) { background: var(--ink); }
+
+/* A story card: the whole screen takes the room's colour (front room lemon, long tables tomato, back room ink) */
+#story-scene:has(.room-0) { background: var(--lemon); --text: var(--ink); --text-dim: var(--ink-dim); --accent: var(--blue); color: var(--ink); }
+#story-scene:has(.room-1) { background: var(--tomato); --text: var(--ink); --text-dim: #3B1C14; --accent: var(--ink); color: var(--ink); }
+#story-scene:has(.room-2), #story-scene.dark { background: var(--ink); }
+#story-scene:has(.room-0) .primary, #story-scene:has(.room-1) .primary { background: var(--ink); color: var(--paper); }
+#story-scene:has(.room-0) .secondary, #story-scene:has(.room-1) .secondary { color: var(--ink); }
+.beat-art .avatar { --av: 8em; max-width: 160px; max-height: 160px; border-radius: 6px; box-shadow: 0 0 0 4px currentColor !important; }
+.beat-kick { font: 900 0.78em/1.2 var(--display); font-stretch: 125%; letter-spacing: 0.08em; color: inherit; }
+#beat-title { font-size: min(3em, 64px); line-height: 0.9; letter-spacing: -0.03em; }
+.beat-text.said { font: 600 1.25em/1.35 'NC Text', system-ui, sans-serif; color: inherit; }
+.beat-facts { background: rgba(15, 18, 38, 0.08); box-shadow: none; border-radius: 6px; }
+.beat-art .emblem { background: var(--lemon); border-radius: 6px; }
+
+@media (min-height: 780px) {
+  :root { --av: 64px; --opp-h: 92px; }
+  .player .name { font-size: 1.3em; }
+}
+.pz-theme select { background-color: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1.5px rgba(15, 18, 38, 0.25); border-radius: 4px; }
+.ladder-rules, .ladder-rules * { color: var(--on-blue-dim) !important; }

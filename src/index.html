@@ -19,6 +19,7 @@
    'flat' was the 3D build's top-down view, which 2D replaced. */
 try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(localStorage.getItem('neutrochess:v1:view')).data.view) ? '2d' : '3d'; } catch { document.documentElement.dataset.view = '3d'; }</script>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="option.css"><!-- prototype: Option C, Poster (review/options/OPTIONS.md) -->
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -92,7 +93,6 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
       <header class="home-head">
         <div class="brand"><span class="brand-mark" id="brand-mark" aria-hidden="true"></span><h1 id="home-title">NeutroChess</h1></div>
         <div class="tools">
-          <button class="tool" id="go-story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 3v18M16.5 3v18M7.5 7h9M7.5 12h9M7.5 17h9"/></svg><span>Story</span></button>
           <button class="tool" id="go-records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5.5H5.5A3 3 0 0 0 8 10M16 5.5h2.5A3 3 0 0 1 16 10M12 13v4M9 20h6M10 17h4"/></svg><span>Records</span></button>
           <button class="tool" id="go-settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></svg><span>Settings</span><i class="badge" id="settings-dot" hidden></i></button>
         </div>
@@ -112,7 +112,10 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
         <button role="tab" id="tab-puzzle" data-mode="puzzle" aria-controls="puzzle-setup"><span class="seat-art" aria-hidden="true"><i class="pc-ico" data-piece="wn"></i><i class="kdot k-best"><svg viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></svg></i></span><span class="seat-name">Puzzles</span></button>
       </div>
 
-      <div class="panel" id="solo-setup" role="tabpanel" aria-labelledby="tab-solo">
+      <!-- Option C: a feed of ready-to-start cards, one per way to play, each with its own start button -->
+      <section class="card" data-card="solo" aria-labelledby="card-solo-title">
+      <h2 class="card-title" id="card-solo-title">Play the computer</h2>
+      <div class="panel" id="solo-setup">
         <ul class="lineup" id="opponents" role="radiogroup" aria-label="Opponent"></ul>
         <div class="plate" id="opp-plate">
           <p class="plate-name"><span id="plate-name"></span><span class="chip" id="plate-level"></span></p>
@@ -129,8 +132,19 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
         </div>
         <label class="row toggle home-feedback" id="home-fb-row"><span>Move feedback<small>Rates your moves as you play</small></span><input type="checkbox" id="home-feedback" role="switch"></label>
       </div>
+      <button class="primary card-go" data-go="solo"><span class="go-label"></span><small class="go-sub"></small></button>
+      </section>
 
-      <div class="panel" id="duo-setup" role="tabpanel" aria-labelledby="tab-duo" hidden>
+      <section class="card ladder-card" data-card="story" aria-labelledby="card-story-title">
+        <h2 class="card-title" id="card-story-title">The ladder</h2>
+        <div class="lc-body"><b class="lc-num" id="lc-num" aria-hidden="true"></b><p class="lc-text"><span id="lc-who"></span><small id="lc-sub"></small></p></div>
+        <button class="primary card-go" data-go="story"><span class="go-label"></span><small class="go-sub"></small></button>
+        <button class="link-btn" id="go-story">See all ten rungs</button>
+      </section>
+
+      <section class="card" data-card="duo" aria-labelledby="card-duo-title">
+      <h2 class="card-title" id="card-duo-title">Two players</h2>
+      <div class="panel" id="duo-setup">
         <div class="duo-card">
           <label class="name-field"><span>Player 1</span><input id="name-1" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" placeholder="Name (optional)"></label>
           <span class="vs" aria-hidden="true">v</span>
@@ -139,10 +153,18 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
         </div>
         <!-- the colour field moves here from the Computer panel (one control, one remembered choice) -->
         <label class="row toggle"><span>Turn the board<small>The player to move sits at the bottom</small></span><input type="checkbox" id="home-turn" role="switch"></label>
+        <div class="field"><p class="field-label" id="duo-color-label">Player 1 plays</p>
+          <div class="segmented" id="duo-color" role="radiogroup" aria-labelledby="duo-color-label">
+            <button role="radio" data-color="w">White</button><button role="radio" data-color="r">Random</button><button role="radio" data-color="b">Black</button>
+          </div></div>
         <p class="note">Pass the phone after each move. Hints and takebacks are counted for each player, and both are rated after the game.</p>
       </div>
+      <button class="primary card-go" data-go="duo"><span class="go-label"></span><small class="go-sub"></small></button>
+      </section>
 
-      <div class="panel" id="puzzle-setup" role="tabpanel" aria-labelledby="tab-puzzle" hidden>
+      <section class="card" data-card="puzzle" aria-labelledby="card-puzzle-title">
+      <h2 class="card-title" id="card-puzzle-title">Puzzles</h2>
+      <div class="panel" id="puzzle-setup">
         <div class="pz-card">
           <p class="pz-big"><b id="pz-rating">1200</b><span>Puzzle rating</span></p>
           <div class="pz-stats">
@@ -166,6 +188,8 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
           <p>Find the best move; the opponent's replies play by themselves. A clean solve raises your rating. A wrong move, a hint that shows the piece or the move, or the solution lowers it. The first hint, a nudge, costs half. Only your first try at a puzzle counts.</p>
         </details>
       </div>
+      <button class="primary card-go" data-go="puzzle"><span class="go-label"></span><small class="go-sub"></small></button>
+      </section>
     </div>
     <div class="home-foot">
       <button class="primary" id="play"><span id="play-label">Play</span><small id="play-sub"></small></button>

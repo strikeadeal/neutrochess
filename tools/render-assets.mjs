@@ -264,10 +264,11 @@ void main() {
   vec3 p = ro + rd * t, n = normal(p), v = -rd;
   bool brass = res.y > 0.5;
   bool black = uColor == 1;
-  vec3 alb = black ? vec3(0.032, 0.028, 0.026) : vec3(0.76, 0.67, 0.52);
-  float rough = black ? 0.26 : 0.36;
+  // Option C (Poster): paper-white and ink-navy satin enamel; the trim is a lemon enamel bead, not brass
+  vec3 alb = black ? vec3(0.030, 0.034, 0.070) : vec3(0.80, 0.80, 0.78);
+  float rough = black ? 0.34 : 0.42;
   float spec0 = 0.04;
-  if (brass) { alb = vec3(0.0); rough = 0.3; }
+  if (brass) { alb = vec3(1.0, 0.70, 0.05); rough = 0.3; brass = false; }
   vec3 brassF0 = vec3(0.95, 0.66, 0.26);
   float occ = ao(p, n);
   float shk = shadow(p + n * 0.004, uKey);
@@ -354,14 +355,14 @@ vec3 limestone(vec2 q, float seed) {
   return c;
 }
 vec3 squareMat(bool dark, vec2 q, float seed) {
-  if (uTheme == 0) return dark ? wood(q, seed, vec3(0.33, 0.53, 0.33), vec3(0.25, 0.43, 0.26), 2.6, 0.3)
-                               : wood(q, seed, vec3(0.90, 0.87, 0.76), vec3(0.82, 0.78, 0.65), 2.2, 0.15);
+  // Option C (Poster): printed squares, paper and a light cornflower (black pieces need the contrast), with only a whisper of grain
+  if (uTheme == 0) { float g = fbm((q + seed * 3.1) * vec2(1.4, 7.0)); return dark ? mix(vec3(0.39, 0.50, 0.91), vec3(0.43, 0.54, 0.95), g) : mix(vec3(0.93, 0.93, 0.91), vec3(0.97, 0.97, 0.95), g); }
   if (uTheme == 1) return dark ? wood(q, seed, vec3(0.56, 0.36, 0.21), vec3(0.40, 0.24, 0.13), 2.6, 0.6)
                                : wood(q, seed, vec3(0.92, 0.82, 0.65), vec3(0.84, 0.72, 0.53), 2.0, 0.15);
   return dark ? slate(q, seed) : limestone(q, seed);
 }
 vec3 frameMat(vec2 q, float seed) {
-  if (uTheme == 0) return wood(q, seed, vec3(0.46, 0.33, 0.20), vec3(0.33, 0.22, 0.12), 2.4, 0.8); // oak
+  if (uTheme == 0) return mix(vec3(0.045, 0.05, 0.10), vec3(0.06, 0.065, 0.13), fbm(q * 2.0 + seed)); // Option C: ink lacquer frame
   if (uTheme == 1) return wood(q, seed, vec3(0.30, 0.18, 0.10), vec3(0.19, 0.11, 0.06), 2.6, 0.6); // walnut
   return slate(q * 0.8, seed) * 0.55; // dark slate
 }

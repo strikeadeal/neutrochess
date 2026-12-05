@@ -1,7 +1,8 @@
 // NeutroChess UI. Main thread only does cheap work: legal moves for one position, DOM updates.
 // All searching happens in engine-worker.js.
 import { Position, START_FEN, WHITE, BLACK, FLAG_CASTLE, moveFrom, moveTo, movePromo, sqName } from './chess.js';
-import { OPPONENTS, STORY_CAST, opponentById, avatarSvg } from './opponents.js';
+import { OPPONENTS, STORY_CAST, opponentById } from './opponents.js';
+import { avatarSvg } from './tiles.js'; // Option C: the opponents as numbered tiles
 import { RUNGS, BOSS, CHAPTERS, RULES, rungIndex, nextRung, isBeaten, complete, canPlay, colourFor, settle, introScene, onwardScene, pendingScene, markSeen } from './story.js';
 import { createStore } from './store.js';
 import { classify, moveInfo, accuracy, CATEGORIES, KEY, MATE } from './review.js';
@@ -1946,6 +1947,23 @@ function renderStart() {
   $('play').setAttribute('aria-label', `${label}. ${sub}.`);
   // The colour control's label names who it's for.
   $('color-label').textContent = homeMode === 'duo' ? `${p1} plays` : 'You play';
+  renderCards();
+}
+// Option C: each card names exactly what its own button starts.
+function renderCards() {
+  const [a, b] = settings.names.map(cleanName), o = opponentById(homeOpp), p1 = a || 'Player 1';
+  const colour = { w: 'White', b: 'Black', r: 'a random colour' }[homeColor];
+  const set = (mode, label, sub) => { const el = document.querySelector(`.card-go[data-go="${mode}"]`); el.querySelector('.go-label').textContent = label; el.querySelector('.go-sub').textContent = sub; el.setAttribute('aria-label', `${label}. ${sub}.`); };
+  set('solo', `Play ${o.name} ${homeColor === 'r' ? 'with a random colour' : `as ${colour}`}`, `Move feedback ${settings.feedback ? 'on' : 'off'}`);
+  set('duo', `Play ${p1} v ${b || 'Player 2'}`, `${p1} plays ${colour} · the board ${settings.turn ? 'turns' : 'stays put'}`);
+  set('puzzle', puzzleInProgress() ? 'Continue the puzzle' : 'Start a puzzle', `${{ easier: 'Easier', normal: 'Normal', harder: 'Harder' }[settings.pdiff] || 'Normal'} · ${PRACTICE[settings.ptheme] ? PRACTICE[settings.ptheme][0] : 'any theme'}`);
+  $('duo-color-label').textContent = `${p1} plays`; $('color-label').textContent = 'You play';
+  for (const c of $('duo-color').querySelectorAll('button')) c.setAttribute('aria-checked', String(c.dataset.color === homeColor));
+  const sp = storyData(), n = nextRung(sp), done = complete(sp), sg = storyInProgress(), t = sg ? opponentById(sg.opp) : opponentById(RUNGS[done ? BOSS : n].id);
+  $('lc-num').textContent = sg ? rungIndex(t.id) + 1 : done ? '10' : n + 1;
+  $('lc-who').textContent = sg ? `Your game against ${t.name}` : done ? 'Every rung beaten' : n ? `${t.name} is next` : 'Pip, at the bottom';
+  $('lc-sub').textContent = sg ? `${rungOf(t.id)} · move ${Math.floor(sg.moves.length / 2) + 1}` : done ? 'Replay any rung, or Neutro again' : `${plural(n, 'rung')} climbed · club rules`;
+  set('story', sg ? `Continue against ${t.name}` : `Play ${t.name} as ${colourName(colourFor(sp))}`, `${rungOf(t.id)} · club rules`);
 }
 
 // The selected opponent's nameplate (the same plate the game shows across the board).
@@ -1966,13 +1984,9 @@ function renderHome() {
     const on = b.dataset.mode === homeMode;
     b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
   }
-  $('solo-setup').hidden = isDuo || isPz; $('duo-setup').hidden = !isDuo; $('puzzle-setup').hidden = !isPz;
-  // One colour control, one remembered choice: it sits in whichever panel needs it (move feedback is off in two-player games).
-  const cf = $('color-field');
-  if (isDuo && cf.parentNode !== $('duo-setup')) $('duo-setup').insertBefore(cf, $('duo-setup').querySelector('.toggle'));
-  else if (!isDuo && cf.parentNode !== $('solo-setup')) $('solo-setup').insertBefore(cf, $('home-fb-row'));
+  // Option C: every card is on screen at once; the colour control stays on the computer's card (two players have their own)
   renderResume();
-  if (isPz) renderPuzzleHome();
+  renderPuzzleHome();
   $('name-1').value = settings.names[0]; $('name-2').value = settings.names[1];
   $('home-turn').checked = settings.turn;
   $('home-feedback').checked = settings.feedback;
@@ -2521,6 +2535,21 @@ function wire() {
     abandoned = () => closeHome(() => startFromHome(starting));
     if (g && !g.result && g.moves.length) { openSheet('sheet-abandon'); return; }
     abandoned();
+  });
+  // Option C: each card's own start button. Computer, two players and puzzles go through the start button's path
+  // (it asks before replacing a game in progress); the ladder's is the ladder's own Play.
+  for (const b of document.querySelectorAll('.card-go')) b.addEventListener('click', () => {
+    const m = b.dataset.go;
+    if (m === 'story') { $('story-play').click(); return; }
+    if (homeMode !== m) { homeMode = settings.mode = m; persistSettings(); renderStart(); }
+    $('play').click();
+  });
+  $('duo-color').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    homeColor = b.dataset.color;
+    for (const c of $('color-pick').querySelectorAll('button')) c.setAttribute('aria-checked', String(c.dataset.color === homeColor));
+    renderStart();
   });
   $('abandon-confirm').addEventListener('click', () => { closeSheet(false); abandoned(); });
   $('pz-daily').addEventListener('click', () => fromHome('daily'));
