@@ -37,6 +37,15 @@ function fitViewport() {
     if (sh > h && sh - h < 140) h = sh;
   }
   document.documentElement.style.setProperty('--app-h', h + 'px');
+  fitHead();
+}
+// Home's header is one line at 375 px with the iPhone's fonts, Story's button included (§24). Where the fonts are wider
+// (or the text is larger) and it would wrap, the knight beside the name gives way first; if that isn't enough, it wraps.
+function fitHead() {
+  const head = document.querySelector('.home-head'), top = (sel) => head.querySelector(sel).getBoundingClientRect().top;
+  const wraps = () => top('.tools') > top('.brand') + 8;
+  head.classList.remove('tight');
+  if (wraps()) { head.classList.add('tight'); if (wraps()) head.classList.remove('tight'); }
 }
 const safe = params.get('debugsafe'); // e.g. ?debugsafe=59,34 to preview notch/home-indicator insets off-device
 if (safe) {
@@ -454,13 +463,15 @@ function newStory(id) {
   store.loadGame('story-game'); // re-sync revision: starting fresh deliberately replaces a finished (or abandoned) Story game
   game = g;
   persist();
+  // An update waiting installs now, as the saved game starts, before it loads: once the board and its images are loading,
+  // Chromium held the old service worker and the update never switched over (found by offline.spec.js). The game survives the reload.
+  applyUpdateIfWaiting();
   if (planning) setPlanning(false, true);
   adopt(g);
   requestAnimationFrame(intro);
   sound.start();
   say(opp().lines.hi);
   announce(`${rungOf(id)}: ${opp().name}. You play ${color === 'w' ? 'white' : 'black'}. Club rules: no takebacks, no hints.`);
-  applyUpdateIfWaiting();
 }
 function startFromHome(mode = homeMode) {
   if (mode !== 'duo') { newGame(homeOpp, homeColor); return; }
@@ -2227,6 +2238,7 @@ function closeScene(restore = true) {
   $('story-scene').classList.remove('open');
   updateInert();
   if (subOpen === 'story') renderLadder();
+  applyUpdateIfWaiting(); // the card was all an update was waiting for, if it's between games
   if (!restore) return;
   const el = subOpen === 'story' ? (rung && $('story-body').querySelector(`[data-rung="${rung}"]`)) || $('story-play')
     : from && document.contains(from) && !from.closest('[inert], .sheet:not(.open)') ? from : homeOpen ? null : $('btn-options');

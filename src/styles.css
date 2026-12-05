@@ -523,6 +523,7 @@ svg { display: block; }
 :where([data-view="2d"]) .brand-mark { width: 34px; height: 34px; background-size: 100%; background-position: 0 0; }
 .brand h1 { margin: 0; font: 700 min(1.35em, 30px)/1.1 var(--serif); letter-spacing: -0.01em; }
 .tools { display: flex; gap: 4px; flex: none; margin-left: auto; }
+.home-head.tight .brand-mark { display: none; } /* only where the header would otherwise wrap (fitHead in app.js) */
 .tool { position: relative; min-width: max(3.4em, 44px); min-height: 48px; padding: 4px 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 12px; color: var(--text-dim); font-size: 0.68em; font-weight: 650; }
 .tool svg, .go svg, .back svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .tool:active { color: var(--text); background: rgba(255, 255, 255, 0.06); }
@@ -661,7 +662,7 @@ details.note p { margin: 0 0 4px; }
 /* The start button: always in reach, and it names what it starts. The fade above it shows the page goes on. */
 #home .screen-scroll, #story .screen-scroll { padding-bottom: 40px; }
 .home-foot { position: relative; margin-top: -36px; padding: 36px 16px calc(12px + var(--safe-b)); pointer-events: none; background: linear-gradient(180deg, rgba(24, 23, 21, 0), rgba(24, 23, 21, 0.85) 22px, #181715 36px); }
-.home-foot .primary { pointer-events: auto; }
+.screen.open .home-foot .primary { pointer-events: auto; } /* only while its screen is open: not while it slides away over the game */
 .home-foot .primary, .screen .primary { height: auto; min-height: 52px; padding: 8px 16px; line-height: 1.2; font-size: 1em; }
 
 .home-foot .primary { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
