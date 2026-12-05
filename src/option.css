@@ -50,7 +50,7 @@ body { font-family: 'NC Text', -apple-system, system-ui, sans-serif; }
 .thumb { border-radius: 2px; box-shadow: none; }
 
 .card { margin: 0 0 14px; padding: 14px 14px 0; color-scheme: light; } /* native controls (the theme menu) draw light on paper */
-/* each card's start button stays in reach while any of its card is on screen */
+
 .card-go { border-radius: 0 0 6px 6px !important; }
 /* the computer card is taller than an SE screen: its start button stays pinned (above the home indicator) while the card is in view */
 [data-card="solo"] .card-go { position: sticky; bottom: var(--safe-b); z-index: 2; }
