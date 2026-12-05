@@ -51,7 +51,8 @@ body { font-family: 'NC Text', -apple-system, system-ui, sans-serif; }
 
 .card { margin: 0 0 14px; padding: 14px 14px 0; color-scheme: light; } /* native controls (the theme menu) draw light on paper */
 /* each card's start button stays in reach while any of its card is on screen */
-.card-go { position: sticky; bottom: 0; z-index: 2; border-radius: 0 0 6px 6px !important; }
+.card-go { position: sticky; bottom: var(--safe-b); z-index: 2; border-radius: 0 0 6px 6px !important; } /* above the home indicator */
+#home .screen-scroll { padding-bottom: calc(24px + var(--safe-b)); }
 .card .panel { display: block; }
 .card-title { margin: 2px 2px 12px; font-size: 1.35em; line-height: 1; color: var(--ink); }
 .card-go { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; margin: 12px -14px 0; width: calc(100% + 28px); height: auto; min-height: 60px; padding: 10px 16px; border-radius: 0; }
