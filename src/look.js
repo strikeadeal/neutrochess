@@ -32,20 +32,20 @@ export const LOOK = {
     // BAKED. The lights move with the camera (a studio rig), so they look the same from either side of the board.
     // Key light: a large softbox over the player's left shoulder. azimuth = degrees to the left of the viewer's
     // line of sight (0 = from directly behind the player), elevation = degrees above the table.
-    key: { azimuth: 40, elevation: 55, strength: 2.4 },
+    key: { azimuth: 40, elevation: 58, strength: 2.9 }, // Option B: the sun, high over the left shoulder
     fill: { azimuth: -70, elevation: 25, strength: 0.35 }, // BAKED. Weak fill from the right.
     rim: { azimuth: 205, elevation: 28, strength: 1.3 }, // BAKED. Back light that outlines pieces (black on dark squares).
-    softness: 0.09, // BAKED. Shadow penumbra (bigger = softer).
+    softness: 0.04, // Option B: crisper, sunlit shadows. BAKED. Shadow penumbra (bigger = softer).
   },
   material: {
     // BAKED. Lacquer: 0 = matte, 1 = mirror-like coat. Pieces.
-    gloss: 0.72,
+    gloss: 0.16, // Option B: painted wood, matte
     // RUNTIME. Board sheen (the soft reflection of the light across the board), 0..1.
-    boardSheen: 0.55,
+    boardSheen: 0.2, // Option B: honed stone
     // RUNTIME. How strongly piece shadows darken the board, 0..1.
     shadow: 0.75,
     // RUNTIME. Darkening of the room around the board, 0..1.
-    vignette: 0.55,
+    vignette: 0.12, // Option B: daylight
   },
   motion: {
     // RUNTIME. All piece motion. Reduced Motion replaces these with short fades.

@@ -264,10 +264,11 @@ void main() {
   vec3 p = ro + rd * t, n = normal(p), v = -rd;
   bool brass = res.y > 0.5;
   bool black = uColor == 1;
-  vec3 alb = black ? vec3(0.032, 0.028, 0.026) : vec3(0.76, 0.67, 0.52);
-  float rough = black ? 0.26 : 0.36;
+  // Option B (Park Table): painted turned wood in daylight; matte, no brass trim (the trim takes the body's paint)
+  vec3 alb = black ? vec3(0.02, 0.022, 0.02) : vec3(0.84, 0.82, 0.76);
+  float rough = black ? 0.42 : 0.56;
   float spec0 = 0.04;
-  if (brass) { alb = vec3(0.0); rough = 0.3; }
+  if (brass) { brass = false; }
   vec3 brassF0 = vec3(0.95, 0.66, 0.26);
   float occ = ao(p, n);
   float shk = shadow(p + n * 0.004, uKey);
@@ -302,7 +303,7 @@ void main() {
   col += spec + refl;
   // rim outline: keeps black pieces readable on dark squares
   col += (black ? vec3(0.10, 0.10, 0.10) : vec3(0.03)) * pow(1.0 - nv, 3.0) * occ * (0.4 + 0.6 * clamp(dot(n, uRim) + 0.4, 0.0, 1.0));
-  col = aces(col * (black ? 1.0 : 0.6));
+  col = aces(col * (black ? 0.7 : 0.6)); // Option B: black stays black in full sun
   o = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);
 }`;
 
@@ -354,14 +355,16 @@ vec3 limestone(vec2 q, float seed) {
   return c;
 }
 vec3 squareMat(bool dark, vec2 q, float seed) {
-  if (uTheme == 0) return dark ? wood(q, seed, vec3(0.33, 0.53, 0.33), vec3(0.25, 0.43, 0.26), 2.6, 0.3)
-                               : wood(q, seed, vec3(0.90, 0.87, 0.76), vec3(0.82, 0.78, 0.65), 2.2, 0.15);
+  // Option B (Park Table): an inlaid granite table, pale grey and deep green, speckled
+  if (uTheme == 0) { vec2 s2 = q + seed * 4.3; float sp = fbm(s2 * 16.0), n = fbm(s2 * 2.2); // a coarse speckle: fine noise costs ~250 KB of WebP
+    vec3 c = dark ? mix(vec3(0.32, 0.47, 0.39), vec3(0.36, 0.52, 0.43), n) : mix(vec3(0.80, 0.81, 0.78), vec3(0.86, 0.87, 0.84), n);
+    c *= 1.0 - smoothstep(0.55, 0.75, sp) * (dark ? 0.09 : 0.06); return c; }
   if (uTheme == 1) return dark ? wood(q, seed, vec3(0.56, 0.36, 0.21), vec3(0.40, 0.24, 0.13), 2.6, 0.6)
                                : wood(q, seed, vec3(0.92, 0.82, 0.65), vec3(0.84, 0.72, 0.53), 2.0, 0.15);
   return dark ? slate(q, seed) : limestone(q, seed);
 }
 vec3 frameMat(vec2 q, float seed) {
-  if (uTheme == 0) return wood(q, seed, vec3(0.46, 0.33, 0.20), vec3(0.33, 0.22, 0.12), 2.4, 0.8); // oak
+  if (uTheme == 0) { float sp = fbm((q + seed) * 12.0); return mix(vec3(0.55, 0.56, 0.53), vec3(0.62, 0.63, 0.60), fbm(q * 1.5 + seed)) * (1.0 - smoothstep(0.6, 0.68, sp) * 0.2); } // Option B: cast concrete rim
   if (uTheme == 1) return wood(q, seed, vec3(0.30, 0.18, 0.10), vec3(0.19, 0.11, 0.06), 2.6, 0.6); // walnut
   return slate(q * 0.8, seed) * 0.55; // dark slate
 }

@@ -1,0 +1,203 @@
+/* Option B: Park Table (prototype; review/options/OPTIONS.md). Loaded after styles.css.
+   Chess outdoors, in daylight: a granite table under a tree, the park's own signage for every heading and button
+   (Overpass, OFL: a face drawn from road and wayfinding signs), deep park green for anything you press, sun yellow
+   for what is selected or yours to play. The only light option. The board comes first: Home is a sheet over it. */
+
+@font-face { font-family: 'NC Sign'; src: url(fonts/overpass.woff2) format('woff2'); font-weight: 300 800; font-display: swap; unicode-range: U+0000-00B6, U+00B8-FFFF; } /* its middle dot sits off-centre: the system's is used */
+
+:root {
+  --granite: #DDE0DA; --surface: #F7F8F5; --surface-2: #E9ECE6;
+  --ink: #16201B; --ink-dim: #4E5A53;
+  --green: #1E5A40; --green-deep: #143D2C; --sun: #F4C43A;
+  --sign-rule: inset 0 0 0 2px var(--green), inset 0 0 0 3.5px rgba(255, 255, 255, 0.55);
+  --serif: 'NC Sign', system-ui, sans-serif;
+  --bg: var(--granite); --bg-elev: var(--surface); --bg-elev2: var(--surface-2); --bar: var(--green);
+  --text: var(--ink); --text-dim: var(--ink-dim);
+  --accent: var(--green); --accent-ink: #ffffff;
+  --brass: var(--sun); --lacquer: var(--surface);
+  --hair: rgba(22, 32, 27, 0.12);
+  --light: #DADCD6; --dark: #5E8A72; --coord-on-light: #4C735E; --coord-on-dark: #F7F8F5; --dot: rgba(22, 32, 27, 0.3);
+  --hl: rgba(244, 196, 58, 0.55); --hl-sel: rgba(244, 196, 58, 0.8);
+  color-scheme: light;
+}
+body { font-family: 'NC Sign', system-ui, sans-serif; color: var(--ink); }
+.sign { font-family: 'NC Sign'; font-weight: 800; }
+
+/* ---------- The table under the tree ---------- */
+.screen { background: var(--granite); }
+:where([data-view="3d"]) .game, :where([data-view="2d"]) .game { background: url(assets/leaf-shade.webp) 50% 0 / cover no-repeat, var(--granite); }
+
+/* ---------- Home: a sheet over the board ---------- */
+#home { top: calc(var(--safe-t) + 104px); padding-top: 0; border-radius: 22px 22px 0 0; background: var(--granite); box-shadow: 0 -10px 30px rgba(22, 32, 27, 0.22); }
+#home::before { content: ""; display: block; flex: none; width: 40px; height: 5px; margin: 8px auto 0; border-radius: 3px; background: rgba(22, 32, 27, 0.25); }
+@media (max-height: 700px) { #home { top: calc(var(--safe-t) + 64px); } }
+.home-peek { display: none; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--safe-t) + 104px); z-index: 21; background: none; }
+@media (max-height: 700px) { .home-peek { height: calc(var(--safe-t) + 64px); } }
+body:has(#home.open #resume:not([hidden])) .home-peek { display: block; }
+body:has(.screen.sub.open) .home-peek, body:has(#story-scene.open) .home-peek { display: none !important; }
+
+.home-head { min-height: 54px; }
+.brand-mark { display: none; }
+.brand h1 { font: 800 min(1.35em, 28px)/1 'NC Sign', system-ui, sans-serif; letter-spacing: -0.01em; color: var(--green); }
+.tool { color: var(--green); font-weight: 700; }
+
+.resume-card { background: var(--surface); box-shadow: 0 1px 0 rgba(22, 32, 27, 0.08), 0 4px 12px rgba(22, 32, 27, 0.08); border-radius: 14px; }
+.resume-card.minor { background: var(--surface); box-shadow: 0 1px 0 rgba(22, 32, 27, 0.08); }
+.rc-kick { font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--green); }
+.rc-title { font: 800 1.2em/1.1 'NC Sign', sans-serif; }
+.rc-go, .minor .rc-go { background: var(--green); color: #fff; box-shadow: none; }
+
+/* The three ways to play: a signpost with three arms */
+.seats { gap: 0; padding: 4px; border-radius: 12px; background: var(--green); margin-bottom: 14px; }
+.seats [role="tab"] { min-height: 48px; padding: 6px 4px; justify-content: center; border-radius: 9px; background: none; box-shadow: none; color: rgba(255, 255, 255, 0.82); font-weight: 700; font-size: 0.92em; }
+.seats [aria-selected="true"] { background: var(--sun); color: var(--ink); box-shadow: none; }
+.seats [aria-selected="true"]::after, .seat-art { display: none; }
+
+.opp-card .avatar { box-shadow: 0 0 0 2px var(--granite), 0 0 0 3.5px rgba(30, 90, 64, 0.35); }
+.opp-card[aria-checked="true"] .avatar { box-shadow: 0 0 0 2.5px var(--granite), 0 0 0 6px var(--sun); transform: none; }
+.opp-card .nm { font-weight: 700; color: var(--ink-dim); }
+.opp-card[aria-checked="true"] .nm { background: var(--sun); color: var(--ink); }
+.won { background: var(--green); box-shadow: 0 0 0 2px var(--granite); }
+.won::after { border-color: #fff; }
+
+.plate { background: var(--surface); box-shadow: 0 1px 0 rgba(22, 32, 27, 0.08), 0 4px 12px rgba(22, 32, 27, 0.08); border-radius: 14px; }
+#plate-name { font: 800 1.6em/1 'NC Sign', sans-serif; color: var(--green); }
+.plate .chip { background: var(--surface-2); color: var(--ink-dim); box-shadow: none; font-weight: 700; }
+.plate-blurb { font: 500 0.98em/1.35 'NC Sign', sans-serif !important; color: var(--ink); }
+.pips i { border-radius: 50%; background: rgba(22, 32, 27, 0.14); }
+.pips i.on { background: var(--green); }
+
+.segmented { background: var(--surface-2); box-shadow: none; border-radius: 12px; }
+.segmented button { font-weight: 700; }
+.segmented button[aria-checked="true"] { background: var(--sun); color: var(--ink); box-shadow: 0 1px 2px rgba(22, 32, 27, 0.2); }
+.seg-piece[data-piece^="b"], .pc-ico[data-piece^="b"] { filter: none; }
+.seg-piece.half { background: linear-gradient(90deg, #fff 50%, #16201B 50%); box-shadow: 0 0 0 1.5px var(--ink-dim); }
+.field-label { color: var(--ink-dim); font-weight: 700; }
+.toggle input, :where([data-view="3d"]) .toggle input { background: #C3C8C0; box-shadow: none; }
+.toggle input:checked, :where([data-view="3d"]) .toggle input:checked { background: var(--green); }
+.home-foot { background: linear-gradient(180deg, rgba(221, 224, 218, 0), var(--granite) 22px); }
+.duo-card, .pz-card, .pz-daily, .pz-theme { background: var(--surface); box-shadow: 0 1px 0 rgba(22, 32, 27, 0.08); border-radius: 14px; }
+.name-field input { background: var(--surface-2); box-shadow: none; color: var(--ink); }
+.name-field input::placeholder { color: #7C877F; }
+.vs, .duo-h2h { color: var(--green); font-family: 'NC Sign'; }
+.pz-big b { font: 800 2.6em/1 'NC Sign', sans-serif; color: var(--green); }
+.pz-stats b { font: 800 1.35em/1.1 'NC Sign', sans-serif; }
+.pz-daily.done .pz-tick { background: var(--green); }
+.pz-theme select { background-color: var(--surface-2); color: var(--ink); }
+
+/* ---------- Buttons: park signs ---------- */
+.primary, :where([data-view="3d"]) .primary { background: var(--green); color: #fff; box-shadow: var(--sign-rule); border-radius: 12px; font-weight: 800; }
+.secondary, :where([data-view="3d"]) .secondary { background: var(--surface); color: var(--green); box-shadow: inset 0 0 0 2px var(--green); border-radius: 12px; font-weight: 800; }
+.danger { border-radius: 12px; }
+
+/* ---------- Game screen (both views) ---------- */
+.player.opp, :where([data-view="3d"]) .player.opp, :where([data-view="2d"]) .player.opp { margin: 6px 10px 0; padding: 0 12px 0 8px; border-radius: 14px; background: var(--surface); box-shadow: 0 2px 10px rgba(22, 32, 27, 0.12); }
+.avatar, :where([data-view="3d"]) .avatar { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px rgba(30, 90, 64, 0.4) !important; }
+.player .name { font: 800 1.18em/1.05 'NC Sign', sans-serif; color: var(--ink); }
+.player .chip { background: var(--surface-2) !important; color: var(--ink-dim); box-shadow: none !important; font-weight: 700; }
+.player.to-move .name { color: var(--green); }
+.player.opp.to-move .name::after { background: var(--green); }
+.bubble, :where([data-view="3d"]) .bubble { background: var(--green); color: #fff; box-shadow: none; border-radius: 12px; font-weight: 600; }
+.bubble::before, :where([data-view="3d"]) .bubble::before { border-right-color: var(--green); }
+.bubble .dots i { background: rgba(255, 255, 255, 0.7); }
+.movebar, :where([data-view="3d"]) .movebar, :where([data-view="2d"]) .movebar { margin: 6px 10px 0; border-radius: 12px; background: rgba(247, 248, 245, 0.88); box-shadow: 0 1px 0 rgba(22, 32, 27, 0.08); }
+.moves .san { color: var(--ink); font-weight: 700; }
+.moves .num { color: var(--ink-dim); }
+.moves .san[aria-current="true"] span, :where([data-view="3d"]) .moves .san[aria-current="true"] span, :where([data-view="2d"]) .moves .san[aria-current="true"] span { background: var(--sun); color: var(--ink); box-shadow: none; }
+.movebar button, .icon-btn { color: var(--green); }
+:where([data-view="3d"]) .status, :where([data-view="2d"]) .status { padding: 6px 12px; border-radius: 10px; background: var(--surface); color: var(--ink-dim); box-shadow: 0 1px 0 rgba(22, 32, 27, 0.08); }
+body[data-state="player"] .status { background: var(--sun) !important; color: var(--ink) !important; }
+.player.me .name { color: var(--ink); }
+
+/* The console: a green sign along the bottom of the table */
+.actions, :where([data-view="3d"]) .actions { background: var(--green); border-top: 0; box-shadow: none; gap: 0; }
+.action, :where([data-view="3d"]) .action { background: none; box-shadow: none; border-radius: 10px; color: rgba(255, 255, 255, 0.92); font-weight: 700; }
+.action:active:not(:disabled), :where([data-view="3d"]) .action:active:not(:disabled) { transform: none; background: var(--green-deep); color: #fff; }
+.action[aria-pressed="true"], :where([data-view="3d"]) .action[aria-pressed="true"], .action.ready:not(:disabled), :where([data-view="3d"]) .action.ready:not(:disabled) { transform: none; background: var(--sun); color: var(--ink); box-shadow: none; }
+.action:disabled { opacity: 0.45; }
+
+/* ---------- Sheets ---------- */
+.sheet, :where([data-view="3d"]) .sheet { background: var(--surface); box-shadow: 0 -10px 30px rgba(22, 32, 27, 0.22); border-radius: 22px 22px 0 0; }
+.sheet h2 { font: 800 1.4em/1.1 'NC Sign', sans-serif; color: var(--green); }
+.grabber { background: rgba(22, 32, 27, 0.25); }
+.row, :where([data-view="3d"]) .row { border-bottom-color: rgba(22, 32, 27, 0.1); }
+.row.accent { color: var(--green); }
+.list-head { font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--green); }
+.go { background: var(--surface-2); box-shadow: none; border-radius: 12px; }
+.go svg { color: var(--green); }
+:where([data-view="3d"]) .themes [data-theme="sage"], .themes [data-theme="sage"] { --tl: #D8DAD4; --td: #5E8A72; --fr: #8D8F89; }
+.themes [aria-checked="true"] i { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--sun); }
+.themes [aria-checked="true"] span { background: var(--sun); color: var(--ink); }
+.scrim { background: rgba(22, 32, 27, 0.35); }
+
+/* The result card */
+#sheet-over { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 8px; text-align: center; }
+#sheet-over > * { grid-column: 1 / -1; }
+#sheet-over .btn-pair { display: contents; }
+#sheet-over .over-head { flex-direction: column; gap: 10px; margin: 4px 0 4px; }
+#sheet-over .avatar.big { --av: 72px; }
+#sheet-over .bubble.static { margin: 0; flex: none; padding: 8px 14px; }
+#sheet-over .bubble.static::before { left: 50%; top: -6px; margin: 0 0 0 -6px; border: 6px solid transparent; border-top: 0; border-bottom-color: var(--green); }
+#over-title { font: 800 2.3em/1 'NC Sign', sans-serif; color: var(--green); margin: 6px 0 4px; }
+#over-marks { margin: 8px auto 4px; padding: 6px 12px; border-radius: 10px; background: var(--surface-2); font-weight: 700; width: fit-content; max-width: 100%; }
+#over-marks:empty { display: none; }
+#over-rematch { grid-column: 1 / -1; order: 1; margin-top: 12px; height: 54px; font-size: 17px; }
+#over-review, #over-share, #over-new { grid-column: auto; order: 2; margin-top: 8px; height: 48px; font-size: 14px; padding: 0 4px; }
+.report thead th { font-weight: 800; color: var(--ink-dim); }
+.report .acc th, .report .acc td { font: 800 1.5em/1.1 'NC Sign', sans-serif; color: var(--green); }
+
+/* ---------- Records and Settings ---------- */
+.sub-head h2 { font: 800 min(1.9em, 42px)/1.1 'NC Sign', sans-serif; color: var(--green); }
+.back { color: var(--green); font-weight: 700; }
+.rec-head { font: 800 0.78em/1.2 'NC Sign', sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--green); }
+.rec-table thead th { font-weight: 800; color: var(--ink-dim); }
+.rec-table td { font: 800 1.1em/1 'NC Sign', sans-serif; }
+.rec-table tr.beaten td:nth-child(2) { color: var(--green); }
+
+/* ---------- Story: the ladder is a trail map ---------- */
+#story-title { font: 800 min(1.9em, 42px)/1.1 'NC Sign', sans-serif; color: var(--green); }
+.ladder-status { font: 800 1.1em/1.25 'NC Sign', sans-serif; }
+.room .rec-head { font: 800 0.75em/1.2 'NC Sign', sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--green); margin-left: 3.2em; }
+.rungs { gap: 0; position: relative; }
+.rungs::before { content: ""; position: absolute; left: calc(1.25em + 4px); top: 0; bottom: 0; width: 4px; margin-left: -2px; background: repeating-linear-gradient(180deg, var(--green) 0 10px, transparent 10px 16px); opacity: 0.5; }
+.rung { min-height: 3.6em; background: none; box-shadow: none; border-radius: 12px; padding: 6px 12px 6px 4px; }
+.rung-no { position: relative; z-index: 1; width: 2.5em; height: 2.5em; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--green); color: #fff; font: 800 0.95em/1 'NC Sign', sans-serif; box-shadow: 0 0 0 3px var(--granite); }
+.rung-name { font: 800 1.08em/1.1 'NC Sign', sans-serif; }
+.rung.climbed { box-shadow: none; }
+.rung.climbed .rung-no { color: #fff; }
+.rung-won { background: var(--green); box-shadow: none; }
+.rung-won::after { border-color: #fff; }
+.rung.next { background: var(--surface); box-shadow: 0 2px 10px rgba(22, 32, 27, 0.12), inset 0 0 0 2px var(--sun); }
+.rung.next .rung-no { background: var(--sun); color: var(--ink); }
+.rung-next { background: var(--sun); color: var(--ink); }
+.rung.locked { background: none; box-shadow: none; color: var(--ink-dim); }
+.rung.locked .rung-no { background: var(--granite); color: var(--ink-dim); box-shadow: 0 0 0 3px var(--granite), inset 0 0 0 2px rgba(22, 32, 27, 0.3); }
+.rung.locked .avatar { filter: grayscale(1); opacity: 0.6; }
+.rung.boss:not(.locked) { background: var(--surface); }
+#story .home-foot { background: linear-gradient(180deg, rgba(221, 224, 218, 0), var(--granite) 22px); }
+
+/* A story card: a notice on the park board */
+#story-scene { background: url(assets/leaf-shade.webp) 50% 0 / cover no-repeat, var(--granite); }
+#story-scene .beat { background: var(--surface); padding: 22px 18px 18px; border-radius: 18px; box-shadow: 0 6px 24px rgba(22, 32, 27, 0.16); }
+.beat-art .avatar { --av: 7em; max-width: 140px; max-height: 140px; box-shadow: 0 0 0 4px var(--surface), 0 0 0 7px var(--sun) !important; }
+.beat-kick { font-weight: 800; letter-spacing: 0.08em; color: var(--green); }
+#beat-title { font: 800 min(2.2em, 48px)/1.05 'NC Sign', sans-serif; color: var(--green); }
+.beat-text.said { font: 600 1.2em/1.4 'NC Sign', sans-serif; color: var(--ink); }
+.beat-facts { background: var(--surface-2); box-shadow: none; }
+.beat-art .emblem { background: var(--green); stroke: #fff; }
+#story-scene.dark { background: var(--green-deep); }
+#story-scene.dark .beat { background: var(--surface); }
+:root.boss .player.opp { background: var(--green-deep) !important; }
+:root.boss .player.opp .name { color: #fff; }
+
+@media (min-height: 780px) {
+  :root { --av: 60px; --opp-h: 88px; }
+  .player .name { font-size: 1.3em; }
+}
+
+/* Six keys now (Play joins, Options moves to the end): they share the bar, in any mode */
+.actions, :where([data-view="3d"]) .actions { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.action, :where([data-view="3d"]) .action { font-size: 11.5px; }
+/* With nothing in progress there is no board to show above the sheet: Home takes the whole screen */
+#home:has(#resume[hidden]) { top: 0; padding-top: var(--safe-t); border-radius: 0; box-shadow: none; }
+#home:has(#resume[hidden])::before { display: none; }

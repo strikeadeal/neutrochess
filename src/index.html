@@ -19,6 +19,7 @@
    'flat' was the 3D build's top-down view, which 2D replaced. */
 try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(localStorage.getItem('neutrochess:v1:view')).data.view) ? '2d' : '3d'; } catch { document.documentElement.dataset.view = '3d'; }</script>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="option.css"><!-- prototype: Option B, Park Table (review/options/OPTIONS.md) -->
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -73,7 +74,7 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
     </div>
 
     <footer class="actions" aria-label="Game actions">
-      <button class="action" id="btn-options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Options</span><i class="badge" id="update-dot" hidden></i></button>
+      <button class="action" id="btn-new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 13h7v7h-7zM16.5 4v6M13.5 7h6"/></svg><span>Play</span></button>
       <button class="action" id="btn-resign"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4.5c3-2 6 1.5 9 0s3.5-1 3.5-1v9s-.5-.5-3.5 1-6-2-9 0"/></svg><span>Resign</span></button>
       <button class="action" id="btn-solution" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Solution</span></button>
       <button class="action" id="btn-retry" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5a7.5 7.5 0 1 0 2.2-6.1M5 3.5v4.6h4.6"/></svg><span>Retry</span></button>
@@ -81,12 +82,14 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
       <button class="action" id="btn-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg><span>Hint</span></button>
       <button class="action" id="btn-undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Undo</span></button>
       <button class="action" id="btn-next" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h14M13 6l6 6-6 6"/></svg><span>Next</span></button>
+      <button class="action" id="btn-options"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg><span>Options</span><i class="badge" id="update-dot" hidden></i></button>
       <button class="action" id="btn-erase" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 15.5l9-9a2 2 0 0 1 2.8 0l2.7 2.7a2 2 0 0 1 0 2.8l-7.5 7.5H8.5z"/><path d="M9 11l5.5 5.5M12 19.5h8"/></svg><span>Erase</span></button>
     </footer>
   </main>
 
   <!-- Home (DECISIONS §23): what's in progress, the three ways to play, and a start button that names what it starts.
        Records and Settings are their own screens, over Home or straight over the game. -->
+  <button class="home-peek" id="home-peek" aria-hidden="true" tabindex="-1"></button><!-- Option B: a tap on the board above the sheet resumes; VoiceOver uses the resume card -->
   <section id="home" class="screen" role="dialog" aria-modal="true" aria-labelledby="home-title">
     <div class="screen-scroll">
       <header class="home-head">

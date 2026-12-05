@@ -1,7 +1,8 @@
 // NeutroChess UI. Main thread only does cheap work: legal moves for one position, DOM updates.
 // All searching happens in engine-worker.js.
 import { Position, START_FEN, WHITE, BLACK, FLAG_CASTLE, moveFrom, moveTo, movePromo, sqName } from './chess.js';
-import { OPPONENTS, STORY_CAST, opponentById, avatarSvg } from './opponents.js';
+import { OPPONENTS, STORY_CAST, opponentById } from './opponents.js';
+import { avatarSvg } from './portraits.js'; // Option B: Option A's portraits on a daylight ground
 import { RUNGS, BOSS, CHAPTERS, RULES, rungIndex, nextRung, isBeaten, complete, canPlay, colourFor, settle, introScene, onwardScene, pendingScene, markSeen } from './story.js';
 import { createStore } from './store.js';
 import { classify, moveInfo, accuracy, CATEGORIES, KEY, MATE } from './review.js';
@@ -2454,6 +2455,9 @@ function wire() {
   for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => closeSheet());
 
   $('opt-home').addEventListener('click', () => openHome());
+  // Option B: the board comes first. Play raises Home as a sheet over the board; the strip of board above it goes back.
+  $('btn-new').addEventListener('click', () => openHome());
+  $('home-peek').addEventListener('click', () => { const r = $('home').querySelector('.resume-card:not([hidden])'); if (r) r.click(); });
   $('opt-records').addEventListener('click', () => openSub('records'));
   $('go-records').addEventListener('click', () => openSub('records'));
   $('go-story').addEventListener('click', openLadder);
