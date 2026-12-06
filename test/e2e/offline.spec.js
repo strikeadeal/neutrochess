@@ -1,12 +1,33 @@
 // Offline launch and the update flow, against the real service worker.
 import { test, expect } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { seed, savedGame, duoGame, move, waitState, moves } from './helpers.js';
+import { seed, savedGame, duoGame, move, waitState, moves, stored } from './helpers.js';
 import { Position } from '../../src/chess.js';
 
 const dist = new URL('../../dist/', import.meta.url).pathname;
 const controlled = (page) => page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 15000 });
 const version = (page) => page.locator('#about-version').textContent();
+
+test('automatic update eligibility on the board, at Home and during Story cards', async ({ page }) => {
+  await page.goto('./');
+  // Expected eligibility on the board and at Home, respectively.
+  const cases = [
+    [{ hasGame: false, finished: false, plies: 0 }, true, true],
+    [{ hasGame: true, finished: false, plies: 0 }, true, true],
+    [{ hasGame: true, finished: false, plies: 2 }, false, false],
+    [{ hasGame: true, finished: true, plies: 2 }, false, true],
+    [{ hasGame: true, finished: true, plies: 0 }, true, true], // resigned before the first move
+  ];
+  for (const [game, onBoard, atHome] of cases) {
+    for (const homeOpen of [false, true]) {
+      for (const storyCardOpen of [false, true]) {
+        const state = { ...game, homeOpen, storyCardOpen };
+        const eligible = await page.evaluate((s) => window.__nc.canAutoUpdate(s), state);
+        expect(eligible, JSON.stringify(state)).toBe(!storyCardOpen && (homeOpen ? atHome : onBoard));
+      }
+    }
+  }
+});
 
 test('after first launch it works fully offline, including the computer', async ({ page, context, browserName }) => {
   // Playwright's WebKit can't reload while emulating offline ("internal error"); real-WebKit offline relaunch
@@ -71,6 +92,30 @@ test('an update never interrupts a game; it installs between games and the game 
     await page.waitForFunction(() => document.getElementById('about-version').textContent === 'v2test0000', null, { timeout: 15000 });
     // The finished game and its record survived the update.
     await expect(page.locator('.opp-card', { hasText: 'Pip' })).toHaveAttribute('aria-label', /Your record: 0 wins, 0 draws, 1 loss\./);
+  } finally {
+    files.forEach((f, i) => writeFileSync(dist + f, saved[i]));
+  }
+});
+
+test('Update ready installs immediately and resumes the same unfinished game', async ({ page }) => {
+  const game = savedGame({ moves: ['e2e4', 'e7e5'] });
+  await seed(page, game);
+  await page.goto('./');
+  await controlled(page);
+  const oldVersion = await version(page), newVersion = 'manual0001';
+  const files = ['sw.js', 'app.js'], saved = files.map((f) => readFileSync(dist + f, 'utf8'));
+  try {
+    files.forEach((f, i) => writeFileSync(dist + f, saved[i].replaceAll(oldVersion, newVersion)));
+    await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+    await page.click('#btn-options');
+    await expect(page.locator('#opt-update')).toBeVisible({ timeout: 15000 });
+    expect(await version(page)).toBe(oldVersion);
+
+    await page.click('#opt-update');
+    await expect(page.locator('#about-version')).toHaveText(newVersion, { timeout: 15000 });
+    await waitState(page, 'player');
+    expect(await moves(page)).toEqual(['e4', 'e5']);
+    expect((await stored(page)).data).toMatchObject({ id: game.id, moves: game.moves, result: null });
   } finally {
     files.forEach((f, i) => writeFileSync(dist + f, saved[i]));
   }
