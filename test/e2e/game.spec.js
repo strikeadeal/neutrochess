@@ -187,6 +187,19 @@ test('reload resumes exactly, including when killed mid-think', async ({ page })
   expect((await moves(page)).length).toBe(4);
 });
 
+test('resume keeps the legal prefix of a saved line from a custom position', async ({ page }) => {
+  const fen = '7k/p7/5K2/8/6Q1/8/8/8 b - - 0 23';
+  await seed(page, savedGame({ fen, moves: ['a7a6', 'h8h7'] }));
+  await page.goto('./');
+
+  await expect(sq(page, 'a6')).toHaveAttribute('aria-label', /black pawn/);
+  expect(await moves(page)).toEqual(['a6']);
+  await move(page, 'g4', 'g7');
+  await expect(sq(page, 'g7')).toHaveAttribute('aria-label', /white queen/);
+  expect(await moves(page)).toEqual(['a6', 'Qg7#']);
+  expect((await stored(page)).data.moves).toEqual(['a7a6', 'g4g7']);
+});
+
 test('a second tab follows the first; an old version never overwrites a newer save', async ({ page, context }) => {
   await seed(page, savedGame({ opp: 'pip' }));
   await page.goto('./');

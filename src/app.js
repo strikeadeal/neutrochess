@@ -483,12 +483,25 @@ function computeLegal() {
   legal = isPlayerTurn() && viewPly === null ? pos.legalMoves() : [];
 }
 
+// Keep the live position, saved UCI line and displayed SAN line on the same ply.
+function appendMove(m) {
+  const san = pos.san(m), uci = pos.uci(m);
+  pos.make(m);
+  game.moves.push(uci);
+  sans.push(san);
+  return { san, uci };
+}
+
+function rewindMove() {
+  game.moves.pop();
+  sans.pop();
+  pos.unmake();
+}
+
 function applyMove(m, { dropped = false } = {}) {
   if (puzzled()) { puzzleMove(m, { dropped }); return; } // puzzles: judged against the line (DECISIONS §22)
-  const san = pos.san(m), uci = pos.uci(m);
   const byPlayer = pos.side === playerSide(), mover = pos.side, g = game;
-  pos.make(m);
-  game.moves.push(uci); sans.push(san);
+  const { san } = appendMove(m);
   if (byPlayer) ratePly = game.moves.length;
   hint = null; selected = -1;
   if (byPlayer && hintBusy) cancelEngine();
@@ -548,11 +561,10 @@ function undo() {
     store.updateRecords((recs) => { delete recs[id]; }, duo() ? 'duo-records' : 'records');
     game.result = null; game.endedAt = null;
   }
-  const pop = () => { game.moves.pop(); sans.pop(); pos.unmake(); };
-  if (duo()) { game.undosBy[moverAt(game.moves.length - 1)]++; pop(); } // one move; the turn goes back to whoever made it
+  if (duo()) { game.undosBy[moverAt(game.moves.length - 1)]++; rewindMove(); } // one move; the turn goes back to whoever made it
   else {
-    while (game.moves.length && moverAt(game.moves.length - 1) !== playerSide()) pop();
-    if (game.moves.length) pop();
+    while (game.moves.length && moverAt(game.moves.length - 1) !== playerSide()) rewindMove();
+    if (game.moves.length) rewindMove();
   }
   trimAnalysis();
   game.undos++;
@@ -694,9 +706,8 @@ function puzzleStep(delay = 0) {
 
 // A move from the line: the opponent's, or either side's while the solution plays.
 function playLine(m) {
-  const P = game.pz, n = game.moves.length, san = pos.san(m), uci = pos.uci(m), mover = pos.side;
-  pos.make(m);
-  game.moves.push(uci); sans.push(san);
+  const P = game.pz, n = game.moves.length, mover = pos.side;
+  const { san } = appendMove(m);
   hint = null; selected = -1; ptint = null;
   const end = P.done && n + 1 === P.line.length;
   if (end) game.result = endOfPuzzle(); // the solution's last move: a mate lies the king down
@@ -718,9 +729,8 @@ function playLine(m) {
 // Your move. The line's move or a checkmate is right at once (the rules core); anything else waits for the engine.
 function puzzleMove(m, { dropped = false } = {}) {
   const P = game.pz, i = game.moves.length, look = firstLook(pos, m, P.line, i), to = moveTo(m);
-  const san = pos.san(m), uci = pos.uci(m), gid = game.id;
-  pos.make(m);
-  game.moves.push(uci); sans.push(san);
+  const gid = game.id;
+  const { san, uci } = appendMove(m);
   hint = null; selected = -1; pnote = '';
   const right = look !== 'judge', final = look === 'mate' || i === P.line.length - 1, v = { ok: true, kind: 'best' };
   if (right) setVerdict(i, to, v, final); else { judging = { gid, ply: i + 1 }; ptint = null; }
@@ -772,7 +782,7 @@ function afterVerdict(i, to, v, final, land) {
   puzzleStep(land);
 }
 function takeBack() {
-  game.moves.pop(); sans.pop(); pos.unmake();
+  rewindMove();
   ptint = null; selected = -1;
   persist();
   computeLegal();
@@ -817,7 +827,7 @@ function showSolution() {
   const P = game.pz;
   cancelEngine(); clearTimeout(ptimer); ptimer = 0; judging = null; hint = null; ptint = null; pnote = '';
   let back = false;
-  while (game.moves.length && game.moves.at(-1) !== P.line[game.moves.length - 1]) { game.moves.pop(); sans.pop(); pos.unmake(); back = true; }
+  while (game.moves.length && game.moves.at(-1) !== P.line[game.moves.length - 1]) { rewindMove(); back = true; }
   if (!P.failed) { P.failed = true; recordAttempt(0); }
   P.done = 'failed'; P.shown = true; game.result = { result: '*', reason: 'puzzle' }; game.endedAt = Date.now();
   persist();
