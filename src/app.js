@@ -1921,20 +1921,43 @@ function resumeStory() { // from Home or the ladder: back to the Story game, on 
 }
 
 let homeOpp = settings.opp, homeColor = settings.color, homeMode = ['duo', 'puzzle'].includes(settings.mode) ? settings.mode : 'solo';
-// Two players: the head-to-head for the names entered, in either colour (unnamed games aren't tallied).
-const nameKey = (t) => cleanName(t).toLowerCase();
-function headToHead(a, b) {
-  if (!nameKey(a) || !nameKey(b) || nameKey(a) === nameKey(b)) return '';
-  let wa = 0, wb = 0, d = 0;
-  for (const r of Object.values(store.loadRecords('duo-records'))) {
-    const W = nameKey(r.w), B = nameKey(r.b);
-    if (!((W === nameKey(a) && B === nameKey(b)) || (W === nameKey(b) && B === nameKey(a)))) continue;
-    if (r.res === '1/2-1/2') d++; else if ((r.res === '1-0' ? W : B) === nameKey(a)) wa++; else wb++;
+// Two-player records group named opponents in either colour. Records keeps the first
+// spelling and order seen for each pair. Home displays the names as entered.
+function pairKey(a, b) {
+  const first = a.toLowerCase(), second = b.toLowerCase();
+  if (!first || !second || first === second) return '';
+  return [first, second].sort().join('\n');
+}
+
+function tallyDuoRecords(records) {
+  const pairs = new Map();
+  for (const r of Object.values(records)) {
+    const white = cleanName(r.w), black = cleanName(r.b), key = pairKey(white, black);
+    if (!key) continue;
+    let pair = pairs.get(key);
+    if (!pair) {
+      pair = { a: white, b: black, wins: { [white.toLowerCase()]: 0, [black.toLowerCase()]: 0 }, draws: 0, at: 0 };
+      pairs.set(key, pair);
+    }
+    if (r.res === '1/2-1/2') pair.draws++;
+    else pair.wins[(r.res === '1-0' ? white : black).toLowerCase()]++;
+    pair.at = Math.max(pair.at, r.at || 0);
   }
-  return wa + wb + d ? `${cleanName(a)} ${wa} · ${cleanName(b)} ${wb} · ${d} draw${d === 1 ? '' : 's'}` : '';
+  return pairs;
+}
+
+function headToHeadText(pair, a = pair.a, b = pair.b) {
+  return `${a} ${pair.wins[a.toLowerCase()]} · ${b} ${pair.wins[b.toLowerCase()]} · ${plural(pair.draws, 'draw')}`;
+}
+
+function homeHeadToHead() {
+  const [a = '', b = ''] = settings.names.map(cleanName), key = pairKey(a, b);
+  if (!key) return '';
+  const pair = tallyDuoRecords(store.loadRecords('duo-records')).get(key);
+  return pair ? headToHeadText(pair, a, b) : '';
 }
 function renderDuoHome() {
-  $('duo-h2h').textContent = headToHead(...settings.names);
+  $('duo-h2h').textContent = homeHeadToHead();
   if (homeMode === 'duo') renderStart();
 }
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
@@ -1986,7 +2009,7 @@ function renderHome() {
   $('name-1').value = settings.names[0]; $('name-2').value = settings.names[1];
   $('home-turn').checked = settings.turn;
   $('home-feedback').checked = settings.feedback;
-  $('duo-h2h').textContent = headToHead(...settings.names);
+  $('duo-h2h').textContent = homeHeadToHead();
   const list = $('opponents');
   if (!list.children.length) { // built once; later opens only update records and selection
     list.innerHTML = OPPONENTS.map((o) => `<li><button class="opp-card" role="radio" data-opp="${o.id}">
@@ -2112,16 +2135,9 @@ function renderRecords() {
   const sp = storyData(), sn = nextRung(sp);
   const climb = complete(sp) ? 'Complete: every rung beaten, Neutro included.' : sn ? `${plural(sn, 'rung')} of ${RUNGS.length} beaten. Next: ${opponentById(RUNGS[sn].id).name}.` : 'Not started yet. Open Story on Home to begin.';
   const storyRows = STORY_CAST.map((o) => row(o, wdl(o.id, recs), rungOf(o.id))).join('');
-  // Two players: each pair of names, in either colour, with its tally (unnamed games are kept but not tallied).
-  const pairs = new Map();
-  for (const r of Object.values(store.loadRecords('duo-records'))) {
-    const [a, b] = [r.w, r.b].map(cleanName);
-    if (!nameKey(a) || !nameKey(b) || nameKey(a) === nameKey(b)) continue;
-    const k = [nameKey(a), nameKey(b)].sort().join('\n');
-    if (!pairs.has(k)) pairs.set(k, { a, b, at: 0 });
-    pairs.get(k).at = Math.max(pairs.get(k).at, r.at || 0);
-  }
-  const duoRows = [...pairs.values()].sort((x, y) => y.at - x.at).map((p) => `<li>${esc(headToHead(p.a, p.b))}</li>`).join('');
+  const pairs = tallyDuoRecords(store.loadRecords('duo-records'));
+  const duoRows = [...pairs.values()].sort((x, y) => y.at - x.at)
+    .map((p) => `<li>${esc(headToHeadText(p))}</li>`).join('');
   $('records-body').innerHTML = `
     <section aria-labelledby="rec-solo"><h3 class="rec-head" id="rec-solo">Against the computer</h3>
       <p class="note">${games ? `${plural(games, 'game')}, ${plural(wins, 'win')}.` : 'No games finished yet.'}</p>
