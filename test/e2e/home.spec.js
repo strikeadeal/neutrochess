@@ -186,6 +186,28 @@ test('resuming is one tap from Home: a game, a puzzle, a finished game; Records 
   await expect(page.locator('#status')).toHaveText('You lost');
 });
 
+test('the resume thumbnail follows a different move played after undo', async ({ page }) => {
+  await seed(page, duoGame(), { 'neutrochess:v1:settings': env({ turn: false, sound: false }) });
+  await page.goto('./');
+  await move(page, 'e2', 'e4');
+  await page.click('#btn-options');
+  await page.click('#opt-home');
+
+  // White faces the bottom, so rank four starts at the fifth row of thumbnail squares.
+  const squares = page.locator('#continue-game .thumb i');
+  const d4 = squares.nth(4 * 8 + 3), e4 = squares.nth(4 * 8 + 4);
+  await expect(e4.locator('.p-wp')).toHaveCount(1);
+  await expect(d4.locator('b')).toHaveCount(0);
+
+  await page.click('#continue-game');
+  await page.click('#btn-undo');
+  await move(page, 'd2', 'd4');
+  await page.click('#btn-options');
+  await page.click('#opt-home');
+  await expect(d4.locator('.p-wp')).toHaveCount(1);
+  await expect(e4.locator('b')).toHaveCount(0);
+});
+
 test('two players: Records lists every named pair\'s head-to-head, and unnamed games aren\'t tallied', async ({ page }) => {
   const r = (w, b, res, at) => ({ w, b, res, reason: 'checkmate', plies: 20, at });
   await seed(page, null, { 'neutrochess:v1:duo-records': env({ games: { a: r('Alice', 'Bob', '1-0', 1), b: r('bob', 'ALICE', '1/2-1/2', 2), c: r('Ann', 'Ben', '0-1', 5), d: r('', '', '1-0', 9), e: r('Ann', '', '1-0', 9) } }) });
