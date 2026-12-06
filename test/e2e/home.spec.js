@@ -186,12 +186,53 @@ test('resuming is one tap from Home: a game, a puzzle, a finished game; Records 
   await expect(page.locator('#status')).toHaveText('You lost');
 });
 
+test('the resume thumbnail follows a different move played after undo', async ({ page }) => {
+  await seed(page, duoGame(), { 'neutrochess:v1:settings': env({ turn: false, sound: false }) });
+  await page.goto('./');
+  await move(page, 'e2', 'e4');
+  await page.click('#btn-options');
+  await page.click('#opt-home');
+
+  // White faces the bottom, so rank four starts at the fifth row of thumbnail squares.
+  const squares = page.locator('#continue-game .thumb i');
+  const d4 = squares.nth(4 * 8 + 3), e4 = squares.nth(4 * 8 + 4);
+  await expect(e4.locator('.p-wp')).toHaveCount(1);
+  await expect(d4.locator('b')).toHaveCount(0);
+
+  await page.click('#continue-game');
+  await page.click('#btn-undo');
+  await move(page, 'd2', 'd4');
+  await page.click('#btn-options');
+  await page.click('#opt-home');
+  await expect(d4.locator('.p-wp')).toHaveCount(1);
+  await expect(e4.locator('b')).toHaveCount(0);
+});
+
 test('two players: Records lists every named pair\'s head-to-head, and unnamed games aren\'t tallied', async ({ page }) => {
   const r = (w, b, res, at) => ({ w, b, res, reason: 'checkmate', plies: 20, at });
-  await seed(page, null, { 'neutrochess:v1:duo-records': env({ games: { a: r('Alice', 'Bob', '1-0', 1), b: r('bob', 'ALICE', '1/2-1/2', 2), c: r('Ann', 'Ben', '0-1', 5), d: r('', '', '1-0', 9), e: r('Ann', '', '1-0', 9) } }) });
+  const games = {
+    a: r('Alice', 'Bob', '1-0', 1), b: r('bob', 'ALICE', '1/2-1/2', 2), c: r('Ann', 'Ben', '0-1', 5),
+    d: r('', '', '1-0', 9), e: r('Ann', '', '1-0', 9), f: r('Ann', 'ANN', '1-0', 9),
+    g: r(' bob ', 'ALICE', '0-1', 6),
+  };
+  await seed(page, null, { 'neutrochess:v1:duo-records': env({ games }) });
   await page.goto('./');
+  await page.click('#tab-duo');
+  await page.fill('#name-1', 'BOB');
+  await page.fill('#name-2', 'Alice');
+  await expect(page.locator('#duo-h2h')).toHaveText('BOB 0 · Alice 2 · 1 draw');
+
+  await page.evaluate(() => {
+    const getItem = Storage.prototype.getItem;
+    window.duoRecordReads = 0;
+    Storage.prototype.getItem = function (key) {
+      if (key === 'neutrochess:v1:duo-records') window.duoRecordReads++;
+      return getItem.call(this, key);
+    };
+  });
   await page.click('#go-records');
-  await expect(page.locator('#records .h2h-list li')).toHaveText(['Ann 0 · Ben 1 · 0 draws', 'Alice 1 · Bob 0 · 1 draw']); // most recent first; a pair is one pair in any case or colour
+  await expect(page.locator('#records .h2h-list li')).toHaveText(['Alice 2 · Bob 0 · 1 draw', 'Ann 0 · Ben 1 · 0 draws']); // most recent first; a pair is one pair in any case or colour
+  expect(await page.evaluate(() => window.duoRecordReads)).toBe(1);
 });
 
 test('keyboard and VoiceOver paths: tabs and choices by arrow keys, activation by Enter, and focus never looks like a choice', async ({ page }) => {

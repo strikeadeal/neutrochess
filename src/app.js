@@ -1921,20 +1921,43 @@ function resumeStory() { // from Home or the ladder: back to the Story game, on 
 }
 
 let homeOpp = settings.opp, homeColor = settings.color, homeMode = ['duo', 'puzzle'].includes(settings.mode) ? settings.mode : 'solo';
-// Two players: the head-to-head for the names entered, in either colour (unnamed games aren't tallied).
-const nameKey = (t) => cleanName(t).toLowerCase();
-function headToHead(a, b) {
-  if (!nameKey(a) || !nameKey(b) || nameKey(a) === nameKey(b)) return '';
-  let wa = 0, wb = 0, d = 0;
-  for (const r of Object.values(store.loadRecords('duo-records'))) {
-    const W = nameKey(r.w), B = nameKey(r.b);
-    if (!((W === nameKey(a) && B === nameKey(b)) || (W === nameKey(b) && B === nameKey(a)))) continue;
-    if (r.res === '1/2-1/2') d++; else if ((r.res === '1-0' ? W : B) === nameKey(a)) wa++; else wb++;
+// Two-player records group named opponents in either colour. Records keeps the first
+// spelling and order seen for each pair. Home displays the names as entered.
+function pairKey(a, b) {
+  const first = a.toLowerCase(), second = b.toLowerCase();
+  if (!first || !second || first === second) return '';
+  return [first, second].sort().join('\n');
+}
+
+function tallyDuoRecords(records) {
+  const pairs = new Map();
+  for (const r of Object.values(records)) {
+    const white = cleanName(r.w), black = cleanName(r.b), key = pairKey(white, black);
+    if (!key) continue;
+    let pair = pairs.get(key);
+    if (!pair) {
+      pair = { a: white, b: black, wins: { [white.toLowerCase()]: 0, [black.toLowerCase()]: 0 }, draws: 0, at: 0 };
+      pairs.set(key, pair);
+    }
+    if (r.res === '1/2-1/2') pair.draws++;
+    else pair.wins[(r.res === '1-0' ? white : black).toLowerCase()]++;
+    pair.at = Math.max(pair.at, r.at || 0);
   }
-  return wa + wb + d ? `${cleanName(a)} ${wa} · ${cleanName(b)} ${wb} · ${d} draw${d === 1 ? '' : 's'}` : '';
+  return pairs;
+}
+
+function headToHeadText(pair, a = pair.a, b = pair.b) {
+  return `${a} ${pair.wins[a.toLowerCase()]} · ${b} ${pair.wins[b.toLowerCase()]} · ${plural(pair.draws, 'draw')}`;
+}
+
+function homeHeadToHead() {
+  const [a = '', b = ''] = settings.names.map(cleanName), key = pairKey(a, b);
+  if (!key) return '';
+  const pair = tallyDuoRecords(store.loadRecords('duo-records')).get(key);
+  return pair ? headToHeadText(pair, a, b) : '';
 }
 function renderDuoHome() {
-  $('duo-h2h').textContent = headToHead(...settings.names);
+  $('duo-h2h').textContent = homeHeadToHead();
   if (homeMode === 'duo') renderStart();
 }
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
@@ -1986,7 +2009,7 @@ function renderHome() {
   $('name-1').value = settings.names[0]; $('name-2').value = settings.names[1];
   $('home-turn').checked = settings.turn;
   $('home-feedback').checked = settings.feedback;
-  $('duo-h2h').textContent = headToHead(...settings.names);
+  $('duo-h2h').textContent = homeHeadToHead();
   const list = $('opponents');
   if (!list.children.length) { // built once; later opens only update records and selection
     list.innerHTML = OPPONENTS.map((o) => `<li><button class="opp-card" role="radio" data-opp="${o.id}">
@@ -2005,21 +2028,33 @@ function renderHome() {
   renderStart();
 }
 
-// A small board with the position, from the player's side: decoration for the Continue cards (the text says it all).
-function thumb(g) {
+// Replay the valid prefix of a save once for the Continue card's text and miniature board.
+function resumePosition(g) {
   const p = new Position(g.fen);
-  for (const u of g.moves) { const m = p.moveFromUci(u); if (!m) break; p.make(m); }
-  const flip = g.mode === 'duo' ? settings.turn && p.side === BLACK : g.color === 'b';
+  for (const u of g.moves) {
+    const m = p.moveFromUci(u);
+    if (!m) break;
+    p.make(m);
+  }
+  return p;
+}
+
+function thumb(board, flip) {
   let html = '';
   for (let v = 0; v < 64; v++) {
-    const x = flip ? 7 - (v & 7) : v & 7, y = flip ? v >> 3 : 7 - (v >> 3), pc = p.board[y * 16 + x];
+    const x = flip ? 7 - (v & 7) : v & 7, y = flip ? v >> 3 : 7 - (v >> 3), pc = board[y * 16 + x];
     html += `<i${(x + y) % 2 ? '' : ' class="d"'}>${pc ? `<b class="p-${code(pc)}"></b>` : ''}</i>`;
   }
-  return { html, p };
+  return html;
 }
-function fillResume(el, g, kick, title, meta, label) {
-  const key = `${g.id} ${g.moves.length} ${view} ${settings.turn}`; // the board is rebuilt only when it changed
-  if (el.dataset.key !== key) { el.dataset.key = key; el.querySelector('.thumb').innerHTML = thumb(g).html; }
+
+function fillResume(el, g, position, kick, title, meta, label) {
+  const flip = g.mode === 'duo' ? settings.turn && position.side === BLACK : g.color === 'b';
+  const key = `${position.fen()} ${flip}`;
+  if (el.dataset.key !== key) {
+    el.querySelector('.thumb').innerHTML = thumb(position.board, flip);
+    el.dataset.key = key;
+  }
   el.querySelector('.rc-kick').textContent = kick; el.querySelector('.rc-title').textContent = title; el.querySelector('.rc-meta').textContent = meta;
   el.setAttribute('aria-label', label);
   el.hidden = false;
@@ -2029,31 +2064,29 @@ function renderResume() {
   cg.hidden = cp.hidden = cs.hidden = true;
   const g = aside() ? store.loadGame().game : game;
   if (g) {
-    const p = new Position(g.fen); let n = 0;
-    for (const u of g.moves) { const m = p.moveFromUci(u); if (!m) break; p.make(m); n++; }
+    const p = resumePosition(g), n = p.n;
     const no = Math.floor(n / 2) + 1, who = g.mode === 'duo' ? `${(g.players && g.players.w) || 'White'} v ${(g.players && g.players.b) || 'Black'}` : opponentById(g.opp).name;
     const you = g.mode === 'duo' ? `${(g.players && g.players['wb'[p.side]]) || COLOUR[p.side]} to move` : p.side === (g.color === 'w' ? WHITE : BLACK) ? 'Your move' : `${opponentById(g.opp).name} to move`;
     const res = g.result && (g.result.result === '1/2-1/2' ? 'Draw' : g.mode === 'duo' ? `${(g.players && g.players[g.result.result === '1-0' ? 'w' : 'b']) || (g.result.result === '1-0' ? 'White' : 'Black')} won`
       : (g.result.result === '1-0') === (g.color === 'w') ? 'You won' : 'You lost');
     const kick = g.result ? 'Last game' : 'Your game', title = g.mode === 'duo' ? who : `against ${who}`;
     const meta = g.result ? `${res} · ${Math.ceil(n / 2)} moves` : n ? `Move ${no} · ${you}` : `Not started · ${you}`;
-    fillResume(cg, g, kick, g.mode === 'duo' ? who : `You v ${who}`, meta, g.result ? `Back to your last game, ${title}. ${res}.` : `Continue ${g.mode === 'duo' ? '' : 'your game '}${title}. ${meta}.`);
+    fillResume(cg, g, p, kick, g.mode === 'duo' ? who : `You v ${who}`, meta, g.result ? `Back to your last game, ${title}. ${res}.` : `Continue ${g.mode === 'duo' ? '' : 'your game '}${title}. ${meta}.`);
   }
   const pz = puzzled() ? game : (() => { const s = store.loadGame('puzzle').game; return s && s.pz && !s.pz.done ? s : null; })();
   if (pz) {
     const P = pz.pz, done = P.done ? (P.done === 'solved' ? 'Solved' : 'Missed') : '';
     const meta = done || `${goalOf({ ...P, fen: pz.fen })} · ${COLOUR[pz.color === 'w' ? WHITE : BLACK]} to play`;
-    fillResume(cp, pz, P.daily ? 'Puzzle of the day' : 'Your puzzle', `Rated ${P.rating}`, meta, `${done ? 'Back to' : 'Continue'} your puzzle, rated ${P.rating}. ${meta}.`);
+    fillResume(cp, pz, resumePosition(pz), P.daily ? 'Puzzle of the day' : 'Your puzzle', `Rated ${P.rating}`, meta, `${done ? 'Back to' : 'Continue'} your puzzle, rated ${P.rating}. ${meta}.`);
   }
   // Story (§24): the game on screen, or one in progress.
   const sg = story() ? game : (() => { const s = storySaved(); return s && !s.result ? s : null; })();
   if (sg) {
-    const p = new Position(sg.fen); let n = 0;
-    for (const u of sg.moves) { const m = p.moveFromUci(u); if (!m) break; p.make(m); n++; }
+    const p = resumePosition(sg), n = p.n;
     const o = opponentById(sg.opp), you = p.side === (sg.color === 'w' ? WHITE : BLACK) ? 'Your move' : `${o.name} to move`;
     const res = sg.result && (sg.result.result === '1/2-1/2' ? 'Draw' : (sg.result.result === '1-0') === (sg.color === 'w') ? 'You won' : 'You lost');
     const meta = res ? `${res} · ${plural(Math.ceil(n / 2), 'move')}` : n ? `Move ${Math.floor(n / 2) + 1} · ${you}` : `Not started · ${you}`;
-    fillResume(cs, sg, `Story · ${rungOf(o.id)}`, `You v ${o.name}`, meta, `${res ? 'Back to your last Story game' : 'Continue your Story game'}, against ${o.name}, ${rungOf(o.id).toLowerCase()}. ${meta}.`);
+    fillResume(cs, sg, p, `Story · ${rungOf(o.id)}`, `You v ${o.name}`, meta, `${res ? 'Back to your last Story game' : 'Continue your Story game'}, against ${o.name}, ${rungOf(o.id).toLowerCase()}. ${meta}.`);
   }
   // What's on screen comes first.
   const cards = puzzled() ? [cp, cg, cs] : story() ? [cs, cg, cp] : [cg, cp, cs];
@@ -2102,16 +2135,9 @@ function renderRecords() {
   const sp = storyData(), sn = nextRung(sp);
   const climb = complete(sp) ? 'Complete: every rung beaten, Neutro included.' : sn ? `${plural(sn, 'rung')} of ${RUNGS.length} beaten. Next: ${opponentById(RUNGS[sn].id).name}.` : 'Not started yet. Open Story on Home to begin.';
   const storyRows = STORY_CAST.map((o) => row(o, wdl(o.id, recs), rungOf(o.id))).join('');
-  // Two players: each pair of names, in either colour, with its tally (unnamed games are kept but not tallied).
-  const pairs = new Map();
-  for (const r of Object.values(store.loadRecords('duo-records'))) {
-    const [a, b] = [r.w, r.b].map(cleanName);
-    if (!nameKey(a) || !nameKey(b) || nameKey(a) === nameKey(b)) continue;
-    const k = [nameKey(a), nameKey(b)].sort().join('\n');
-    if (!pairs.has(k)) pairs.set(k, { a, b, at: 0 });
-    pairs.get(k).at = Math.max(pairs.get(k).at, r.at || 0);
-  }
-  const duoRows = [...pairs.values()].sort((x, y) => y.at - x.at).map((p) => `<li>${esc(headToHead(p.a, p.b))}</li>`).join('');
+  const pairs = tallyDuoRecords(store.loadRecords('duo-records'));
+  const duoRows = [...pairs.values()].sort((x, y) => y.at - x.at)
+    .map((p) => `<li>${esc(headToHeadText(p))}</li>`).join('');
   $('records-body').innerHTML = `
     <section aria-labelledby="rec-solo"><h3 class="rec-head" id="rec-solo">Against the computer</h3>
       <p class="note">${games ? `${plural(games, 'game')}, ${plural(wins, 'win')}.` : 'No games finished yet.'}</p>
