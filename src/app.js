@@ -2391,12 +2391,18 @@ async function registerSW() {
   });
 }
 
-// Never interrupt a game in progress: apply only between games, or when the player asks.
+// Story cards wait until dismissed. A finished game with moves waits until Home opens.
+function canAutoUpdate({ hasGame, finished, plies, homeOpen, storyCardOpen }) {
+  return !storyCardOpen && (!hasGame || plies === 0 || (finished && homeOpen));
+}
+
 function applyUpdateIfWaiting(force = false) {
   if (!updateWaiting || !swReg || !swReg.waiting) return;
-  const midGame = game && !game.result && game.moves.length > 0;
-  const between = homeOpen || !game || (game && !game.moves.length);
-  if (force || (!midGame && between && !scene)) swReg.waiting.postMessage({ type: 'SKIP_WAITING' }); // nor in the middle of a story card (§24)
+  if (!force && !canAutoUpdate({
+    hasGame: !!game, finished: !!game?.result, plies: game?.moves.length ?? 0,
+    homeOpen, storyCardOpen: !!scene,
+  })) return;
+  swReg.waiting.postMessage({ type: 'SKIP_WAITING' });
 }
 
 let lastUpdateCheck = 0;
@@ -2654,6 +2660,7 @@ function exposeForTests() {
     return { w: (x1 - x0 + 1) * cell, h: (y1 - y0 + 1) * cell, cx: ox + (sx / n + 0.5) * cell, cy: oy + (sy / n + 0.5) * cell };
   };
   window.__nc = {
+    canAutoUpdate,
     view: () => view,
     hitName: (x, y) => { const o = origin(), sq = hitSq(x - o.left, y - o.top); return sq < 0 ? null : sqName(sq); },
     squareGeometry: () => {
