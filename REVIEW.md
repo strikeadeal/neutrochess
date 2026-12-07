@@ -8,7 +8,7 @@
 | 2 | Open | | |
 | 3 | Open | | |
 | 4 | Fixed | [#27](https://github.com/strikeadeal/neutrochess/pull/27) | DECISIONS §25. The game and puzzle cards had the same gap, and so did a reply saved by this tab while Home is open; all are covered. |
-| 5 | Open | | |
+| 5 | Fixed | [#28](https://github.com/strikeadeal/neutrochess/pull/28) | DECISIONS §26. Play here in review (solo, two players, Story → casual), then FEN and single-game PGN import. Games from a set position keep their history and aren't recorded; the release before plays them and keeps the field. |
 | 6 | Open | | |
 | 7 | Open | | |
 | 8 | Open | | |

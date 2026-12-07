@@ -32,7 +32,7 @@ try {
     await page.keyboard.press('Escape');
   }
   await page.click('#continue-game'); // the last game
-  await page.waitForSelector('#home:not(.open)');
+  await page.waitForFunction(() => !document.getElementById('home').classList.contains('open'));
   await page.click('#moves .san[data-ply="9"]'); // review: after 5. exd5, before Black recaptures
   await page.waitForTimeout(600);
   await shot(page, 'review');
