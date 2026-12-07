@@ -2,6 +2,36 @@
 
 What was checked, where, and what still needs a real iPhone. No iOS Simulator was available: the work was done in a Linux container, and the Simulator needs macOS and Xcode. So **nothing here was run on iOS itself.** The closest stand-ins were real WebKit on Linux (Playwright's WebKit 26.6, and WebKitGTK) and Chromium with iPhone emulation.
 
+## Play here, and starting from a FEN or PGN (DECISIONS.md §26, REVIEW.md rank 5)
+
+**Nothing here was run on an iPhone.** Chromium with iPhone 13 emulation and Playwright's WebKit on Linux, in a container.
+
+### Checked here (browser)
+
+- **REVIEW.md rank 5, as tests** (`from.spec.js`). Both fail on main, where there's no Play here key and no import row, and pass with the change.
+  - **Solo.** After a resignation, Play here takes Resign's place. Stepped back to 2.Nf3, it starts a game against Rosa from there: "from move 2, black to move". The three moves stay in the move list, and Rosa replies. Undo never goes past the start. The result card says "From a set position, not recorded". Records keep only the first game. Rematch starts from 2.Nf3 again.
+  - **Mate.** Play here is disabled at a mate and enabled a move earlier.
+  - **Two players.** The same seats and names, and Undo stops at the start.
+  - **Story.** The position becomes a casual game against Pip, after the question about the casual game in progress (Cancel returns focus to Play here). The Story save and the ladder are unchanged byte for byte.
+  - **FEN.** It's checked as typed (a broken FEN names its fault). The start button reads "Play Marco as Black". Castling rights carry over (0-0-0 is played).
+  - **PGN.** An illegal move is named ("Move 5 for White, Bxf7+, isn't a legal move there."). A good game comes with its 10 moves. A game in progress is kept until confirmed.
+- **Reading FEN and PGN** (`test/pgn.test.mjs`, Node). Normalisation, every refusal and its words, NeutroChess's own export read back move for move, and a Lichess-style game (clock comments, nested variations, glyphs, escaped quotes, 0-0, an over-specified knight move). Also set-up positions with promotions and a FEN-only game.
+- **The release before** (`from-old.spec.js`, built from its commit and served beside this one, as `story-old.spec.js` does). It loads and plays a game from a PGN start and from a FEN start, castles, and keeps `from` in what it saves.
+- **Responsiveness** (`responsive.spec.js`, 4x CPU throttle in Chromium): RESULTS.
+- Full suites: RESULTS.
+- **Screenshots** at 393×852 (WebKit, 3x, 59/34 pt insets, 2D board), in `review/2026-12/fixes/5/` (`tools/r5-shots.mjs`). `before-*` is main, with no Play here and no import row. `after-*` shows Play here in review, Home's row, and the import sheet with a game pasted.
+
+### On your iPhone (from REVIEW.md's checklist)
+
+- [ ] At default and maximum Dynamic Type, inspect Home with all three resume cards, a Story challenge, promotion and the result/report sheets. Check the Dynamic Island, last visible action, home indicator, scroll reach and any supported rotation. For this change, also check the new row and the import sheet with the keyboard up.
+- [ ] With VoiceOver, play and undo a move, flip, mark both board colours, underpromote, open the report and step through both colours. Record exact utterances, focus after closing sheets and duplicate announcements. For this change: Play here's name, and what's said when the new game starts.
+- [ ] Check the first tap after every screen change. Here, that's Play here, and Play in the import sheet.
+
+### Not verified
+
+- Pasting on iOS: long-press → Paste into the sheet's text box, and whether the keyboard covers the note or the Play button. Only the phone can show this.
+- PGN files from every app. Tested: this app's export and Lichess-style PGN. Chess.com uses the same SAN and clock comments, but no file from it was tried.
+
 ## Home follows other tabs (DECISIONS.md §25, REVIEW.md rank 4)
 
 **Nothing here was run on an iPhone.** Chromium with iPhone 13 emulation and Playwright's WebKit on Linux, in a container.

@@ -75,6 +75,7 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
     <footer class="actions" aria-label="Game actions">
       <button class="action" id="btn-options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Options</span><i class="badge" id="update-dot" hidden></i></button>
       <button class="action" id="btn-resign"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4.5c3-2 6 1.5 9 0s3.5-1 3.5-1v9s-.5-.5-3.5 1-6-2-9 0"/></svg><span>Resign</span></button>
+      <button class="action" id="btn-here" aria-label="Play here: a new game from this position" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V4M5 4.5h10l-2 3.5 2 3.5H5"/><path d="M14 15.5l6 3.5-6 3.5z"/></svg><span>Play here</span></button>
       <button class="action" id="btn-solution" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Solution</span></button>
       <button class="action" id="btn-retry" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5a7.5 7.5 0 1 0 2.2-6.1M5 3.5v4.6h4.6"/></svg><span>Retry</span></button>
       <button class="action" id="btn-plan" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c3-1 5-3.5 6.5-7S15 6 19 5"/><path d="M14.5 4.5L19 5l-.8 4.4"/></svg><span>Plan</span></button>
@@ -166,6 +167,7 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
           <p>Find the best move; the opponent's replies play by themselves. A clean solve raises your rating. A wrong move, a hint that shows the piece or the move, or the solution lowers it. The first hint, a nudge, costs half. Only your first try at a puzzle counts.</p>
         </details>
       </div>
+      <button class="pz-daily" id="go-import"><span>Start from a position<small>Paste a FEN or a PGN game</small></span></button>
     </div>
     <div class="home-foot">
       <button class="primary" id="play"><span id="play-label">Play</span><small id="play-sub"></small></button>
@@ -265,6 +267,15 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
     <h2 id="abandon-title">Start a new game?</h2>
     <p class="sheet-text">The game in progress will be discarded and won't be recorded.</p>
     <div class="btn-pair"><button class="secondary" data-close>Cancel</button><button class="primary" id="abandon-confirm">New game</button></div>
+  </section>
+
+  <!-- Start from a position (DECISIONS §26): checked as it's typed; Play starts what Home's start button names -->
+  <section class="sheet" id="sheet-import" role="dialog" aria-modal="true" aria-labelledby="import-title">
+    <div class="grabber" aria-hidden="true"></div>
+    <h2 id="import-title">Start from a position</h2>
+    <textarea id="import-text" rows="5" aria-labelledby="import-title" aria-describedby="import-note" placeholder="Paste a FEN or a PGN game" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+    <div class="import-check"><span class="thumb" id="import-thumb" aria-hidden="true" hidden></span><p class="sheet-text" id="import-note" role="status"></p></div>
+    <div class="btn-pair"><button class="secondary" data-close>Cancel</button><button class="primary wrap" id="import-play" disabled>Play</button></div>
   </section>
 
   <section class="sheet" id="sheet-over" role="dialog" aria-modal="true" aria-labelledby="over-title">

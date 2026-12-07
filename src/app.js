@@ -4,6 +4,7 @@ import { Position, START_FEN, WHITE, BLACK, FLAG_CASTLE, moveFrom, moveTo, moveP
 import { OPPONENTS, STORY_CAST, opponentById, avatarSvg } from './opponents.js';
 import { RUNGS, BOSS, CHAPTERS, RULES, rungIndex, nextRung, isBeaten, complete, canPlay, colourFor, settle, introScene, onwardScene, pendingScene, markSeen } from './story.js';
 import { createStore } from './store.js';
+import { readGame } from './pgn.js';
 import { classify, moveInfo, accuracy, CATEGORIES, KEY, MATE } from './review.js';
 import {
   parseSet, pickPuzzle, dailyPuzzle, dateKey, progress as puzzleProgress, record, scoreOf, firstLook, judgeAlternative,
@@ -391,6 +392,7 @@ function adopt(g) {
   if (puzzled() && game.pz.done) game.result = endOfPuzzle();
   seat = game.result ? pos.side ^ 1 : pos.side; // two players: facing the player to move (a finished game: the last mover)
   viewPly = null; selected = -1; hint = null; promoPending = null;
+  document.body.classList.remove('reviewing');
   unzoom();
   computeLegal();
   renderAll();
@@ -399,15 +401,23 @@ function adopt(g) {
   if (puzzled()) puzzleStep();
 }
 
-function newGame(oppId, chose) {
+// start (DECISIONS §26): a game from a set position, { by: 'review' | 'fen' | 'pgn', fen, moves }. The moves that led to it
+// stay in the game (castling rights, en passant, the fifty-move count and repetitions come with them), and `from.ply`
+// says where it starts: Undo stops there, Rematch starts there again, and the game isn't recorded.
+const fromOf = (start) => (start ? { fen: start.fen, moves: [...start.moves], from: { by: start.by, ply: start.moves.length } } : { fen: START_FEN, moves: [] });
+const startOf = (g) => (g.from ? { by: g.from.by, fen: g.fen, moves: g.moves.slice(0, g.from.ply) } : null);
+const fromText = () => (game.from ? ` from move ${pos.full}, ${COLOUR[pos.side].toLowerCase()} to move` : '');
+
+function newGame(oppId, chose, start = null) {
   cancelEngine();
   const color = chose === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : chose;
   const g = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    opp: oppId, color, chose, fen: START_FEN, moves: [], result: null, hints: 0, undos: 0, startedAt: Date.now(), endedAt: null,
+    opp: oppId, color, chose, ...fromOf(start), result: null, hints: 0, undos: 0, startedAt: Date.now(), endedAt: null,
     feedback: !!settings.feedback,
   };
-  settings.opp = oppId; settings.color = chose; settings.flip = false; settings.mode = 'solo';
+  if (OPPONENTS.some((o) => o.id === oppId)) settings.opp = oppId; // Story's own cast (Ines, Emil) aren't in Home's line-up
+  settings.color = chose; settings.flip = false; settings.mode = 'solo';
   persistSettings();
   store.loadGame(); // re-sync revision: starting fresh deliberately replaces whatever is stored
   game = g;
@@ -417,16 +427,16 @@ function newGame(oppId, chose) {
   requestAnimationFrame(intro); // staged in the next frame (before it paints), so the tap that started the game returns at once
   sound.start();
   say(opp().lines.hi);
-  announce(`New game against ${opp().name}. You play ${color === 'w' ? 'white' : 'black'}.`);
+  announce(`New game against ${opp().name}${fromText()}. You play ${color === 'w' ? 'white' : 'black'}.`);
   applyUpdateIfWaiting();
 }
 
 // A two-player game. players: { w, b } names ('' = the colour). Rematch swaps them; Home places Player 1 by `chose`.
-function newDuo(players, chose) {
+function newDuo(players, chose, start = null) {
   cancelEngine();
   const g = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    mode: 'duo', players, chose, fen: START_FEN, moves: [], result: null, hints: 0, undos: 0, hintsBy: [0, 0], undosBy: [0, 0],
+    mode: 'duo', players, chose, ...fromOf(start), result: null, hints: 0, undos: 0, hintsBy: [0, 0], undosBy: [0, 0],
     startedAt: Date.now(), endedAt: null,
   };
   settings.mode = 'duo'; settings.color = chose; settings.flip = false;
@@ -439,7 +449,7 @@ function newDuo(players, chose) {
   adopt(g);
   requestAnimationFrame(intro);
   sound.start();
-  announce(`New game. ${nameOf(WHITE)} plays white, ${nameOf(BLACK)} plays black. ${nameOf(WHITE)} to move.`);
+  announce(`New game${fromText()}. ${nameOf(WHITE)} plays white, ${nameOf(BLACK)} plays black. ${nameOf(pos.side)} to move.`);
   applyUpdateIfWaiting();
 }
 // A Story game (§24) against the opponent on rung `id`: in its own save, under club rules, colours alternating.
@@ -473,10 +483,10 @@ function newStory(id) {
   say(opp().lines.hi);
   announce(`${rungOf(id)}: ${opp().name}. You play ${color === 'w' ? 'white' : 'black'}. Club rules: no takebacks, no hints.`);
 }
-function startFromHome(mode = homeMode) {
-  if (mode !== 'duo') { newGame(homeOpp, homeColor); return; }
+function startFromHome(mode = homeMode, start = null) {
+  if (mode !== 'duo') { newGame(homeOpp, homeColor, start); return; }
   const [p1, p2] = settings.names.map(cleanName), first = homeColor === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : homeColor;
-  newDuo(first === 'w' ? { w: p1, b: p2 } : { w: p2, b: p1 }, homeColor);
+  newDuo(first === 'w' ? { w: p1, b: p2 } : { w: p2, b: p1 }, homeColor, start);
 }
 
 function computeLegal() {
@@ -536,6 +546,7 @@ function outcome() {
 
 function recordResult() {
   const g = game;
+  if (g.from) return; // a game from a set position is practice: Records and Home's records count games from the start (§26)
   if (story()) { // a game against the computer like any other, marked as Story (§24); then the ladder moves
     store.updateRecords((recs) => { recs[g.id] = { opp: g.opp, res: outcome(), color: g.color, plies: g.moves.length, at: g.endedAt, story: true }; });
     settleStory();
@@ -547,8 +558,9 @@ function recordResult() {
 
 function canUndo() {
   if (!game || readOnly || puzzled() || story()) return false; // a Story game: club rules (§24)
-  if (duo()) return game.moves.length > 0; // two players: the last move, whoever made it
-  for (let i = 0; i < game.moves.length; i++) if (moverAt(i) === playerSide()) return true;
+  const floor = game.from ? game.from.ply : 0; // a game from a set position starts there (§26)
+  if (duo()) return game.moves.length > floor; // two players: the last move, whoever made it
+  for (let i = floor; i < game.moves.length; i++) if (moverAt(i) === playerSide()) return true;
   return false;
 }
 
@@ -563,8 +575,9 @@ function undo() {
   }
   if (duo()) { game.undosBy[moverAt(game.moves.length - 1)]++; rewindMove(); } // one move; the turn goes back to whoever made it
   else {
-    while (game.moves.length && moverAt(game.moves.length - 1) !== playerSide()) rewindMove();
-    if (game.moves.length) rewindMove();
+    const floor = game.from ? game.from.ply : 0; // canUndo found one of your moves above it
+    while (game.moves.length > floor && moverAt(game.moves.length - 1) !== playerSide()) rewindMove();
+    if (game.moves.length > floor) rewindMove();
   }
   trimAnalysis();
   game.undos++;
@@ -599,6 +612,22 @@ function endGame(result, said) {
   announce(said);
   openSheet('sheet-over');
   analyse();
+}
+
+// "Play here" (DECISIONS §26): once a game is over, a new game of the same kind from the position on the board, wherever
+// the review has stepped to. A Story game's position becomes a casual game against the same opponent; the Story game and
+// the ladder stay as they are. The finished game keeps its result and its record.
+function canPlayHere() {
+  return !!game && !!game.result && !readOnly && !puzzled() && !displayPosition().status();
+}
+function playHere() {
+  if (!canPlayHere()) return;
+  const g = game, start = { by: 'review', fen: g.fen, moves: g.moves.slice(0, viewPly ?? g.moves.length) };
+  if (duo()) { newDuo({ ...g.players }, g.chose, start); return; }
+  const go = () => newGame(g.opp, g.color, start);
+  const kept = story() && store.loadGame().game; // a Story game is on screen: the normal game in progress is in storage
+  if (kept && !kept.result && kept.moves.length) { abandoned = go; openSheet('sheet-abandon'); return; }
+  go();
 }
 
 // ---------------------------------------------------------------- puzzles (DECISIONS §22)
@@ -1391,6 +1420,8 @@ function renderAll() {
   renderOpponent(); renderBoard(); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
 }
 
+// Story's own cast have a title for a level (Captain, Champion), seen when met outside the ladder (Play here, §26).
+const levelText = (o) => (typeof o.level === 'number' ? `Level ${o.level}` : o.level[0].toUpperCase() + o.level.slice(1));
 function renderOpponent() {
   if (!game) return;
   const chip = $('opp-rating');
@@ -1416,7 +1447,7 @@ function renderOpponent() {
     const o = opp();
     $('opp-avatar').innerHTML = avatarSvg(o);
     $('opp-name').textContent = o.name;
-    chip.textContent = story() ? `${rungOf(o.id)} · ${o.rating}` : `Level ${o.level} · ${o.rating}`; chip.hidden = false;
+    chip.textContent = `${story() ? rungOf(o.id) : levelText(o)} · ${o.rating}`; chip.hidden = false;
     $('me-name').textContent = 'You';
     $('me-dot').className = 'side-dot ' + game.color;
     $('opp-panel').setAttribute('aria-label', 'Opponent');
@@ -1474,7 +1505,8 @@ function renderStatus() {
 function renderButtons() {
   const live = game && !readOnly, pz = puzzled(), P = pz && game.pz;
   // Puzzles (§22): Solution (Retry once it's over) in Resign's place, Next in Undo's. Plan's Erase takes the last place.
-  $('btn-resign').hidden = pz; $('btn-solution').hidden = !pz || !!P.done; $('btn-retry').hidden = !pz || !P.done;
+  $('btn-resign').hidden = pz || !!game?.result; $('btn-solution').hidden = !pz || !!P.done; $('btn-retry').hidden = !pz || !P.done;
+  $('btn-here').hidden = pz || !game?.result; $('btn-here').disabled = !canPlayHere(); // once the game is over, Play here takes Resign's place (§26)
   // Story (§24): club rules, so no Hint or Undo at all (a button that never works would be a dead one).
   $('btn-undo').hidden = pz || story() || planning; $('btn-next').hidden = !pz || planning; $('btn-erase').hidden = !planning;
   $('btn-hint').hidden = story();
@@ -1864,7 +1896,7 @@ function openSheet(id) {
   $(id).classList.add('open');
   $('scrim').classList.add('open');
   updateInert();
-  const first = $(id).querySelector('button, input');
+  const first = $(id).querySelector('button, input, textarea');
   first?.focus({ preventScroll: true });
 }
 
@@ -1981,6 +2013,20 @@ function renderStart() {
   $('color-label').textContent = homeMode === 'duo' ? `${p1} plays` : 'You play';
 }
 
+// The import sheet (§26): what was pasted, read as it's typed, with the position it starts from.
+let imported = null;
+function checkImport() {
+  const text = $('import-text').value, r = readGame(text), note = $('import-note'), th = $('import-thumb');
+  imported = r.error ? null : r;
+  $('import-play').disabled = !imported;
+  $('import-play').textContent = $('play-label').textContent; // what it starts: Home's choices
+  th.hidden = !imported;
+  if (!imported) { note.textContent = text.trim() ? r.error : 'A FEN is one line, like the one under a position on most chess sites. A PGN game is its moves, with or without the tags in brackets.'; return; }
+  const p = resumePosition(imported), n = imported.moves.length;
+  th.innerHTML = thumb(p.board, homeMode !== 'duo' && homeColor === 'b'); // as you'll sit, if you know
+  note.textContent = `${COLOUR[p.side]} to move, move ${p.full}.${n ? ` The game's ${plural(n, 'move')} come with it.` : ''}`;
+}
+
 // The selected opponent's nameplate (the same plate the game shows across the board).
 function renderPlate() {
   const o = opponentById(homeOpp), r = wdl(o.id);
@@ -1999,7 +2045,7 @@ function renderHome() {
     const on = b.dataset.mode === homeMode;
     b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
   }
-  $('solo-setup').hidden = isDuo || isPz; $('duo-setup').hidden = !isDuo; $('puzzle-setup').hidden = !isPz;
+  $('solo-setup').hidden = isDuo || isPz; $('duo-setup').hidden = !isDuo; $('puzzle-setup').hidden = !isPz; $('go-import').hidden = isPz;
   // One colour control, one remembered choice: it sits in whichever panel needs it (move feedback is off in two-player games).
   const cf = $('color-field');
   if (isDuo && cf.parentNode !== $('duo-setup')) $('duo-setup').insertBefore(cf, $('duo-setup').querySelector('.toggle'));
@@ -2317,7 +2363,7 @@ function fillGameOver() {
     $('over-title').textContent = t.title;
     $('over-reason').textContent = r.reason === 'resign' ? `${nameOf(win ^ 1)} resigned.` : `${t.reason[0].toUpperCase()}${t.reason.slice(1)}.`;
     const moves = Math.ceil(game.moves.length / 2), each = (a) => `${nameOf(WHITE)} ${a[WHITE]}, ${nameOf(BLACK)} ${a[BLACK]}`;
-    $('over-stats').textContent = `${moves} move${moves === 1 ? '' : 's'} · ${game.hints || game.undos ? `hints: ${each(game.hintsBy)} · takebacks: ${each(game.undosBy)}` : 'no hints or takebacks'}`;
+    $('over-stats').textContent = `${game.from ? 'From a set position, not recorded · ' : ''}${moves} move${moves === 1 ? '' : 's'} · ${game.hints || game.undos ? `hints: ${each(game.hintsBy)} · takebacks: ${each(game.undosBy)}` : 'no hints or takebacks'}`;
     fillMarks();
     return;
   }
@@ -2331,7 +2377,7 @@ function fillGameOver() {
   $('over-title').textContent = t.title;
   $('over-reason').textContent = `${t.reason[0].toUpperCase()}${t.reason.slice(1)} against ${o.name}.`;
   const moves = Math.ceil(game.moves.length / 2);
-  $('over-stats').textContent = `${moves} move${moves === 1 ? '' : 's'} · ${st ? `${rungOf(o.id)} · club rules` : `${game.hints} hint${game.hints === 1 ? '' : 's'} · ${game.undos} takeback${game.undos === 1 ? '' : 's'}`}`;
+  $('over-stats').textContent = `${game.from ? 'From a set position, not recorded · ' : ''}${moves} move${moves === 1 ? '' : 's'} · ${st ? `${rungOf(o.id)} · club rules` : `${game.hints} hint${game.hints === 1 ? '' : 's'} · ${game.undos} takeback${game.undos === 1 ? '' : 's'}`}`;
   fillMarks();
 }
 
@@ -2340,7 +2386,7 @@ function pgn() {
   const o = duo() ? null : opp(), d = new Date(game.startedAt);
   const date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
   const res = game.result ? game.result.result : '*';
-  const them = o && `${o.name} (${story() ? rungOf(o.id) : `Level ${o.level}`})`, tag = (v) => v.replace(/[\\"]/g, '\\$&'), plain = (v) => v.replace(/[{}]/g, '');
+  const them = o && `${o.name} (${story() ? rungOf(o.id) : levelText(o)})`, tag = (v) => v.replace(/[\\"]/g, '\\$&'), plain = (v) => v.replace(/[{}]/g, '');
   const tags = [['Event', story() ? 'Story: the club ladder' : 'Casual game'], ['Site', 'NeutroChess'], ['Date', date], ['White', duo() ? tag(nameOf(WHITE)) : game.color === 'w' ? 'You' : them], ['Black', duo() ? tag(nameOf(BLACK)) : game.color === 'b' ? 'You' : them], ['Result', res]];
   if (game.result) tags.push(['Termination', resultText().reason.replace(/^by /, '')]);
   if (game.fen !== START_FEN) tags.push(['SetUp', '1'], ['FEN', game.fen]);
@@ -2500,6 +2546,7 @@ function wire() {
   $('btn-plan').addEventListener('click', () => setPlanning(!planning));
   $('btn-erase').addEventListener('click', () => setErasing(!erasing));
   $('btn-undo').addEventListener('click', undo);
+  $('btn-here').addEventListener('click', playHere);
   $('btn-solution').addEventListener('click', showSolution);
   $('btn-retry').addEventListener('click', retryPuzzle);
   $('btn-next').addEventListener('click', () => nextPuzzle());
@@ -2541,7 +2588,7 @@ function wire() {
   $('over-rematch').addEventListener('click', () => { // two players: colours swap, names stay with the people
     if (story()) { const p = storyData(); if (isBeaten(p, game.opp) && p.beaten[game.opp].gid === game.id) continueStory(); else { closeSheet(false); newStory(game.opp); } return; }
     closeSheet(false);
-    if (duo()) newDuo({ w: game.players.b, b: game.players.w }, game.chose); else newGame(game.opp, game.chose || game.color);
+    if (duo()) newDuo({ w: game.players.b, b: game.players.w }, game.chose, startOf(game)); else newGame(game.opp, game.chose || game.color, startOf(game));
   });
   $('over-new').addEventListener('click', () => (story() ? openLadder() : openHome()));
   $('over-share').addEventListener('click', shareGame);
@@ -2577,6 +2624,18 @@ function wire() {
     abandoned();
   });
   $('abandon-confirm').addEventListener('click', () => { closeSheet(false); abandoned(); });
+  // Start from a position (§26): the pasted FEN or PGN is checked as it's typed; Play starts what Home's start button names.
+  $('go-import').addEventListener('click', () => { openSheet('sheet-import'); checkImport(); });
+  $('import-text').addEventListener('input', checkImport);
+  $('import-play').addEventListener('click', () => {
+    if (!imported) return;
+    const start = { by: imported.kind, fen: imported.fen, moves: imported.moves }, mode = homeMode;
+    const g = aside() ? store.loadGame().game : game;
+    abandoned = () => closeHome(() => startFromHome(mode, start));
+    closeSheet(false);
+    if (g && !g.result && g.moves.length) { $('go-import').focus({ preventScroll: true }); openSheet('sheet-abandon'); return; } // Cancel comes back to Home's row
+    abandoned();
+  });
   $('pz-daily').addEventListener('click', () => fromHome('daily'));
   $('pz-theme').addEventListener('change', (e) => { settings.ptheme = e.target.value; persistSettings(); renderStart(); });
   $('diff-pick').addEventListener('click', (e) => {
