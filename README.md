@@ -217,6 +217,8 @@ The design follows the familiar layout of mobile chess apps, but it doesn't use 
 
 ## What's next, and what was left out
 
+The 7 December play review revisits the November findings and ranks the next work after Story, puzzles and post-game analysis. It includes cross-tab save and update reproductions, screenshots, build briefs and an installed iPhone 14 Pro checklist. [Read the review](REVIEW.md).
+
 **Done:** pass-and-play on one phone (DECISIONS.md §21); puzzles from the Lichess database (§22).
 
 **Next, in order:**

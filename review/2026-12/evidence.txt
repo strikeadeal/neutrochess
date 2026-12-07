@@ -1,0 +1,276 @@
+NeutroChess, 7 December 2026. Main e8d8700.
+Uncalibrated Linux WebKit host. Raw timings are runner diagnostics only.
+
+Unit suite
+ℹ tests 89
+ℹ suites 0
+ℹ pass 89
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 51968.631991
+
+Mode and lifecycle tests
+Running 14 tests using 1 worker
+
+(node:1705) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+  ✓   1 test/e2e/board3d.spec.js:237:3 › the player panels follow the board's orientation (3d) (11.3s)
+  ✓   2 test/e2e/board3d.spec.js:237:3 › the player panels follow the board's orientation (2d) (4.9s)
+  ✓   3 test/e2e/duo.spec.js:133:3 › by touch › checkmate by Black (3D, Sage): the board turns each move, and the mating move doesn't turn it (7.6s)
+  ✓   4 test/e2e/offline.spec.js:31:1 › automatic update eligibility on the board, at Home and during Story cards (2.4s)
+  ✓   5 test/e2e/plan.spec.js:28:3 › plan mode draws arrows and marks squares instead of moving; drawing again removes them (3d) (5.1s)
+  ✓   6 test/e2e/plan.spec.js:28:3 › plan mode draws arrows and marks squares instead of moving; drawing again removes them (2d) (3.4s)
+  ✓   7 test/e2e/puzzles.spec.js:107:1 › from Home: the Puzzles tab, Start, the opponent's move first, a solve is rated, and Next is one tap (3D, Sage, touch) (7.6s)
+[webkit 3d] analysed 79 positions in 16.5 s (from the result card opening)
+  ✓   8 test/e2e/review.spec.js:34:3 › after the game: every move gets a category, the report shows accuracy, key moments are drawn and spoken (3d) (25.2s)
+[webkit 2d] analysed 79 positions in 14.3 s (from the result card opening)
+  ✓   9 test/e2e/review.spec.js:34:3 › after the game: every move gets a category, the report shows accuracy, key moments are drawn and spoken (2d) (20.4s)
+
+  ✓  10 test/e2e/story-old.spec.js:41:1 › the release before Story plays the normal game and leaves the Story game and progress alone (19.5s)
+  ✓  11 test/e2e/story-old.spec.js:64:1 › the release before Story refuses a Story game wherever it finds one: read-only, never loaded, never overwritten (5.8s)
+  ✓  12 test/e2e/story.spec.js:135:1 › moving up: a win moves you up and introduces the next opponent; a draw or a replay changes nothing (38.5s)
+  ✓  13 test/e2e/story.spec.js:195:1 › leaving mid-game: a Story game resumes on relaunch, from Home and from the ladder, beside the normal game (28.4s)
+  ✓  14 test/e2e/story.spec.js:243:1 › progress is never lost: a game that ended before the ladder moved is settled at the next launch, once; a win in one tab moves the ladder in another (18.8s)
+
+  14 passed (3.4m)
+
+Focused flaky-test run
+Running 6 tests using 1 worker
+
+(node:4987) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+  ✓  1 test/e2e/board3d.spec.js:143:3 › 2D: the first release's design › switching 3D -> 2D -> 3D mid-game keeps the position, and moves work in each (11.7s)
+  ✓  2 test/e2e/offline.spec.js:232:1 › an update never interrupts a puzzle in progress; it installs on Next, straight onto the next puzzle (12.4s)
+[webkit] during search: worst input delay 41.0ms, worst response 15.0ms, longest main-thread gap 77.0ms
+  ✓  3 test/e2e/responsive.spec.js:80:39 › engine search never blocks taps (full strength, throttled CPU) (11.8s)
+[webkit feedback] during search: worst input delay 25.0ms, worst response 37.0ms, longest main-thread gap 341.0ms
+  ✘  4 test/e2e/responsive.spec.js:80:39 › engine search never blocks taps (full strength, throttled CPU, move feedback on) (14.6s)
+(node:5551) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+  ✘  5 test/e2e/responsive.spec.js:340:34 › every handover: keys and the board answer at once, and the turn adds no long tasks (two players, 3d, throttled CPU) (14.5s)
+(node:5652) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+  ✘  6 test/e2e/responsive.spec.js:340:34 › every handover: keys and the board answer at once, and the turn adds no long tasks (two players, 2d, throttled CPU) (10.4s)
+
+
+  1) test/e2e/responsive.spec.js:80:39 › engine search never blocks taps (full strength, throttled CPU, move feedback on)
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 250
+    Received:   341
+
+      112 |   expect(worstDelay).toBeLessThan(BUDGET);
+      113 |   expect(Math.max(...times)).toBeLessThan(BUDGET);
+    > 114 |   expect(m.maxGap).toBeLessThan(GAP_BUDGET);
+          |                    ^
+      115 | });
+      116 |
+      117 | test('post-game analysis never blocks taps (throttled CPU)', async ({ page, browserName }) => {
+        at /workspace/neutrochess/test/e2e/responsive.spec.js:114:20
+
+    Error Context: test-results/responsive-engine-search-n-0b1ba-ttled-CPU-move-feedback-on-/error-context.md
+
+  2) test/e2e/responsive.spec.js:340:34 › every handover: keys and the board answer at once, and the turn adds no long tasks (two players, 3d, throttled CPU)
+
+    Error: expect(locator).toHaveClass(expected) failed
+
+    Locator: locator('#board')
+    Expected pattern: /spinning/
+    Received string:  "board"
+    Timeout: 3000ms
+
+    Call log:
+      - Expect "toHaveClass" locator('#board') with timeout 3000ms
+      - waiting for locator('#board')
+        9 × locator resolved to <div id="board" role="group" class="board" aria-label="Chess board" aria-describedby="board-help">…</div>
+          - unexpected value "board"
+
+
+      371 |     await hitTestActions(page);
+      372 |     if (i % 2) { // and every other time, a tap on the board while it turns finishes the turn and is handled
+    > 373 |       await expect(page.locator('#board')).toHaveClass(/spinning/, { timeout: 3000 });
+          |                                            ^
+      374 |       const box = await page.locator('#board').boundingBox();
+      375 |       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      376 |       await expect(page.locator('#board')).not.toHaveClass(/spinning/, { timeout: 500 });
+        at /workspace/neutrochess/test/e2e/responsive.spec.js:373:44
+
+    Error Context: test-results/responsive-every-handover--35ca2-o-players-3d-throttled-CPU-/error-context.md
+
+  3) test/e2e/responsive.spec.js:340:34 › every handover: keys and the board answer at once, and the turn adds no long tasks (two players, 2d, throttled CPU)
+
+    Error: expect(locator).toHaveClass(expected) failed
+
+    Locator: locator('#board')
+    Expected pattern: /spinning/
+    Received string:  "board"
+    Timeout: 3000ms
+
+    Call log:
+      - Expect "toHaveClass" locator('#board') with timeout 3000ms
+      - waiting for locator('#board')
+        9 × locator resolved to <div id="board" role="group" class="board" aria-label="Chess board" aria-describedby="board-help">…</div>
+          - unexpected value "board"
+
+
+      371 |     await hitTestActions(page);
+      372 |     if (i % 2) { // and every other time, a tap on the board while it turns finishes the turn and is handled
+    > 373 |       await expect(page.locator('#board')).toHaveClass(/spinning/, { timeout: 3000 });
+          |                                            ^
+      374 |       const box = await page.locator('#board').boundingBox();
+      375 |       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      376 |       await expect(page.locator('#board')).not.toHaveClass(/spinning/, { timeout: 500 });
+        at /workspace/neutrochess/test/e2e/responsive.spec.js:373:44
+
+    Error Context: test-results/responsive-every-handover--80932-o-players-2d-throttled-CPU-/error-context.md
+
+  3 failed
+    test/e2e/responsive.spec.js:80:39 › engine search never blocks taps (full strength, throttled CPU, move feedback on)
+    test/e2e/responsive.spec.js:340:34 › every handover: keys and the board answer at once, and the turn adds no long tasks (two players, 3d, throttled CPU)
+    test/e2e/responsive.spec.js:340:34 › every handover: keys and the board answer at once, and the turn adds no long tasks (two players, 2d, throttled CPU)
+  3 passed (1.3m)
+
+November probes
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+portrait B1 [
+  [ 'd4, marked', 'none' ],
+  [
+    'e4, marked',
+    'linear-gradient(rgba(235, 97, 80, 0.8), rgba(235, 97, 80, 0.8))'
+  ]
+]
+portrait B6 Plan mode off.
+portrait B7 [Event "Casual game"]
+[Site "NeutroChess"]
+[Date "2026.12.07"]
+[White "You"]
+[Black "Pip (Level 1)"]
+[Result "0-1"]
+[Termination "resignation"]
+
+{Hints: 0, takebacks: 0} 0-1
+
+portrait B2 { x: 131, y: 319.921875, width: 272, height: 77 }
+landscape B1 [
+  [ 'd4, marked', 'none' ],
+  [
+    'e4, marked',
+    'linear-gradient(rgba(235, 97, 80, 0.8), rgba(235, 97, 80, 0.8))'
+  ]
+]
+landscape B6 Plan mode off.
+landscape B7 [Event "Casual game"]
+[Site "NeutroChess"]
+[Date "2026.12.07"]
+[White "You"]
+[Black "Pip (Level 1)"]
+[Result "0-1"]
+[Termination "resignation"]
+
+{Hints: 0, takebacks: 0} 0-1
+
+landscape B2 { x: 155, y: 62.78125, width: 268, height: 76 }
+
+Mate camera
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+mated matrix(1.05, 0, 0, 1.05, 0, 0)
+report open none
+
+Story/Home update, portrait
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+Home shows Story? false stored plies 2
+before true a251cc2280
+after false review0001 {
+  id: 'mxdtnvm9o93l',
+  opp: 'pip',
+  color: 'w',
+  feedback: false,
+  moves: 2,
+  result: null,
+  fen: 'rnbqkbnr/p1pppppp/8/1p6/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'
+}
+
+Story/Home update, landscape
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+Home shows Story? false stored plies 2
+before true a251cc2280
+after false review0001 {
+  id: 'mxdtowwu54im',
+  opp: 'pip',
+  color: 'w',
+  feedback: false,
+  moves: 2,
+  result: null,
+  fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'
+}
+
+Stale hint, portrait and landscape
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+A requested hint, persisted 1 B PGN [Event "Casual game"]
+[Site "NeutroChess"]
+[Date "2026.12.07"]
+[White "You"]
+[Black "Pip (Level 1)"]
+[Result "*"]
+
+{Hints: 0, takebacks: 0} *
+
+after navigating B away 0
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+A requested hint, persisted 1 B PGN [Event "Casual game"]
+[Site "NeutroChess"]
+[Date "2026.12.07"]
+[White "You"]
+[Black "Pip (Level 1)"]
+[Result "*"]
+
+{Hints: 0, takebacks: 0} *
+
+after navigating B away 0
+
+Independent assertion
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Leaving a second tab must preserve the hint count
+
+0 !== 1
+
+    at file:///tmp/nc-repro/tools/reproduce-hint.mjs:35:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
+
+Room transition by touch
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+22:08:13 cards [
+  'The Ladder',
+  'The bottom rung',
+  'No takebacks. No hints.',
+  'The front room',
+  'Pip',
+  'Pip'
+]
+22:08:35 game {"game":{"id":"mxdtnj30mv7y","opp":"pip","color":"w","feedback":false,"moves":19,"result":{"result":"1-0","reason":"checkmate"},"fen":"1rbQkbnr/ppP2pp1/8/n3p1B1/4P2p/8/PPP2PPP/R3KBNR b KQk - 1 10"},"progress":{"seen":{"prologue":1796681288569,"ch:0":1796681292419,"intro:pip":1796681292914},"last":"w","beaten":{"pip":{"at":1796681315755,"gid":"mxdtnj30mv7y"}}},"beat":null,"mode":"story"} { result: '1-0', reason: 'checkmate' }
+22:08:41 cards [ 'Pip', 'Rosa', 'Rosa' ]
+22:09:28 game {"game":{"id":"mxdto4qxteqi","opp":"rosa","color":"b","feedback":false,"moves":46,"result":{"result":"0-1","reason":"checkmate"},"fen":"3rk2r/1pp4p/p3bp2/6p1/2p5/2n1P1PP/P1nN1P2/4KB1R w - - 0 24"},"progress":{"seen":{"prologue":1796681288569,"ch:0":1796681292419,"intro:pip":1796681292914,"onward:pip":1796681318217,"intro:rosa":1796681319543},"last":"b","beaten":{"pip":{"at":1796681315755,"gid":"mxdtnj30mv7y"},"rosa":{"at":1796681368354,"gid":"mxdto4qxteqi"}}},"beat":null,"mode":"story"} { result: '0-1', reason: 'checkmate' }
+22:09:35 cards [ 'Rosa', 'Marco', 'Marco' ]
+22:10:02 game {"game":{"id":"mxdtpa9b0bff","opp":"marco","color":"w","feedback":false,"moves":39,"result":{"result":"1-0","reason":"checkmate"},"fen":"r1b5/p1pp1Q2/np3k2/6Np/4P3/5N2/P1P1BPPP/R4RK1 b - - 0 20"},"progress":{"seen":{"prologue":1796681288569,"ch:0":1796681292419,"intro:pip":1796681292914,"onward:pip":1796681318217,"intro:rosa":1796681319543,"onward:rosa":1796681371847,"intro:marco":1796681373720},"last":"w","beaten":{"pip":{"at":1796681315755,"gid":"mxdtnj30mv7y"},"rosa":{"at":1796681368354,"gid":"mxdto4qxteqi"},"marco":{"at":1796681402549,"gid":"mxdtpa9b0bff"}}},"beat":null,"mode":"story"} { result: '1-0', reason: 'checkmate' }
+22:10:08 cards [ 'Marco', 'Priya', 'Priya' ]
+22:10:32 game {"game":{"id":"mxdtq0hp4h98","opp":"priya","color":"b","feedback":false,"moves":44,"result":{"result":"0-1","reason":"checkmate"},"fen":"r1b3k1/p4ppp/8/4B3/1P2n3/6P1/P1qr3P/R1K4R w - - 1 23"},"progress":{"seen":{"prologue":1796681288569,"ch:0":1796681292419,"intro:pip":1796681292914,"onward:pip":1796681318217,"intro:rosa":1796681319543,"onward:rosa":1796681371847,"intro:marco":1796681373720,"onward:marco":1796681404240,"intro:priya":1796681405648},"last":"b","beaten":{"pip":{"at":1796681315755,"gid":"mxdtnj30mv7y"},"rosa":{"at":1796681368354,"gid":"mxdto4qxteqi"},"marco":{"at":1796681402549,"gid":"mxdtpa9b0bff"},"priya":{"at":1796681432721,"gid":"mxdtq0hp4h98"}}},"beat":null,"mode":"story"} { result: '0-1', reason: 'checkmate' }
+22:10:39 cards [ 'Priya', 'The long tables', 'Tomasz', 'Tomasz' ]
