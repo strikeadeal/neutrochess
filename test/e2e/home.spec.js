@@ -3,7 +3,7 @@
 // and VoiceOver paths, large text and reduced motion. The dead-button checks after every screen change are in
 // responsive.spec.js (they need its throttled-CPU probe).
 import { test, expect } from '@playwright/test';
-import { seed, savedGame, duoGame, move, waitState, moves, reachable, noClipping } from './helpers.js';
+import { seed, savedGame, duoGame, move, waitState, moves, stored, reachable, noClipping } from './helpers.js';
 
 const env = (data) => JSON.stringify({ schema: 1, rev: 1, data });
 const settingsOf = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('neutrochess:v1:settings') || 'null')?.data);
@@ -206,6 +206,120 @@ test('the resume thumbnail follows a different move played after undo', async ({
   await page.click('#opt-home');
   await expect(d4.locator('.p-wp')).toHaveCount(1);
   await expect(e4.locator('b')).toHaveCount(0);
+});
+
+test('an open Home follows its own game: the computer\'s reply that lands while Home is open is on the card', async ({ page }) => {
+  await seed(page, savedGame({ moves: ['e2e4'] }), { 'neutrochess:v1:settings': env({ sound: false }) });
+  await page.goto('./');
+  await page.click('#btn-options'); // before Pip has replied: the engine starts after launch, and Pip takes half a second or more
+  await page.click('#opt-home');
+  const card = page.locator('#continue-game');
+  await expect(card.locator('.rc-meta')).toHaveText('Move 1 · Pip to move');
+  await expect(card.locator('.rc-meta')).toHaveText('Move 2 · Your move');
+  expect((await stored(page)).data.moves).toHaveLength(2);
+});
+
+// REVIEW.md N3 (DECISIONS §25): an open Home in a second tab follows the games played in the first, by storage event and
+// on return to the app, and nothing else on it moves: the opponent being chosen, the scroll position, focus.
+async function secondTab(context) {
+  const b = await context.newPage();
+  b.errors = [];
+  b.on('pageerror', (e) => b.errors.push(e.message));
+  b.on('console', (m) => { if (m.type() === 'error') b.errors.push(m.text()); });
+  // While __asleep is set, this page misses storage events, as a page iOS has suspended does.
+  await b.addInitScript(() => addEventListener('storage', (e) => { if (window.__asleep) e.stopImmediatePropagation(); }));
+  return b;
+}
+const focused = (loc) => loc.evaluate((el) => el === document.activeElement); // the DOM's focus, whichever window has the system's
+async function wake(b) {
+  await b.evaluate(() => {
+    window.__asleep = false;
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+}
+
+test('an open Home follows a Story game played in another tab: its card comes, keeps up and goes, and nothing else moves', async ({ page, context }) => {
+  await seed(page, null, { 'neutrochess:v1:settings': env({ sound: false }) });
+  await page.goto('./');
+  const b = await secondTab(context);
+  await b.setViewportSize({ width: 390, height: 520 }); // short enough that Home scrolls
+  await b.goto('./');
+  await expect(b.locator('#home')).toHaveClass(/open/);
+  await expect(b.locator('#resume')).toBeHidden(); // first launch: nothing in progress
+  // In the second tab: Marco chosen, the page scrolled down to the line-up, Marco focused.
+  const marco = b.locator('.opp-card', { hasText: 'Marco' }), scroller = b.locator('#home .screen-scroll');
+  await marco.click();
+  await scroller.evaluate((el) => { el.scrollTop = 60; });
+  await marco.evaluate((el) => el.focus({ preventScroll: true }));
+  expect(await scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  const y0 = (await marco.boundingBox()).y;
+
+  // The first tab starts the Story against Pip and plays 1.e4; Pip replies (N3's recipe).
+  await page.click('#go-story');
+  await page.click('#beat-skip');
+  await page.click('#beat-next'); // Play as White
+  await waitState(page, 'player');
+  await move(page, 'e2', 'e4');
+  await waitState(page, 'player');
+  const card = b.locator('#continue-story');
+  await expect(card).toBeVisible();
+  await expect(card.locator('.rc-meta')).toHaveText('Move 2 · Your move');
+  await expect(card.locator('.thumb i').nth(4 * 8 + 4).locator('.p-wp')).toHaveCount(1); // e4
+  await expect(card).toHaveAttribute('aria-label', 'Continue your Story game, against Pip, rung 1 of 10. Move 2 · Your move.');
+  // Nothing else on that Home moved.
+  await expect(marco).toHaveAttribute('aria-checked', 'true');
+  await expect(b.locator('#play-label')).toHaveText('Play Marco as White');
+  expect(await focused(marco)).toBe(true);
+  expect(Math.abs((await marco.boundingBox()).y - y0)).toBeLessThan(1.5);
+
+  // Suspended, it misses the next move; back in the app, it catches up.
+  await b.evaluate(() => { window.__asleep = true; });
+  await move(page, 'g1', 'f3');
+  await waitState(page, 'player');
+  await expect(card.locator('.rc-meta')).toHaveText('Move 2 · Your move');
+  await wake(b);
+  await expect(card.locator('.rc-meta')).toHaveText('Move 3 · Your move');
+  await expect(card.locator('.thumb i').nth(5 * 8 + 5).locator('.p-wn')).toHaveCount(1); // f3
+
+  // The game ends in the first tab: the card goes, and its focus moves on to what opening Home would focus.
+  await card.evaluate((el) => el.focus({ preventScroll: true }));
+  await page.click('#btn-resign');
+  await page.click('#resign-confirm');
+  await expect(card).toBeHidden();
+  await expect(b.locator('#resume')).toBeHidden();
+  expect(await focused(b.locator('#tab-solo'))).toBe(true);
+  await expect(marco).toHaveAttribute('aria-checked', 'true');
+  expect(b.errors).toEqual([]);
+});
+
+test('an open Home follows the game on screen when another tab moves in it, finishes it, or replaces it', async ({ page, context }) => {
+  await seed(page, savedGame({ moves: ['e2e4', 'e7e5'] }), { 'neutrochess:v1:settings': env({ sound: false }) });
+  await page.goto('./');
+  await waitState(page, 'player');
+  const b = await secondTab(context);
+  await b.goto('./');
+  await waitState(b, 'player');
+  await b.click('#btn-options');
+  await b.click('#opt-home');
+  const card = b.locator('#continue-game');
+  await expect(card.locator('.rc-meta')).toHaveText('Move 2 · Your move');
+
+  await move(page, 'g1', 'f3');
+  await waitState(page, 'player');
+  await expect(card.locator('.rc-meta')).toHaveText('Move 3 · Your move');
+  await expect(card.locator('.thumb i').nth(5 * 8 + 5).locator('.p-wn')).toHaveCount(1); // f3
+  await page.click('#btn-resign');
+  await page.click('#resign-confirm');
+  await expect(card.locator('.rc-kick')).toHaveText('Last game');
+  await expect(card.locator('.rc-meta')).toHaveText(/^You lost · /);
+  // A new game from the other tab replaces it on this Home too.
+  await page.click('#over-new');
+  await page.locator('.opp-card', { hasText: 'Rosa' }).click();
+  await page.click('#play');
+  await expect(card.locator('.rc-title')).toHaveText('You v Rosa');
+  await expect(card.locator('.rc-meta')).toHaveText('Not started · Your move');
+  expect(b.errors).toEqual([]);
 });
 
 test('two players: Records lists every named pair\'s head-to-head, and unnamed games aren\'t tallied', async ({ page }) => {

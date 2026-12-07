@@ -1085,3 +1085,32 @@ A Story game is played under club rules: **no takebacks, no hints and no move fe
 - **A Story banner on Home.** It pushes Move feedback under the start button on an SE's first screen (§23 settled that everything you choose fits on one screen there).
 - **Tap anywhere to advance a card.** A stray tap would skip a line you hadn't read, and VoiceOver users need a real button.
 - **Timed or animated text** (a typewriter effect). Reading speed is the player's own, and it would be an idle animation loop.
+
+## 25. Home's resume cards follow other tabs (REVIEW.md rank 4, N3)
+
+### Plan (written before building)
+
+- **The bug:** Home's Continue cards are drawn when Home opens and when its tab changes, and never again. A storage event from another tab re-renders the ladder and its challenge card (§24), and resyncs the game on screen, but no path redraws the cards. So an open Home misses a Story game started elsewhere (REVIEW.md N3), and also a move or a finished game in the `game` or `puzzle` key.
+- **The fix:** when Home is open, a storage event for one of the three keys the cards read (`game`, `puzzle`, `story-game`), and every return to the foreground, redraws the cards. After the resync, so a game adopted from the other tab is the one drawn.
+- **Only the cards.** Not `renderHome()`: that would reset the opponent you're choosing, the colour, the tab and the nameplate.
+- **Focus:** the cards are moved in the DOM only when their order must change (it depends on what's on screen here, which another tab can't change), because moving a focused button drops its focus. If the card that had focus is hidden (its game finished elsewhere), focus goes where opening Home puts it.
+- **Scroll:** if you've scrolled down Home, a card appearing or going above you would push what you're reading down or up. Then the scroll position is corrected by the change in height, so the tabs and everything below stay put. At the top of Home the card simply appears.
+- **Not built:** an announcement (the change happened in another tab; whoever is using this one didn't do anything), and a refresh of the ladder (§24 already does that).
+
+### Diagnosis
+
+- The cards are filled by `renderResume()`, called from `openHome()` and the tab handlers only. The storage listener resyncs the game on screen and redraws the ladder (§24), so the Story key was read in that tab, but nothing redrew the summary of it on Home. REVIEW.md names the Story card; the same gap applies to the game and puzzle cards, and the tests cover both.
+- **Found while testing, same cause:** a save made by this tab while Home is open never redrew its card either. Open Home while the computer is thinking, and the card kept saying "Pip to move" after Pip had replied. In WebKit the two-tab test hit it when the second tab's engine answered before the first tab's. So the cards are also refreshed after every save of the game on screen (`persist()`), including after a conflict, where the other tab's state is adopted.
+
+### What was built
+
+- `refreshResume()` redraws the three cards and nothing else, then repairs scroll and focus as the plan says. It runs after a storage event for `game`, `puzzle` or `story-game` while Home is open, on every return to the foreground while Home is open, and after every save while Home is open.
+- `renderResume()` moves the cards only when their order changes. Before, it re-inserted all three on every call, which drops focus from a focused card. Opening Home or changing tab still produces the same order as before.
+- A card's small board is redrawn only when its position or orientation changes (as before), so a refresh with nothing new costs a few text assignments. Measured under the 4x CPU throttle in Chromium: each storage event took 2 to 10 ms in the second tab, and taps there stayed under the existing input budget.
+
+### Alternatives rejected
+
+- **Calling `renderHome()` on these events.** It would also reset the opponent, colour and nameplate being chosen in that tab, the interruption REVIEW.md's quick wins warn about.
+- **Polling storage while Home is open.** Storage events already arrive for every write from another tab; only a suspended page misses them, and the foreground refresh covers that. Polling would add work while Home is idle.
+- **Announcing the change.** Nobody using this tab did anything, and a card appearing elsewhere on the page would interrupt whatever VoiceOver is reading. The card's label is current when focus reaches it.
+- **Combining this with rank 1 (write authority).** Both pass through the storage listener and `loadGame`, but this fix only adds reads of keys that aren't on screen and doesn't change when this tab may write. Rank 1 stays a change of its own.

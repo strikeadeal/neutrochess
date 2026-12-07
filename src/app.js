@@ -105,13 +105,13 @@ function persist() {
   if (readOnly || !game) return;
   // A puzzle move still waiting for the engine's verdict isn't saved: after an interruption it's played again.
   const r = store.saveGame(judging ? { ...game, moves: game.moves.slice(0, -1) } : game, saveKey());
-  if (r.ok) return;
   if (r.reason === 'conflict') {
     const { game: current } = store.loadGame(saveKey()); // adopt the newer state (and its revision)
     if (current) adopt(current);
     toast('Updated from another window');
   }
   else if (r.reason === 'newer-schema') goReadOnly();
+  if (homeOpen) refreshResume(); // §25: a reply that lands while Home is open is on its card
 }
 
 function goReadOnly() {
@@ -2088,12 +2088,23 @@ function renderResume() {
     const meta = res ? `${res} · ${plural(Math.ceil(n / 2), 'move')}` : n ? `Move ${Math.floor(n / 2) + 1} · ${you}` : `Not started · ${you}`;
     fillResume(cs, sg, p, `Story · ${rungOf(o.id)}`, `You v ${o.name}`, meta, `${res ? 'Back to your last Story game' : 'Continue your Story game'}, against ${o.name}, ${rungOf(o.id).toLowerCase()}. ${meta}.`);
   }
-  // What's on screen comes first.
+  // What's on screen comes first. Moved only when the order changes: moving a focused card drops its focus.
   const cards = puzzled() ? [cp, cg, cs] : story() ? [cs, cg, cp] : [cg, cp, cs];
-  $('resume-title').after(...cards);
+  const now = $('resume').querySelectorAll('.resume-card');
+  if (cards.some((c, i) => now[i] !== c)) $('resume-title').after(...cards);
   const shown = [...$('resume').querySelectorAll('.resume-card:not([hidden])')];
   shown.forEach((el, i) => el.classList.toggle('minor', i > 0)); // the second is smaller
   $('resume').hidden = !shown.length;
+}
+// An open Home after another tab saved, or on return to the app (DECISIONS §25): only the cards are redrawn, so the
+// opponent, colour and tab being chosen stay. Scrolled down, what you're reading stays put while a card comes or goes
+// above it; a focused card that goes away hands focus on to where opening Home puts it.
+function refreshResume() {
+  const sc = $('home').querySelector('.screen-scroll'), f = document.activeElement;
+  const top = sc.scrollTop > 0 ? $('mode-pick').getBoundingClientRect().top : null;
+  renderResume();
+  if (top !== null) sc.scrollTop += $('mode-pick').getBoundingClientRect().top - top;
+  if (f && f.classList.contains('resume-card') && f.hidden) ($('home').querySelector('.resume-card:not([hidden])') || $('mode-pick').querySelector('[aria-selected="true"]')).focus({ preventScroll: true });
 }
 
 // ---- Records and Settings: a screen over Home (back to Home) or over the game (from Options: back to the game)
@@ -2464,6 +2475,7 @@ function onVisible() {
   layoutBoard();
   resumeAudio();
   resync();
+  if (homeOpen) refreshResume(); // a suspended page can miss another tab's storage events
   checkForUpdate();
 }
 
@@ -2623,6 +2635,7 @@ function wire() {
   addEventListener('pageshow', (e) => { if (e.persisted) onVisible(); });
   addEventListener('storage', (e) => {
     if (e.key === store.key(saveKey()) && !drag && !promoPending) resync();
+    if (homeOpen && ['game', 'puzzle', 'story-game'].some((k) => e.key === store.key(k))) refreshResume(); // N3: the keys the cards read
     if (e.key === store.key('puzzles') && homeOpen && homeMode === 'puzzle') renderPuzzleHome(); // another tab's progress
     if ((e.key === store.key('story') || e.key === store.key('story-game')) && subOpen === 'story' && !scene) renderLadder();
     if (e.key === store.key('story') && scene && scene.beats[scene.at].kind === 'challenge') showBeat(true); // its colour follows the other tab's games

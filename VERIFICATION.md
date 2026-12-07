@@ -2,6 +2,36 @@
 
 What was checked, where, and what still needs a real iPhone. No iOS Simulator was available: the work was done in a Linux container, and the Simulator needs macOS and Xcode. So **nothing here was run on iOS itself.** The closest stand-ins were real WebKit on Linux (Playwright's WebKit 26.6, and WebKitGTK) and Chromium with iPhone emulation.
 
+## Home follows other tabs (DECISIONS.md §25, REVIEW.md rank 4)
+
+**Nothing here was run on an iPhone.** Chromium with iPhone 13 emulation and Playwright's WebKit on Linux, in a container.
+
+### Checked here (browser)
+
+- **REVIEW.md N3, as a test** (`home.spec.js`, "an open Home follows a Story game played in another tab"). It fails on main at the missing card, in both browsers, and passes with the fix. A second tab sits on Home with Marco chosen, scrolled down, Marco focused. The first tab starts the Story against Pip and plays 1.e4, and Pip replies. The second tab's Story card appears ("Move 2 · Your move", e4 on its small board, the right VoiceOver label). Marco is still chosen and focused, the start button still says "Play Marco as White", and Marco hasn't moved on screen (within 1.5 px). A move missed while the second tab was "suspended" (storage events dropped) appears when it comes back to the foreground. When the first tab resigns, the card goes, and focus moves from it to the Computer tab.
+- **The game card and the game on screen** (`home.spec.js`). Another tab's move, resignation ("You lost") and new game against Rosa ("Not started") each reach an open Home's card. This also fails on main.
+- **Its own game** (`home.spec.js`, found while testing). Open Home while Pip is thinking: the card goes from "Pip to move" to "Move 2 · Your move" when Pip replies. This fails on main.
+- **Responsiveness** (`responsive.spec.js`, 4x CPU throttle in Chromium). The second tab is on Home while the first plays four Story moves. Each storage event took 2 to 10 ms there, and taps during it stayed within the existing budgets. Input delay was 22 ms at worst, against the 100 ms budget used elsewhere in that file.
+- The four tests passed 3 runs out of 3 in each browser.
+- **Full suites** (`CI=1`, runner fonts):
+  - Unit: 89 of 89 passed.
+  - e2e: 252 passed, 3 skipped, 2 failed and 1 flaky. Everything in WebKit passed.
+  - All three timing problems were in Chromium, and all are known to fail on main:
+    - The two-player handover failed in 3D, as in the baseline.
+    - It also failed in 2D, with a frame p95 of 33 ms. On this machine 2D fails on main too: 1 run of 4 with main's `app.js` (p95 33 ms, long tasks of 65 and 68 ms), against 1 of 4 with this change.
+    - "Buttons work immediately after every Story screen change" was flaky. It also failed on main (149 ms against the 100 ms budget).
+- **Screenshots** at 393×852 (WebKit, 3x, 59/34 pt insets), in `review/2026-12/fixes/4/` (`tools/n3-shots.mjs`): `before.jpg` (main: no card) and `after.jpg` (the Story card, Move 2).
+
+### On your iPhone (from REVIEW.md's checklist)
+
+- [ ] At default and maximum Dynamic Type, inspect Home with all three resume cards, a Story challenge, promotion and the result/report sheets. Check the Dynamic Island, last visible action, home indicator, scroll reach and any supported rotation.
+- [ ] Lock during search, an incoming puzzle reply and a Story transition. Resume immediately and after termination. Compare the actual moves, turn, progress and first playable input.
+- [ ] Check which contexts share saves before interpreting a Safari/standalone comparison. For this fix: two Safari tabs at the Pages address (they share storage). Leave one on Home, play a Story move in the other, and switch back: the Story card should be there, with the opponent you'd chosen still chosen.
+
+### Not verified
+
+- Whether iOS delivers storage events to a suspended Safari tab when it comes back, or only fires `visibilitychange`. The fix refreshes on both, so either way should work, but only the phone can show which one runs.
+
 ## Story mode (DECISIONS.md §24)
 
 **Nothing here was run on an iPhone or in the Simulator.** Everything below is Chromium with iPhone 13 emulation and Playwright's WebKit (real WebKit, on Linux), in a Linux container. The two things I most want you to judge: whether the ladder and the story cards look and read like part of the same game, and whether the climb feels steady from rung to rung.
