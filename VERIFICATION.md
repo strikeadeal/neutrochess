@@ -12,7 +12,14 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 - **The game card and the game on screen** (`home.spec.js`). Another tab's move, resignation ("You lost") and new game against Rosa ("Not started") each reach an open Home's card. This also fails on main.
 - **Its own game** (`home.spec.js`, found while testing). Open Home while Pip is thinking: the card goes from "Pip to move" to "Move 2 · Your move" when Pip replies. This fails on main.
 - **Responsiveness** (`responsive.spec.js`, 4x CPU throttle in Chromium). The second tab is on Home while the first plays four Story moves. Each storage event took 2 to 10 ms there, and taps during it stayed within the existing budgets. Input delay was 22 ms at worst, against the 100 ms budget used elsewhere in that file.
-- The four tests passed 3 runs out of 3 in each browser. Full suites: RESULTS.
+- The four tests passed 3 runs out of 3 in each browser.
+- **Full suites** (`CI=1`, runner fonts):
+  - Unit: 89 of 89 passed.
+  - e2e: 252 passed, 3 skipped, 2 failed and 1 flaky. Everything in WebKit passed.
+  - All three timing problems were in Chromium, and all are known to fail on main:
+    - The two-player handover failed in 3D, as in the baseline.
+    - It also failed in 2D, with a frame p95 of 33 ms. On this machine 2D fails on main too: 1 run of 4 with main's `app.js` (p95 33 ms, long tasks of 65 and 68 ms), against 1 of 4 with this change.
+    - "Buttons work immediately after every Story screen change" was flaky. It also failed on main (149 ms against the 100 ms budget).
 - **Screenshots** at 393×852 (WebKit, 3x, 59/34 pt insets), in `review/2026-12/fixes/4/` (`tools/n3-shots.mjs`): `before.jpg` (main: no card) and `after.jpg` (the Story card, Move 2).
 
 ### On your iPhone (from REVIEW.md's checklist)
