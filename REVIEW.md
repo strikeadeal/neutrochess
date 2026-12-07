@@ -7,7 +7,7 @@
 | 1 | Open | | |
 | 2 | Open | | |
 | 3 | Open | | |
-| 4 | Fixed | PR_LINK | DECISIONS §25. The game and puzzle cards had the same gap, and so did a reply saved by this tab while Home is open; all are covered. |
+| 4 | Fixed | [#27](https://github.com/strikeadeal/neutrochess/pull/27) | DECISIONS §25. The game and puzzle cards had the same gap, and so did a reply saved by this tab while Home is open; all are covered. |
 | 5 | Open | | |
 | 6 | Open | | |
 | 7 | Open | | |
