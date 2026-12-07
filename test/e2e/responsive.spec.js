@@ -318,6 +318,45 @@ test('buttons work immediately after every Story screen change', async ({ page, 
   expect(m.maxGap).toBeLessThan(GAP_BUDGET);
 });
 
+// N3 (DECISIONS §25): an open Home redraws its cards on every save another tab makes. The redraw must stay small: each
+// storage event's handling is timed in the Home tab (throttled), with taps on Home landing straight after each one.
+test('an open Home following another tab\'s Story game never blocks its taps (throttled CPU)', async ({ page, context, browserName }) => {
+  await seed(page, null, SOUND_OFF);
+  await page.goto('./');
+  const b = await context.newPage();
+  await b.addInitScript(probe);
+  await b.addInitScript(() => { // the app's storage handler, timed: one listener before it, one after it
+    window.__handled = [];
+    let t0 = 0;
+    addEventListener('storage', () => { t0 = performance.now(); });
+    addEventListener('DOMContentLoaded', () => addEventListener('storage', (e) => window.__handled.push({ key: e.key, ms: performance.now() - t0 })));
+  });
+  await throttle(b, browserName);
+  await b.goto('./');
+  await settled(b);
+  await resetGap(b);
+  await page.click('#go-story');
+  await page.click('#beat-skip');
+  await page.click('#beat-next'); // Play as White against Pip
+  const prefer = ['e2e4', 'g1f3', 'f1c4', 'b1c3', 'd2d3', 'h2h3', 'a2a3', 'c2c3'];
+  for (let i = 0; i < 4; i++) {
+    await waitState(page, 'player');
+    const { fen } = (await page.evaluate(() => window.__nc.story())).game, pos = new Position(fen);
+    const u = prefer.find((x) => pos.moveFromUci(x));
+    await move(page, u.slice(0, 2), u.slice(2));
+    await b.locator('.opp-card').nth(i % 8).click({ timeout: 5000 }); // a tap on the Home as the save arrives
+  }
+  await waitState(page, 'player');
+  await expect(b.locator('#continue-story .rc-meta')).toHaveText('Move 5 · Your move');
+  const m = await metrics(b), handled = await b.evaluate(() => window.__handled.filter((h) => h.key.endsWith('story-game')).map((h) => h.ms));
+  const worstDelay = Math.max(...m.input.map((i) => i.delay));
+  console.log(`[${browserName}] Home following another tab: ${handled.length} saves handled in ${handled.map((t) => t.toFixed(1)).join(', ')} ms; worst input delay ${worstDelay.toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
+  expect(handled.length).toBeGreaterThanOrEqual(8); // each move and each reply
+  expect(Math.max(...handled)).toBeLessThan(50); // never a long task
+  expect(worstDelay).toBeLessThan(BUDGET);
+  expect(m.maxGap).toBeLessThan(GAP_BUDGET);
+});
+
 test('first tap after launch responds immediately', async ({ page, browserName }) => {
   await page.addInitScript(probe);
   await seed(page, null, SOUND_OFF);

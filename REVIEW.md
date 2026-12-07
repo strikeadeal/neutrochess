@@ -1,5 +1,18 @@
 # NeutroChess review · 7 December 2026
 
+## Implementation status
+
+| Rank | Status | PR | Notes |
+|---|---|---|---|
+| 1 | Open | | |
+| 2 | Open | | |
+| 3 | Open | | |
+| 4 | Fixed | PR_LINK | DECISIONS §25. The game and puzzle cards had the same gap, and so did a reply saved by this tab while Home is open; all are covered. |
+| 5 | Open | | |
+| 6 | Open | | |
+| 7 | Open | | |
+| 8 | Open | | |
+
 **Fix cross-tab saves and updates before adding another mode.** A second tab can erase a hint already counted on disk. An idle Home tab can reload a live Story game in another tab. The moves survived my update, but my active plan did not. Both defects need two clients sharing the same storage and worker registration. Safari tabs are a relevant case. Whether the installed app shares either with Safari on the owner's phone needs a separate check (§11 documents separate storage).
 
 Of November's seven bugs, **B1, B2, B6 and B7 remain open. B3, B4 and B5 are fixed.** The best next learning feature is to play again from a reviewed position. The player has already seen what the engine recommends there and can immediately try to defend or convert the position.
