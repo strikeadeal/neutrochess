@@ -19,7 +19,9 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 - **The rules** (`puzzles.test.mjs`): `confirmed` and `asGood` at their margins, including mates.
 - **Large text** (`try.spec.js`): at 375×667 with 28 px root text, the action bar with Try again doesn't clip, every key is at least 44 px, and the bubble fits.
 - **Responsiveness** (`responsive.spec.js`, 4x CPU throttle in Chromium). Taps during the review and its checks, then during an attempt being judged. Chromium: worst input delay 36 ms, worst response 55 ms, longest main-thread gap 82 ms. WebKit: 16, 25 and 20 ms. The budgets are 100 ms (input and response) and 250 ms (gap).
-- **Full suites** (`CI=1`, runner fonts): FULL6
+- **Full suites** (`CI=1`, runner fonts):
+  - Unit: 95 of 95 passed.
+  - e2e: 287 passed, 3 skipped, none failed, in both browsers. That includes the two-player handover timing tests, which fail often on main. This run was the branch without rank 7's timing test, which is in main and passed on its own (§27).
 - **Screenshots** at 393×852 (WebKit, 3x, 59/34 pt insets, 2D board), in `review/2026-12/fixes/6/` (`tools/r6-shots.mjs`). `before-review` is main at 3.a3: Hint, dimmed. `after-review` shows Try again in its place. `after-try` is the position before 3.a3 with the prompt, and `after-right` is Bxg5 accepted.
 
 ### On your iPhone (from REVIEW.md's checklist)
