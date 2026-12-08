@@ -278,3 +278,66 @@ for (const view of ['3d', '2d']) {
     expect(await page.evaluate(() => document.documentElement.classList.contains('swap'))).toBe(false);
   });
 }
+
+// B2 (REVIEW rank 3): the 3D promotion tray, beside the promotion square and clamped on screen, keeps all four choices on a
+// 393 pt screen on every file, for either side and either way up. Its width left out the three 6 px gaps between the
+// buttons, so on the right-hand files the bishop hung 10 px off the edge. Each choice must be where a tap lands on it.
+test.describe('promotion tray on a 393 x 852 screen', () => {
+  test.use({ viewport: { width: 393, height: 852 } });
+  const WHITE = '8/PPPPPPPP/8/k7/8/8/8/K7 w - - 0 1', BLACK = 'K7/8/8/7k/8/8/pppppppp/8 b - - 0 1';
+  for (const [color, flip] of [['w', false], ['w', true], ['b', false], ['b', true]]) {
+    test(`every choice fits and takes a tap, on every file (${color === 'w' ? 'White' : 'Black'}${flip ? ', flipped' : ''})`, async ({ page }) => {
+      await seed(page, savedGame({ fen: color === 'w' ? WHITE : BLACK, color, chose: color, opp: 'neutro' }),
+        { 'neutrochess:v1:settings': JSON.stringify({ schema: 1, rev: 1, data: { sound: false, flip } }) });
+      await page.goto('./');
+      const [from, to] = color === 'w' ? ['7', '8'] : ['2', '1'];
+      for (const f of 'abcdefgh') {
+        await page.mouse.click(...(await centre(page, f + from)));
+        await page.mouse.click(...(await centre(page, f + to)));
+        await expect(page.locator('#promo')).toHaveClass(/open/);
+        const out = await page.evaluate(() => [...document.querySelectorAll('#promo button')].map((b) => {
+          const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return `${b.getAttribute('aria-label')}: ${r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && hit === b ? 'ok' : `off (${Math.round(r.left)}-${Math.round(r.right)} x ${Math.round(r.top)}-${Math.round(r.bottom)})`}`;
+        }));
+        expect(out, `${f}${to}`).toEqual(['queen', 'knight', 'rook', 'bishop'].map((p) => `Promote to ${p}: ok`));
+        if (f !== 'h') { await page.keyboard.press('Escape'); await expect(page.locator('#promo')).not.toHaveClass(/open/); continue; }
+        const b = await page.locator('#promo [aria-label="Promote to bishop"]').boundingBox(); // the right-hand choice on the right-hand file
+        await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+        await expect(sq(page, 'h' + to)).toHaveAttribute('aria-label', new RegExp(`${color === 'w' ? 'white' : 'black'} bishop`));
+      }
+    });
+  }
+});
+
+// B6 (REVIEW rank 3): Flip says which colour is now at the bottom, once, when the board has turned: after the orbit, after a
+// tap that finishes it early, and in 2D, where it turns at once. Before, nothing was said and the announcer kept its last
+// words ("Plan mode off.").
+for (const view of ['3d', '2d']) {
+  test(`a flip says which colour is at the bottom, once (${view})`, async ({ page }) => {
+    await seed(page, savedGame({ opp: 'pip' }), VIEW(view));
+    await page.goto('./');
+    await page.evaluate(() => {
+      const el = document.getElementById('announcer');
+      window.__said = [];
+      new MutationObserver(() => { if (el.textContent) window.__said.push(el.textContent); }).observe(el, { childList: true, characterData: true, subtree: true });
+    });
+    await page.click('#btn-plan');
+    await page.click('#btn-plan');
+    await expect(page.locator('#announcer')).toHaveText('Plan mode off.');
+    const flips = () => page.evaluate(() => window.__said.filter((t) => /flipped/i.test(t)));
+    const a1 = await centre(page, 'a1');
+    await page.click('#btn-options');
+    await page.click('#opt-flip');
+    await expect(page.locator('#announcer')).toHaveText('Board flipped. Black is at the bottom.');
+    await expect(page.locator('#board')).not.toHaveClass(/spinning/);
+    await page.click('#btn-options');
+    await page.click('#opt-flip');
+    if (view === '3d') {
+      await expect(page.locator('#board')).toHaveClass(/spinning/);
+      await page.mouse.click(...a1); // mid-orbit: finishes it at once
+    }
+    await expect(page.locator('#announcer')).toHaveText('Board flipped. White is at the bottom.');
+    await page.waitForTimeout(1200); // longer than an orbit: nothing more is said
+    expect(await flips()).toEqual(['Board flipped. Black is at the bottom.', 'Board flipped. White is at the bottom.']);
+  });
+}

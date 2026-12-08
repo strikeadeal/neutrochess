@@ -36,9 +36,11 @@ test('a FEN that is malformed, impossible or finished is refused, with the reaso
 const OWN = `[Event "Casual game"]
 [Site "NeutroChess"]
 [Date "2026.12.07"]
+[Round "-"]
 [White "You"]
 [Black "Pip (Level 1)"]
 [Result "*"]
+[Termination "unterminated"]
 
 {Hints: 1, takebacks: 0} 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. O-O *
 `;

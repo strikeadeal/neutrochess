@@ -126,3 +126,31 @@ test('plan mode by keyboard or VoiceOver: start square, then target; the same sq
   await expect(page.locator('.sq.mark')).toHaveCount(0);
   await expect(page.locator('#btn-erase')).toHaveAttribute('aria-pressed', 'false');
 });
+
+// B1 (REVIEW rank 3): a mark shows on a dark square as on a light one, in every board palette. The 2D dark squares' background
+// shorthand came later than the mark and erased its image, so d4 said "marked" and looked the same.
+const SET = (theme) => ({ 'neutrochess:v1:settings': JSON.stringify({ schema: 1, rev: 1, data: { sound: false, theme } }) });
+const colourAt = async (page, name) => { // the colour actually drawn at a square's middle (both squares are empty here)
+  const png = (await sq(page, name).screenshot()).toString('base64');
+  return page.evaluate(async (b64) => {
+    const img = new Image(); img.src = `data:image/png;base64,${b64}`; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    return [...g.getImageData(img.width >> 1, img.height >> 1, 1, 1).data.slice(0, 3)];
+  }, png);
+};
+for (const theme of ['sage', 'walnut', 'slate']) {
+  test(`a mark shows on a dark square as on a light one (2D, ${theme})`, async ({ page }) => {
+    await seed(page, savedGame({ opp: 'pip' }), { ...VIEW('2d'), ...SET(theme) });
+    await page.goto('./');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    const before = { d4: await colourAt(page, 'd4'), e4: await colourAt(page, 'e4') }; // d4 dark, e4 light
+    await page.click('#btn-plan');
+    for (const name of ['d4', 'e4']) await tapAt(page, name);
+    await expect(page.locator('.sq.mark')).toHaveCount(2);
+    for (const name of ['d4', 'e4']) {
+      const after = await colourAt(page, name), moved = Math.max(...after.map((v, i) => Math.abs(v - before[name][i])));
+      expect(moved, `${name} looks marked (${before[name]} -> ${after})`).toBeGreaterThan(24);
+    }
+  });
+}

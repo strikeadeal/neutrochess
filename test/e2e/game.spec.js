@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { Position } from '../../src/chess.js';
-import { seed, savedGame, tap, move, sq, waitState, moves, stored, startGame, reachable, noClipping } from './helpers.js';
+import { seed, savedGame, duoGame, tap, move, sq, waitState, moves, stored, startGame, reachable, noClipping } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
   const errors = [];
@@ -315,4 +315,56 @@ test('complete game: the strongest level converts a won endgame to checkmate', a
   }
   await expect(page.locator('#over-title')).toHaveText('You lost');
   await expect(page.locator('#over-reason')).toContainText('checkmate');
+});
+
+// B7 (REVIEW rank 3): the PGN that Share sends has the seven-tag roster in order, a Termination from the PGN standard
+// ("unterminated" while it goes on, "normal" for a game that ended by the rules or a resignation), the reason in words as
+// a comment, and player names escaped. It reads back move for move; a finished game reads back to its very end.
+const ROSTER = ['Event', 'Site', 'Date', 'Round', 'White', 'Black', 'Result'];
+function strict(text, want) { // the export format, checked as a strict reader would
+  const [head, body] = text.split('\n\n');
+  const tags = head.split('\n').map((l) => { const m = /^\[([A-Za-z]+) "((?:[^"\\]|\\["\\])*)"\]$/.exec(l); expect(m, l).toBeTruthy(); return [m[1], m[2].replace(/\\(.)/g, '$1')]; });
+  expect(tags.slice(0, 7).map(([k]) => k)).toEqual(ROSTER);
+  const t = Object.fromEntries(tags);
+  expect(t.Round).toBe('-');
+  expect(t.Date).toMatch(/^\d{4}\.\d\d\.\d\d$/);
+  expect(t.Result).toBe(want.result);
+  expect(t.Termination).toBe(want.termination);
+  expect(body.trim().split(/\s+/).pop()).toBe(want.result); // the movetext ends with the same result
+  expect(body.split('\n').every((l) => l.length <= 80)).toBe(true);
+  return t;
+}
+const sharedPgn = (page) => page.evaluate(() => window.__nc.pgn());
+const readBack = (page, text) => page.evaluate(async (t) => (await import('./pgn.js')).readPgn(t), text);
+
+test('the shared PGN, ongoing: seven tags, Termination "unterminated", and it reads back', async ({ page }) => {
+  await seed(page, savedGame({ opp: 'pip', moves: ['e2e4', 'e7e5', 'g1f3'] }));
+  await page.goto('./');
+  await expect(page.locator('#moves .san')).toHaveCount(3);
+  const text = await sharedPgn(page), t = strict(text, { result: '*', termination: 'unterminated' });
+  expect([t.White, t.Black]).toEqual(['You', 'Pip (Level 1)']);
+  expect((await readBack(page, text)).moves).toEqual(['e2e4', 'e7e5', 'g1f3']);
+});
+
+test('the shared PGN, resigned, two players with awkward names: escaped, "normal", the reason in words', async ({ page }) => {
+  const players = { w: 'Ann "A" \\B', b: '{Cy}' };
+  await seed(page, duoGame({ players, moves: ['e2e4', 'e7e5'], result: { result: '1-0', reason: 'resign' }, endedAt: Date.now() }));
+  await page.goto('./');
+  await expect(page.locator('#moves .san')).toHaveCount(2);
+  const text = await sharedPgn(page), t = strict(text, { result: '1-0', termination: 'normal' });
+  expect(text).toContain('[White "Ann \\"A\\" \\\\B"]');
+  expect([t.White, t.Black]).toEqual([players.w, players.b]);
+  expect(text.replace(/\s+/g, ' ')).toContain('1. e4 e5 {Ann "A" \\B won, by resignation.} 1-0'); // a comment can't hold a brace: Cy's are dropped there
+  const r = await readBack(page, text);
+  expect([r.moves, r.tags.White, r.tags.Black]).toEqual([['e2e4', 'e7e5'], players.w, players.b]);
+});
+
+test('the shared PGN, checkmate: "normal", and a strict reader replays it to the mate', async ({ page }) => {
+  await seed(page, savedGame({ opp: 'pip', moves: ['f2f3', 'e7e5', 'g2g4', 'd8h4'], result: { result: '0-1', reason: 'checkmate' }, endedAt: Date.now() }));
+  await page.goto('./');
+  await expect(page.locator('#moves .san')).toHaveCount(4);
+  const text = await sharedPgn(page);
+  strict(text, { result: '0-1', termination: 'normal' });
+  expect(text.replace(/\s+/g, ' ')).toContain('2. g4 Qh4# {You lost, by checkmate.} 0-1');
+  expect((await readBack(page, text)).error).toMatch(/already over there: checkmate/); // every move read, and the last one mates
 });

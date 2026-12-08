@@ -645,3 +645,59 @@ test('saying why a move isn\'t allowed answers at once (throttled CPU)', async (
   expect(worstDelay).toBeLessThan(BUDGET);
   expect(m.maxGap).toBeLessThan(GAP_BUDGET);
 });
+
+// REVIEW rank 3: Flip now says which colour is at the bottom once the orbit ends, and the 3D promotion tray is sized to
+// fit. Neither may cost a frame or a long task: three flips (two run out, one finished early by a tap on the board), then
+// the picker on the right-hand file, measured like the handover above.
+test('Flip and the promotion picker answer at once, and the orbit adds no long tasks (3D, throttled CPU)', async ({ page, browserName }) => {
+  await page.addInitScript(probe);
+  await page.addInitScript(() => {
+    window.__long = []; window.__turns = []; window.__frames = [];
+    try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__long.push({ at: e.startTime, ms: e.duration }); }).observe({ type: 'longtask' }); } catch { /* WebKit */ }
+    addEventListener('DOMContentLoaded', () => {
+      const b = document.getElementById('board'), promo = document.getElementById('promo');
+      let t0 = 0;
+      const frame = (now) => { window.__frames.push(now); if (b.classList.contains('spinning')) requestAnimationFrame(frame); };
+      new MutationObserver(() => {
+        const on = b.classList.contains('spinning');
+        if (on && !t0) { t0 = performance.now(); requestAnimationFrame(frame); } else if (!on && t0) { window.__turns.push([t0, performance.now()]); t0 = 0; }
+      }).observe(b, { attributes: true, attributeFilter: ['class'] });
+      new MutationObserver(() => { if (promo.classList.contains('open')) window.__promo = performance.now(); }).observe(promo, { attributes: true, attributeFilter: ['class'] });
+    });
+  });
+  await seed(page, savedGame({ fen: 'k7/7P/8/8/8/8/8/K7 w - - 0 1', opp: 'neutro' }), SOUND_OFF);
+  await throttle(page, browserName);
+  await page.goto('./');
+  await waitState(page, 'player');
+  await settled(page);
+  await resetGap(page);
+  await page.evaluate(() => { window.__long = []; window.__turns = []; window.__frames = []; });
+  const times = [];
+  for (let i = 0; i < 3; i++) {
+    await page.click('#btn-options', { timeout: 5000 });
+    await expect(page.locator('#sheet-options')).toHaveClass(/open/, { timeout: 3000 });
+    times.push(await responseTime(page, 'btn-options', 'sheet-options', true));
+    await page.click('#opt-flip', { timeout: 5000 });
+    await expect(page.locator('#board')).toHaveClass(/spinning/, { timeout: 3000 });
+    if (i === 1) { const box = await page.locator('#board').boundingBox(); await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); }
+    await expect(page.locator('#board')).not.toHaveClass(/spinning/, { timeout: 3000 });
+    await hitTestActions(page);
+  }
+  await move(page, 'h7', 'h8');
+  await expect(page.locator('#promo')).toHaveClass(/open/, { timeout: 3000 });
+  const m = await metrics(page), r = await page.evaluate(() => ({ long: window.__long, turns: window.__turns, frames: window.__frames, promo: window.__promo }));
+  const tap = [...m.input].reverse().find((x) => x.t === 'pointerdown' || x.t === 'click'), promo = r.promo - tap.at;
+  const inTurn = r.long.filter((t) => r.turns.some(([a, b]) => t.at + t.ms > a && t.at < b));
+  const gaps = r.frames.slice(1).map((t, k) => t - r.frames[k]).filter((d) => d < 200).sort((a, b) => a - b); // < 200: not across orbits
+  const p95 = gaps[Math.floor(gaps.length * 0.95)] || 0;
+  const worstDelay = Math.max(...m.input.map((x) => x.delay));
+  console.log(`[${browserName}] flips: worst input delay ${worstDelay.toFixed(1)}ms, worst Options response ${Math.max(...times).toFixed(1)}ms, longest gap ${m.maxGap.toFixed(1)}ms; orbit frames p95 ${p95.toFixed(1)}ms over ${gaps.length}; long tasks during orbits: ${inTurn.map((t) => t.ms.toFixed(0)).join(', ') || 'none'}; tap to promotion picker ${promo.toFixed(1)}ms`);
+  expect(r.turns.length).toBe(3);
+  expect(worstDelay).toBeLessThan(BUDGET);
+  expect(Math.max(...times)).toBeLessThan(BUDGET);
+  expect(promo).toBeLessThan(BUDGET);
+  expect(m.maxGap).toBeLessThan(GAP_BUDGET);
+  expect(inTurn, 'long tasks while the board orbits').toEqual([]);
+  if (browserName === 'chromium') expect(p95).toBeLessThanOrEqual(17.5); // DECISIONS §15's frame budget, throttled Chromium
+  await expect(page.locator('#announcer')).toHaveText('Choose a piece to promote to: queen, knight, rook or bishop.');
+});
