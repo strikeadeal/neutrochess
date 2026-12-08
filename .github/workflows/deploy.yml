@@ -1,10 +1,11 @@
-# Push to main: test, build, then publish dist/ to GitHub Pages. Other branches and PRs: test only.
+# Push to main: test, build, then publish dist/ to GitHub Pages. Pull requests: test only. A push to another branch
+# runs nothing by itself: its pull request tests it, so each change is tested once, not twice.
 # One-time setting: Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
 name: Test and deploy
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
