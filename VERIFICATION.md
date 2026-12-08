@@ -2,6 +2,32 @@
 
 What was checked, where, and what still needs a real iPhone. No iOS Simulator was available: the work was done in a Linux container, and the Simulator needs macOS and Xcode. So **nothing here was run on iOS itself.** The closest stand-ins were real WebKit on Linux (Playwright's WebKit 26.6, and WebKitGTK) and Chromium with iPhone emulation.
 
+## See the board, and Result (DECISIONS.md §27, REVIEW.md rank 7)
+
+**Nothing here was run on an iPhone.** Chromium with iPhone 13 emulation and Playwright's WebKit on Linux, in a container.
+
+### Checked here (browser)
+
+- **REVIEW.md rank 7, as a test** (`game.spec.js`, "the final board…", in 3D and 2D). It fails on main, where there's no See the board, and passes with the change in both browsers.
+  - After Scholar's mate the card covers c4. See the board closes it and stops the 3D close-up. c4, f7 and e8 can then be tapped, and focus moves to Result.
+  - Result reopens the same card. A tap above the card closes it, and Result stays.
+  - Review → Start review hides Result, and Back to game brings it back. So does Home → Continue.
+  - Rematch hides it and starts the new game.
+- **Large text** (`game.spec.js`): at 375×667 with 28 px root text, nothing on the card or the player panel clips, and every card control is at least 44 px and reachable. Result is a `.pill` like Back to game: 34 px drawn, 44 px to the finger through its `::after`.
+- **Responsiveness** (`responsive.spec.js`, 4x CPU throttle in Chromium): RESP7
+- **Full suites** (`CI=1`, runner fonts): FULL7
+- **Screenshots** at 393×852 (WebKit, 3x, 59/34 pt insets, 2D board), in `review/2026-12/fixes/7/` (`tools/r7-shots.mjs`). `before-*` is main: the card, then the board after a tap above it, with no way back. `after-*` shows See the board on the card, then the whole board with Result under it.
+
+### On your iPhone (from REVIEW.md's checklist)
+
+- [ ] At default and maximum Dynamic Type, inspect the result/report sheets. Check the Dynamic Island, last visible action, home indicator, scroll reach and any supported rotation. For this change: See the board beside the opponent's words at the largest size.
+- [ ] With VoiceOver: open the report and step through both colours. Record exact utterances, focus after closing sheets and duplicate announcements. For this change: after See the board, focus should land on Result; after Result, on Review.
+- [ ] Check the first tap after every screen change. Here, that's See the board, and Result.
+
+### Not verified
+
+- How See the board feels after a 3D mate on the phone: the close-up stops at once rather than easing back. That's the same call a flip makes, but only the phone shows whether it jars.
+
 ## Play here, and starting from a FEN or PGN (DECISIONS.md §26, REVIEW.md rank 5)
 
 **Nothing here was run on an iPhone.** Chromium with iPhone 13 emulation and Playwright's WebKit on Linux, in a container.

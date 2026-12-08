@@ -1156,3 +1156,27 @@ A Story game is played under club rules: **no takebacks, no hints and no move fe
 - **Result:** a pill below the board, in the place "Back to game" takes during review, shown whenever a finished game (not a puzzle) is at its last position and the card is closed. It reopens the same card: the same actions, the accuracy line as the analysis fills it in, and Review → the report. However the card was closed (the button, a tap above it, Escape), and after Review and "Back to game", Result brings it back. It's also there when you come back to a finished game from Home.
 - **Focus:** the card still opens with Review focused, as now, though See the board comes before it on the page (it's at the top).
 - **Not built:** dragging the card down (there's no sheet gesture code to extend, and a drag is invisible to VoiceOver), a smaller card at SE size (the card's content is what it is; the board button shows the whole board on every size), and a thumbnail of the final position on the card (the real board is right behind it).
+
+### Diagnosis
+
+- `endGame` opens `sheet-over` over the final position, and in 3D first zooms the camera onto the mated king (`zoomTo`). The card is a bottom sheet: on a 393×852 screen it covers the board's lower half.
+- Closing it was already possible (the scrim and Escape go through `closeSheet`), but nothing on the card says so. After that, the only way back to the card was to finish another game. `renderStatus` had no control for a finished game, only "Back to game" for review.
+- So the gap was a missing way back, not a missing way out. The fix is two controls that reuse `closeSheet`, `openSheet` and `unzoom`. The card's contents (`fillGameOver`, the report, the actions) aren't touched.
+
+### What was built
+
+- **See the board** (`#over-board`), in the card's top row, after the opponent's words. It closes the card without restoring focus to what opened it, cancels the 3D close-up (`unzoom`, the same call a flip makes) and focuses Result.
+- **Result** (`#show-result`), a `.pill` in the player panel beside the result, like Back to game: 34 px drawn, 44 px to the finger. `renderStatus` shows it when the game has a result, nothing is being reviewed, and it isn't a puzzle. Every way the view changes already goes through `renderStatus`, so Result follows Review, Back to game, Home → Continue and Rematch without code of its own.
+- **Focus:** `openSheet` now prefers a `[data-first]` control. Review carries it, so the card still opens on Review, as before, though See the board now comes first in the markup.
+- No save changes: Result is derived from the game's `result`, which every release already saves.
+- **Tests** (`game.spec.js`):
+  - 2D and 3D, failing on main: the card covers c4; See the board closes it and the close-up; c4, f7 and e8 can be tapped; Result is focused and reopens the card; a tap above the card closes it and Result stays. Review → Back to game and Home → Continue keep Result. Rematch hides it.
+  - At SE size with 28 px text, nothing on the card or the panel clips, and the card's controls are reachable.
+  - Timing: `responsive.spec.js`, "See the board and Result answer at once".
+
+### Alternatives rejected
+
+- **Dragging the card down, or a smaller card.** There's no gesture code to extend, a drag is invisible to VoiceOver, and a smaller card still hides part of the board at SE size.
+- **A "Hide" or "×" on the card.** Every other sheet's close button means "done with this". Here the card has to come back, so the control names what you get ("See the board").
+- **Reopening the card from Options.** That takes two taps, and Options → Game report already opens the report, not the card with Rematch.
+- **Making the card shorter by moving Share or New opponent elsewhere.** That changes the actions REVIEW asks to preserve.
