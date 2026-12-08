@@ -69,6 +69,7 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
         </div>
         <div class="status" id="status" role="status"></div>
         <button class="pill" id="return-live" hidden>Back to game</button>
+        <button class="pill" id="show-result" hidden>Result</button>
       </section>
     </div>
 
@@ -280,12 +281,12 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
 
   <section class="sheet" id="sheet-over" role="dialog" aria-modal="true" aria-labelledby="over-title">
     <div class="grabber" aria-hidden="true"></div>
-    <div class="over-head"><div class="avatar big" id="over-avatar"></div><div class="bubble static" id="over-say"></div></div>
+    <div class="over-head"><div class="avatar big" id="over-avatar"></div><div class="bubble static" id="over-say"></div><button class="over-board" id="over-board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span>See the board</span></button></div>
     <h2 id="over-title">Game over</h2>
     <p class="sheet-text" id="over-reason"></p>
     <p class="over-stats" id="over-stats"></p>
     <p class="over-stats" id="over-marks"></p>
-    <div class="btn-pair"><button class="secondary" id="over-review">Review</button><button class="primary" id="over-rematch">Rematch</button></div>
+    <div class="btn-pair"><button class="secondary" id="over-review" data-first>Review</button><button class="primary" id="over-rematch">Rematch</button></div>
     <div class="btn-pair"><button class="secondary" id="over-share">Share PGN</button><button class="secondary" id="over-new">New opponent</button></div>
   </section>
 

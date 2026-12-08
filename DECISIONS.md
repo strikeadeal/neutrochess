@@ -1146,3 +1146,13 @@ A Story game is played under club rules: **no takebacks, no hints and no move fe
 - **A new schema for these saves** (so older code refuses them). Older code plays them correctly except for recording and undoing past the start, and refusing would lock the player's normal game slot in that release ("A newer version is open elsewhere"). The field is ignored, not misread.
 - **Using `Position.moveFromSan` for PGN.** It accepts only the SAN this app writes; other apps over-specify or omit `=` in promotions. `pgn.js` matches by piece, square and disambiguation instead, and reports ambiguity rather than guessing.
 - **Play here for puzzles.** A puzzle already has Retry and Next, and its position comes from the puzzle set with its own rating rules.
+
+## 27. The final board, and back to the result (REVIEW.md rank 7)
+
+### Plan (written before building)
+
+- **The problem:** the result card covers the lower half of the board at the moment you most want to see it (the mate, the stalemate). It can be dismissed by tapping above it or with Escape, but nothing says so, and once it's gone there's no way back to it: Rematch, New opponent and Share live only there. Review is the only visible way past it, and it changes the task from looking at the finish to reading a report (REVIEW.md rank 7, November's item 4).
+- **See the board:** a button in the card's top row, beside the opponent's words ("See the board"). It closes the card, leaves the final position on screen (in 3D the mate's close-up is released so the whole board shows) and moves focus to the new **Result** key.
+- **Result:** a pill below the board, in the place "Back to game" takes during review, shown whenever a finished game (not a puzzle) is at its last position and the card is closed. It reopens the same card: the same actions, the accuracy line as the analysis fills it in, and Review → the report. However the card was closed (the button, a tap above it, Escape), and after Review and "Back to game", Result brings it back. It's also there when you come back to a finished game from Home.
+- **Focus:** the card still opens with Review focused, as now, though See the board comes before it on the page (it's at the top).
+- **Not built:** dragging the card down (there's no sheet gesture code to extend, and a drag is invisible to VoiceOver), a smaller card at SE size (the card's content is what it is; the board button shows the whole board on every size), and a thumbnail of the final position on the card (the real board is right behind it).

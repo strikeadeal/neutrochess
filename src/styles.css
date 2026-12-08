@@ -306,6 +306,11 @@ svg { display: block; }
 .avatar.big { --av: 64px; }
 .bubble.static { margin-left: 6px; max-width: none; flex: 1; }
 .over-stats { color: var(--text-dim); font-size: 14px; margin: 0 4px 6px; }
+/* See the board (DECISIONS §27): the card steps aside; Result, below the board, brings it back */
+.over-board { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 44px; min-height: 44px; max-width: 5.5em; padding: 4px 2px; color: var(--text-dim); font-size: 12px; font-weight: 650; line-height: 1.15; }
+.over-board svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.over-board:active { color: var(--text); }
+#show-result { margin-left: 0; } /* beside the result, which keeps its place on the right */
 .report { width: 100%; border-collapse: collapse; margin: 2px 0 4px; font-size: 15px; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .report th, .report td { padding: 4px; border-bottom: 1px solid var(--hair); }
 .report thead th { font-size: 13px; font-weight: 650; color: var(--text-dim); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 30vw; }
