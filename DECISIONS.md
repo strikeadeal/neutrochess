@@ -1243,3 +1243,16 @@ A Story game is played under club rules: **no takebacks, no hints and no move fe
 - **Offering a retry at every Mistake the review names, and checking only when tapped.** A retry that disappears ("on a closer look, a3 was fine") is worse than none. The checks take about a second each, after the review, so they're done before you reach the moment.
 - **Checking with an even deeper search.** The puzzles' budget is the one the app already trusts for judging alternatives. It doubles the review's nodes per move and searches each move on its own. A deeper search would make every verdict slower, for both the checks and the attempts.
 - **Replacing Undo.** Undo still works after a game (it takes the move back and the game goes on), so it can't give up its place.
+
+## 29. Saying why a move isn't allowed: the king (REVIEW.md rank 8)
+
+### Plan (written before building)
+
+- **The problem:** tap a piece, then a square it can't go to, and the piece is simply deselected. A drag plays the error sound and the piece slides back. For a learner, "why not?" is most often the king: you're in check and the move doesn't deal with it, the piece is pinned, or the king would step onto an attacked square. Nothing says so. For VoiceOver users, a silent deselect sounds like a missed tap (REVIEW.md rank 8; November's item 2, "Say why").
+- **What's said, and only when it's provable:** the rules core checks whether the piece can move there by its own rules (`gen`, the pseudo-legal moves) and whether every such move leaves the mover's king attacked. Only then is a reason given:
+  - in check: "Your king would still be in check.";
+  - otherwise (a pin, or the king onto an attacked square): "That would put your king in check.".
+  A square the piece can't reach at all, a blocked line, castling out of or through check, and taps that aren't moves at all stay as they are: silent. Every reason it gives is true: the reason is the proof.
+- **How it's said:** the toast, which is already a polite live region (`role="status"`), so touch and VoiceOver get the same line once. The drag keeps its error sound. Nothing shakes or moves.
+- **Which games:** REVIEW says to keep other games quiet. The reason is given where moves are already rated as you play: a game with move feedback on, a puzzle, and Try again (§28). Games without feedback (solo with it off, two players, Story's club rules) stay quiet, as now, so a player who wanted no commentary gets none.
+- **Not built:** the other "say why" cases (a piece that can't move like that, a blocked path, castling rules, hint captions, en passant naming, the stalemate line). Each needs its own wording and tests. The king is the most common case and the only one REVIEW asks for first.
