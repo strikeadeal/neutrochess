@@ -158,9 +158,9 @@ const onBoard = (page, name) => sq(page, name).evaluate((el) => { // nothing cov
   const r = el.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
   return !!hit && !!hit.closest('#board');
 });
-for (const v of ['3d', '2d']) test(`the final board: See the board shows the mate, and Result brings the card back with its actions (${v})`, async ({ page }) => {
+test(`the final board: See the board shows the mate, and Result brings the card back with its actions`, async ({ page }) => {
   const env = (data) => JSON.stringify({ schema: 1, rev: 1, data });
-  await seed(page, savedGame({ moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6'] }), { 'neutrochess:v1:settings': env({ sound: false }), 'neutrochess:v1:view': env({ view: v }) });
+  await seed(page, savedGame({ moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6'] }), { 'neutrochess:v1:settings': env({ sound: false }) });
   await page.goto('./');
   await move(page, 'h5', 'f7');
   await expect(page.locator('#sheet-over')).toHaveClass(/open/);
@@ -175,7 +175,7 @@ for (const v of ['3d', '2d']) test(`the final board: See the board shows the mat
   await expect(result).toHaveText('Result');
   await expect(result).toBeFocused();
   await expect(page.locator('#status')).toHaveText('You won');
-  expect(await page.evaluate(() => document.getElementById('scene').getAnimations().length)).toBe(0); // 3D: the close-up on the king is released
+  expect(await page.evaluate(() => document.getElementById('scene').getAnimations().length)).toBe(0); // the board is settled
   for (const s of ['c4', 'f7', 'e8']) expect(await onBoard(page, s), s).toBe(true);
 
   await result.click();

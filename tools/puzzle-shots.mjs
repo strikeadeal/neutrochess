@@ -1,6 +1,6 @@
 // Review screenshots for puzzles (DECISIONS §22): Home's Puzzles tab, a puzzle as it opens, a right move, a wrong move,
-// a hint, the solved result and a move the engine accepted, in both views, at iPhone SE and Pro Max sizes. Chromium
-// stills at device scale 2 (Playwright's WebKit screenshots flatten 3D: see VERIFICATION.md). Dev-only; output goes to
+// a hint, the solved result and a move the engine accepted, at iPhone SE and Pro Max sizes. Chromium
+// stills at device scale 2. Dev-only; output goes to
 // review/puzzles/ (never shipped: the build copies only src/).
 //   node tools/serve.mjs 4175 &
 //   node tools/puzzle-shots.mjs [outDir]
@@ -42,22 +42,19 @@ const MOMENTS = [
 
 const browser = await chromium.launch();
 for (const ph of PHONES) {
-  for (const v of ['3d', '2d']) {
-    for (const [name, puzzle, action] of MOMENTS) {
-      const ctx = await browser.newContext({ viewport: { width: ph.width, height: ph.height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-      const page = await ctx.newPage();
-      await page.addInitScript(`if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.clear();
-        ${puzzle ? `localStorage.setItem('neutrochess:v1:puzzle', ${JSON.stringify(env(save(puzzle)))});` : ''}
-        localStorage.setItem('neutrochess:v1:puzzles', ${JSON.stringify(env(progress))});
-        localStorage.setItem('neutrochess:v1:settings', ${JSON.stringify(env({ sound: false, mode: 'puzzle', ptheme: 'any', pdiff: 'normal' }))});
-        localStorage.setItem('neutrochess:v1:view', ${JSON.stringify(env({ view: v }))}); }`);
-      await page.goto(`${base}?debugsafe=${ph.safe}`);
-      await page.waitForTimeout(900);
-      await action(page, v);
-      await page.screenshot({ path: `${out}/${ph.name}-${v}-${name}.jpg`, type: 'jpeg', quality: 82 });
-      await ctx.close();
-      console.log(`${ph.name} ${v} ${name}`);
-    }
+  for (const [name, puzzle, action] of MOMENTS) {
+    const ctx = await browser.newContext({ viewport: { width: ph.width, height: ph.height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage();
+    await page.addInitScript(`if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.clear();
+      ${puzzle ? `localStorage.setItem('neutrochess:v1:puzzle', ${JSON.stringify(env(save(puzzle)))});` : ''}
+      localStorage.setItem('neutrochess:v1:puzzles', ${JSON.stringify(env(progress))});
+      localStorage.setItem('neutrochess:v1:settings', ${JSON.stringify(env({ sound: false, mode: 'puzzle', ptheme: 'any', pdiff: 'normal' }))}); }`);
+    await page.goto(`${base}?debugsafe=${ph.safe}`);
+    await page.waitForTimeout(900);
+    await action(page);
+    await page.screenshot({ path: `${out}/${ph.name}-${name}.jpg`, type: 'jpeg', quality: 82 });
+    await ctx.close();
+    console.log(`${ph.name} ${name}`);
   }
 }
 await browser.close();

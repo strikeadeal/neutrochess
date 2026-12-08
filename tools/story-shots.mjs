@@ -1,7 +1,6 @@
 // Review screenshots for Story mode (DECISIONS §24): the ladder, an introduction, the challenge, a game, a loss, a win and
 // what follows it, the boss's arrival, the boss game, the finale and the completed ladder, and Home with the Story
-// button, at iPhone SE, 393x852 and Pro Max sizes. Chromium stills at device scale 2 (Playwright's WebKit screenshots
-// flatten 3D: see VERIFICATION.md). Results are set with the test hook where a game would have to be played out.
+// button, at iPhone SE, 393x852 and Pro Max sizes. Chromium stills at device scale 2. Results are set with the test hook where a game would have to be played out.
 // Dev-only; output goes to review/story/ (never shipped: the build copies only src/).
 //   node tools/build.mjs && node tools/serve.mjs 4175 &
 //   node tools/story-shots.mjs [--out=review/story]

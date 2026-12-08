@@ -60,13 +60,6 @@ test('after first launch it works fully offline, including the computer', async 
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator('#home')).toHaveClass(/open/);
-  // The 3D board's sprites and materials come from the offline cache too.
-  const assets = await page.evaluate(async () => {
-    const files = ['wk.webp', 'bn.webp', 'sh-q.webp', 'wk-fallen.webp', 'board-sage.webp', 'board-walnut.webp', 'board-slate.webp', 'edge-slate.webp', 'table.webp'];
-    return Promise.all(files.map(async (f) => { const r = await fetch('assets/' + f); return r.ok && (await r.blob()).size > 500; }));
-  });
-  expect(assets.every(Boolean)).toBe(true);
-  await expect(page.locator('html')).toHaveClass(/assets-ready/);
   await page.locator('.opp-card', { hasText: 'Aiko' }).click();
   await page.click('#play');
   await move(page, 'e2', 'e4');

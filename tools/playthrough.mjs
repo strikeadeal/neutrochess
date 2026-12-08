@@ -10,13 +10,13 @@ import { Position } from '../src/chess.js';
 const engine = process.argv.includes('chromium') ? chromium : webkit;
 const base = process.env.BASE_URL || 'http://localhost:4175/neutrochess/';
 const ALL = [
-  { opp: 'Pip', color: 'White', view: '3d', theme: 'sage', input: 'touch', reduced: false },
-  { opp: 'Marco', color: 'Black', view: '3d', theme: 'walnut', input: 'voiceover', reduced: true },
-  { opp: 'Aiko', color: 'White', view: '2d', theme: 'slate', input: 'touch', reduced: false },
-  { opp: 'Rosa', color: 'Black', view: '3d', theme: 'slate', input: 'touch', reduced: true },
-  { opp: 'Tomasz', color: 'White', view: '2d', theme: 'walnut', input: 'voiceover', reduced: false },
-  { opp: 'Neutro', color: 'Black', view: '3d', theme: 'sage', input: 'touch', reduced: false },
-  { opp: 'Priya', color: 'Black', view: '2d', theme: 'sage', input: 'touch', reduced: true },
+  { opp: 'Pip', color: 'White', theme: 'sage', input: 'touch', reduced: false },
+  { opp: 'Marco', color: 'Black', theme: 'walnut', input: 'voiceover', reduced: true },
+  { opp: 'Aiko', color: 'White', theme: 'slate', input: 'touch', reduced: false },
+  { opp: 'Rosa', color: 'Black', theme: 'slate', input: 'touch', reduced: true },
+  { opp: 'Tomasz', color: 'White', theme: 'walnut', input: 'voiceover', reduced: false },
+  { opp: 'Neutro', color: 'Black', theme: 'sage', input: 'touch', reduced: false },
+  { opp: 'Priya', color: 'Black', theme: 'sage', input: 'touch', reduced: true },
 ];
 const GAMES = process.env.GAME ? [ALL[+process.env.GAME]] : ALL;
 const VAL = [0, 1, 3, 3, 5, 9, 0];
@@ -50,8 +50,7 @@ for (const g of GAMES) {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.addInitScript(`if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.clear();
-    localStorage.setItem('neutrochess:v1:settings', ${JSON.stringify(env({ sound: false, theme: g.theme }))});
-    localStorage.setItem('neutrochess:v1:view', ${JSON.stringify(env({ view: g.view }))}); }`);
+    localStorage.setItem('neutrochess:v1:settings', ${JSON.stringify(env({ sound: false, theme: g.theme }))}); }`);
   await page.goto(base);
   await page.locator('.opp-card', { hasText: g.opp }).click();
   await page.locator('#color-pick button', { hasText: g.color }).click();

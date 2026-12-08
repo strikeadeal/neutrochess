@@ -376,7 +376,7 @@ test('first tap after launch responds immediately', async ({ page, browserName }
 // Pass-and-play (DECISIONS §21): at every handover the board turns to the next player. The action keys must work at
 // once, a tap during the turn must finish it and be handled, the turn must keep to the frame budget, and it must add
 // no long tasks (Chromium's PerformanceObserver; WebKit has no long-task API, so there only the gaps are checked).
-for (const view of ['3d', '2d']) test(`every handover: keys and the board answer at once, and the turn adds no long tasks (two players, ${view}, throttled CPU)`, async ({ page, browserName }) => {
+test(`every handover: keys and the board answer at once, and the turn adds no long tasks (two players,, throttled CPU)`, async ({ page, browserName }) => {
   await page.addInitScript(probe);
   await page.addInitScript(() => {
     window.__long = []; window.__turns = []; window.__frames = [];
@@ -392,7 +392,7 @@ for (const view of ['3d', '2d']) test(`every handover: keys and the board answer
     });
   });
   const g = { id: 'd-resp', mode: 'duo', players: { w: 'Alice', b: 'Bob' }, chose: 'w', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', moves: [], result: null, hints: 0, undos: 0, hintsBy: [0, 0], undosBy: [0, 0], startedAt: 0, endedAt: null };
-  await seed(page, g, { ...SOUND_OFF, 'neutrochess:v1:view': JSON.stringify({ schema: 1, rev: 1, data: { view } }) });
+  await seed(page, g, { ...SOUND_OFF });
   await throttle(page, browserName);
   await page.goto('./');
   await waitState(page, 'player');
@@ -421,7 +421,7 @@ for (const view of ['3d', '2d']) test(`every handover: keys and the board answer
   const gaps = r.frames.slice(1).map((t, k) => t - r.frames[k]).filter((d) => d < 200).sort((a, b) => a - b); // < 200: not across turns
   const p95 = gaps[Math.floor(gaps.length * 0.95)] || 0;
   const worstDelay = Math.max(...m.input.map((x) => x.delay));
-  console.log(`[${browserName} ${view}] ${r.turns.length} handovers: worst input delay ${worstDelay.toFixed(1)}ms, worst response ${Math.max(...times).toFixed(1)}ms, longest gap ${m.maxGap.toFixed(1)}ms; turn frames p95 ${p95.toFixed(1)}ms over ${gaps.length}; long tasks during turns: ${inTurn.map((t) => t.ms.toFixed(0)).join(', ') || 'none'}`);
+  console.log(`[${browserName}] ${r.turns.length} handovers: worst input delay ${worstDelay.toFixed(1)}ms, worst response ${Math.max(...times).toFixed(1)}ms, longest gap ${m.maxGap.toFixed(1)}ms; turn frames p95 ${p95.toFixed(1)}ms over ${gaps.length}; long tasks during turns: ${inTurn.map((t) => t.ms.toFixed(0)).join(', ') || 'none'}`);
   expect(r.turns.length).toBe(game.length);
   expect(worstDelay).toBeLessThan(BUDGET);
   expect(Math.max(...times)).toBeLessThan(BUDGET);
@@ -438,9 +438,9 @@ const PZ_HANG = { id: 'pz-resp', mode: 'puzzle', color: 'w', fen: 'r1b2rk1/pp3pp
   pz: { id: 'RESP1', line: ['d6g3', 'h2g3'], rating: 900, themes: ['crushing', 'hangingPiece'], open: null, daily: null, rated: true, help: 0, failed: false, done: null, shown: false, delta: null, streak: 0, fb: null } };
 const PZ_SETTINGS = { 'neutrochess:v1:settings': JSON.stringify({ schema: 1, rev: 1, data: { sound: false, mode: 'puzzle' } }) };
 
-for (const view of ['3d', '2d']) test(`solving puzzles never blocks taps: the engine judging moves, and every change of puzzle (${view}, throttled CPU)`, async ({ page, browserName }) => {
+test(`solving puzzles never blocks taps: the engine judging moves, and every change of puzzle (throttled CPU)`, async ({ page, browserName }) => {
   await page.addInitScript(probe);
-  await seed(page, null, { ...PZ_SETTINGS, 'neutrochess:v1:view': JSON.stringify({ schema: 1, rev: 1, data: { view } }), 'neutrochess:v1:puzzle': PZ_ENV(PZ_HANG) });
+  await seed(page, null, { ...PZ_SETTINGS, 'neutrochess:v1:puzzle': PZ_ENV(PZ_HANG) });
   await throttle(page, browserName);
   await page.goto('./');
   await waitState(page, 'player');
@@ -473,7 +473,7 @@ for (const view of ['3d', '2d']) test(`solving puzzles never blocks taps: the en
   await expect(page.locator('#opp-say')).not.toHaveText('', { timeout: 1000 });
   const m = await metrics(page);
   const worstDelay = Math.max(...m.input.map((i) => i.delay));
-  console.log(`[${browserName} ${view}] puzzles: verdicts ${judged.join(', ')} ms after the move (incl. a sheet open/close); worst input delay ${worstDelay.toFixed(1)}ms, worst response ${Math.max(...times).toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
+  console.log(`[${browserName}] puzzles: verdicts ${judged.join(', ')} ms after the move (incl. a sheet open/close); worst input delay ${worstDelay.toFixed(1)}ms, worst response ${Math.max(...times).toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
   expect(worstDelay).toBeLessThan(BUDGET);
   expect(Math.max(...times)).toBeLessThan(BUDGET);
   expect(m.maxGap).toBeLessThan(GAP_BUDGET);
@@ -547,7 +547,7 @@ test('Start from a position reads a long game as it\'s typed, and Play here answ
   expect(m.maxGap).toBeLessThan(GAP_BUDGET);
 });
 
-// DECISIONS §27: See the board and Result, at the mate, while the 3D close-up plays and the game is being analysed.
+// DECISIONS §27: See the board and Result, at the mate, while the game is being analysed.
 test('See the board and Result answer at once, during the mate\'s close-up and the analysis (throttled CPU)', async ({ page, browserName }) => {
   await page.addInitScript(probe);
   await seed(page, savedGame({ opp: 'ofori', moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6'] }), SOUND_OFF);
@@ -646,22 +646,11 @@ test('saying why a move isn\'t allowed answers at once (throttled CPU)', async (
   expect(m.maxGap).toBeLessThan(GAP_BUDGET);
 });
 
-// REVIEW rank 3: Flip now says which colour is at the bottom once the orbit ends, and the 3D promotion tray is sized to
-// fit. Neither may cost a frame or a long task: three flips (two run out, one finished early by a tap on the board), then
-// the picker on the right-hand file, measured like the handover above.
-test('Flip and the promotion picker answer at once, and the orbit adds no long tasks (3D, throttled CPU)', async ({ page, browserName }) => {
+test('Flip and the promotion picker answer at once (throttled CPU)', async ({ page, browserName }) => {
   await page.addInitScript(probe);
   await page.addInitScript(() => {
-    window.__long = []; window.__turns = []; window.__frames = [];
-    try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__long.push({ at: e.startTime, ms: e.duration }); }).observe({ type: 'longtask' }); } catch { /* WebKit */ }
     addEventListener('DOMContentLoaded', () => {
-      const b = document.getElementById('board'), promo = document.getElementById('promo');
-      let t0 = 0;
-      const frame = (now) => { window.__frames.push(now); if (b.classList.contains('spinning')) requestAnimationFrame(frame); };
-      new MutationObserver(() => {
-        const on = b.classList.contains('spinning');
-        if (on && !t0) { t0 = performance.now(); requestAnimationFrame(frame); } else if (!on && t0) { window.__turns.push([t0, performance.now()]); t0 = 0; }
-      }).observe(b, { attributes: true, attributeFilter: ['class'] });
+      const promo = document.getElementById('promo');
       new MutationObserver(() => { if (promo.classList.contains('open')) window.__promo = performance.now(); }).observe(promo, { attributes: true, attributeFilter: ['class'] });
     });
   });
@@ -671,33 +660,22 @@ test('Flip and the promotion picker answer at once, and the orbit adds no long t
   await waitState(page, 'player');
   await settled(page);
   await resetGap(page);
-  await page.evaluate(() => { window.__long = []; window.__turns = []; window.__frames = []; });
   const times = [];
   for (let i = 0; i < 3; i++) {
     await page.click('#btn-options', { timeout: 5000 });
     await expect(page.locator('#sheet-options')).toHaveClass(/open/, { timeout: 3000 });
     times.push(await responseTime(page, 'btn-options', 'sheet-options', true));
     await page.click('#opt-flip', { timeout: 5000 });
-    await expect(page.locator('#board')).toHaveClass(/spinning/, { timeout: 3000 });
-    if (i === 1) { const box = await page.locator('#board').boundingBox(); await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); }
-    await expect(page.locator('#board')).not.toHaveClass(/spinning/, { timeout: 3000 });
     await hitTestActions(page);
   }
   await move(page, 'h7', 'h8');
   await expect(page.locator('#promo')).toHaveClass(/open/, { timeout: 3000 });
-  const m = await metrics(page), r = await page.evaluate(() => ({ long: window.__long, turns: window.__turns, frames: window.__frames, promo: window.__promo }));
+  const m = await metrics(page), r = await page.evaluate(() => ({ promo: window.__promo }));
   const tap = [...m.input].reverse().find((x) => x.t === 'pointerdown' || x.t === 'click'), promo = r.promo - tap.at;
-  const inTurn = r.long.filter((t) => r.turns.some(([a, b]) => t.at + t.ms > a && t.at < b));
-  const gaps = r.frames.slice(1).map((t, k) => t - r.frames[k]).filter((d) => d < 200).sort((a, b) => a - b); // < 200: not across orbits
-  const p95 = gaps[Math.floor(gaps.length * 0.95)] || 0;
   const worstDelay = Math.max(...m.input.map((x) => x.delay));
-  console.log(`[${browserName}] flips: worst input delay ${worstDelay.toFixed(1)}ms, worst Options response ${Math.max(...times).toFixed(1)}ms, longest gap ${m.maxGap.toFixed(1)}ms; orbit frames p95 ${p95.toFixed(1)}ms over ${gaps.length}; long tasks during orbits: ${inTurn.map((t) => t.ms.toFixed(0)).join(', ') || 'none'}; tap to promotion picker ${promo.toFixed(1)}ms`);
-  expect(r.turns.length).toBe(3);
   expect(worstDelay).toBeLessThan(BUDGET);
   expect(Math.max(...times)).toBeLessThan(BUDGET);
   expect(promo).toBeLessThan(BUDGET);
   expect(m.maxGap).toBeLessThan(GAP_BUDGET);
-  expect(inTurn, 'long tasks while the board orbits').toEqual([]);
-  if (browserName === 'chromium') expect(p95).toBeLessThanOrEqual(17.5); // DECISIONS §15's frame budget, throttled Chromium
   await expect(page.locator('#announcer')).toHaveText('Choose a piece to promote to: queen, knight, rook or bishop.');
 });

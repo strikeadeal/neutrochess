@@ -2,6 +2,20 @@
 
 What was checked, where, and what still needs a real iPhone. No iOS Simulator was available: the work was done in a Linux container, and the Simulator needs macOS and Xcode. So **nothing here was run on iOS itself.** The closest stand-ins were real WebKit on Linux (Playwright's WebKit 26.6, and WebKitGTK) and Chromium with iPhone emulation.
 
+## 2D-only release (DECISIONS §31)
+
+**Browser and build checks.** Compared the production build against main at `8641633` with its 2D preference selected. Headless Chromium produced byte-identical JPEGs of Home, a game, the promotion picker, move review and the result card at 393 × 852 CSS pixels, 3× scale and simulated 59/34 pt portrait insets. The five captures are in `docs/`. All 96 unit tests passed. The board suite resumes games with stored `3d` and `flat` preferences, checks the vector pieces and plays another move on the same game ID.
+
+| Uncompressed bytes | Before | After |
+| --- | ---: | ---: |
+| Entire production directory | 1,535,044 | 1,143,950 |
+| Files named in the stamped precache | 1,166,651 | 776,212 |
+| Precache entries | 54 | 24 |
+
+Summed file lengths after running the same build on both revisions. All 24 relative URLs resolve to files under `dist/`.
+
+**On the iPhone 14 Pro.** With a game saved on the installed release, bring it to the foreground online. Verify the current game stays open while the update downloads. Let it switch between games, then relaunch offline and check the saved position. Check the controls clear the Dynamic Island and home indicator, drag and promote by touch, listen to Flip in VoiceOver, and try a pass-and-play turn with Reduce Motion both on and off. Physical safe areas, standalone Safari's update timing and ProMotion smoothness require the phone.
+
 ## The four November defects: marks, promotion, Flip, PGN (DECISIONS.md §30, REVIEW.md rank 3)
 
 **Nothing here was run on an iPhone.** Chromium with iPhone 13 emulation and Playwright's WebKit on Linux, in a container.

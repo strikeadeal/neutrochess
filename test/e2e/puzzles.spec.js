@@ -1,4 +1,4 @@
-// Puzzles (DECISIONS §22) end to end, in both views and all three themes, by touch and the VoiceOver-style path, with
+// Puzzles (DECISIONS §22) end to end, in all three themes, by touch and the VoiceOver-style path, with
 // and without reduced motion: one-move and multi-move puzzles, mates, promotion, castling, an alternative accepted by
 // the rules core and by the engine, a wrong move, every kind of help, Retry and Next, quitting and resuming, the puzzle
 // of the day, theme practice, two tabs and the engine watchdog. Puzzles are seeded as saves (crafted ones, and real
@@ -7,9 +7,8 @@ import { test, expect } from '@playwright/test';
 import { seed, savedGame, sq, move as tapMove } from './helpers.js';
 
 const env = (data) => JSON.stringify({ schema: 1, rev: 1, data });
-const setup = ({ view = '3d', theme = 'sage', progress = null } = {}) => ({
+const setup = ({ theme = 'sage', progress = null } = {}) => ({
   'neutrochess:v1:settings': env({ sound: false, theme, mode: 'puzzle' }),
-  'neutrochess:v1:view': env({ view }),
   ...(progress ? { 'neutrochess:v1:puzzles': env(progress) } : {}),
 });
 // Crafted: two rooks against a king; after 1...Kh8 both Rb8# and Ra8# mate.
@@ -85,8 +84,8 @@ async function open(page, p, opts = {}) {
 // Another puzzle in the same test: written to storage (progress kept), then a reload (the app was opened onto it).
 async function reopen(page, p, opts = {}) {
   await page.emulateMedia({ reducedMotion: opts.reducedMotion ? 'reduce' : 'no-preference' });
-  const { 'neutrochess:v1:settings': st, 'neutrochess:v1:view': vw } = setup(opts);
-  await page.evaluate((kv) => { for (const [k, v] of kv) localStorage.setItem(k, v); }, [['neutrochess:v1:settings', st], ['neutrochess:v1:view', vw], ['neutrochess:v1:puzzle', puzzleKey(p, opts)]]);
+  const { 'neutrochess:v1:settings': st } = setup(opts);
+  await page.evaluate((kv) => { for (const [k, v] of kv) localStorage.setItem(k, v); }, [['neutrochess:v1:settings', st], ['neutrochess:v1:puzzle', puzzleKey(p, opts)]]);
   await page.reload();
   await yourMove(page);
 }
@@ -104,7 +103,7 @@ async function solve(page, p, how, from = 1) {
   }
 }
 
-test('from Home: the Puzzles tab, Start, the opponent\'s move first, a solve is rated, and Next is one tap (3D, Sage, touch)', async ({ page }) => {
+test('from Home: the Puzzles tab, Start, the opponent\'s move first, a solve is rated, and Next is one tap (Sage, touch)', async ({ page }) => {
   await seed(page, savedGame({ opp: 'rosa', moves: ['e2e4', 'e7e5'] }), { 'neutrochess:v1:settings': env({ sound: false, mode: 'puzzle' }) });
   await page.goto('./');
   await expect(page.locator('#home')).toHaveClass(/open/); // launched with puzzles chosen: Home on the Puzzles tab
@@ -152,7 +151,7 @@ test('from Home: the Puzzles tab, Start, the opponent\'s move first, a solve is 
 });
 
 test('a mate in one with two mates: the other mate is accepted at once (2D, Walnut, VoiceOver path, reduced motion)', async ({ page }) => {
-  await open(page, TWO_MATES, { view: '2d', theme: 'walnut', reducedMotion: true });
+  await open(page, TWO_MATES, { theme: 'walnut', reducedMotion: true });
   await heard(page, /^Puzzle, rated 600\. Black played king to h8\. White to play: mate in 1\.$/);
   await input(page, 'a7a8', 'vo'); // not the line's Rb8#
   await expect(page.locator('#feedback')).toContainText('Ra8#');
@@ -165,36 +164,35 @@ test('a mate in one with two mates: the other mate is accepted at once (2D, Waln
   await expect(page.locator('.sq.pz-ok')).toHaveAttribute('aria-label', /^a8/);
 });
 
-test('a mate in three by touch: replies play from the line, the board faces the solver, the mated king falls (3D, Slate)', async ({ page }) => {
-  await open(page, BACKRANK3, { view: '3d', theme: 'slate' });
+test('a mate in three by touch: replies play from the line, the board faces the solver, the solver mates (Slate)', async ({ page }) => {
+  await open(page, BACKRANK3, { theme: 'slate' });
   await solve(page, BACKRANK3, 'touch');
   await expect(page.locator('#feedback')).toContainText('Solved');
   await expect(page.locator('#moves .san')).toHaveCount(6);
   await expect(page.locator('#moves .san span').last()).toHaveText('Rxe8#');
-  await expect(page.locator('.pc.fallen')).toHaveCount(1); // the mated king lies down, as in games
   const words = await said(page);
   expect(words).toContain('Black played bishop to d8. Your move.');
   expect(await judgeAsks(page)).toBe(0);
 });
 
-test('promotion and castling: Black promotes by the VoiceOver path (2D, Slate); White by touch (3D, Walnut); castling mates (2D, Sage)', async ({ page }) => {
-  await open(page, PROMOTE_B, { view: '2d', theme: 'slate' });
+test('promotion and castling: Black promotes by the VoiceOver path (2D, Slate); White by touch (Walnut); castling mates (2D, Sage)', async ({ page }) => {
+  await open(page, PROMOTE_B, { theme: 'slate' });
   expect(await page.evaluate(() => window.__nc.facing())).toBe('b'); // the solver's side at the bottom
   await solve(page, PROMOTE_B, 'vo');
   await expect(page.locator('#feedback')).toContainText('c1=Q');
   await expect(page.locator('#feedback')).toContainText('Solved');
-  await reopen(page, PROMOTE_W, { view: '3d', theme: 'walnut' });
+  await reopen(page, PROMOTE_W, { theme: 'walnut' });
   await solve(page, PROMOTE_W, 'touch');
   await expect(page.locator('#feedback')).toContainText('c8=Q');
   await expect(page.locator('#feedback')).toContainText('Solved');
-  await reopen(page, CASTLE_MATE, { view: '2d', theme: 'sage' });
+  await reopen(page, CASTLE_MATE, { theme: 'sage' });
   await input(page, 'e1g1', 'click');
   await expect(page.locator('#feedback')).toContainText('O-O#');
   await expect(page.locator('#feedback')).toContainText('Solved');
 });
 
-test('a wrong move: judged in the worker, named, tinted red, taken back, and counted as a miss at once (3D, Sage)', async ({ page }) => {
-  await open(page, HANGING, { view: '3d' });
+test('a wrong move: judged in the worker, named, tinted red, taken back, and counted as a miss at once (Sage)', async ({ page }) => {
+  await open(page, HANGING);
   await input(page, 'f2f3', 'click');
   await expect(page.locator('#status')).toHaveText(/Checking…|Try again/);
   await expect(page.locator('#feedback')).toContainText('f3', { timeout: 10000 });
@@ -218,13 +216,13 @@ test('a wrong move: judged in the worker, named, tinted red, taken back, and cou
 });
 
 test('the engine accepts a move as good as the line\'s: on the last move it solves; earlier it\'s taken back without a penalty', async ({ page }) => {
-  await open(page, HANGING, { view: '2d', theme: 'slate' });
+  await open(page, HANGING, { theme: 'slate' });
   await input(page, 'd1d5', 'click'); // Qxd5: as good as Rxd5 (it even mates)
   await expect(page.locator('#feedback')).toContainText('Excellent', { timeout: 10000 });
   await expect(page.locator('#feedback')).toContainText('Solved');
   await expect(page.locator('#status')).toHaveText(/^Solved \+\d+$/);
   expect((await progress(page)).att.THANG[1]).toBe(1);
-  await reopen(page, MATE2, { view: '3d', theme: 'sage' });
+  await reopen(page, MATE2, { theme: 'sage' });
   await input(page, 'a2a8', 'click'); // Ra8+ also mates in 2, but it isn't the line's move
   await expect(page.locator('#feedback')).toContainText('Also good', { timeout: 10000 });
   await expect(page.locator('#opp-say')).toHaveText('That works too, but the puzzle has another line.');
@@ -236,8 +234,8 @@ test('the engine accepts a move as good as the line\'s: on the last move it solv
   expect((await progress(page)).att.TMAT2[1]).toBe(1);
 });
 
-test('help: the nudge, the piece, the move and the solution, each announced and scored; Retry is unrated (3D, Walnut)', async ({ page }) => {
-  await open(page, MATE2, { view: '3d', theme: 'walnut' });
+test('help: the nudge, the piece, the move and the solution, each announced and scored; Retry is unrated (Walnut)', async ({ page }) => {
+  await open(page, MATE2, { theme: 'walnut' });
   await page.click('#btn-hint'); // 1: the nudge
   await expect(page.locator('#opp-say')).toHaveText('There\'s a forced mate. Look at checks first.');
   await heard(page, /^Hint: There's a forced mate\. Look at checks first\.$/);
@@ -266,13 +264,13 @@ test('help: the nudge, the piece, the move and the solution, each announced and 
   await expect(page.locator('#status')).toHaveText('Solved');
   expect((await progress(page)).att.TMAT2[1]).toBe(0);
   // The nudge alone: half a win.
-  await reopen(page, TWO_MATES, { view: '2d' });
+  await reopen(page, TWO_MATES);
   await page.click('#btn-hint');
   await input(page, 'b7b8', 'click');
   await expect(page.locator('#feedback')).toContainText('Solved');
   expect((await progress(page)).att.T2MAT[1]).toBe(0.5);
   // The solution: the rest of the line plays, Missed.
-  await reopen(page, BACKRANK3, { view: '2d', reducedMotion: true });
+  await reopen(page, BACKRANK3, { reducedMotion: true });
   await input(page, 'c1c8', 'click');
   await yourMove(page);
   await page.click('#btn-solution');
@@ -285,7 +283,7 @@ test('help: the nudge, the piece, the move and the solution, each announced and 
 });
 
 test('quitting and resuming mid-puzzle: a reload, a reply that was due, Home and back, and the game in progress is kept', async ({ page }) => {
-  await open(page, BACKRANK3, { view: '3d', game: savedGame({ opp: 'pip', moves: ['d2d4'] }) });
+  await open(page, BACKRANK3, { game: savedGame({ opp: 'pip', moves: ['d2d4'] }) });
   await input(page, 'c1c8', 'click');
   await yourMove(page);
   await page.reload(); // killed mid-puzzle: it comes back exactly where it was
@@ -362,7 +360,7 @@ test('the puzzle of the day, theme practice and difficulty', async ({ page }) =>
 });
 
 test('the engine watchdog: no verdict in time is a miss, the board is never stuck, and the move can be tried again', async ({ page }) => {
-  await open(page, HANGING, { view: '2d' });
+  await open(page, HANGING);
   await page.evaluate(() => { const post = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m) { if (m.opts && m.opts.judge) { window.__held = true; return; } return post.call(this, m); }; }); // the worker never answers
   await input(page, 'h2h3', 'click');
   await expect(page.locator('#status')).toHaveText('Checking…');
@@ -376,7 +374,7 @@ test('the engine watchdog: no verdict in time is a miss, the board is never stuc
 });
 
 test('two tabs: both tabs\' results are kept', async ({ page, context }) => {
-  await open(page, TWO_MATES, { view: '2d' });
+  await open(page, TWO_MATES);
   const other = await context.newPage();
   await other.goto('./');
   await yourMove(other);

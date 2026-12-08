@@ -1,18 +1,19 @@
 # NeutroChess
 
-A chess game for iPhone that you install from Safari. Play eight computer opponents, from a beginner who still hangs pieces to a full-strength engine, climb the club ladder to a boss battle against that engine, play a friend on the same phone, or solve puzzles, on a 3D board: a framed, inlaid board on a lit table, with a turned ivory-and-ebony piece set (brass details) ray-traced for this app. Everything runs on the phone: there's no account, no server and no network needed after the first launch.
+A chess game for iPhone that you install from Safari. Play eight computer opponents, from a beginner who still hangs pieces to a full-strength engine, climb the club ladder to a boss battle against that engine, play a friend on the same phone, or solve puzzles on a flat board with vector pieces. Everything runs on the phone and works offline after the first launch.
 
 <p>
-<img src="docs/game.jpg" width="200" alt="A game in progress against Priya on the 3D board, with legal moves shown for the selected queen">
-<img src="docs/mate.jpg" width="200" alt="Checkmate: the mated king lies on its side, glowing red">
-<img src="docs/2d.jpg" width="200" alt="The same game in the 2D view (the first release's design) on the Slate board">
-<img src="docs/home.jpg" width="200" alt="Home: the game in progress on a small board, the three ways to play, the eight opponents with Marco chosen, and Play Marco as White">
+<img src="docs/home.jpg" width="180" alt="Home and opponent selection">
+<img src="docs/game.jpg" width="180" alt="Game with a knight selected">
+<img src="docs/promotion.jpg" width="180" alt="Promotion choices on the h-file">
+<img src="docs/review.jpg" width="180" alt="Reviewing an earlier move">
+<img src="docs/result.jpg" width="180" alt="Result card after checkmate">
 </p>
 
 ## How to play
 
 - **Home** is where everything starts. At the top, anything in progress (your game, your puzzle, your Story game) with its position on a small board, kept up to date when you play in another tab: tap it to go back. Below, three ways to play: **Computer**, **Two players** and **Puzzles**. On Computer, all eight opponents are in a line-up; tap one to see their nameplate (level, strength, style and your record), choose your colour and move feedback, and tap the button at the bottom, which says exactly what it starts ("Play Marco as White", with "Move feedback off" under it). **Story**, **Records** and **Settings** are at the top right. Home opens on the tab you used last; in a game, **Options → Home** brings it back. DECISIONS.md §23 has the design and why.
-- **Moving:** tap a piece, then tap where it should go, or drag it. Tap a piece where you see it: its head counts even where it overlaps the square behind. Amber dots show legal moves and rings show captures (you can turn these off in Options or Settings). When you drag, the piece is held up above your finger, and its shadow and an outline mark the square it will land on.
+- **Moving:** Tap a piece and its destination, or drag the piece. Dots show legal destinations and rings show captures. Turn these off in Options or Settings. An outline shows where a dragged piece will land.
 - **Castling:** move the king two squares, or tap or drag it onto the rook.
 - **Promotion:** when a pawn reaches the last rank, choose a queen, knight, rook or bishop.
 - **Plan:** tap **Plan** to draw on the board while you think. Drag from one square to another for an arrow (a knight's arrow bends like its move), and tap a square to mark it; do either again to remove it. To remove lines, tap **Erase** (it takes Undo's place while you plan), then tap a line or swipe across several; tapping a marked square unmarks it. When nothing is left, it goes back to drawing. Pieces don't move while Plan is on: tap it again to play. The plan stays until the position changes. With VoiceOver or a keyboard, choose the start square, then the target; choose the same square twice to mark it. While erasing, choosing a square erases its mark and the arrows that start or end there.
@@ -26,17 +27,16 @@ A chess game for iPhone that you install from Safari. Play eight computer oppone
 - **After the game:** the computer checks every move in the background (a few seconds; you can keep using the app). Each move gets a category: Brilliant `!!`, Great move `!`, Best move, Excellent, Good, Book move, Inaccuracy `?!`, Mistake `?`, Missed chance `×` or Blunder `??`. The move list shows the glyphs. The result card gives both players' accuracy (out of 100), and **Review** opens the game report: accuracy and a count of each category, with its icon, for both sides. **Start review** jumps to your first key moment. In review, the opponent's bubble names the category, the engine's move is drawn as a green arrow when it was better, and ⚡ jumps to the next key moment. VoiceOver reads each move with its category, for example "Move 38, white: king to f2, mistake, allows mate in 2. Better was rook to e1." Options → **Game report** reopens the report. **See the board** on the result card puts it aside to show the whole final position; **Result**, under the board, brings it back. At one of your mistakes, once a deeper check agrees it was one, **Try again** (in Hint's place after the game) takes you back to the position before it to find a better move: the engine's move, or one as good, is accepted. It's practice only: nothing is saved, and the puzzle rating isn't touched. The rules are in DECISIONS.md §19.
 - **Options:**
   - **Home** (to start something new, or go to a puzzle) and **Records**;
-  - flip the board (the camera orbits round to the other side). VoiceOver then says which colour is at the bottom;
-  - **View: 3D or 2D.** 2D is the first release's design: flat board, vector pieces, full-size squares and its plainer interface. The choice is remembered, and you can switch mid-game;
+  - flip the board and hear which colour is at the bottom with VoiceOver;
   - share the game as PGN, with the standard seven tags and a standard Termination. How the game ended, in words, is a comment just before the result (DECISIONS.md §30);
   - sound;
   - legal-move hints;
-  - three boards, as real materials: **Sage** (green-dyed and natural sycamore in oak), **Walnut** (walnut and maple), **Slate** (slate and limestone);
+  - choose the square colours from **Sage**, **Walnut** and **Slate**;
   - about and licences.
 
   The settings (sound, legal moves, view and board) are also on Home → **Settings**, so you can set them before your first game.
 - **Two players (pass and play):** on Home, choose **Two players**, type your names if you like (they default to White and Black), choose which colour Player 1 plays, and tap **Play** (it names you both: "Play Alice v Bob"). Pass the phone after each move.
-  - **The board turns to whoever is to move** when each move lands: the camera orbits round in 3D, and the board turns half a turn in 2D. A tap while it turns finishes it at once. With reduced motion it simply changes sides with a short fade. Switch **Turn the board** off (on Home, or in Options) to keep White at the bottom; Flip still works.
+  - **The board turns to whoever is to move** when each move lands with a half turn. A tap while it turns finishes it at once. With reduced motion it simply changes sides with a short fade. Switch **Turn the board** off (on Home, or in Options) to keep White at the bottom; Flip still works.
   - **Whose move it is** is always shown: the player to move is the bottom panel ("Your move"), or, on a fixed board, their panel is marked in amber and the status names them. VoiceOver says each move with the names ("Alice played knight to f3. Bob to move.").
   - **Undo** takes back the last move, whoever made it, and the board turns back to that player. **Hints** work for both players. Both are counted per player on the result card and in the PGN.
   - **Resign** opens **End the game?**: either player can resign, or you can agree a draw.
@@ -111,48 +111,41 @@ Layout tests depend on font widths. If a layout test passes locally and fails in
 
 **What the end-to-end tests cover:**
 - tap and drag moves, castling (incl. king onto rook), promotion (including by touch), hint and undo (including undo mid-search);
-- **hit-testing in both designs:** every square's centre and every piece's body lands on the right square, in 3D and 2D, for both colours, at iPhone SE, 393×852 and Pro Max sizes. Real taps on every piece select and deselect it;
-- the 3D/2D view preference (its own storage key, kept across relaunch), switching mid-game and moving in each, the camera orbit on Flip (a tap mid-orbit finishes it), and reduced motion (nothing animates; the mated king is simply down);
-- the 2D view is the first release's design (its colours and vector pieces, no 3D images loaded), with three of its bugs fixed: flip now moves the pieces, the promotion picker shows its pieces, and a touch tap onto the promotion square no longer picks a queen by itself;
-- plan mode in both designs: arrows (a knight's as an L) and marked squares by drag, tap and keyboard/VoiceOver-style activation, and erasing them by tap, swipe and square; nothing moves or is saved, and the plan clears when the position changes;
+- hit-testing for both colours at SE, 393×852 and Pro Max sizes, plus Flip, promotion and resuming with a legacy view preference;
+- plan mode: arrows (a knight's as an L) and marked squares by drag, tap and keyboard/VoiceOver-style activation, and erasing them by tap, swipe and square; nothing moves or is saved, and the plan clears when the position changes;
 - checkmate and resignation, and records;
-- **puzzles:** puzzles solved end to end in both views and all three themes, by touch and the VoiceOver path, with and without reduced motion: one-move and three-move puzzles, mates, promotion for both colours, a castling mate, another mate accepted, a move the engine accepts (on the last move, and taken back earlier without a penalty), a wrong move, every kind of help, Retry, Next, the puzzle of the day, theme practice and difficulty, quitting and resuming (including mid-reply and with a verdict pending), the engine watchdog, two tabs, offline (the set and the engine's judging from the offline cache) and the update flow (never mid-puzzle). Every change of puzzle passes the dead-button checks, and judging adds no main-thread stalls (throttled Chromium);
-- **pass-and-play:** complete two-player games in both views and all three themes, by touch and the VoiceOver path, with and without reduced motion: checkmate for each colour, stalemate, threefold repetition, resignation, a draw by agreement, castling, en passant and promotion for both sides, undo, a rematch with colours swapped and the review. The board turns to the player to move and the panels follow (B5 too). The computer never asks for or makes a move in a two-player game, including after a reload, the watchdog and a stale tab. Two-player saves are told apart from solo saves, and the store as it shipped before pass-and-play refuses them (unit test). Every handover passes the dead-button checks, and the turn adds no long tasks (throttled Chromium);
+- **puzzles:** puzzles solved end to end in all three themes, by touch and the VoiceOver path, with and without reduced motion: one-move and three-move puzzles, mates, promotion for both colours, a castling mate, another mate accepted, a move the engine accepts (on the last move, and taken back earlier without a penalty), a wrong move, every kind of help, Retry, Next, the puzzle of the day, theme practice and difficulty, quitting and resuming (including mid-reply and with a verdict pending), the engine watchdog, two tabs, offline (the set and the engine's judging from the offline cache) and the update flow (never mid-puzzle). Every change of puzzle passes the dead-button checks, and judging adds no main-thread stalls (throttled Chromium);
+- **pass-and-play:** complete two-player games in all three themes, by touch and the VoiceOver path, with and without reduced motion: checkmate for each colour, stalemate, threefold repetition, resignation, a draw by agreement, castling, en passant and promotion for both sides, undo, a rematch with colours swapped and the review. The board turns to the player to move and the panels follow (B5 too). The computer never asks for or makes a move in a two-player game, including after a reload, the watchdog and a stale tab. Two-player saves are told apart from solo saves, and the store as it shipped before pass-and-play refuses them (unit test). Every handover passes the dead-button checks, and the turn adds no long tasks (throttled Chromium);
 - **Home** (`home.spec.js`): the first launch (every way in labelled, all eight opponents in view, settings and records before any game, Play naming what it starts and starting exactly that); settings saved by the previous release showing every choice and written back with the same fields; resuming a game, a puzzle and a finished game in one tap; Records and Settings over Home and over the game, with back going to where you came from; the keyboard and VoiceOver paths (tabs and choices by arrow keys, activation, focus that never looks like a choice, headings and tables); large text (AX1) at SE and 393×852 with nothing clipped and every control at least 44 px; reduced motion; and complete flows by touch and the VoiceOver path, with and without reduced motion: a game against each of the eight opponents, a two-player game and a puzzle, each resumed from Home, every setting from Settings and from Options. The dead-button check taps straight after every Home screen change (`responsive.spec.js`);
 - **Story** (`story.spec.js`, `story-old.spec.js`): the prologue, a challenge, club rules (no Hint, no Undo, no feedback, even with move feedback switched on at Home, on a save edited to ask for it, and with the hidden buttons clicked by script), a resignation and a retry with colours alternated, moving up only on a win, a draw, a replay that changes nothing, the Story game resumed beside a normal game (and a normal game still keeping its help), a game that ended before the ladder moved (settled at the next launch, once), a second tab (club rules, and a challenge card and ladder that follow the other tab's games), the boss game asking the engine for level 8 and nothing else (the worker's messages are watched), the captain's and champion's settings, the boss's arrival shown once, the finale, relaunching after it, large text (AX1) at SE and 393×852, reduced motion and no idle animation. The previous release's app, built from its commit, runs over Story saves: it plays its own game, leaves the Story keys untouched and refuses a Story game. An update waits for the Story game and the story cards (`offline.spec.js`), and the dead-button check taps straight after every Story screen change (`responsive.spec.js`);
-- move feedback in both designs: your moves are rated as you play (glyph, feedback line, VoiceOver), the opponent's aren't, the rating stays after the reply, tapping the move draws the better move, undo takes the rating back, the Home switch starts games with it and is remembered, and with it off nothing is rated during play;
-- the post-game review in both designs: categories arrive after the game, the result card shows accuracy, the game report counts every move of both sides, Start review and ⚡ jump to key moments, the better move is drawn and the caption and VoiceOver text are right (Game 3's 38.Kf2); Home pauses the analysis, undo and a new game cancel it, and it works offline;
+- move feedback: your moves are rated as you play (glyph, feedback line, VoiceOver), the opponent's aren't, the rating stays after the reply, tapping the move draws the better move, undo takes the rating back, the Home switch starts games with it and is remembered, and with it off nothing is rated during play;
+- the post-game review: categories arrive after the game, the result card shows accuracy, the game report counts every move of both sides, Start review and ⚡ jump to key moments, the better move is drawn and the caption and VoiceOver text are right (Game 3's 38.Kf2); Home pauses the analysis, undo and a new game cancel it, and it works offline;
 - resuming after a reload, including one in the middle of the computer's search;
 - two-tab safety, and refusing to overwrite a newer save;
 - moving by keyboard and VoiceOver-style activation;
 - a complete game in which the top level checkmates;
-- an offline relaunch, with every sprite and material served from the offline cache;
+- an offline relaunch and a move against the computer;
 - the update flow;
 - responsiveness checks that **fail if engine search, post-game analysis, launch or a screen change blocks input** (Chromium with 4× CPU throttling).
 
 **Dev-only tools:**
 
-- **`tools/render-assets.mjs`:** ray-traces the piece sprites, shadows, fallen kings and board materials into `src/assets/` (a GLSL ray marcher in headless Chromium), and writes `src/silhouettes.js`. Re-run it after changing a value marked BAKED in `src/look.js`. `tools/preview-assets.mjs` lays the sprites out on squares for a quick look.
-- **`tools/make-icons.mjs`:** the app icons, from the ray-traced knight (`node tools/render-assets.mjs --only=icon` first).
 - **`tools/make-puzzles.mjs`:** builds `src/puzzles.txt`, the 3,000 puzzles the game ships, from the Lichess puzzle database (DECISIONS.md §22). To rebuild from a newer download:
   1. Download `https://database.lichess.org/lichess_db_puzzle.csv.zst` (about 300 MB) somewhere outside the repository.
   2. Run `node tools/make-puzzles.mjs path/to/lichess_db_puzzle.csv.zst` (about 20 s; Node 22.15 or later reads the `.zst` directly, otherwise decompress it with `zstd -d` and pass the `.csv`). `--count=3000` and `--daily=365` change the size.
   3. Run `npm test`: it checks every puzzle in the new file with the app's rules core.
-- **`tools/puzzle-shots.mjs`:** puzzle screenshots (Home's Puzzles tab, a puzzle, a right move, a wrong move, a hint, solved, a move the engine accepted) in both views at SE and Pro Max sizes, into `review/puzzles/`.
-- **`tools/home-shots.mjs`:** Home screenshots (first launch, each tab, Records, Settings, a game and a puzzle in progress, Home over each, Options) at SE, 393×852 and Pro Max, with normal and large text, in Playwright's WebKit (`--browser=chromium` for the moments that show the 3D board), into `review/home/after/`; `--before` for the build before the redesign.
-- **`tools/duo-shots.mjs`:** pass-and-play screenshots (start, each player to move, a handover mid-turn, check, mate, result card, review) in both views at SE and Pro Max sizes, into `review/duo/`.
-- **`tools/review.mjs`:** every screen and moment from the redesign brief, at iPhone SE, 393×852 and Pro Max sizes, plus short recordings. `--2d` captures the 2D view; `--frames` takes WebKit stills from its compositor (see VERIFICATION.md for why); `--moments=20,21,22,23` picks moments (those are the post-game review and move feedback, in `review/key-moments/`).
+- **`tools/puzzle-shots.mjs`:** puzzle screenshots (Home's Puzzles tab, a puzzle, a right move, a wrong move, a hint, solved, a move the engine accepted) at SE and Pro Max sizes, into `review/puzzles/`.
+- **`tools/home-shots.mjs`:** Home screenshots (first launch, each tab, Records, Settings, a game and a puzzle in progress, Home over each, Options) at SE, 393×852 and Pro Max, with normal and large text, in Playwright's WebKit, into `review/home/after/`; `--before` for the build before the redesign.
+- **`tools/duo-shots.mjs`:** pass-and-play screenshots (start, each player to move, a handover mid-turn, check, mate, result card, review) at SE and Pro Max sizes, into `review/duo/`.
+- **`tools/review.mjs`:** every screen and moment from the redesign brief, at iPhone SE, 393×852 and Pro Max sizes, plus short recordings. `--frames` takes WebKit stills from its compositor (see VERIFICATION.md for why); `--moments=20,21,22,23` picks moments (those are the post-game review and move feedback, in `review/key-moments/`).
 - **`tools/make-book.mjs`:** rebuilds `src/book.js`, the review's opening book, from a clone of lichess-org/chess-openings (CC0).
-- **`tools/measure.mjs`:** launch-to-first-tap, frame intervals during moves and captures, square and piece sizes, and simulated finger-tap accuracy on every square.
-- **`tools/playthrough.mjs`:** plays complete games through the UI only, across opponents, views, themes, touch or VoiceOver-style input, and reduced motion.
+- **`tools/playthrough.mjs`:** plays complete games through the UI only, across opponents, themes, touch or VoiceOver-style input, and reduced motion.
 - **`tools/webkit-check.mjs`:** repeats the responsiveness and offline checks in real WebKit (WebKitGTK), pinned to one CPU core shared with a busy loop.
 - **`tools/story-shots.mjs`:** Story screenshots (Home's Story button, the ladder, an introduction, a challenge, a game, a loss, a win, the boss's arrival and game, the finale, the completed ladder, Records) at SE, 393×852 and Pro Max, into `review/story/`.
 - **`tools/story-run.mjs`:** the whole story by touch on the built app, offline, against Stockfish for your side (`STOCKFISH=/usr/games/stockfish`): Pip, Rosa and the boss game played out through the UI, the middle rungs settled with the test hook, plus a loss and retry, a draw, a relaunch mid-game, the finale and a replay.
 - **`tools/calibrate.mjs`:** level matches, and Stockfish-anchored strength measurement.
 
-**The two designs share one stylesheet:** `src/styles.css` scopes the redesign's rules with `:where([data-view="3d"])` and the first release's with `:where([data-view="2d"])`; unscoped rules are shared.
 
-**Tuning the look:** camera angle and distance, light direction and strength, material intensity and every motion timing are in **`src/look.js`**, one commented file. Values marked RUNTIME take effect on the next build; values marked BAKED need `node tools/render-assets.mjs` (about 2 minutes).
 
 You can preview the notch and home-indicator insets on any browser with `?debugsafe=59,34`.
 
@@ -177,12 +170,9 @@ src/            the app as deployed (plain ES modules, no framework)
   chess.js        rules: move generation, make/unmake, SAN/FEN, draws (shared by UI, engine, tests)
   engine.js       search + evaluation + level definitions (runs only in the worker)
   engine-worker.js
-  app.js          UI, input, persistence, updates, motion; the 3D and 2D board renderers
-  board3d.js      the camera: fits the board to the screen, places the 3D layers and sprites, inverts taps
-  look.js         every tunable of the 3D look and motion, in one place
+  app.js          UI, board rendering, input, persistence and updates
+  look.js         plan colours, arrow dimensions, puzzle pacing and handover timing
   pieces.js       the 2D view's vector pieces (the first release's piece set)
-  silhouettes.js  generated: each sprite's 32x32 silhouette, for tapping a piece where it's drawn
-  assets/         generated: ray-traced piece sprites and shadows, board materials (WebP)
   store.js        versioned, tab-safe localStorage (two-player games are envelope schema 2, Story games schema 3)
   puzzle.js       puzzles: the set's format, checking, choosing, rating, hints, the solving rule (no DOM, no engine)
   puzzles.txt     generated: the 3,000 puzzles (tools/make-puzzles.mjs)
@@ -200,8 +190,7 @@ test/           unit tests (node --test) and e2e/ (Playwright)
 **The project is released under the MIT licence** (see `LICENSE`). Everything that ships is original to this project and covered by that licence: the code, the chess engine and its evaluation tables, the piece set, the character avatars, the app icon and the UI icons.
 
 - **The 2D view's vector pieces** (`src/pieces.js`) are the first release's original artwork.
-- **The 3D pieces, board materials and app icon** are rendered by this project's own ray marcher (`tools/render-assets.mjs`) from models and materials written for it. They're original and MIT too.
-- **Nothing third-party is bundled or served, with three exceptions.** There are no fonts (it uses the iPhone's system font), no 3D libraries and no CDNs.
+- **Nothing third-party is bundled or served, with three exceptions.** There are no fonts (it uses the iPhone's system font) and no CDNs.
 - **The first exception is the opening book** (`src/book.js`): the move orders of the named openings in [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), which is public-domain data (CC0 1.0). No names or other content are included. CC0 requires nothing, but the source is credited here and in About.
 - **The second is the puzzles** (`src/puzzles.txt`): 3,000 puzzles chosen from the [Lichess puzzle database](https://database.lichess.org/#puzzles), also released under CC0. Each keeps its Lichess id, position, moves, rating, the themes the app uses and its opening family's name. The game never contacts Lichess. Credited here and in About.
 - **The third is the sounds** (`src/sounds/`): `Move`, `Capture`, `GenericNotify` and `Error` from Lichess's standard sound set ([lichess-org/lila](https://github.com/lichess-org/lila), `public/sound/standard`), unchanged. Lila's `COPYING.md` lists them under "Exceptions (non-free)" with no licence stated, so they aren't covered by this project's MIT licence. They're bundled for private use; replace them before any public or commercial release.
@@ -230,9 +219,8 @@ The 7 December play review revisits the November findings and ranks the next wor
 3. A bigger puzzle set, downloaded on demand once you've seen most of the 3,000 near your rating, and per-theme progress on Home.
 4. An evaluation graph in the game report, tappable to jump to a move.
 5. Optional time controls against the computer (and a chess clock for two players).
-6. A face-to-face layout for two players with the device flat on a table, in 2D on iPad (DECISIONS.md §21 explains why not on a phone or in 3D).
+6. A face-to-face layout for two players with the device flat on a table, in 2D on iPad (DECISIONS.md §21 explains why not on a phone).
 7. Haptics, if iOS ever exposes them to the web.
-8. A captured-pieces tray beside the board in the same 3D style.
 
 **Deliberately left out:**
 
@@ -241,5 +229,5 @@ The 7 December play review revisits the November findings and ranks the next wor
 - **Premoves:** the games are untimed and the computer replies in about a second.
 - **A Stockfish-class engine:** GPL, multi-megabyte, and it can't play like a beginner.
 - **Many board and piece themes:** three boards and one well-made piece set beat a long list.
-- **A free camera (pinch, orbit):** the seated view was chosen for tap accuracy on small phones (DECISIONS.md §15). 2D, the first release's design, is the second view (§16).
+- **3D board and camera controls.** The app uses the original 2D board throughout (DECISIONS §31).
 - **Landscape on iPad:** it works, but wasn't designed for.

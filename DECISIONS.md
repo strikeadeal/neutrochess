@@ -1330,3 +1330,9 @@ REVIEW.md rank 3 and its build brief 3: B1, B2, B6 and B7 from November, still o
 - **B7: dropping the reason entirely,** or keeping it in a non-standard tag. A comment is what every reader keeps and shows, and the tag stays standard.
 - **B7: PGN fixture files.** The tests build the three exports from the app itself, so they can't go out of step with `pgn()`. A file copied from today's output would.
 - **B7: a Story round number.** A rung isn't a tournament round; "-" says so.
+
+## 31. Ship the original 2D board as the only view
+
+The grid, SVG pieces, slide timing, promotion column and interface come from §16. Home thumbnails and captured pieces use the same vector set. Sage, Walnut and Slate still change the square colours. The installed app keeps its existing icons.
+
+Removed the §15 camera, silhouette hit tests, orbit, staged effects, WebP textures and sprites, asset generators and View control. Launch ignores the independent view preference. Keeping its bytes lets the previous release recover the player's choice. Games and other saves continue through the same store. The build still derives the relative precache paths from the files in the release and the worker still waits for the existing update handoff.

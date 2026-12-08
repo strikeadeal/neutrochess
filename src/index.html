@@ -15,9 +15,6 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
-<script>/* the chosen design (3D, or the first release's 2D) is set before the first paint; app.js reads it from here.
-   'flat' was the 3D build's top-down view, which 2D replaced. */
-try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(localStorage.getItem('neutrochess:v1:view')).data.view) ? '2d' : '3d'; } catch { document.documentElement.dataset.view = '3d'; }</script>
 <link rel="stylesheet" href="styles.css">
 <script type="module" src="app.js"></script>
 </head>
@@ -45,16 +42,8 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
       <div class="board-area">
         <div class="board" id="board" role="group" aria-label="Chess board" aria-describedby="board-help">
           <div class="scene" id="scene">
-            <div class="b-drop" id="b-drop" aria-hidden="true"></div>
-            <div class="b-side" aria-hidden="true"></div><div class="b-side" aria-hidden="true"></div><div class="b-side" aria-hidden="true"></div><div class="b-side" aria-hidden="true"></div>
-            <div class="b-top" id="b-top">
-              <div class="b-play" id="b-play">
-                <div class="squares" id="squares"></div>
-                <svg class="arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg>
-              </div>
-            </div>
-            <div class="b-fx" id="b-fx" aria-hidden="true"></div>
-            <div class="shadows" id="shadows" aria-hidden="true"></div>
+            <div class="squares" id="squares"></div>
+            <svg class="arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg>
             <div class="pieces" id="pieces" aria-hidden="true"></div>
           </div>
           <div class="promo" id="promo" role="dialog" aria-label="Choose promotion piece"></div>
@@ -230,12 +219,6 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
     <div class="list" id="settings-list">
       <label class="row toggle"><span>Sound</span><input type="checkbox" id="opt-sound" role="switch"></label>
       <label class="row toggle"><span>Show legal moves</span><input type="checkbox" id="opt-legal" role="switch"></label>
-      <div class="row theme-row"><span id="view-label">View</span>
-        <div class="views segmented small" role="radiogroup" aria-labelledby="view-label">
-          <button role="radio" data-view="3d">3D</button>
-          <button role="radio" data-view="2d">2D</button>
-        </div>
-      </div>
       <div class="row theme-row"><span id="theme-label">Board</span>
         <div class="themes" role="radiogroup" aria-labelledby="theme-label">
           <button role="radio" data-theme="sage"><i aria-hidden="true"></i><span>Sage</span></button>
@@ -307,7 +290,7 @@ try { document.documentElement.dataset.view = /^(2d|flat)$/.test(JSON.parse(loca
     <h2 id="about-title">NeutroChess</h2>
     <div class="sheet-text about">
       <p>Chess against eight computer opponents, pass and play with a friend on one phone, or puzzles. Works offline once installed.</p>
-      <p>Code, engine, the 3D pieces and board materials (rendered for this app), characters and icons are original to this project and released under the MIT licence. No third-party code or assets are included, except the game review's opening book (the move orders of the named openings in lichess-org/chess-openings) and the puzzles (3,000 chosen from the Lichess puzzle database, database.lichess.org), both in the public domain (CC0), and the sounds: Lichess's standard sound set (lichess-org/lila), not covered by this app's licence.</p>
+      <p>Code, engine, the vector pieces, characters and icons are original to this project and released under the MIT licence. No third-party code or assets are included, except the game review's opening book (the move orders of the named openings in lichess-org/chess-openings) and the puzzles (3,000 chosen from the Lichess puzzle database, database.lichess.org), both in the public domain (CC0), and the sounds: Lichess's standard sound set (lichess-org/lila), not covered by this app's licence.</p>
       <p>Opponent ratings are approximate. Ratings are calibrated against Stockfish’s strength-limited mode and engine-accuracy measurements; see DECISIONS.md in the repository.</p>
       <p class="dim">Version <span id="about-version"></span></p>
     </div>
