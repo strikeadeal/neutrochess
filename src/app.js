@@ -5,10 +5,10 @@ import { OPPONENTS, STORY_CAST, opponentById, avatarSvg } from './opponents.js';
 import { RUNGS, BOSS, CHAPTERS, RULES, rungIndex, nextRung, isBeaten, complete, canPlay, colourFor, settle, introScene, onwardScene, pendingScene, markSeen } from './story.js';
 import { createStore } from './store.js';
 import { readGame } from './pgn.js';
-import { classify, moveInfo, accuracy, CATEGORIES, KEY, MATE } from './review.js';
+import { classify, moveInfo, accuracy, CATEGORIES, KEY, MATE, MATE_IN } from './review.js';
 import {
   parseSet, pickPuzzle, dailyPuzzle, dateKey, progress as puzzleProgress, record, scoreOf, firstLook, judgeAlternative,
-  goalOf, goalSpoken, nudgeOf, aboutOf, solverColour, PRACTICE,
+  goalOf, goalSpoken, nudgeOf, aboutOf, solverColour, PRACTICE, confirmed, asGood, mateAfter,
 } from './puzzle.js';
 import { sound, unlockAudio, resumeAudio, setSoundEnabled } from './sound.js';
 import { LOOK } from './look.js';
@@ -233,6 +233,7 @@ function requestHint() {
 // it), second (the next move's score), book; per move: info (moveInfo). With the game's moves, that's what classify() reads.
 const coach = new EngineClient();
 let analysis = null, ratePly = 0; // ratePly: your move played this session, whose rating VoiceOver hears
+let trying = null; // Try again (§28): { k, pos, best, played, bestSan, playedSan, sb, move, san, ok }, in memory only
 const analysisOf = () => (analysis && game && analysis.gid === game.id ? analysis : null);
 const reviewOf = () => (game && game.result ? analysisOf() : null);
 const reviewDone = (a = reviewOf()) => !!a && a.evals.length > game.moves.length;
@@ -240,15 +241,17 @@ function stopAnalysis() { if (analysis) { analysis.busy = false; analysis.epoch+
 function trimAnalysis() { // after undo: the scores for positions that no longer exist
   const a = analysisOf(), n = game.moves.length;
   stopAnalysis();
+  if (a) a.checked = {}; // Try again's checks: the game goes on, and may end differently
   if (!a || a.evals.length <= n + 1) return;
   for (const k of ['evals', 'best', 'better', 'second', 'book']) a[k].length = n + 1;
   a.info.length = n;
 }
 function analyse() {
   if (engineHold || readOnly || document.hidden || homeOpen || !game || puzzled() || !(game.result || (game.feedback && !story()))) return;
-  const a = analysisOf() || (analysis = { gid: game.id, evals: [], best: [], better: [], second: [], book: [], info: [], busy: false, epoch: 0, fails: 0 });
+  const a = analysisOf() || (analysis = { gid: game.id, evals: [], best: [], better: [], second: [], book: [], info: [], busy: false, epoch: 0, fails: 0, checked: {} });
   const i = a.evals.length, n = game.moves.length;
-  if (a.busy || a.fails > 2 || i > n) return; // running, given up, or up to date
+  if (a.busy || a.fails > 2) return; // running, or given up
+  if (i > n) { verify(a); return; } // up to date
   const p = new Position(game.fen);
   for (let j = 0; j < i; j++) p.make(p.moveFromUci(game.moves[j]));
   const got = (r) => {
@@ -268,6 +271,21 @@ function analyse() {
     .then((r) => { if (live()) { a.busy = false; got(r); } })
     .catch(() => { if (live()) { a.busy = false; a.fails++; setTimeout(analyse, 1000); } });
 }
+// Try again (DECISIONS §28): once the review is done, each of your Mistakes, Blunders and Missed chances is scored again,
+// the move played and the engine's, each by a search of its own at the puzzles' budget (§22's judge). Try again is offered
+// where the mistake stands (a.checked[k]: { best, sb }, or null where it doesn't).
+const ERRORS = ['mistake', 'miss', 'blunder'];
+function verify(a) {
+  if (!game.result || readOnly) return;
+  const k = 1 + sans.findIndex((_, j) => !(j + 1 in a.checked) && a.best[j] && (duo() || moverAt(j) === playerSide()) && ERRORS.includes(markAt(j + 1)?.kind));
+  if (!k) return;
+  const best = a.best[k - 1], epoch = a.epoch, live = () => analysis === a && a.epoch === epoch;
+  const done = (s) => { if (!live()) return; a.busy = false; a.checked[k] = s && confirmed(s[0], s[1]) ? { best, sb: s[1] } : null; renderButtons(); analyse(); };
+  a.busy = true;
+  coach.search({ game: a.gid + ':review', fen: game.fen, moves: game.moves.slice(0, k - 1), opts: { judge: [game.moves[k - 1], best] } }, 10000)
+    .then((r) => done(r.scores), () => done(null));
+}
+const retryAt = (ply) => (!trying && ply && reviewOf()?.checked[ply]) || null;
 
 // Names and glyphs. Only the moves worth a second look get a glyph in the move list.
 const KIND = {
@@ -366,13 +384,55 @@ function nextKeyMoment() {
   if (viewPly === null) announce(plyText(ply)); // the last move: the live position
 }
 
+// Try again (DECISIONS §28): at one of your mistakes that stands, the board goes back to the position before it and you
+// look for a better move. The engine's move is right and the move you played is wrong at once; any other is judged as a
+// puzzle's alternative is (§22), against the engine's move. A wrong move is taken back; a right one stays. Nothing is
+// saved: not the game, not the puzzle rating or history, not the records.
+function tryLine(t, say = (x) => x) {
+  if (!t.move) { const n = mateAfter(t.sb); return n && n <= MATE_IN ? `Find mate in ${n}.` : `Find a better move than ${say(t.playedSan)}.`; }
+  if (t.ok === undefined) return `Checking ${say(t.san)}…`;
+  if (t.ok) return t.move === t.best ? `${say(t.san)}: that's it.` : `${say(t.san)} works too, as good as ${say(t.bestSan)}.`;
+  return t.move === t.played ? `${say(t.san)} is the move from the game. Try again.` : `Not ${say(t.san)}. Try again.`;
+}
+function startTry() { // during a try, it starts that one over (and the key keeps its focus)
+  const k = trying ? trying.k : viewPly;
+  if (!trying && !retryAt(k)) return;
+  setView(k - 1); // ends a try in progress
+  const v = retryAt(k);
+  trying = { k, pos: displayPosition(), best: v.best, played: game.moves[k - 1], bestSan: reviewOf().better[k - 1].san, playedSan: sans[k - 1], sb: v.sb, move: null };
+  computeLegal(); renderArrow(); renderStatus(); renderButtons();
+  announce(`Try again. ${COLOUR[trying.pos.side]} to move. ${tryLine(trying, spoken)}`);
+}
+function attempt(m, dropped) {
+  const t = trying, p = t.pos, san = p.san(m), uci = p.uci(m), to = moveTo(m), t0 = performance.now();
+  p.make(m);
+  Object.assign(t, { move: uci, san, ok: undefined });
+  selected = -1; hint = null;
+  computeLegal();
+  const land = renderBoard({ animate: !dropped, move: m, dropped });
+  renderStatus(); renderButtons();
+  later(land, () => { if (trying === t) sound.move(san); });
+  const verdict = (ok) => {
+    if (trying !== t || t.move !== uci) return; // left, or stale
+    t.ok = ok; ptint = { sq: to, ok };
+    renderBoard(); renderStatus(); renderButtons();
+    const wait = Math.max(0, land - (performance.now() - t0));
+    later(wait, () => { if (trying !== t) return; fx(ok ? 'good' : 'bad', to); if (!ok) sound.error(true); });
+    announce(tryLine(t, spoken));
+    if (!ok) setTimeout(() => { if (trying === t && t.move === uci) { p.unmake(); t.move = null; ptint = null; computeLegal(); renderBoard({ animate: true }); renderStatus(); renderButtons(); } }, wait + PZ.takeback);
+  };
+  if (uci === t.best || uci === t.played) { verdict(uci === t.best); return; }
+  engine.search({ game: game.id + ':judge', fen: game.fen, moves: game.moves.slice(0, t.k - 1), opts: { judge: [uci, t.best] } }, 6000)
+    .then((r) => verdict(asGood(r.scores[0], r.scores[1])), (e) => { if (e !== 'cancelled') verdict(false); }); // no verdict in time: not accepted, as in puzzles
+}
+
 // ---------------------------------------------------------------- game lifecycle
 function adopt(g) {
   cancelEngine();
   stopAnalysis(); analysis = null;
   if (spinning) spinning.finish();
   clearTimeout(turnTimer); turnTimer = 0;
-  clearTimeout(ptimer); ptimer = 0; judging = null; ptint = null; pnote = ''; phint = { ply: -1, level: 0 };
+  clearTimeout(ptimer); ptimer = 0; judging = null; ptint = null; pnote = ''; phint = { ply: -1, level: 0 }; trying = null;
   game = g;
   if (duo()) { game.players ||= { w: '', b: '' }; game.hintsBy ||= [0, 0]; game.undosBy ||= [0, 0]; }
   if (puzzled()) settlePuzzle();
@@ -490,7 +550,7 @@ function startFromHome(mode = homeMode, start = null) {
 }
 
 function computeLegal() {
-  legal = isPlayerTurn() && viewPly === null ? pos.legalMoves() : [];
+  legal = trying ? (trying.move ? [] : trying.pos.legalMoves()) : isPlayerTurn() && viewPly === null ? pos.legalMoves() : [];
 }
 
 // Keep the live position, saved UCI line and displayed SAN line on the same ply.
@@ -510,6 +570,7 @@ function rewindMove() {
 
 function applyMove(m, { dropped = false } = {}) {
   if (puzzled()) { puzzleMove(m, { dropped }); return; } // puzzles: judged against the line (DECISIONS §22)
+  if (trying) { attempt(m, dropped); return; } // Try again (§28): judged against the engine's move, and never saved
   const byPlayer = pos.side === playerSide(), mover = pos.side, g = game;
   const { san } = appendMove(m);
   if (byPlayer) ratePly = game.moves.length;
@@ -581,7 +642,7 @@ function undo() {
   }
   trimAnalysis();
   game.undos++;
-  viewPly = null; selected = -1; hint = null;
+  viewPly = null; selected = -1; hint = null; trying = ptint = null;
   unzoom();
   persist();
   computeLegal();
@@ -618,7 +679,7 @@ function endGame(result, said) {
 // the review has stepped to. A Story game's position becomes a casual game against the same opponent; the Story game and
 // the ladder stay as they are. The finished game keeps its result and its record.
 function canPlayHere() {
-  return !!game && !!game.result && !readOnly && !puzzled() && !displayPosition().status();
+  return !!game && !!game.result && !readOnly && !puzzled() && !trying && !displayPosition().status();
 }
 function playHere() {
   if (!canPlayHere()) return;
@@ -991,6 +1052,7 @@ function renderCoords() {
 }
 
 function displayPosition() {
+  if (trying) return trying.pos; // Try again (§28): the position before your move, and your attempt
   if (viewPly === null) return pos;
   const p = new Position(game.fen);
   for (let i = 0; i < viewPly; i++) p.make(p.moveFromUci(game.moves[i]));
@@ -1003,7 +1065,7 @@ function renderBoard({ animate = false, move = 0, dropped = false } = {}) {
   renderCoords();
   const p = displayPosition();
   const ply = viewPly === null ? game.moves.length : viewPly;
-  const last = ply > 0 ? game.moves[ply - 1] : null;
+  const last = trying?.move || (ply > 0 ? game.moves[ply - 1] : null);
   const lastFrom = last ? (last.charCodeAt(0) - 97) + 16 * (last.charCodeAt(1) - 49) : -1;
   const lastTo = last ? (last.charCodeAt(2) - 97) + 16 * (last.charCodeAt(3) - 49) : -1;
   const checkSq = p.inCheck() ? p.kings[p.side] : -1;
@@ -1376,7 +1438,7 @@ function setTurn(on) { // the Turn the board switch, on Home or in Options: the 
 
 function renderArrow() {
   let html = '';
-  const mk = game && markAt(shownPly())?.better, arrow = hint && hint.to >= 0 && viewPly === null ? hint : mk; // a puzzle's second hint marks only the piece
+  const mk = game && !trying && markAt(shownPly())?.better, arrow = hint && hint.to >= 0 && viewPly === null ? hint : mk; // a puzzle's second hint marks only the piece
   $('arrows').classList.toggle('better', !!mk); // review: the engine's move, in green
   if (arrow) {
     const a = visOf(arrow.from), b = visOf(arrow.to), col = mk ? (view === '2d' ? 'rgba(40,170,80,.85)' : '#7fdc8f') : (view === '2d' ? 'rgba(60,150,255,.85)' : '#7cc4ff');
@@ -1476,7 +1538,7 @@ function renderStatus() {
   if (!game) return;
   const bubble = $('opp-bubble');
   const mk = markAt(shownPly());
-  const line = mk ? caption(mk) : duo() ? '' : puzzled() ? puzzleBubble() : bubbleText; // the strip shows the move; two players: review captions only
+  const line = trying ? tryLine(trying) : mk ? caption(mk) : duo() ? '' : puzzled() ? puzzleBubble() : bubbleText; // the strip shows the move; two players: review captions only
   bubble.classList.toggle('thinking', thinking);
   renderFeedback();
   bubble.classList.toggle('quiet', !thinking && !line);
@@ -1510,7 +1572,8 @@ function renderButtons() {
   $('btn-here').hidden = pz || !game?.result; $('btn-here').disabled = !canPlayHere(); // once the game is over, Play here takes Resign's place (§26)
   // Story (§24): club rules, so no Hint or Undo at all (a button that never works would be a dead one).
   $('btn-undo').hidden = pz || story() || planning; $('btn-next').hidden = !pz || planning; $('btn-erase').hidden = !planning;
-  $('btn-hint').hidden = story();
+  $('btn-hint').hidden = story() || (!pz && !!game?.result); $('btn-try').hidden = pz || !game?.result; // after the game, Try again takes Hint's place (§28)
+  $('btn-try').disabled = !trying && !retryAt(viewPly);
   $('btn-resign').disabled = !live || !!game.result;
   $('btn-solution').disabled = !live || !pz || viewPly !== null;
   $('btn-next').classList.toggle('ready', !!P && !!P.done);
@@ -1584,12 +1647,12 @@ let drag = null, suppressClickUntil = 0, promoPress = false;
 // Plan mode (the Plan key): the board draws instead of moving. Arrows and marked squares belong to the position they
 // were drawn on (cleared in renderBoard when it changes); nothing is saved.
 let planning = false, erasing = false, planFrom = -1, pdrag = null, marks = { key: '', arrows: [], squares: new Set() };
-const canInteract = () => game && !readOnly && viewPly === null && isPlayerTurn() && !promoPending && !sheetOpen && !homeOpen && !subOpen && !scene;
+const canInteract = () => game && !readOnly && (trying ? !trying.move : viewPly === null && isPlayerTurn()) && !promoPending && !sheetOpen && !homeOpen && !subOpen && !scene;
 // A castle can also be entered as king onto its own rook (tap or drag), as most chess apps accept.
 const castleRook = (m) => moveTo(m) + (moveTo(m) > moveFrom(m) ? 1 : -2);
 const reaches = (m, from, to) => moveFrom(m) === from && (moveTo(m) === to || ((m & FLAG_CASTLE) && castleRook(m) === to));
 const isTarget = (from, to) => legal.some((m) => reaches(m, from, to));
-const own = (sq) => pos.board[sq] && (pos.board[sq] >> 3) === playerSide();
+const own = (sq) => { const p = displayPosition(); return p.board[sq] && (p.board[sq] >> 3) === p.side; }; // only asked when you may move
 
 // Tap -> square. What you see is what you tap: the visible body of a piece (nearest piece first), otherwise the
 // board under the finger. Where a piece's body reaches over the square behind it, the tap goes to whichever is
@@ -1635,7 +1698,7 @@ function tryMove(from, to, dropped = false) {
 
 function showPromo(from, to, cands, dropped) {
   promoPending = { from, to, cands, byPointer: performance.now() < suppressClickUntil }; promoPress = false; // opened by a press on the board?
-  const box = $('promo'), { x, y } = visOf(to), col = pos.side === WHITE ? 'w' : 'b';
+  const box = $('promo'), { x, y } = visOf(to), col = displayPosition().side === WHITE ? 'w' : 'b';
   const order = [5, 2, 4, 3]; // queen, knight, rook, bishop
   const btn = (t, style = '') => `<button data-pr="${t}"${style} class="p-${col}${' pnbrqk'[t]}" aria-label="Promote to ${PIECE_NAMES[t]}"></button>`;
   if (view === '2d') box.innerHTML = order.map((t, i) => btn(t, ` style="left:${x * 12.5}%;top:${(y === 0 ? i : 7 - i) * 12.5}%"`)).join(''); // a column over the file
@@ -1866,6 +1929,7 @@ function toggleMark(sq) {
 // ---------------------------------------------------------------- review
 function setView(ply) {
   if (!game) return;
+  if (trying) trying = ptint = null; // any step ends Try again
   const n = game.moves.length;
   viewPly = ply >= n ? null : Math.max(0, ply);
   selected = -1;
@@ -2601,6 +2665,7 @@ function wire() {
   $('prev-move').addEventListener('click', () => setView((viewPly === null ? game.moves.length : viewPly) - 1));
   $('next-move').addEventListener('click', () => { if (viewPly !== null) setView(viewPly + 1); });
   $('return-live').addEventListener('click', () => setView(Infinity));
+  $('btn-try').addEventListener('click', startTry);
   $('next-mark').addEventListener('click', nextKeyMoment);
 
   $('opponents').addEventListener('click', (e) => {

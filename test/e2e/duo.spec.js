@@ -34,7 +34,7 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(async ({ page }) => { expect(page.errors, 'no console errors').toEqual([]); });
 
 // Requests for a computer move: neither a hint nor the review's analysis.
-const moveAsks = (page) => page.evaluate(() => window.__asks.filter((m) => m.opts && !m.opts.hint && !m.opts.analyse).length);
+const moveAsks = (page) => page.evaluate(() => window.__asks.filter((m) => m.opts && !m.opts.hint && !m.opts.analyse && !m.opts.judge).length); // judge: Try again's checks (§28), as in puzzles.spec.js
 const said = (page) => page.evaluate(() => window.__said);
 const facing = (page, c) => page.waitForFunction((want) => window.__nc && window.__nc.facing() === want, c, { timeout: 10000 });
 const geo = (page, name) => page.evaluate((n) => window.__nc.squareGeometry().find((q) => q.name === n), name);

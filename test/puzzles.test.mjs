@@ -10,7 +10,7 @@ import { Position, moveFrom, WHITE } from '../src/chess.js';
 import { judge } from '../src/engine.js';
 import {
   parseSet, validate, THEMES, PRACTICE, inTheme, pickPuzzle, dailyPuzzle, dayNumber, glicko, progress, record, scoreOf,
-  firstLook, judgeAlternative, mateAfter, goalOf, goalSpoken, nudgeOf, aboutOf, solverColour, START, expected,
+  firstLook, judgeAlternative, mateAfter, confirmed, asGood, goalOf, goalSpoken, nudgeOf, aboutOf, solverColour, START, expected,
 } from '../src/puzzle.js';
 import { build, readLines, candidate } from '../tools/make-puzzles.mjs';
 import { createStore } from '../src/store.js';
@@ -118,6 +118,23 @@ test('mate in N for the solver from the engine\'s score after their move', () =>
   assert.equal(mateAfter(MATE - 4), 3);
   assert.equal(mateAfter(800), 0);
   assert.equal(mateAfter(-(MATE - 2)), 0);
+});
+
+// Try again after the game (DECISIONS §28): judge's scores, the mover's view, after the move played and the engine's.
+test('Try again: a mistake stands only if the deeper scores still show it, and another move counts if it\'s as good', () => {
+  assert.equal(confirmed(0, 900), true); // a queen let go
+  assert.equal(confirmed(150, 250), false); // under the Mistake margin: the review's shallower verdict doesn't stand
+  assert.equal(confirmed(900, MATE - 2), true); // mate in 2 let go, though still winning
+  assert.equal(confirmed(MATE - 4, MATE - 2), false); // a slower mate is no mistake
+  assert.equal(confirmed(1500, MATE - 8), false); // mate in 5 is no short mate: the win chances decide
+  assert.equal(asGood(880, 900), true); // the other capture of the queen
+  assert.equal(asGood(950, 900), true); // better than the engine's
+  assert.equal(asGood(500, 900), false);
+  assert.equal(asGood(MATE - 2, MATE - 2), true); // another mate in 2
+  assert.equal(asGood(MATE - 1, MATE - 2), true); // a faster one
+  assert.equal(asGood(MATE - 4, MATE - 2), false); // a slower one
+  assert.equal(asGood(1500, MATE - 2), false); // no mate at all
+  assert.equal(asGood(1500, MATE - 8), true); // against a long mate, crushing is as good
 });
 
 test('the engine, in a mate line: another first move that still mates in 2 is as good; one that mates later, or not at all, isn\'t', () => {

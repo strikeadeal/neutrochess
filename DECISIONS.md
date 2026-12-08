@@ -1200,3 +1200,46 @@ A Story game is played under club rules: **no takebacks, no hints and no move fe
   - Retrying the opponent's moves.
   - Hints inside the retry: the answer is one step forward.
   - A count or a score for retries.
+
+### Diagnosis
+
+- The review keeps everything a retry needs, in memory: each position's score and the engine's move (`analysis.best`), and each move's category (`markAt`).
+- The puzzles already judge a move the line doesn't have. `judge` in the worker scores each move with a search of its own, and `judgeAlternative` compares the scores. The board already takes a move only through `canInteract`, `own`, `legal` and `applyMove`.
+- What was missing was a way to play from a reviewed position without it becoming the game. Review is read-only (`canInteract` wants `viewPly === null`), and every move goes through `applyMove`, which appends to the game and saves it.
+- The review's verdicts come from a 400 ms search per position (`ANALYSE`), so a single shallow score can call a move a mistake that a deeper look clears. For the test game, the review scored 3.a3 at +963 → −75. Re-judged at the puzzles' budget: a3 +47, Bxg5 +959.
+
+### What was built
+
+- **Checks** (`verify`, chained after `analyse()` in the coach worker, so they pause and cancel with the analysis):
+  - After the review, each of your Mistakes, Blunders and Missed chances, in order, is re-judged: the move played and the engine's.
+  - `confirmed` (puzzle.js) keeps a mistake if the engine's move is ahead by the Mistake margin, or mates in 3 or fewer where yours doesn't mate.
+  - The result sits in `analysis.checked[k]` and is reset when an undo takes the game back.
+- **Try again** (`#btn-try`), in Hint's place once a game is over (Hint is hidden then, and stays for puzzles). It's enabled at a confirmed mistake, and during a try it starts that try over, so the key keeps its focus.
+- **The try** (`trying`, in memory):
+  - It holds the position before your move. `displayPosition` returns it, and `computeLegal`, `canInteract`, `own` and the promotion picker read it. So tap, drag, VoiceOver and promotion work as in a game.
+  - `applyMove` hands the move to `attempt` (as it hands a puzzle move to `puzzleMove`). The move is made on that position, never on the game.
+  - The engine's move is right and the game's move is wrong at once. Anything else is judged in the engine's worker against the engine's move, and `asGood` accepts it under the Excellent margin, or with as fast a mate against a short mate. No verdict in time counts as not accepted, as in puzzles.
+  - The tint, the `fx` and the take-back after 850 ms are the puzzles'.
+  - `setView` (every review step and Back to game), `undo` and `adopt` (Play here, a new game, Home's games) end the try. Play here is disabled during one.
+- **Words:**
+  - Bubble: "Find a better move than a3." or "Find mate in 2.", then "Checking h3…", "Not h3. Try again.", "a3 is the move from the game. Try again.", "Bxg5: that's it." and "Nxg5 works too, as good as Bxg5."
+  - VoiceOver hears the same in spoken form, starting with "Try again. White to move."
+- **Not saved:** no new save keys or fields. The release before has nothing to meet, so there's no old-release test this time.
+- **Tests:**
+  - `try.spec.js` (3D and 2D, failing on main):
+    - Try again is disabled at the final position and at Black's blunder, and enabled at 3.a3? once confirmed.
+    - The game's move and h3 are taken back. The other capture (Nxg5 or Bxg5, whichever the engine didn't name) is accepted and stays.
+    - Try again starts over; Back to game ends the try; the engine's own move is "that's it"; Next shows the review's answer.
+    - Every localStorage key is byte for byte the same before and after, and there's no puzzle progress.
+  - A large-text check of the action bar at SE size.
+  - `puzzles.test.mjs`: `confirmed` and `asGood` at the margins.
+  - `responsive.spec.js`: taps during the checks and during an attempt's judging.
+  - `duo.spec.js`'s count of opponent searches leaves out `judge` requests, as `puzzles.spec.js`'s already did: a two-player game's checks are judge requests, not searches for a move.
+
+### Alternatives rejected
+
+- **A practice puzzle in the puzzle slot.** It would reuse the most code, but it writes the puzzle save and the rating, and it replaces a puzzle in progress. REVIEW asks to keep practice out of puzzle history.
+- **Play here from the position before the mistake** (§26). It makes a real game, saved and recorded, and the computer replies. It's a different thing, and it's still there.
+- **Offering a retry at every Mistake the review names, and checking only when tapped.** A retry that disappears ("on a closer look, a3 was fine") is worse than none. The checks take about a second each, after the review, so they're done before you reach the moment.
+- **Checking with an even deeper search.** The puzzles' budget is the one the app already trusts for judging alternatives. It doubles the review's nodes per move and searches each move on its own. A deeper search would make every verdict slower, for both the checks and the attempts.
+- **Replacing Undo.** Undo still works after a game (it takes the move back and the game goes on), so it can't give up its place.

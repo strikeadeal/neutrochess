@@ -2,7 +2,7 @@
 // player's rating and streak, the puzzle of the day, hint text, and the verdict on a move the engine had to judge.
 // No DOM and no engine: unit-tested in Node, and shared with tools/make-puzzles.mjs.
 import { Position } from './chess.js';
-import { winChance, MATE, MATE_BOUND, EXCELLENT, MISTAKE, BLUNDER } from './review.js';
+import { winChance, MATE, MATE_BOUND, MATE_IN, EXCELLENT, MISTAKE, BLUNDER } from './review.js';
 
 // The themes the app uses, in file order: a puzzle's themes are stored as one base-36 character each (the index here).
 export const THEMES = [
@@ -212,6 +212,14 @@ export const mateAfter = (sv) => (sv > MATE_BOUND ? 1 + ((MATE - sv) >> 1) : 0);
 // it doesn't, the line is deeper than its search, and its opinion of anything else is worth nothing: the move is wrong,
 // as the database's own "only moves" rule says.
 export const SEES = 0.5;
+// Try again (DECISIONS §28). Scores as judge gives them: the mover's view, after the move played (played), the engine's move
+// (best) or another (alt), from the same position. A mistake stands if this deeper search still finds the engine's move
+// better by the Mistake margin, or a short mate there that the move played lets go. Another move is as good as the
+// engine's if it's under the Excellent margin behind it, or, against a short mate, a mate as fast.
+const shortMate = (s) => mateAfter(s) > 0 && mateAfter(s) <= MATE_IN;
+export const confirmed = (played, best) => (shortMate(best) && !mateAfter(played)) || winChance(best) - winChance(played) >= MISTAKE;
+export const asGood = (alt, best) => (shortMate(best) ? mateAfter(alt) > 0 && mateAfter(alt) <= mateAfter(best) : winChance(best) - winChance(alt) < EXCELLENT);
+
 export function judgeAlternative({ alt, stored, mateLine, movesLeft }) {
   if (mateLine) {
     const n = mateAfter(alt);

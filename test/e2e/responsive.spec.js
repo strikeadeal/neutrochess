@@ -571,6 +571,38 @@ test('See the board and Result answer at once, during the mate\'s close-up and t
   const m = await metrics(page);
   const worstDelay = Math.max(...m.input.map((i) => i.delay));
   console.log(`[${browserName}] See the board / Result (ms): ${times.map((t) => t.toFixed(0)).join(', ')}; worst input delay ${worstDelay.toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
+
+// DECISIONS §28: Try again. Its checks run in the coach's worker after the review, and an attempt is judged in the engine's;
+// meanwhile taps answer at once, and the attempt's own tap is handled without a long task.
+test('Try again: the checks and an attempt\'s judging never block taps (throttled CPU)', async ({ page, browserName }) => {
+  await page.addInitScript(probe);
+  await seed(page, savedGame({ opp: 'ofori', moves: ['d2d3', 'e7e5', 'g1f3', 'd8g5', 'a2a3', 'g5g6'], result: { result: '0-1', reason: 'resign' }, endedAt: Date.now() }), SOUND_OFF);
+  await throttle(page, browserName);
+  await page.goto('./');
+  await settled(page);
+  await page.click('#continue-game');
+  await page.click('#moves .san[data-ply="5"]', { timeout: 60000 });
+  await resetGap(page);
+  const times = [];
+  for (let i = 0; i < 3; i++) { // while the review and its checks run
+    await page.click('#btn-options', { timeout: 5000 });
+    await expect(page.locator('#sheet-options')).toHaveClass(/open/, { timeout: 3000 });
+    times.push(await responseTime(page, 'btn-options', 'sheet-options', true));
+    await page.click('#sheet-options [data-close]', { timeout: 5000 });
+    await expect(page.locator('#sheet-options')).not.toHaveClass(/open/, { timeout: 3000 });
+  }
+  await expect(page.locator('#btn-try')).toBeEnabled({ timeout: 60000 });
+  await page.click('#btn-try', { timeout: 5000 });
+  await move(page, 'h2', 'h3'); // judged in the worker
+  await expect(page.locator('#opp-say')).toHaveText('Checking h3…', { timeout: 3000 });
+  await page.click('#btn-options', { timeout: 5000 });
+  await expect(page.locator('#sheet-options')).toHaveClass(/open/, { timeout: 3000 });
+  times.push(await responseTime(page, 'btn-options', 'sheet-options', true));
+  await page.click('#sheet-options [data-close]', { timeout: 5000 });
+  await expect(page.locator('#opp-say')).toHaveText('Not h3. Try again.', { timeout: 15000 });
+  const m = await metrics(page);
+  const worstDelay = Math.max(...m.input.map((i) => i.delay));
+  console.log(`[${browserName}] Try again: worst input delay ${worstDelay.toFixed(1)}ms, worst response ${Math.max(...times).toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
   expect(worstDelay).toBeLessThan(BUDGET);
   expect(Math.max(...times)).toBeLessThan(BUDGET);
   expect(m.maxGap).toBeLessThan(GAP_BUDGET);
