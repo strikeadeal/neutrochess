@@ -39,9 +39,7 @@ test.beforeEach(async ({ page }) => {
     window.__said = [];
     new MutationObserver(() => { const t = document.getElementById('announcer')?.textContent; if (t && window.__said.at(-1) !== t) window.__said.push(t); })
       .observe(document, { subtree: true, childList: true, characterData: true });
-    window.__asks = []; // every request sent to an engine worker
-    const post = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function (m) { window.__asks.push(JSON.parse(JSON.stringify(m))); return post.call(this, m); };
+    window.__asks = []; // every engine request the app makes ({ game, opts }), logged by the app under webdriver
   });
 });
 test.afterEach(async ({ page }) => { expect(page.errors, 'no console errors').toEqual([]); });
@@ -361,7 +359,7 @@ test('the puzzle of the day, theme practice and difficulty', async ({ page }) =>
 
 test('the engine watchdog: no verdict in time is a miss, the board is never stuck, and the move can be tried again', async ({ page }) => {
   await open(page, HANGING);
-  await page.evaluate(() => { const post = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m) { if (m.opts && m.opts.judge) { window.__held = true; return; } return post.call(this, m); }; }); // the worker never answers
+  await page.evaluate(() => { window.__holdJudge = true; }); // the engine never answers
   await input(page, 'h2h3', 'click');
   await expect(page.locator('#status')).toHaveText('Checking…');
   await page.evaluate(() => window.__nc.failEngine()); // the watchdog fires

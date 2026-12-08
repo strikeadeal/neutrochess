@@ -25,9 +25,9 @@ Nce7 {Black guards the knight on d5 again.} 11.O-O {Castle: your king is safe an
       {
         id: 'd6', name: 'Black plays …d6 first',
         pgn: `1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 d6 {Black supports e5 with a pawn instead of developing the knight.} 5.d4 {Same plan: d4, and the centre is yours.}
-exd4 6.cxd4 Bb6 {The bishop steps back from the d4 pawn.} 7.O-O {Castle before anything else.} Nf6 8.Nc3 {Develop your last knight: it guards e4 and d5.}
-O-O 9.h3 {A quiet, useful move: it takes g4 away from Black’s bishop, so it can’t pin your knight to the queen.}`,
-        end: 'The same plan as the main line: c3, d4, castle. When Black’s bishop drops back, finish with Nc3 and h3.',
+exd4 6.cxd4 Bb6 {The bishop steps back from the d4 pawn.} 7.h3 {A quiet, useful move first: it takes g4 away from Black’s bishop, so it can’t pin your knight to the queen.}
+Nf6 8.O-O {Now castle.} O-O 9.Nc3 {Develop your last knight: it guards e4 and d5.}`,
+        end: 'The same plan as the main line: c3, d4, castle. When Black’s bishop drops back, play h3 first, then castle and bring out the last knight.',
       },
       {
         id: 'two-knights', name: 'Two Knights: 4.d3',

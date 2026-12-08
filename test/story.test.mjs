@@ -24,16 +24,16 @@ test('the ladder: the eight in order of strength, the captain and the champion b
   for (let i = 1; i < ratings.length; i++) assert.ok(ratings[i] > ratings[i - 1], `${RUNGS[i].id} is rated above ${RUNGS[i - 1].id}`);
 });
 
-test('normal play is untouched: the eight levels are exactly as calibrated (§12)', () => {
+test('normal play\'s eight levels are exactly as calibrated (§33)', () => {
   assert.deepEqual(LEVELS, [
-    { depth: 1, nodes: 3000, temp: 300, top: 99, blunder: 0.4 },
-    { depth: 1, nodes: 5000, temp: 230, top: 8, blunder: 0.3 },
-    { depth: 2, nodes: 10000, temp: 160, top: 7, blunder: 0.18 },
-    { depth: 2, nodes: 15000, temp: 80, top: 5, blunder: 0.09 },
-    { depth: 3, nodes: 30000, temp: 55, top: 4, blunder: 0.045 },
-    { depth: 6, nodes: 90000, temp: 30, top: 3, blunder: 0.015 },
-    { depth: 64, nodes: 200000, temp: 20, top: 3, blunder: 0.01 },
-    { depth: 64, nodes: 1200000, temp: 0, top: 1, blunder: 0, maxMs: 6000 },
+    { depth: 1, top: 99, temp: 300, blunder: 0.4 },
+    { depth: 1, top: 8, temp: 210, blunder: 0.28 },
+    { depth: 2, top: 7, temp: 160, blunder: 0.18 },
+    { depth: 2, top: 5, temp: 120, blunder: 0.13 },
+    { depth: 3, top: 4, temp: 75, blunder: 0.06 },
+    { depth: 6, top: 3, temp: 70, blunder: 0.03 },
+    { nodes: 3500, top: 3, temp: 34, blunder: 0.015 },
+    { nodes: 1000000, top: 1, temp: 0, blunder: 0, maxMs: 6000 },
   ]);
   assert.deepEqual(OPPONENTS.map((o) => o.level), [1, 2, 3, 4, 5, 6, 7, 8]);
 });
@@ -43,14 +43,17 @@ test('the boss is Neutro at full strength: the same level as in normal play, and
   assert.equal(neutro.id, 'neutro');
   assert.equal(neutro.level, 8);
   assert.equal(levelOf(neutro.level), LEVELS[7]);
-  assert.deepEqual(levelOf(neutro.level), { depth: 64, nodes: 1200000, temp: 0, top: 1, blunder: 0, maxMs: 6000 });
+  assert.deepEqual(levelOf(neutro.level), { nodes: 1000000, top: 1, temp: 0, blunder: 0, maxMs: 6000 });
   // Every rung's setting is at least as strong as the one below on every knob, and the boss is strictly the strongest.
+  // A search limited by depth is the smaller kind: every depth-limited rung sits below every node-limited one.
+  const search = (d) => (d.nodes ? [1, d.nodes] : [0, d.depth]);
+  const atLeast = ([k1, v1], [k0, v0]) => k1 > k0 || (k1 === k0 && v1 >= v0);
   const defs = RUNGS.map((r) => levelOf(opponentById(r.id).level));
   for (let i = 1; i < defs.length; i++) {
     const [a, b] = [defs[i - 1], defs[i]];
-    assert.ok(b.nodes > a.nodes && b.depth >= a.depth && b.temp <= a.temp && b.top <= a.top && b.blunder <= a.blunder, `${RUNGS[i].id} is stronger than ${RUNGS[i - 1].id}`);
+    assert.ok(atLeast(search(b), search(a)) && b.temp <= a.temp && b.top <= a.top && b.blunder <= a.blunder, `${RUNGS[i].id} is stronger than ${RUNGS[i - 1].id}`);
   }
-  for (const d of defs.slice(0, -1)) assert.ok(d.nodes < defs[BOSS].nodes && (d.temp > 0 || d.blunder > 0));
+  for (const d of defs.slice(0, -1)) assert.ok(!atLeast(search(d), search(defs[BOSS])) && (d.temp > 0 || d.blunder > 0));
 });
 
 test('the story-only settings resolve by name, and only there', () => {

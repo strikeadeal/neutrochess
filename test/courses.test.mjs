@@ -3,8 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Position, START_FEN } from '../src/chess.js';
-import { think, clearMemory, inBook, ANALYSE } from '../src/engine.js';
-import { classify, moveInfo } from '../src/review.js';
+import { inBook, ANALYSE } from '../src/engine.js';
+import { classify, moveInfo, MATE } from '../src/review.js';
+import { nodeEngine } from '../tools/sf-node.mjs';
 import {
   COURSES, parseLine, readLine, lineKey, markLearnt, markMissed, markClean, lineState, courseProgress, drillQueue, nextStep,
   dueText, findCourse, moveText, DAY, DAYS,
@@ -18,34 +19,34 @@ const fakeLS = () => {
 };
 
 // ---------------------------------------------------------------- the engine check
-// Each position is scored as the post-game review scores it (ANALYSE: 50,000 nodes), without its 400 ms cap and with a
-// fresh memory, so the result doesn't depend on the machine. Then classify() names each move's category.
-const OPTS = { ...ANALYSE, maxMs: 1e9 };
-const scored = new Map();
-function score(p) {
+// Each position is scored as the post-game review scores it (ANALYSE: Stockfish, 50,000 nodes), without its time cap
+// and from an empty hash, so the result doesn't depend on the machine. Then classify() names each move's category.
+ANALYSE.maxMs = 1e9;
+const engine = nodeEngine(), scored = new Map();
+let fresh = 0;
+async function score(p) {
   const k = p.fen();
   if (!scored.has(k)) {
-    clearMemory();
     let r = { score: 0, move: null, second: null };
-    if (!p.hasLegalMove()) r.score = p.inCheck() ? -31000 : 0;
-    else { const t = think(p, OPTS); r = { score: t.score, move: t.move ? p.uci(t.move) : null, second: t.second ?? null }; }
-    scored.set(k, { ...r, book: inBook(p) });
+    if (!p.hasLegalMove()) r.score = p.inCheck() ? -MATE : 0;
+    else r = await engine.request({ game: `course${++fresh}`, fen: k, moves: [], opts: { analyse: true } }); // a new game: ucinewgame
+    scored.set(k, { score: r.score, move: r.move, second: r.second ?? null, book: await inBook(p) });
   }
   return scored.get(k);
 }
 // The review's category for every move of a line (UCI from fen).
-export function categories(uci, fen = START_FEN) {
+export async function categories(uci, fen = START_FEN) {
   const p = new Position(fen), g = { evals: [], best: [], second: [], book: [], moves: [], info: [] };
-  const add = () => { const r = score(p); g.evals.push(r.score); g.best.push(r.move); g.second.push(r.second); g.book.push(r.book); };
-  add();
-  for (const u of uci) { const m = p.moveFromUci(u); g.info.push(moveInfo(p, m)); g.moves.push(u); p.make(m); add(); }
+  const add = async () => { const r = await score(p); g.evals.push(r.score); g.best.push(r.move); g.second.push(r.second); g.book.push(r.book); };
+  await add();
+  for (const u of uci) { const m = p.moveFromUci(u); g.info.push(moveInfo(p, m)); g.moves.push(u); p.make(m); await add(); }
   return uci.map((_, i) => classify(g, i + 1).kind);
 }
 const ERRORS = ['mistake', 'miss', 'blunder'];
 // What's wrong with a line, by the rule: no move is a Mistake, Missed chance or Blunder, and the side the course
 // teaches never plays even an Inaccuracy. `side`: the course's colour ('w' or 'b').
-function faults(uci, side, fen = START_FEN) {
-  const first = fen.split(' ')[1], kinds = categories(uci, fen);
+async function faults(uci, side, fen = START_FEN) {
+  const first = fen.split(' ')[1], kinds = await categories(uci, fen);
   return kinds.map((k, i) => {
     const mine = ((i % 2 === 0) === (first === 'w')) === (side === 'w');
     return ERRORS.includes(k) || (mine && k === 'inaccuracy') ? `move ${i + 1} (${uci[i]}): ${k}` : null;
@@ -91,28 +92,29 @@ test('a course never asks for two different moves in the same position, and no l
   }
 });
 
-test('every move of every line passes the review: nothing worse than an Inaccuracy, and never one by the side the course teaches', () => {
+test('every move of every line passes the review: nothing worse than an Inaccuracy, and never one by the side the course teaches', { timeout: 600000 }, async () => {
   const report = [];
   for (const c of COURSES) for (const l of c.lines) {
-    const r = readLine(c, l), bad = faults(r.uci, c.side, r.fen);
-    report.push(`${c.id}/${l.id}: ${categories(r.uci, r.fen).join(' ')}`);
+    const r = readLine(c, l), bad = await faults(r.uci, c.side, r.fen);
+    report.push(`${c.id}/${l.id}: ${(await categories(r.uci, r.fen)).join(' ')}`);
     assert.deepEqual(bad, [], `${c.id}/${l.id}`);
   }
   if (process.env.COURSE_REPORT) console.log(report.join('\n'));
 });
 
-test('the check fails a line with a bad move in it (a control)', () => {
-  const kinds = (t, side) => faults(parseLine(t).uci, side).map((f) => f.split(': ')[1]);
+test('the check fails a line with a bad move in it (a control)', async () => {
+  const kinds = async (t, side) => (await faults(parseLine(t).uci, side)).map((f) => f.split(': ')[1]);
   // A blunder by the learner: 9.Qb3?? leaves the bishop on c4 to the d5 pawn.
-  assert.deepEqual(kinds('1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Bd2 Bxd2+ 8.Nbxd2 d5 9.Qb3 dxc4', 'w'), ['blunder']);
-  // A Mistake fails the line whichever side plays it: 6…Nf6 lets h4-h5 trap the bishop on g6.
+  assert.deepEqual(await kinds('1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Bd2 Bxd2+ 8.Nbxd2 d5 9.Qb3 dxc4', 'w'), ['blunder']);
+  // A Mistake fails the line whichever side plays it: 2…f6 weakens the king and blocks the knight's best square.
+  assert.deepEqual(await kinds('1.e4 e5 2.Nf3 f6', 'b'), ['mistake']);
+  assert.deepEqual(await kinds('1.e4 e5 2.Nf3 f6', 'w'), ['mistake']);
+  // An Inaccuracy fails it only when the learner plays it: 6…Nf6, where the review wants the usual 6…h6.
   const nf6 = '1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Bf5 5.Ng3 Bg6 6.h4 Nf6';
-  assert.deepEqual(kinds(nf6, 'b'), ['mistake']);
-  assert.deepEqual(kinds(nf6, 'w'), ['mistake']);
-  // An Inaccuracy fails it only when the learner plays it.
-  assert.deepEqual(kinds('1.d4 d5 2.c4 e6', 'b'), ['inaccuracy']);
-  assert.deepEqual(kinds('1.d4 d5 2.c4 e6', 'w'), ['inaccuracy'], '2.c4 is White\'s, by the same review');
-  assert.deepEqual(kinds('1.d4 d5 2.c4 e6 3.Nc3', 'b'), ['inaccuracy']);
+  assert.deepEqual(await kinds(nf6, 'b'), ['inaccuracy']);
+  assert.deepEqual(await kinds(nf6, 'w'), []);
+  // The Queen's Gambit Declined, which the house engine called an Inaccuracy at 2…e6 (§32), passes with Stockfish (§33).
+  assert.deepEqual(await kinds('1.d4 d5 2.c4 e6 3.Nc3', 'b'), []);
 });
 
 test('a course line is read the same way the app reads it: notes on the move before them, SAN as the app writes it', () => {

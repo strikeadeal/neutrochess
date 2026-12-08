@@ -27,7 +27,7 @@ export function classify(g, k) {
   // A sacrifice the engine approves of, played when the game wasn't already won, that leaves you no worse than level.
   const brilliant = info.sac && drop < EXCELLENT && winChance(before) < 0.9 && winChance(after) <= 0.2;
   if (g.book[k] && drop < INACCURACY) return { kind: 'book' };
-  if (g.moves[k - 1] === g.best[k - 1]) {
+  if (g.moves[k - 1] === g.best[k - 1] || after === -MATE) { // the engine's move, or any checkmate (there can be two)
     if (brilliant) return { kind: 'brilliant', detail: 'a sacrifice that works' };
     // Every other move would have been a mistake or worse. Captures, check evasions and mate in one are too obvious
     // to praise.

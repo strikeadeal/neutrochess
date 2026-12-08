@@ -25,9 +25,7 @@ test.beforeEach(async ({ page }) => {
     window.__said = []; // everything VoiceOver was given
     new MutationObserver(() => { const t = document.getElementById('announcer')?.textContent; if (t) window.__said.push(t); })
       .observe(document, { subtree: true, childList: true, characterData: true });
-    window.__asks = []; // every request sent to an engine worker
-    const post = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function (m) { window.__asks.push(JSON.parse(JSON.stringify(m))); return post.call(this, m); };
+    window.__asks = []; // every engine request the app makes ({ game, opts }), logged by the app under webdriver
   });
 });
 test.afterEach(async ({ page }) => { expect(page.errors, 'no console errors').toEqual([]); });

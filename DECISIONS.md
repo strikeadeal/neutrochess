@@ -11,6 +11,8 @@ Short entries: what was decided, what else was considered, why. Written before t
 
 ## 2. Engine: written for this app (MIT), sharing one rules core with the UI
 
+*Superseded by §33: Stockfish is now the engine. Kept as the record of why it wasn't at first.*
+
 - **Chosen:** a compact alpha-beta engine in JS (`src/engine.js`) on top of the same move generator the UI uses (`src/chess.js`). The search uses iterative deepening, PVS, a transposition table, null-move pruning, late-move reductions, killer and history ordering, check extensions and quiescence. Evaluation is tapered material and piece-square tables written for this project, plus pawn structure, the bishop pair, rook files, king shelter and endgame king-mop-up.
 - **Considered: Stockfish (WASM).** It's far stronger, but:
   - it's GPL-3.0, so the whole repo would have to be GPL;
@@ -38,6 +40,7 @@ Short entries: what was decided, what else was considered, why. Written before t
   This produces human-looking mistakes (plausible moves that drop material) rather than random ones. A first version without top-K made each level beat the one below ~98% of the time: monotonic, but far too steep to climb. Top-K and retuning brought the steps down to 70–90%. See section 12.
 - **Strength is set by node budget, not wall-clock time,** so a level plays the same on an iPhone 8 and a 16 Pro. A hard time cap protects old phones. Low levels get a short artificial "thinking" pause so replies don't feel robotic.
 - **Calibration:** see section 12 (filled in from measured results).
+- *Since §33 the same model runs on Stockfish's scores (its best `top` moves by MultiPV), and each level was retuned to its old strength. Tunnel vision still uses this engine's material and piece-square tables.*
 
 ## 5. Move input
 
@@ -141,6 +144,8 @@ Short entries: what was decided, what else was considered, why. Written before t
 
 ## 12. Calibration (measured)
 
+*The level settings below are the house engine's. §33 retuned every level on Stockfish to score 30–70% against its old self, so these strengths, anchors and labels still stand; the settings and the ladder for the new engine are in §33.*
+
 **Method.** Calibration used `tools/calibrate.mjs`, the same engine code that ships, run in Node. Because strength comes from node budgets, these results carry over to the phone; only the thinking time differs. Two independent measurements were used:
 
 1. **Ladder:** each level against the one below, over 16–20 games from 8–12 varied openings with colours alternated. A drawn-out bot-vs-bot game where one side is a rook or more up is scored as a win for that side, so weak levels that can't checkmate don't hide the gap. Humans still have to mate them.
@@ -212,7 +217,7 @@ For the beginner levels, the better yardstick is tactical awareness, measured ov
 
 ## 14. Licence
 
-- **Everything in the repo is original to this project and released under MIT:** code, engine, piece art, avatars and icons.
+- **Everything in the repo is original to this project and released under MIT:** code, piece art, avatars and icons. *Since §33, not the engine: Stockfish (`src/stockfish/`) is GPL-3.0, bundled for private play. A public release must meet the GPL for it (keep its notices, offer its source) or replace it. README has the details.*
 - **Nothing third-party is bundled or served,** except the opening book and the puzzles (both CC0, §19 and §22) and the sounds (`src/sounds/`, §9): Lichess's standard set, which lila's `COPYING.md` lists as "non-free" with no licence stated. Fine for this private app; replace them before any public or commercial release.
 - **Development-only tools aren't distributed:**
   - Playwright (Apache-2.0) is installed from npm for tests.
@@ -984,6 +989,8 @@ Every chess club has a ladder: a board of name plates, and you move up by beatin
 - **The new characters** are drawn in the same SVG portrait system as the other eight (same frame, face, shading and palette rules), so the ten read as one set. Ines: ponytail with a brass hair tie, red top. Emil: swept-back hair, grey at the temples, dark turtleneck. They have voices of their own (`lines` in `src/opponents.js`), like the others.
 
 ### Calibration of the two new rungs (measured)
+
+*These are the house engine's settings. §33 retuned both rungs on Stockfish against these, and measured the new steps.*
 
 Same method and tool as §12: matches of 16–20 games over 8–10 openings with colours alternated, and Stockfish 16's `UCI_Elo` at 1 s a move as the anchor.
 

@@ -25,16 +25,10 @@ const STORY_SAVE = (g) => ({ 'neutrochess:v1:story-game': env(g, 3) });
 const hook = (page) => page.evaluate(() => window.__nc.story());
 const records = (page) => page.evaluate(() => Object.values((JSON.parse(localStorage.getItem('neutrochess:v1:records')) || { data: { games: {} } }).data.games));
 
-// Every message the app sends to an engine worker: the opponent's searches ({ level }), hints and the review's analysis.
-function watchWorkers() {
-  window.__posts = [];
-  const post = Worker.prototype.postMessage;
-  Worker.prototype.postMessage = function (m, ...rest) {
-    if (m && m.opts) window.__posts.push({ game: m.game, opts: m.opts });
-    return post.call(this, m, ...rest);
-  };
-}
-const posts = (page) => page.evaluate(() => window.__posts);
+// Every engine request the app makes (logged by the app under webdriver): the opponent's searches ({ level }), hints
+// and the review's analysis.
+function watchWorkers() { window.__asks = []; }
+const posts = (page) => page.evaluate(() => window.__asks);
 
 async function clubRules(page) {
   await expect(page.locator('#btn-hint')).toBeHidden();
@@ -97,13 +91,13 @@ test('Story from Home: the prologue at your own pace, the first challenge, then 
   expect((await hook(page)).progress.beaten).toBeUndefined();
   expect(await records(page)).toMatchObject([{ opp: 'pip', res: 'loss', color: 'w', story: true }]);
   // The full review is there after the game: the analysis starts only now.
-  await page.waitForFunction(() => window.__posts.some((p) => p.opts.analyse), null, { timeout: 10000 });
+  await page.waitForFunction(() => window.__asks.some((p) => p.opts.analyse), null, { timeout: 10000 });
 
   // Try again: colours alternate, and it's still club rules.
   await page.click('#over-rematch');
   await page.waitForFunction(() => window.__nc.story().game && window.__nc.story().game.color === 'b');
   await waitState(page, 'player'); // Pip (White) moved first
-  await page.evaluate(() => { window.__posts = []; });
+  await page.evaluate(() => { window.__asks = []; });
   await move(page, 'e7', 'e5');
   await waitState(page, 'player');
   await clubRules(page);
@@ -124,7 +118,7 @@ test('Story from Home: the prologue at your own pace, the first challenge, then 
   await waitState(page, 'player');
   await expect(page.locator('#btn-undo')).toBeEnabled();
   await page.click('#btn-hint');
-  await page.waitForFunction(() => window.__posts.some((p) => p.opts.hint), null, { timeout: 10000 });
+  await page.waitForFunction(() => window.__asks.some((p) => p.opts.hint), null, { timeout: 10000 });
   await page.click('#btn-options');
   await page.click('#opt-home');
   await page.click('#continue-story');

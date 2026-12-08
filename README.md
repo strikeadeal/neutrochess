@@ -1,6 +1,6 @@
 # NeutroChess
 
-A chess game for iPhone that you install from Safari. Play eight computer opponents, from a beginner who still hangs pieces to a full-strength engine, climb the club ladder to a boss battle against that engine, play a friend on the same phone, solve puzzles, or learn four openings move by move and drill them from memory, on a flat board with vector pieces. Everything runs on the phone and works offline after the first launch.
+A chess game for iPhone that you install from Safari. Play eight computer opponents, from a beginner who still hangs pieces to Stockfish at full strength, climb the club ladder to a boss battle against it, play a friend on the same phone, solve puzzles, or learn four openings move by move and drill them from memory, on a flat board with vector pieces. Everything runs on the phone and works offline after the first launch.
 
 <p>
 <img src="docs/home.jpg" width="180" alt="Home and opponent selection">
@@ -150,7 +150,9 @@ Layout tests depend on font widths. If a layout test passes locally and fails in
 - **`tools/story-shots.mjs`:** Story screenshots (Home's Story button, the ladder, an introduction, a challenge, a game, a loss, a win, the boss's arrival and game, the finale, the completed ladder, Records) at SE, 393×852 and Pro Max, into `review/story/`.
 - **`tools/course-shots.mjs`:** Courses screenshots at 393×852 with the iPhone 14 Pro's insets (Home's card, the course list, a course, a learn screen, a drill, a mistake and its help, a completed line, the progress), into `review/courses/`. `COURSE_REPORT=1 node --test test/courses.test.mjs` prints the review's category for every move of every line.
 - **`tools/story-run.mjs`:** the whole story by touch on the built app, offline, against Stockfish for your side (`STOCKFISH=/usr/games/stockfish`): Pip, Rosa and the boss game played out through the UI, the middle rungs settled with the test hook, plus a loss and retry, a draw, a relaunch mid-game, the finale and a replay.
-- **`tools/calibrate.mjs`:** level matches, and Stockfish-anchored strength measurement.
+- **`tools/calibrate.mjs`:** level matches in Node, new engine against new or against the house engine rebuilt from git (`pair new:3 old:3 40`, `ladder 20 1 7`); tactical awareness (`tactics new:1`); the review's categories on fixed games, old against new against a deep referee (`labels`); and the puzzle rule's measurement (`puzzles`). DECISIONS.md §33.
+- **`tools/perf.mjs`:** the engine's costs in Playwright WebKit pinned to two cores: launch to first tap, the first computer move, a hint, a full-game review and memory with both engines searching. `DIST=` measures another build, so before and after compare like for like.
+- **`tools/sf-node.mjs`:** runs the app's Stockfish wasm in Node, for the unit tests and calibration.
 
 
 
@@ -175,8 +177,8 @@ The site is served from `https://strikeadeal.github.io/neutrochess/`. Every path
 ```
 src/            the app as deployed (plain ES modules, no framework)
   chess.js        rules: move generation, make/unmake, SAN/FEN, draws (shared by UI, engine, tests)
-  engine.js       search + evaluation + level definitions (runs only in the worker)
-  engine-worker.js
+  engine.js       speaks UCI to Stockfish; the levels, hints, review and puzzle budgets; the opening book check
+  stockfish/      Stockfish 19 lite, single-threaded WebAssembly (nmrugg/stockfish.js), unchanged: the engine worker
   app.js          UI, board rendering, input, persistence and updates
   look.js         plan colours, arrow dimensions, puzzle pacing and handover timing
   pieces.js       the 2D view's vector pieces (the first release's piece set)
@@ -195,21 +197,22 @@ test/           unit tests (node --test) and e2e/ (Playwright)
 
 ## Licences
 
-**The project is released under the MIT licence** (see `LICENSE`). Everything that ships is original to this project and covered by that licence: the code, the chess engine and its evaluation tables, the piece set, the character avatars, the app icon and the UI icons.
+**The project is released under the MIT licence** (see `LICENSE`). Everything that ships is original to this project and covered by that licence, except the four third-party parts below: the code (including the piece-square tables in `engine.js`), the piece set, the character avatars, the app icon and the UI icons.
 
 - **The 2D view's vector pieces** (`src/pieces.js`) are the first release's original artwork.
-- **Nothing third-party is bundled or served, with three exceptions.** There are no fonts (it uses the iPhone's system font) and no CDNs.
+- **Nothing third-party is bundled or served, with four exceptions.** There are no fonts (it uses the iPhone's system font) and no CDNs.
 - **The first exception is the opening book** (`src/book.js`): the move orders of the named openings in [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), which is public-domain data (CC0 1.0). No names or other content are included. CC0 requires nothing, but the source is credited here and in About.
 - **The second is the puzzles** (`src/puzzles.txt`): 3,000 puzzles chosen from the [Lichess puzzle database](https://database.lichess.org/#puzzles), also released under CC0. Each keeps its Lichess id, position, moves, rating, the themes the app uses and its opening family's name. The game never contacts Lichess. Credited here and in About.
 - **The third is the sounds** (`src/sounds/`): `Move`, `Capture`, `GenericNotify` and `Error` from Lichess's standard sound set ([lichess-org/lila](https://github.com/lichess-org/lila), `public/sound/standard`), unchanged. Lila's `COPYING.md` lists them under "Exceptions (non-free)" with no licence stated, so they aren't covered by this project's MIT licence. They're bundled for private use; replace them before any public or commercial release.
-- **The MIT licence requires** keeping the copyright and licence notice with copies of the code. Nothing else is required of this repository.
+- **The fourth is the engine** (`src/stockfish/`): [Stockfish](https://github.com/official-stockfish/Stockfish) 19 as built for the web by [nmrugg/stockfish.js](https://github.com/nmrugg/stockfish.js) (the "lite" single-threaded WebAssembly build, with its small network built in), unchanged. It's **GPL-3.0**, not MIT. It's bundled because the app is for private play, which was the owner's decision (DECISIONS.md §33). Any public release must meet the GPL for it: keep its notices (they're at the top of the loader) and offer its source, or replace it.
+- **The MIT licence requires** keeping the copyright and licence notice with copies of the code. Nothing else is required for this project's own code; Stockfish's terms are above.
 
 **Development-only tools (not distributed with the app):**
 
 | Tool | Licence | Use |
 |---|---|---|
 | Playwright (`@playwright/test`, npm) | Apache-2.0 | test runner; installed as a devDependency. Its Chromium also runs the offline asset renderer |
-| Stockfish 16 (Ubuntu package) | GPL-3.0 | used locally as an external measuring stick for level calibration; never bundled, linked or committed |
+| Stockfish 16 (Ubuntu package) | GPL-3.0 | used locally: the anchor for §12's original calibration, and your side in `tools/story-run.mjs`. Not the copy the app ships (that's above) |
 | WebKitGTK + WebKitWebDriver (Ubuntu packages) | LGPL-2.1 / BSD | local real-WebKit testing; not committed |
 
 The design follows the familiar layout of mobile chess apps, but it doesn't use any other app's name, logo, pieces, characters or screens. The sounds are Lichess's (above).
@@ -235,7 +238,7 @@ The 7 December play review revisits the November findings and ranks the next wor
 - **Online play and accounts:** these need a server, which is outside the brief. Pass-and-play is local only, and so are puzzles: no leaderboards, and the puzzle of the day is the same for everyone only because it's chosen by date.
 - **Timed puzzles (a rush or a storm):** they reward speed over finding the move, which is the opposite of what the hints and verdicts are for. They'd fit on top of the same flow later.
 - **Premoves:** the games are untimed and the computer replies in about a second.
-- **A Stockfish-class engine:** GPL, multi-megabyte, and it can't play like a beginner.
+- **Engine settings, a multi-threaded or full-network Stockfish, and an evaluation bar.** The opponents are the settings. Threads need headers GitHub Pages can't send, and the full network is tens of megabytes; the lite build already beats anything the app needs (DECISIONS.md §33).
 - **Many board and piece themes:** three boards and one well-made piece set beat a long list.
 - **3D board and camera controls.** The app uses the original 2D board throughout (DECISIONS §31).
 - **Landscape on iPad:** it works, but wasn't designed for.
