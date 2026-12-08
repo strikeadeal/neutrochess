@@ -971,7 +971,6 @@ function renderPuzzleHome() {
   if (!sel.options.length) sel.innerHTML = '<option value="any">Any theme</option>' + Object.entries(PRACTICE).map(([k, [name]]) => `<option value="${k}">${name}</option>`).join('');
   sel.value = PRACTICE[settings.ptheme] ? settings.ptheme : 'any';
   for (const b of $('diff-pick').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.diff === settings.pdiff));
-  renderCoursesCard();
   setTimeout(loadPuzzles, 300); // in the background, so Start has it
 }
 
@@ -981,7 +980,7 @@ function renderPuzzleHome() {
 // progress), queue (the drill's lines still to come), help (0; 1: the piece is lit; 2: the move is drawn), missed (a wrong
 // move or a hint in this drill, recorded the moment it happens), done, fb (your last move: { san, ok }) }. The opponent's
 // moves come from the line, with the puzzles' timing; nothing asks the engine. Progress is the 'courses' key (store.update).
-let cview = null, coursesFrom = 'Home', coursesGo = null; // the Courses screen: the course open on it (null: the list), and what its button starts
+let cview = null, coursesFrom = 'Home', coursesGo = null; // the Courses screen: the course open on it, and what its button starts
 const courseData = () => store.load('courses');
 const mineAt = (n) => moverAt(n) === playerSide();
 const wrongOn = () => { const n = game.moves.length; return n > 0 && game.moves[n - 1] !== game.cs.uci[n - 1]; }; // a wrong move, waiting to go back
@@ -1185,19 +1184,12 @@ function coursePlayHere() {
   go();
 }
 
-// ---- the Courses screen: the list, or one course with its lines. Over Home, or over the game after a drill.
+// ---- the Courses screen: one course with its lines (the list is Home's Courses tab, §34). Over Home, or over the game after a drill.
 function openCourses(id = null) {
-  cview = courseById(id) ? id : null;
-  if (cview && settings.course !== cview) { settings.course = cview; persistSettings(); }
+  cview = courseById(id) ? id : courseTarget().id;
+  if (settings.course !== cview) { settings.course = cview; persistSettings(); }
   coursesFrom = homeOpen ? 'Home' : 'Game';
   openSub('courses');
-}
-function coursesBack() { // from a course to the list; from the list, away
-  if (!cview) { closeSub(); return; }
-  const id = cview;
-  cview = null;
-  renderCourses();
-  $('courses-body').querySelector(`[data-course="${id}"]`)?.focus({ preventScroll: true });
 }
 const keyPosition = (c) => { const p = new Position(); for (const t of c.key.split(' ')) p.make(p.moveFromSan(t)); return p; };
 const sideName = (c) => (c.side === 'w' ? 'White' : 'Black');
@@ -1209,45 +1201,48 @@ function stepOf(c, data, now) { // what the course's button starts: [label, sub,
   const go = () => startLine(c.id, first, 'drill', st.lines.slice(1));
   return st.due ? [`Drill ${n} due line${n === 1 ? '' : 's'}`, c.name, go] : [n === 1 ? 'Drill the line again' : `Drill all ${n} lines`, `${c.name} · nothing due`, go];
 }
+// The course Home's Courses tab starts: the one with a line most overdue, else the last one opened, else the first.
+function courseTarget(data = courseData(), now = Date.now()) {
+  const due = COURSES.map((x) => ({ x, q: nextStep(data, x, now) })).filter((e) => e.q.kind === 'drill' && e.q.due);
+  return due.length ? due.sort((a, b) => data.lines[lineKey(a.x.id, a.q.lines[0])].due - data.lines[lineKey(b.x.id, b.q.lines[0])].due)[0].x : courseById(settings.course) || COURSES[0];
+}
+let homeCourseGo = null;
+function courseFoot() { const [label, sub, go] = stepOf(courseTarget(), courseData(), Date.now()); homeCourseGo = go; return [label, sub]; }
+// Home's Courses tab: what's due, and the courses, each opening its lines on the Courses screen.
+function renderCourseHome() {
+  const data = courseData(), now = Date.now(), ps = COURSES.map((c) => courseProgress(data, c, now)), sum = (k) => ps.reduce((a, p) => a + p[k], 0);
+  $('course-status').textContent = sum('due') ? `${plural(sum('due'), 'line')} due for a drill.` : sum('learnt') ? `${sum('learnt')} of ${sum('lines')} lines learnt. Nothing due today.` : `${COURSES.length} opening courses. Learn a line, then drill it.`;
+  $('course-list').innerHTML = COURSES.filter((x) => x.kind === 'opening').map((x, i) => {
+    const p = ps[COURSES.indexOf(x)], moves = moveText(x.key.split(' '));
+    const prog = p.complete ? `Complete${p.due ? ` · ${p.due} due` : ''}` : p.started ? `${p.learnt} of ${p.lines} lines learnt${p.due ? ` · ${p.due} due` : ''}` : `${p.lines} lines · not started`;
+    return `<li><button class="rung course-row${p.complete ? ' climbed' : ''}" data-course="${x.id}" aria-label="${x.name}, for ${sideName(x)}: ${moves}. ${prog}.">`
+      + `<span class="thumb" aria-hidden="true">${thumb(keyPosition(x).board, x.side === 'b')}</span>`
+      + `<span class="rung-text"><span class="rung-name">${x.name}</span><small>${sideName(x)} · ${moves}</small><small class="cr-prog">${prog}</small></span>`
+      + (p.complete ? '<i class="rung-won" aria-hidden="true"></i>' : p.due ? `<b class="rung-next" aria-hidden="true">${p.due} due</b>` : '') + '</button></li>';
+  }).join('');
+}
 function renderCourses() {
-  const data = courseData(), now = Date.now(), c = courseById(cview), back = $('courses').querySelector('[data-back]');
-  back.querySelector('span').textContent = c ? 'Courses' : coursesFrom;
-  back.setAttribute('aria-label', c ? 'Back to courses' : `Back to ${coursesFrom.toLowerCase()}`);
-  $('courses-title').textContent = c ? c.name : 'Courses';
-  let target = c;
-  if (!c) {
-    const rows = COURSES.filter((x) => x.kind === 'opening').map((x) => {
-      const p = courseProgress(data, x, now), moves = moveText(x.key.split(' '));
-      const prog = p.complete ? `Complete${p.due ? ` · ${p.due} due` : ''}` : p.started ? `${p.learnt} of ${p.lines} lines learnt${p.due ? ` · ${p.due} due` : ''}` : `${p.lines} lines · not started`;
-      return `<li><button class="rung course-row${p.complete ? ' climbed' : ''}" data-course="${x.id}" aria-label="${x.name}, for ${sideName(x)}: ${moves}. ${prog}.">`
-        + `<span class="thumb" aria-hidden="true">${thumb(keyPosition(x).board, x.side === 'b')}</span>`
-        + `<span class="rung-text"><span class="rung-name">${x.name}</span><small>${sideName(x)} · ${moves}</small><small class="cr-prog">${prog}</small></span>`
-        + (p.complete ? '<i class="rung-won" aria-hidden="true"></i>' : p.due ? `<b class="rung-next" aria-hidden="true">${p.due} due</b>` : '') + '</button></li>';
-    }).join('');
-    $('courses-body').innerHTML = '<p class="note">Learn a line move by move, then play it from memory. Lines you know come back for a drill after 1, 3, 7, 14 and 30 days.</p>'
-      + `<section aria-labelledby="cs-openings"><h3 class="rec-head" id="cs-openings">Openings</h3><ul class="courses-list">${rows}</ul></section>`;
-    // The button: the course with a line most overdue, else the last one opened, else the first.
-    const due = COURSES.map((x) => ({ x, q: nextStep(data, x, now) })).filter((e) => e.q.kind === 'drill' && e.q.due);
-    target = due.length ? due.sort((a, b) => data.lines[lineKey(a.x.id, a.q.lines[0])].due - data.lines[lineKey(b.x.id, b.q.lines[0])].due)[0].x : courseById(settings.course) || COURSES[0];
-  } else {
-    const p = courseProgress(data, c, now), moves = moveText(c.key.split(' '));
-    const status = p.complete ? `Complete: all ${p.lines} lines learnt.${p.due ? ` ${plural(p.due, 'line')} due for a drill.` : ''}`
-      : p.started ? `${p.learnt} of ${p.lines} lines learnt.${p.due ? ` ${plural(p.due, 'line')} due for a drill.` : ''}` : `${p.lines} lines. Learn one, then drill it from memory.`;
-    const rows = c.lines.map((l, i) => {
-      const st = lineState(data, lineKey(c.id, l.id), now), r = readLine(c, l), mine = courseCount({ fen: r.fen, color: c.side, cs: { uci: r.uci } }, 0)[1];
-      const small = st.state === 'new' ? `New · ${plural(mine, 'move')} to learn` : !st.done ? 'Played through · drill it to learn it'
-        : st.state === 'due' ? 'Learnt · due for a drill' : `Learnt · next drill ${dueText(st.due, now)}`;
-      return `<li class="line-item"><button class="rung${st.done ? ' climbed' : ''}" data-line="${l.id}" aria-label="${l.name}. ${small}. ${st.state === 'new' ? 'Learn it' : 'Drill it'}.">`
-        + `<span class="rung-no" aria-hidden="true">${i + 1}</span><span class="rung-text"><span class="rung-name">${l.name}</span><small>${small}</small></span>`
-        + (st.state === 'due' ? '<b class="rung-next" aria-hidden="true">Due</b>' : st.done ? '<i class="rung-won" aria-hidden="true"></i>' : '') + '</button>'
-        + (st.state === 'new' ? '' : `<button class="relearn" data-learn="${l.id}" aria-label="Learn ${l.name} again">Learn again</button>`) + '</li>';
-    }).join('');
-    $('courses-body').innerHTML = `<div class="course-head"><span class="thumb" aria-hidden="true">${thumb(keyPosition(c).board, c.side === 'b')}</span>`
-      + `<div><p class="course-side">You play ${sideName(c)}</p><p class="course-moves">${moves}</p></div></div>`
-      + `<p class="course-about">${c.about}</p><p class="ladder-status">${status}</p>`
-      + `<section aria-labelledby="cs-lines"><h3 class="rec-head" id="cs-lines">Lines</h3><ul class="rungs lines-list">${rows}</ul></section>`;
-  }
-  const [label, sub, go] = stepOf(target, data, now);
+  const data = courseData(), now = Date.now(), c = courseById(cview) || courseTarget(data, now), back = $('courses').querySelector('[data-back]');
+  back.querySelector('span').textContent = coursesFrom;
+  back.setAttribute('aria-label', `Back to ${coursesFrom.toLowerCase()}`);
+  $('courses-title').textContent = c.name;
+  const p = courseProgress(data, c, now), moves = moveText(c.key.split(' '));
+  const status = p.complete ? `Complete: all ${p.lines} lines learnt.${p.due ? ` ${plural(p.due, 'line')} due for a drill.` : ''}`
+    : p.started ? `${p.learnt} of ${p.lines} lines learnt.${p.due ? ` ${plural(p.due, 'line')} due for a drill.` : ''}` : `${p.lines} lines. Learn one, then drill it from memory.`;
+  const rows = c.lines.map((l, i) => {
+    const st = lineState(data, lineKey(c.id, l.id), now), r = readLine(c, l), mine = courseCount({ fen: r.fen, color: c.side, cs: { uci: r.uci } }, 0)[1];
+    const small = st.state === 'new' ? `New · ${plural(mine, 'move')} to learn` : !st.done ? 'Played through · drill it to learn it'
+      : st.state === 'due' ? 'Learnt · due for a drill' : `Learnt · next drill ${dueText(st.due, now)}`;
+    return `<li class="line-item"><button class="rung${st.done ? ' climbed' : ''}" data-line="${l.id}" aria-label="${l.name}. ${small}. ${st.state === 'new' ? 'Learn it' : 'Drill it'}.">`
+      + `<span class="rung-no" aria-hidden="true">${i + 1}</span><span class="rung-text"><span class="rung-name">${l.name}</span><small>${small}</small></span>`
+      + (st.state === 'due' ? '<b class="rung-next" aria-hidden="true">Due</b>' : st.done ? '<i class="rung-won" aria-hidden="true"></i>' : '') + '</button>'
+      + (st.state === 'new' ? '' : `<button class="relearn" data-learn="${l.id}" aria-label="Learn ${l.name} again">Learn again</button>`) + '</li>';
+  }).join('');
+  $('courses-body').innerHTML = `<div class="course-head"><span class="thumb" aria-hidden="true">${thumb(keyPosition(c).board, c.side === 'b')}</span>`
+    + `<div><p class="course-side">You play ${sideName(c)}</p><p class="course-moves">${moves}</p></div></div>`
+    + `<p class="course-about">${c.about}</p><p class="ladder-status">${status}</p>`
+    + `<section aria-labelledby="cs-lines"><h3 class="rec-head" id="cs-lines">Lines</h3><ul class="rungs lines-list">${rows}</ul></section>`;
+  const [label, sub, go] = stepOf(c, data, now);
   coursesGo = go;
   $('courses-play-label').textContent = label; $('courses-play-sub').textContent = sub;
   $('courses-play').setAttribute('aria-label', `${label}. ${sub}.`);
@@ -1255,13 +1250,6 @@ function renderCourses() {
 // Leaving the Courses screen for the board: over Home, Home closes too.
 function fromCourses(go) { closeSub(false); if (homeOpen) closeHome(go); else go(); }
 const resumeCourse = () => { const go = () => { if (!coursed()) { const s = store.loadGame('course').game; if (s) { adopt(s); announce(courseIntro()); } } }; if (homeOpen) closeHome(go); else go(); };
-// Home's card in the Puzzles tab.
-function renderCoursesCard() {
-  const data = courseData(), now = Date.now(), ps = COURSES.map((c) => courseProgress(data, c, now)), sum = (k) => ps.reduce((a, p) => a + p[k], 0);
-  $('courses-sub').textContent = sum('due') ? `${plural(sum('due'), 'line')} due for a drill` : sum('learnt') ? `${sum('learnt')} of ${sum('lines')} lines learnt` : `${COURSES.length} courses · learn a line, then drill it`;
-  $('go-courses').setAttribute('aria-label', `Opening courses. ${$('courses-sub').textContent}.`);
-}
-
 const M = LOOK.motion;
 document.documentElement.style.setProperty('--mark', LOOK.plan.mark);
 const motion = () => !reducedMotion.matches;
@@ -1997,7 +1985,7 @@ function openHome(focus = true, tab = null) {
   clearTimeout(ptimer); ptimer = 0; // a puzzle's next step waits too
   settleTurn();
   homeOpen = true;
-  homeMode = tab || (game ? (duo() ? 'duo' : lesson() ? 'puzzle' : 'solo') : homeMode); // courses live in the Puzzles tab
+  homeMode = tab || (game ? (duo() ? 'duo' : puzzled() ? 'puzzle' : coursed() ? 'course' : story() ? 'story' : 'solo') : homeMode);
   renderHome();
   $('home').classList.add('open');
   $('home').querySelector('.screen-scroll').scrollTop = 0;
@@ -2029,7 +2017,8 @@ function resumeStory() { // from Home or the ladder: back to the Story game, on 
   if (homeOpen) closeHome(go); else { go(); closeHome(); }
 }
 
-let homeOpp = settings.opp, homeColor = settings.color, homeMode = ['duo', 'puzzle'].includes(settings.mode) ? settings.mode : settings.mode === 'course' ? 'puzzle' : 'solo';
+const MODES = ['solo', 'duo', 'story', 'puzzle', 'course']; // Home's five tabs (§34), in their order
+let homeOpp = settings.opp, homeColor = settings.color, homeMode = MODES.includes(settings.mode) ? settings.mode : 'solo';
 // Two-player records group named opponents in either colour. Records keeps the first
 // spelling and order seen for each pair. Home displays the names as entered.
 function pairKey(a, b) {
@@ -2080,7 +2069,8 @@ const recText = (r) => (r.n ? `${plural(r.w, 'win')}, ${plural(r.d, 'draw')}, ${
 function renderStart() {
   const [a, b] = settings.names.map(cleanName), o = opponentById(homeOpp), p1 = a || 'Player 1';
   const colour = { w: 'White', b: 'Black', r: 'a random colour' }[homeColor];
-  const [label, sub] = homeMode === 'puzzle'
+  const [label, sub] = homeMode === 'story' ? storyFoot() : homeMode === 'course' ? courseFoot()
+    : homeMode === 'puzzle'
     ? [puzzleInProgress() ? 'Continue the puzzle' : 'Start a puzzle', `${{ easier: 'Easier', normal: 'Normal', harder: 'Harder' }[settings.pdiff] || 'Normal'} · ${PRACTICE[settings.ptheme] ? PRACTICE[settings.ptheme][0] : 'any theme'}`]
     : homeMode === 'duo' ? [`Play ${p1} v ${b || 'Player 2'}`, `${p1} plays ${colour} · the board ${settings.turn ? 'turns' : 'stays put'}`]
       : [`Play ${o.name} ${homeColor === 'r' ? 'with a random colour' : `as ${colour}`}`, `Move feedback ${settings.feedback ? 'on' : 'off'}`];
@@ -2122,7 +2112,11 @@ function renderHome() {
     const on = b.dataset.mode === homeMode;
     b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
   }
-  $('solo-setup').hidden = isDuo || isPz; $('duo-setup').hidden = !isDuo; $('puzzle-setup').hidden = !isPz; $('go-import').hidden = isPz;
+  const panels = { solo: 'solo-setup', duo: 'duo-setup', story: 'story-setup', puzzle: 'puzzle-setup', course: 'course-setup' };
+  for (const [m, id] of Object.entries(panels)) $(id).hidden = m !== homeMode;
+  $('go-import').hidden = homeMode !== 'solo' && !isDuo; // a game against the computer or between two players
+  if (homeMode === 'story') renderStoryHome();
+  if (homeMode === 'course') renderCourseHome();
   // One colour control, one remembered choice: it sits in whichever panel needs it (move feedback is off in two-player games).
   const cf = $('color-field');
   if (isDuo && cf.parentNode !== $('duo-setup')) $('duo-setup').insertBefore(cf, $('duo-setup').querySelector('.toggle'));
@@ -2199,8 +2193,9 @@ function renderResume() {
   const pz = puzzled() ? game : (() => { const s = store.loadGame('puzzle').game; return s && s.pz && !s.pz.done ? s : null; })();
   if (pz) {
     const P = pz.pz, done = P.done ? (P.done === 'solved' ? 'Solved' : 'Missed') : '';
-    const meta = done || `${goalOf({ ...P, fen: pz.fen })} · ${COLOUR[pz.color === 'w' ? WHITE : BLACK]} to play`;
-    fillResume(cp, pz, resumePosition(pz), P.daily ? 'Puzzle of the day' : 'Your puzzle', `Rated ${P.rating}`, meta, `${done ? 'Back to' : 'Continue'} your puzzle, rated ${P.rating}. ${meta}.`);
+    const goal = goalOf({ ...P, fen: pz.fen }), meta = done || `Rated ${P.rating} · ${COLOUR[pz.color === 'w' ? WHITE : BLACK]} to play`;
+    const kick = done ? 'Last puzzle' : P.daily ? 'Puzzle of the day' : 'Puzzle'; // the puzzle's rating follows the word Puzzle: never mistaken for yours
+    fillResume(cp, pz, resumePosition(pz), kick, goal, meta, `${done ? 'Back to' : 'Continue'} your puzzle, rated ${P.rating}. ${done || `${goal} · ${COLOUR[pz.color === 'w' ? WHITE : BLACK]} to play`}.`);
   }
   // Story (§24): the game on screen, or one in progress.
   const sg = story() ? game : (() => { const s = storySaved(); return s && !s.result ? s : null; })();
@@ -2209,21 +2204,22 @@ function renderResume() {
     const o = opponentById(sg.opp), you = p.side === (sg.color === 'w' ? WHITE : BLACK) ? 'Your move' : `${o.name} to move`;
     const res = sg.result && (sg.result.result === '1/2-1/2' ? 'Draw' : (sg.result.result === '1-0') === (sg.color === 'w') ? 'You won' : 'You lost');
     const meta = res ? `${res} · ${plural(Math.ceil(n / 2), 'move')}` : n ? `Move ${Math.floor(n / 2) + 1} · ${you}` : `Not started · ${you}`;
-    fillResume(cs, sg, p, `Story · ${rungOf(o.id)}`, `You v ${o.name}`, meta, `${res ? 'Back to your last Story game' : 'Continue your Story game'}, against ${o.name}, ${rungOf(o.id).toLowerCase()}. ${meta}.`);
+    fillResume(cs, sg, p, `${res ? 'Last Story game' : 'Story'} · Rung ${rungIndex(o.id) + 1}`, `You v ${o.name}`, meta, `${res ? 'Back to your last Story game' : 'Continue your Story game'}, against ${o.name}, ${rungOf(o.id).toLowerCase()}. ${meta}.`);
   }
   // A course's line (§32): the one on screen, or one in progress.
   const cl = coursed() ? game : (() => { const s = store.loadGame('course').game; return s && s.cs && !s.cs.done ? s : null; })();
   if (cl) {
     const C = cl.cs, { c, l } = lineOf(cl), [k, all] = courseCount(cl, Math.min(cl.moves.length, C.uci.length)), kind = C.kind === 'learn' ? 'Learn' : 'Drill';
-    const meta = C.done ? 'Line complete' : k ? `Move ${Math.min(k + 1, all)} of ${all}` : 'Not started';
-    fillResume(cc, cl, resumePosition(cl), `Course · ${c.name}`, `${kind}: ${l.name}`, meta, `${C.done ? 'Back to' : 'Continue'} ${c.name}, ${kind.toLowerCase()}: ${l.name}. ${meta}.`);
+    const meta = C.done ? 'Finished' : k ? `Move ${Math.min(k + 1, all)} of ${all}` : 'Not started';
+    fillResume(cc, cl, resumePosition(cl), `${C.done ? `Last ${kind.toLowerCase()}` : kind} · ${c.name}`, l.name, meta, `${C.done ? 'Back to' : 'Continue'} ${c.name}, ${kind.toLowerCase()}: ${l.name}. ${meta}.`);
   }
-  // What's on screen comes first. Moved only when the order changes: moving a focused card drops its focus.
-  const cards = puzzled() ? [cp, cg, cs, cc] : story() ? [cs, cg, cp, cc] : coursed() ? [cc, cg, cp, cs] : [cg, cp, cs, cc];
+  // What's on screen comes first, then the rest in the tabs' order. Moved only when the order changes: moving a focused
+  // card drops its focus.
+  const on = puzzled() ? cp : story() ? cs : coursed() ? cc : cg, cards = [on, ...[cg, cs, cp, cc].filter((c) => c !== on)];
   const now = $('resume').querySelectorAll('.resume-card');
   if (cards.some((c, i) => now[i] !== c)) $('resume-title').after(...cards);
   const shown = [...$('resume').querySelectorAll('.resume-card:not([hidden])')];
-  shown.forEach((el, i) => el.classList.toggle('minor', i > 0)); // the second is smaller
+  shown.forEach((el, i) => el.classList.toggle('rest', i > 0)); // a line between rows, not above the first
   $('resume').hidden = !shown.length;
 }
 // An open Home after another tab saved, or on return to the app (DECISIONS §25): only the cards are redrawn, so the
@@ -2308,33 +2304,57 @@ function openLadder() {
   playScene(pendingScene(storyData()));
 }
 
+// One plate of the ladder (the ladder screen, and your room on Home's Story tab, §34). Rungs you can't play yet aren't buttons.
+function rungPlate(p, r, i, next = nextRung(p), sg = storyInProgress()) {
+  const o = opponentById(r.id), won = isBeaten(p, r.id), here = i === next, playing = !!sg && sg.opp === r.id;
+  const state = playing ? 'game in progress' : won ? 'beaten' : here ? 'next' : 'not reached yet';
+  const cls = `rung${won ? ' climbed' : ''}${here ? ' next' : ''}${r.boss ? ' boss' : ''}`;
+  const inner = `<span class="rung-no" aria-hidden="true">${i + 1}</span><span class="avatar" aria-hidden="true">${avatarSvg(o)}</span>`
+    + `<span class="rung-text"><span class="rung-name">${o.name}</span><small>${playing ? 'In progress' : `Rated ${o.rating}`}</small></span>`
+    + (won ? '<i class="rung-won" aria-hidden="true"></i>' : here ? '<b class="rung-next" aria-hidden="true">Next</b>' : '');
+  return canPlay(p, r.id)
+    ? `<li><button class="${cls}" data-rung="${r.id}" aria-label="Rung ${i + 1}, ${o.name}, rated about ${o.rating}: ${state}.">${inner}</button></li>`
+    : `<li><div class="${cls} locked"><span class="sr-only">Rung ${i + 1}: </span>${inner}<span class="sr-only">, ${state}.</span></div></li>`;
+}
+const storyStatus = (p, next = nextRung(p)) => (complete(p) ? 'Every rung beaten. The top plate is yours.'
+  : next ? `${plural(next, 'rung')} climbed. ${opponentById(RUNGS[next].id).name} is next.` : 'Ten rungs. Beat the player above you to climb.');
+// What Story's start button starts: the Story game in progress, or the next rung (Neutro again, once the story is complete).
+function storyFoot(p = storyData(), sg = storyInProgress()) {
+  const target = sg ? opponentById(sg.opp) : opponentById(RUNGS[complete(p) ? BOSS : nextRung(p)].id);
+  return sg ? [`Continue against ${target.name}`, `${rungOf(target.id)} · ${sg.moves.length ? `move ${Math.floor(sg.moves.length / 2) + 1}` : 'not started'}`]
+    : [`Play ${target.name} as ${colourName(colourFor(p))}`, `${complete(p) ? 'Replay' : rungOf(target.id)} · club rules`];
+}
+// The same button on Home and on the ladder: the game in progress; else what the story has to say first (the prologue,
+// or a first win's words), ending at the next challenge; else that challenge, skipped when there's nothing new to read.
+function storyGo() {
+  if (storyInProgress()) { resumeStory(); return; }
+  const p = storyData(), pend = pendingScene(p);
+  if (pend) playScene(pend); else challenge(RUNGS[complete(p) ? BOSS : nextRung(p)].id, true);
+}
+
 // The board by the door: ten plates, Neutro at the top, grouped by room. The rung you're climbing to is in view.
 function renderLadder() {
   const p = storyData(), next = nextRung(p), sg = storyInProgress();
-  const plate = (r, i) => {
-    const o = opponentById(r.id), won = isBeaten(p, r.id), here = i === next, playing = !!sg && sg.opp === r.id;
-    const state = playing ? 'game in progress' : won ? 'beaten' : here ? 'next' : 'not reached yet';
-    const cls = `rung${won ? ' climbed' : ''}${here ? ' next' : ''}${r.boss ? ' boss' : ''}`;
-    const inner = `<span class="rung-no" aria-hidden="true">${i + 1}</span><span class="avatar" aria-hidden="true">${avatarSvg(o)}</span>`
-      + `<span class="rung-text"><span class="rung-name">${o.name}</span><small>${playing ? 'In progress' : `Rated ${o.rating}`}</small></span>`
-      + (won ? '<i class="rung-won" aria-hidden="true"></i>' : here ? '<b class="rung-next" aria-hidden="true">Next</b>' : '');
-    return canPlay(p, r.id)
-      ? `<li><button class="${cls}" data-rung="${r.id}" aria-label="Rung ${i + 1}, ${o.name}, rated about ${o.rating}: ${state}.">${inner}</button></li>`
-      : `<li><div class="${cls} locked"><span class="sr-only">Rung ${i + 1}: </span>${inner}<span class="sr-only">, ${state}.</span></div></li>`;
-  };
   const rooms = CHAPTERS.map((c, ch) => `<section class="room" aria-labelledby="room-${ch}"><h3 class="rec-head" id="room-${ch}">${c.n}. ${c.title}</h3><ul class="rungs">`
-    + RUNGS.map((r, i) => [r, i]).filter(([r]) => r.ch === ch).reverse().map(([r, i]) => plate(r, i)).join('') + '</ul></section>').reverse().join('');
-  const done = complete(p), status = done ? 'Every rung beaten. The top plate is yours.'
-    : next ? `${plural(next, 'rung')} climbed. ${opponentById(RUNGS[next].id).name} is next.` : 'Ten rungs. Beat the player above you to climb.';
-  $('story-body').innerHTML = `<p class="ladder-status">${status}</p><p class="note ladder-rules">${RULES}</p>${rooms}`;
-  // The foot: the Story game in progress, or the next rung (Neutro again, once the story is complete).
-  const target = sg ? opponentById(sg.opp) : opponentById(RUNGS[done ? BOSS : next].id);
-  const [label, sub] = sg ? [`Continue against ${target.name}`, `${rungOf(target.id)} · ${sg.moves.length ? `move ${Math.floor(sg.moves.length / 2) + 1}` : 'not started'}`]
-    : [`Play ${target.name} as ${colourName(colourFor(p))}`, `${done ? 'Replay' : rungOf(target.id)} · club rules`];
+    + RUNGS.map((r, i) => [r, i]).filter(([r]) => r.ch === ch).reverse().map(([r, i]) => rungPlate(p, r, i, next, sg)).join('') + '</ul></section>').reverse().join('');
+  $('story-body').innerHTML = `<p class="ladder-status">${storyStatus(p, next)}</p><p class="note ladder-rules">${RULES}</p>${rooms}`;
+  const [label, sub] = storyFoot(p, sg);
   $('story-play-label').textContent = label; $('story-play-sub').textContent = sub;
   $('story-play').setAttribute('aria-label', `${label}. ${sub}.`);
   const sc = $('story-body'), el = sc.querySelector('.rung.next') || sc.querySelector('.rung.boss');
   if (el) { const a = el.getBoundingClientRect(), b = sc.getBoundingClientRect(); sc.scrollTop += a.top - b.top - (b.height - a.height) / 2; }
+}
+// Home's Story tab (§34): where you are, the club rules, and the room you're climbing in (or playing in), as the ladder's
+// plates. Redrawn only when the ladder has changed: the portraits are the heaviest part of Home.
+let storyRoomKey = '';
+function renderStoryHome() {
+  const p = storyData(), next = nextRung(p), sg = storyInProgress(), at = sg ? rungIndex(sg.opp) : Math.min(next, BOSS), ch = RUNGS[at].ch;
+  $('story-status').textContent = storyStatus(p, next);
+  const key = `${next} ${sg ? sg.opp : ''} ${Object.keys(p.beaten || {}).join()}`;
+  if (key === storyRoomKey) return;
+  storyRoomKey = key;
+  $('story-room-title').textContent = `${CHAPTERS[ch].n}. ${CHAPTERS[ch].title}`;
+  $('story-room').innerHTML = RUNGS.map((r, i) => [r, i]).filter(([r]) => r.ch === ch).reverse().map(([r, i]) => rungPlate(p, r, i, next, sg)).join('');
 }
 
 // The opponent on rung `id`: their introduction (the first time), then the challenge card. quick: the foot button,
@@ -2416,10 +2436,12 @@ function closeScene(restore = true) {
   $('story-scene').classList.remove('open');
   updateInert();
   if (subOpen === 'story') renderLadder();
+  else if (homeOpen && homeMode === 'story') { renderStoryHome(); renderStart(); }
   applyUpdateIfWaiting(); // the card was all an update was waiting for, if it's between games
   if (!restore) return;
   const el = subOpen === 'story' ? (rung && $('story-body').querySelector(`[data-rung="${rung}"]`)) || $('story-play')
-    : from && document.contains(from) && !from.closest('[inert], .sheet:not(.open)') ? from : homeOpen ? null : $('btn-options');
+    : from && document.contains(from) && !from.closest('[inert], .sheet:not(.open)') ? from
+      : homeOpen ? (rung && $('story-room').querySelector(`[data-rung="${rung}"]`)) || null : $('btn-options');
   el?.focus({ preventScroll: true });
 }
 
@@ -2647,28 +2669,23 @@ function wire() {
   $('opt-home').addEventListener('click', () => openHome());
   $('opt-records').addEventListener('click', () => openSub('records'));
   $('go-records').addEventListener('click', () => openSub('records'));
-  $('go-story').addEventListener('click', openLadder);
+  // Home's Story tab (§34): your room's plates start their rung, as on the ladder; The Ladder row opens the whole of it.
+  $('story-room').addEventListener('click', (e) => { const b = e.target.closest('button[data-rung]'); if (b) challenge(b.dataset.rung); });
+  $('go-ladder').addEventListener('click', openLadder);
   $('story-body').addEventListener('click', (e) => { const b = e.target.closest('button[data-rung]'); if (b) challenge(b.dataset.rung); });
-  $('story-play').addEventListener('click', () => { if (storyInProgress()) resumeStory(); else { const p = storyData(); challenge(RUNGS[complete(p) ? BOSS : nextRung(p)].id, true); } });
+  $('story-play').addEventListener('click', storyGo);
   $('beat-next').addEventListener('click', nextBeat);
   $('beat-skip').addEventListener('click', skipBeats);
   $('continue-story').addEventListener('click', resumeStory);
   $('go-settings').addEventListener('click', () => openSub('settings'));
-  for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', () => (subOpen === 'courses' ? coursesBack() : closeSub()));
-  // Courses (§32)
-  $('go-courses').addEventListener('click', () => openCourses());
+  for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', () => closeSub());
+  // Courses (§32): Home's Courses tab lists them (§34); a course opens its lines on the Courses screen.
+  $('course-list').addEventListener('click', (e) => { const b = e.target.closest('button[data-course]'); if (b) openCourses(b.dataset.course); });
   $('continue-course').addEventListener('click', resumeCourse);
   $('courses-play').addEventListener('click', () => { const go = coursesGo; if (go) fromCourses(go); });
   $('courses-body').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.course) { // a course: its own view, on the same screen
-      cview = b.dataset.course; settings.course = cview; persistSettings();
-      renderCourses();
-      $('courses-body').scrollTop = 0;
-      $('courses-title').focus({ preventScroll: true });
-      return;
-    }
     const c = courseById(cview), id = b.dataset.learn || b.dataset.line;
     if (!c || !id) return;
     const kind = b.dataset.learn || lineState(courseData(), lineKey(c.id, id)).state === 'new' ? 'learn' : 'drill';
@@ -2730,6 +2747,8 @@ function wire() {
   let starting = 'solo';
   $('play').addEventListener('click', () => {
     if (homeMode === 'puzzle') { fromHome(); return; }
+    if (homeMode === 'story') { storyGo(); return; } // a Story game is kept apart from the game in progress (§24)
+    if (homeMode === 'course') { courseFoot(); fromCourses(homeCourseGo); return; } // so is a course's line (§32)
     starting = homeMode;
     const g = aside() ? store.loadGame().game : game; // while a puzzle or Story game is on screen, the game in progress is in storage
     abandoned = () => closeHome(() => startFromHome(starting));
@@ -2790,7 +2809,7 @@ function wire() {
     if (promoPending) { closePromo(); selected = -1; renderBoard(); }
     else if (sheetOpen) closeSheet();
     else if (scene) closeScene();
-    else if (subOpen) { if (subOpen === 'courses') coursesBack(); else closeSub(); }
+    else if (subOpen) closeSub();
     else if (homeOpen && game) closeHome();
   });
   // Audio starts inside a tap (and restarts after iOS suspends it): on iOS that's touchend or click, not pointerdown.
@@ -2810,10 +2829,13 @@ function wire() {
     if (homeOpen && ['game', 'puzzle', 'story-game', 'course'].some((k) => e.key === store.key(k))) refreshResume(); // N3: the keys the cards read
     if (e.key === store.key('courses') || e.key === store.key('course')) { // another tab's progress, or its line
       if (subOpen === 'courses') renderCourses();
-      if (homeOpen && homeMode === 'puzzle') renderCoursesCard();
+      if (homeOpen && homeMode === 'course') { renderCourseHome(); renderStart(); }
     }
     if (e.key === store.key('puzzles') && homeOpen && homeMode === 'puzzle') renderPuzzleHome(); // another tab's progress
-    if ((e.key === store.key('story') || e.key === store.key('story-game')) && subOpen === 'story' && !scene) renderLadder();
+    if ((e.key === store.key('story') || e.key === store.key('story-game')) && !scene) {
+      if (subOpen === 'story') renderLadder();
+      if (homeOpen && homeMode === 'story') { renderStoryHome(); renderStart(); }
+    }
     if (e.key === store.key('story') && scene && scene.beats[scene.at].kind === 'challenge') showBeat(true); // its colour follows the other tab's games
   });
   reducedMotion.addEventListener?.('change', () => renderBoard());
@@ -2886,17 +2908,16 @@ function boot() {
   const pzSaved = settings.mode === 'puzzle' ? store.loadGame('puzzle').game : null;
   // Story (§24): the Story game resumes the same way; once it's over, launch opens Home.
   const stSaved = settings.mode === 'story' ? storySaved() : null;
-  // Courses (§32): the line in progress resumes; with none, Home opens on the Puzzles tab with the Courses screen over it.
+  // Courses (§32): the line in progress resumes; with none, Home opens on its Courses tab (§34). A Story with no game opens on Story.
   const csSaved = settings.mode === 'course' ? store.loadGame('course').game : null;
   if (pzSaved && pzSaved.pz && !pzSaved.pz.done) { adopt(pzSaved); if (game.moves.length) announce(puzzleIntro()); } // else the first move announces it
   else if (stSaved) { adopt(stSaved); if (stSaved.result) openHome(false); else if (!stSaved.moves.length) say(opp().lines.hi); }
   else if (csSaved && csSaved.cs && !csSaved.cs.done) { adopt(csSaved); announce(courseIntro()); }
   else {
     if (saved) adopt(saved);
-    const pzTab = settings.mode === 'puzzle' || settings.mode === 'course';
-    if (!saved || saved.result || pzTab) openHome(false, pzTab ? 'puzzle' : null);
+    const tab = ['puzzle', 'course', 'story'].includes(settings.mode) ? settings.mode : null;
+    if (!saved || saved.result || tab) openHome(false, tab);
     else if (!saved.moves.length && !duo()) say(opp().lines.hi);
-    if (settings.mode === 'course') openCourses(settings.course);
   }
   // Everything heavy-ish (engine worker, a pending computer move, service worker) starts only after
   // the first frame is on screen and has settled, so the first taps after launch are never starved.
