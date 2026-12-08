@@ -412,46 +412,52 @@ svg { display: block; }
 .tool:active { color: var(--text); background: rgba(255, 255, 255, 0.06); }
 .tool .badge { top: 4px; left: calc(50% + 7px); }
 
-/* In progress: the position itself, so the way back to the board looks like the board */
-.resume { display: flex; flex-direction: column; gap: 8px; margin: 2px 0 16px; }
-.resume-card {
-  display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 12px 10px 10px; border-radius: 18px; text-align: left;
-  background: var(--lacquer); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(242, 184, 75, 0.4), 0 8px 20px rgba(0, 0, 0, 0.3);
-}
-.resume-card.minor { padding: 6px 12px 6px 8px; background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07); }
+/* In progress (§34): one quiet list, a row per thing you can go back to. Its small board says it's a game; a chevron says
+   the row goes somewhere. No brass here: the start button at the foot is the only primary action on Home. */
+.resume { display: flex; flex-direction: column; margin: 2px 0 16px; padding: 4px; border-radius: 18px; background: var(--lacquer); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 6px 16px rgba(0, 0, 0, 0.25); }
+.resume-card { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 7px 8px 7px 8px; border-radius: 14px; text-align: left; }
+.resume-card:active { background: rgba(255, 255, 255, 0.05); }
+.resume-card:focus-visible { outline-offset: -3px; }
+.resume-card.rest::before { content: ""; position: absolute; top: 0; left: calc(2.6em + 20px); right: 10px; border-top: 1px solid var(--hair); } /* a hairline between rows, from the text */
 .thumb { flex: none; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); width: 4em; height: 4em; max-width: 80px; max-height: 80px; border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 3px 8px rgba(0, 0, 0, 0.35); }
-.minor .thumb { width: 2.9em; height: 2.9em; max-width: 56px; max-height: 56px; }
+.resume-card .thumb { width: 2.6em; height: 2.6em; max-width: 52px; max-height: 52px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 2px 5px rgba(0, 0, 0, 0.3); }
 .thumb i { position: relative; background: var(--light); }
 .thumb i.d { background: var(--dark); }
 .thumb b { position: absolute; inset: -14% -14% -2%; background-position: 50% 30%; background-size: 165% auto; background-repeat: no-repeat; }
 .thumb b { inset: -12%; background-size: 100%; background-position: 0 0; } /* the sprite has a margin: at this size the pieces need the whole square */
-.rc-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.rc-kick { font-size: 0.76em; font-weight: 700; color: var(--accent); }
-.rc-title { font: 700 1.2em/1.15 var(--serif); overflow-wrap: anywhere; }
-.rc-meta { font-size: 0.84em; color: var(--text-dim); }
-.minor .rc-title { font-size: 1em; }
-.rc-go { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--brass); color: var(--accent-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 6px rgba(0, 0, 0, 0.35); }
-.rc-go svg { width: 18px; height: 18px; fill: currentColor; margin-left: 2px; }
-.minor .rc-go { width: 36px; height: 36px; background: rgba(255, 255, 255, 0.08); color: var(--text); box-shadow: none; }
+.rc-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.rc-title { font: 700 1.05em/1.2 var(--serif); overflow-wrap: anywhere; }
+.rc-sub { font-size: 0.8em; line-height: 1.3; color: var(--text-dim); }
+.rc-kick { font-weight: 650; color: var(--text); }
+.rc-kick:not(:empty) + .rc-meta:not(:empty)::before { content: " · "; }
 
-/* The three ways to play: seats at the table (tabs). Where you are is a lit seat with a brass bar under it. */
-.seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(5.9em, 96px), 1fr)); gap: 8px; margin: 0 0 14px; } /* three across; two with large text, rather than a word spilling out */
+/* The five ways to play: seats at the table (tabs), games then practice. Where you are is a lit seat with a brass bar under it.
+   Equal seats on a phone; where the words don't fit (wide fonts, large text) the row breaks between the groups, not inside one. */
+.seats { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 14px; }
+.seat-group { flex: 3 1 0; display: flex; gap: 5px; }
+.seat-group + .seat-group { flex-grow: 2; }
 .seats [role="tab"] {
-  position: relative; min-height: 4.3em; padding: 8px 4px 12px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px;
-  border-radius: 16px; color: var(--text-dim); font-size: 0.86em; font-weight: 650; line-height: 1.15; text-align: center;
+  flex: 1 1 0; position: relative; min-height: 4.6em; padding: 8px 3px 14px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px;
+  border-radius: 14px; color: var(--text-dim); font-size: 0.7em; font-weight: 650; line-height: 1.15; text-align: center;
   background: rgba(0, 0, 0, 0.2); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 .seats [aria-selected="true"] { color: var(--text); background: var(--lacquer); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 6px 14px rgba(0, 0, 0, 0.3); }
-.seats [aria-selected="true"]::after { content: ""; position: absolute; left: 30%; right: 30%; bottom: 5px; height: 3px; border-radius: 3px; background: var(--accent); }
-.seat-art { display: flex; align-items: flex-end; justify-content: center; height: 36px; }
-.seat-art .avatar, #seat-opp svg { display: block; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; }
+.seats [aria-selected="true"]::after { content: ""; position: absolute; left: 28%; right: 28%; bottom: 5px; height: 3px; border-radius: 3px; background: var(--accent); }
+.seat-art { flex: none; display: flex; align-items: flex-end; justify-content: center; height: 34px; }
+.seat-art .avatar, #seat-opp svg { display: block; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; }
 .seats [aria-selected="false"] .seat-art { opacity: 0.75; }
+.glyph { display: block; width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .pc-ico { display: block; width: 28px; height: 36px; background-position: 50% 30%; background-size: 150% auto; background-repeat: no-repeat; }
-.pc-ico + .pc-ico { margin-left: -6px; }
+.pc-ico + .pc-ico { margin-left: -8px; }
 .pc-ico[data-piece^="b"], .seg-piece[data-piece^="b"] { filter: drop-shadow(0 0 0.8px rgba(244, 241, 232, 0.9)); } /* dark on dark otherwise */
 .pc-ico { width: 28px; height: 28px; background-size: 100%; background-position: 0 0; }
 .seat-art .kdot { width: 18px; height: 18px; margin: 0 0 0 -8px; }
 .seat-art .kdot svg { width: 12px; height: 12px; }
+
+/* Story and Courses on Home (§34): where you are, then the plates or the courses, as on their own screens */
+#story-setup .room .rec-head { margin-top: 14px; }
+#course-setup .rec-head { margin: 14px 4px 6px; font-size: 0.82em; font-family: inherit; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-dim); }
+#go-ladder { margin-top: 10px; }
 
 /* Computer: all eight opponents at a glance, in order of strength; the chosen one sits on a brass plate */
 .lineup { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(4.4em, 76px, 23%), 1fr)); gap: 4px; } /* four across (4 x 2); fewer with large text */
@@ -643,8 +649,8 @@ button.rung:active { filter: brightness(1.12); }
 @media (max-height: 700px) { /* iPhone SE-class: tighter, so the start button and the choices share one screen */
   .home-head { min-height: 54px; }
   .brand h1 { font-size: min(1.22em, 30px); }
-  .seats { gap: 6px; margin-bottom: 10px; }
-  .seats [role="tab"] { min-height: 4.1em; padding: 6px 4px 10px; }
+  .seats { margin-bottom: 10px; }
+  .seats [role="tab"] { min-height: 4.3em; padding: 6px 3px 12px; }
   .opp-card { padding: 4px 2px 2px; gap: 3px; }
   .opp-card .avatar { --av: 2.85em; }
   .plate { margin: 6px 0 8px; padding: 10px 12px; }
@@ -653,5 +659,4 @@ button.rung:active { filter: brightness(1.12); }
   .field-label { margin-bottom: 4px; }
   .home-feedback { min-height: 2.8em; }
   .resume { margin-bottom: 12px; }
-  .thumb { width: 3.8em; height: 3.8em; }
 }

@@ -155,7 +155,8 @@ test('an update never interrupts a Story game or a story card; it installs as th
   await controlled(page);
   const v1 = await version(page);
   // Home is "between games", but a story card is open: the update waits.
-  await page.click('#go-story');
+  await page.click('#tab-story');
+  await page.click('#play'); // the prologue
   await expect(page.locator('#beat-title')).toHaveText('The Ladder');
   await stageRelease(v1, 'v2test0002');
   await expect(page.locator('#settings-dot')).toBeVisible({ timeout: 15000 });
@@ -178,9 +179,8 @@ test('an update never interrupts a Story game or a story card; it installs as th
   await expect(page.locator('#update-dot')).toBeVisible({ timeout: 15000 });
   await page.waitForTimeout(1000);
   await page.click('#btn-options');
-  await page.click('#opt-home');
-  await page.click('#go-story');
-  await page.click('#story-play'); // Continue against Pip
+  await page.click('#opt-home'); // on the Story tab
+  await page.click('#play'); // Continue against Pip
   await page.waitForTimeout(800);
   expect(await version(page)).toBe('v2test0002');
   expect((await story()).game.moves).toBe(2);

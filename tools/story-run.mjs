@@ -77,7 +77,7 @@ try {
   log('offline:', !(await page.evaluate(() => navigator.onLine)), '| version', await page.textContent('#about-version'));
 
   // The prologue, then Pip.
-  await page.tap('#go-story');
+  await page.tap('#tab-story'); await page.tap('#play'); // Home's Story tab (§34)
   log('cards:', (await readCards()).join(' / '));
   await snap('challenge-pip');
   await page.tap('#beat-next');
