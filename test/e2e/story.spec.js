@@ -306,7 +306,7 @@ test('the boss is Neutro at full strength: the arrival plays once, every search 
   await page.click('#beat-next');
   await waitState(page, 'player');
   await expect(page.locator('html')).toHaveClass(/\bboss\b/);
-  await expect(page.locator('#opp-rating')).toHaveText('Rung 10 of 10 · 2400');
+  await expect(page.locator('#opp-rating')).toHaveText('Rung 10 of 10 · 2700');
   await move(page, 'e2', 'e4');
   await waitState(page, 'player'); // Neutro has replied
   await clubRules(page);

@@ -73,7 +73,7 @@ A chess game for iPhone that you install from Safari. Play eight computer oppone
 | 5 | Tomasz | ~1100 | Patient, positional |
 | 6 | Aiko | ~1500 | Sharp tactician |
 | 7 | Dr. Ofori | ~2000 | Converts small edges |
-| 8 | Neutro | ~2400 | The engine at full strength |
+| 8 | Neutro | ~2700 | Stockfish at full strength |
 
 Story mode adds two players between them, only on the ladder: **Ines** (~1750, the club captain: solid in defence, quick on the counter) between Aiko and Dr. Ofori, and **Emil** (~2250, the club champion: plays the whole board) between Dr. Ofori and Neutro. [DECISIONS.md §24](DECISIONS.md#24-story-mode-the-club-ladder) has their calibration.
 

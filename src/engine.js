@@ -87,11 +87,11 @@ export const LEVELS = [
   { depth: 3, top: 4, temp: 75, blunder: 0.06 },
   { depth: 6, top: 3, temp: 70, blunder: 0.03 },
   { nodes: 3500, top: 3, temp: 34, blunder: 0.015 },
-  { nodes: 1000000, top: 1, temp: 0, blunder: 0, maxMs: 6000 },
+  { nodes: 600000, top: 1, temp: 0, blunder: 0, maxMs: 6000 },
 ];
 // Story-only rungs (§24): between levels 6 and 7 (the captain) and 7 and 8 (the champion).
 export const STORY_LEVELS = {
-  captain: { depth: 7, top: 3, temp: 52, blunder: 0.022 },
+  captain: { nodes: 2500, top: 3, temp: 42, blunder: 0.02 },
   champion: { nodes: 8000, top: 3, temp: 26, blunder: 0.012 },
 };
 export const levelOf = (level) => (typeof level === 'string' ? STORY_LEVELS[level] : LEVELS[level - 1]);

@@ -33,7 +33,7 @@ test('normal play\'s eight levels are exactly as calibrated (§33)', () => {
     { depth: 3, top: 4, temp: 75, blunder: 0.06 },
     { depth: 6, top: 3, temp: 70, blunder: 0.03 },
     { nodes: 3500, top: 3, temp: 34, blunder: 0.015 },
-    { nodes: 1000000, top: 1, temp: 0, blunder: 0, maxMs: 6000 },
+    { nodes: 600000, top: 1, temp: 0, blunder: 0, maxMs: 6000 },
   ]);
   assert.deepEqual(OPPONENTS.map((o) => o.level), [1, 2, 3, 4, 5, 6, 7, 8]);
 });
@@ -43,7 +43,7 @@ test('the boss is Neutro at full strength: the same level as in normal play, and
   assert.equal(neutro.id, 'neutro');
   assert.equal(neutro.level, 8);
   assert.equal(levelOf(neutro.level), LEVELS[7]);
-  assert.deepEqual(levelOf(neutro.level), { nodes: 1000000, top: 1, temp: 0, blunder: 0, maxMs: 6000 });
+  assert.deepEqual(levelOf(neutro.level), { nodes: 600000, top: 1, temp: 0, blunder: 0, maxMs: 6000 });
   // Every rung's setting is at least as strong as the one below on every knob, and the boss is strictly the strongest.
   // A search limited by depth is the smaller kind: every depth-limited rung sits below every node-limited one.
   const search = (d) => (d.nodes ? [1, d.nodes] : [0, d.depth]);
