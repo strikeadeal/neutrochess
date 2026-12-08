@@ -20,7 +20,7 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
   - The toast is `role="status"`, `aria-live="polite"`.
 - **The rules core** (`rules.test.mjs`): in check, a pin, the king onto an attacked square, a promotion, and the position left unchanged. These stay quiet, being moves the core never generates: a non-move, castling out of check, and an en passant that would expose the king.
 - **Responsiveness** (`responsive.spec.js`, 4x CPU throttle in Chromium). Three refused moves in check, then the answer. From the tap to the line showing: 10 to 11 ms in Chromium, 2 to 4 ms in WebKit. The worst input delay was 35 ms and the longest main-thread gap 53 ms, against budgets of 100 and 250 ms.
-- **Full suites** (`CI=1`, runner fonts): FULL8
+- **Full suites** (`CI=1`, runner fonts): unit 96 of 96. e2e 297 passed, 3 skipped, 1 failed: the 3D two-player handover in Chromium, which fails on main too. 5 flaky, each passing on retry, on a slower machine (28 min against the usual 23): the offline puzzle-update test and "engine search… feedback on" (both known on main), the import read (54 ms against 50), review "leaving the game pauses analysis" and WebKit "Play here: a new game". The last four were re-run 4 times each on main and on this branch with no retries: every run passed on both.
 - **Screenshots** at 393×852 (WebKit, 3x, 59/34 pt insets, 2D board), in `review/2026-12/fixes/8/` (`tools/r8-shots.mjs`). After Nb1–c3 in check: `before.jpg` (main) shows nothing, and `after.jpg` shows the line at the top. That line covers the feedback line for its 2.2 s, as Plan's toasts do.
 
 ### On your iPhone (from REVIEW.md's checklist)
