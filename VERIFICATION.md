@@ -14,8 +14,12 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
   - Review → Start review hides Result, and Back to game brings it back. So does Home → Continue.
   - Rematch hides it and starts the new game.
 - **Large text** (`game.spec.js`): at 375×667 with 28 px root text, nothing on the card or the player panel clips, and every card control is at least 44 px and reachable. Result is a `.pill` like Back to game: 34 px drawn, 44 px to the finger through its `::after`.
-- **Responsiveness** (`responsive.spec.js`, 4x CPU throttle in Chromium): RESP7
-- **Full suites** (`CI=1`, runner fonts): FULL7
+- **Responsiveness** (`responsive.spec.js`, 4x CPU throttle in Chromium). The test taps See the board and Result three times each, straight after the mate, while the 3D close-up plays and the game is analysed. Each answered in 15 to 29 ms in Chromium and 7 to 12 ms in WebKit. The worst input delay was 11 ms and the longest main-thread gap 40 ms, against budgets of 100 and 250 ms.
+- **Full suites** (`CI=1`, runner fonts):
+  - Unit: all passed, none failed.
+  - e2e: 277 passed, 3 skipped. Everything in WebKit passed.
+  - One test failed: the two-player handover timing test in 3D, in Chromium. It also fails on main (the baseline).
+  - One test was flaky: "an update never interrupts a puzzle in progress", in Chromium; it passed on retry. It's flaky on main too. Run alone, waiting for the new version timed out 4 times in 16 on main and 3 times in 22 with this change. This change doesn't touch updates or puzzles.
 - **Screenshots** at 393×852 (WebKit, 3x, 59/34 pt insets, 2D board), in `review/2026-12/fixes/7/` (`tools/r7-shots.mjs`). `before-*` is main: the card, then the board after a tap above it, with no way back. `after-*` shows See the board on the card, then the whole board with Result under it.
 
 ### On your iPhone (from REVIEW.md's checklist)
