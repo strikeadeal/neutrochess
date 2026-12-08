@@ -24,7 +24,7 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
   - no long tasks during the orbits;
   - worst input delay 20 to 25 ms, and the picker opening 7 to 12 ms after the tap;
   - WebKit (no throttle, software 3D) about 170 ms per orbit frame on both, which isn't asserted, as in the handover test.
-- **Full suites** (`CI=1`, runner fonts): FULL3
+- **Full suites** (`CI=1`, runner fonts): unit 96 of 96. e2e 326 passed, 3 skipped, 1 flaky (the offline puzzle-update test, known on main). 2 failed: duo.spec's two-player PGN test, in both browsers. It expected the result straight after the last move, and the reason comment now comes between them. Its expectation was updated (commit 2dddcc6), and the whole of duo.spec then passed in both browsers (30 of 30). The 3D two-player handover, which fails on main, passed this time.
 - **Screenshots** at 393×852 (WebKit, 3x, 59/34 pt insets), in `review/2026-12/fixes/3/` (`tools/r3-shots.mjs`):
   - `before-marks.jpg` and `after-marks.jpg`: 2D, Sage, d4 and e4 marked. Before, only e4 shows.
   - `before-promotion.jpg` and `after-promotion.jpg`: 3D, h7 to h8. Before, the bishop is cut by the screen's right edge.
