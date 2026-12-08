@@ -1671,7 +1671,7 @@ Everything in progress (393×852)              Story tab                        
 - **In progress rows** name the thing, then what it is and where you are, in one quiet line: "You v Tomasz / Your game · Move 3 · Your move"; "Mate in 3 / Puzzle · Rated 1401 · White to play"; "You v Ines / Story · Rung 7 · Move 2 · Ines to move"; "Giuoco Piano: c3 and d4 / Drill · Italian Game · Move 4 of 11". "Rated 1401" now follows the word Puzzle in small type, and Home's rating reads **Your puzzle rating**, so the two numbers say whose they are.
 - **Finished things on the board** say so: "Last game · You lost · 20 moves" (as before), "Last puzzle · Solved", "Last drill · Italian Game · Finished". A chevron, not a play button: the row goes back to the board, it doesn't start anything.
 - **VoiceOver** labels keep their wording ("Continue your game against Tomasz. Move 3 · Your move.").
-- **Options:** Home's line under it becomes "Every way to play" (was "Games & puzzles", which left out Story and Courses).
+- **Options:** Home's line under it becomes "Play anything" (was "Games & puzzles", which left out Story and Courses).
 
 ### What doesn't change
 
@@ -1680,3 +1680,72 @@ Every id the tests and other screens use for these controls, the start button, t
 ### Saved data
 
 Nothing new. `settings.mode` gains no values: it already held `'story'` and `'course'` (§24, §32), and now the Story and Courses tabs write them too, as the Puzzles tab writes `'puzzle'`. The release before this one reads `'story'` with no Story game as the Computer tab, and `'course'` as the Puzzles tab with the Courses screen, so a revert opens Home somewhere sensible and loads every save.
+
+### Tap counts, before and after
+
+Counted as in §23: "from Home" starts on Home, "from a game" on the board, "at launch" where the app opens with nothing in progress (Home, on the tab you used last). `nav.spec.js` walks every "after" path by tap and counts the taps.
+
+| Path | Before | After |
+|---|---|---|
+| Resume a game, from Home | 1 (its card) | 1 (its row) |
+| Resume a puzzle, from Home over a game | 1 | 1 |
+| Resume a Story game or a course line, from Home | 1 | 1 |
+| Back to a game, from a puzzle | 3 (Options, Home, the game's card) | 3 |
+| Rematch the last opponent | 1 from the result card; 1 at launch | 1; 1 |
+| Today's puzzle | 2 at launch (Puzzles, Puzzle of the day), 1 on the Puzzles tab; 4 from a game | 2, 1; 4 |
+| New game against a chosen opponent | 2 at launch; 5 from a game in progress; 3 from the result card | 2; 5; 3 |
+| Two-player game / a puzzle, from the Computer tab | 2 | 2 |
+| Change colour or feedback, then play | +1 each | +1 each |
+| A setting | 2 at launch (Settings, the setting); 2 from a game | 2; 2 |
+| Records | 1 from Home; 2 from a game | 1; 2 |
+| **Story: the next rung** | 2 at launch (Story, Play); 4 from a game | 2 (Story, Play), **1** when Story was your last tab; 4 |
+| **Story: replay a beaten rung** | 3 from Home (Story, the plate, Play) | 3 in the room you're climbing in (Story, the plate, Play); **4** in an earlier room (Story, The Ladder, the plate, Play) |
+| **Courses: the next drill** | 3 at launch (Puzzles, Opening courses, Start), 1 when Courses was last (it opened the Courses screen); **5** from a game | **2** (Courses, Start), 1 when Courses was last; **4** (Options, Home, Courses, Start) |
+| **Courses: a chosen line** | 4 from the Computer tab (Puzzles, Opening courses, the course, the line) | **3** (Courses, the course, the line) |
+| **Start from a position** | 2 and the paste, from the Computer or Two players tab | 2 and the paste |
+
+**One path is a tap longer: replaying a rung in an earlier room** (for example Pip, once you're on the long tables). I accepted it. Replays never move you up, so they're the rarest thing Story offers; the room on Home holds the rungs you're most likely to replay (the ones just beaten, and the one you're stuck on); and the whole ladder is one row away, labelled. Showing all ten plates on Home to save that tap would make the Story tab about 800 pt long, most of it plates you can't play yet.
+
+### Alternatives rejected
+
+- **PR #20's hub and bottom tab bar.** It was reverted for looking worse, and §23 had already counted its cost: every mode one level down, a tap more to choose an opponent. A bottom bar would also be a second navigation system above the home indicator, beside the start button.
+- **Courses as a fourth header button beside Story.** Cheap, but it keeps two of the five modes looking like utilities, in the smallest text on Home, and at SE width the header would wrap.
+- **A Story banner or a Courses card above the tabs.** That's a third kind of entry again, and it would sit where In progress sits, competing with it.
+- **The whole ladder in the Story tab.** About 800 pt of plates, most of them locked; the room you're in carries the decision, and the ladder is one row away.
+- **A horizontal carousel for In progress.** One row in view, the rest hidden behind a swipe that VoiceOver users find by accident. A vertical list shows all four in 241 pt.
+- **One In progress row plus "2 more".** Saves space but makes resuming the second thing 2 taps, against §23's one.
+- **Tabs as a text-only segmented control.** It fits easily, but loses the seats' art (the Computer seat shows who you picked) and reads as a filter, not as five places.
+- **Puzzles and Courses as one Practice tab with sub-tabs.** Nested navigation: the "row inside another tab" this section set out to remove.
+
+### Why this doesn't repeat PR #20
+
+PR #20 changed the structure and the look at once, and the look is what players rejected: a new font, new portraits, new colour, a layout borrowed from another app. This changes only where things are. Every part on the new Home already shipped: §23's seats are the tabs, the resume cards' boards and words are the In progress rows, the ladder's plates are the Story panel, and the Courses screen's rows are the Courses panel. There's one new drawing (the book glyph, in the header tools' stroke). The brass rule is tighter than before: the start button, the chosen seat's bar, the chosen opponent and colour, and, inside the Story and Courses tabs, the plates' own Next, ticks and "1 due", exactly as on the ladder and Courses screens they came from. No path an existing player uses got longer, except the replay above. The before and after stills are side by side in `review/nav/` at the iPhone 14 Pro's size, with its insets, so the comparison is the one players will make.
+
+### Built (measured at the end)
+
+**Measured** in Chromium at 393×852 with 59/34 insets (`review/nav/after/`), before → after:
+
+| | Before | After |
+|---|---|---|
+| Four things in progress: the list | 119–448 (329 pt, 39% of the screen) | 119–360 (241 pt) |
+| Four in progress: the tabs | 464 → | 376–464 |
+| Four in progress: the line-up's second row ends | 743, under the start button's fade (718) | 664, above it |
+| One in progress: the nameplate | in view; Move feedback under the fade | 500–605, in view, and the colour control too (619–700); Move feedback (712–764) meets the fade and scrolls up |
+| Nothing in progress | everything to Move feedback above the fade | the same (Move feedback ends at 680) |
+| Large text, four in progress: the list ends | 822 (the first screen is only cards) | 632 (the tabs start on the first screen) |
+| The tabs at 393 / 375 pt | three, about 112 / 106 pt wide | five, 66–67 / 62–64 pt wide, 88 / 84 pt tall, one row |
+| The tabs with large text | two rows, 215 pt | games then practice, two rows, 204 pt |
+
+With four things in progress the page scrolls: the nameplate starts above the fade and continues under it, as any list continues. Nothing is out of reach: at the end of the scroll every control is above the start button (the layout tests check it at the top and the bottom of every tab).
+
+**Changed while building:**
+
+- The Courses screen now shows one course; its back button goes back to where you came from (Home or the game). It used to hold the list too, and back went from a course to the list; the list is Home's Courses tab now.
+- The club rules on Home's Story tab are the ladder's full sentence ("no takebacks, no hints, no move feedback"), not the mock-up's shorter one: Story ignores move feedback, and that's the one rule a player might not expect.
+- With Story as your last tab and no Story game, launch opens Home on the Story tab, as the Puzzles tab does (§22).
+- Options' Home line reads "Play anything", not the plan's "Every way to play": with GitHub's wider fonts that wrapped to two lines beside Records' one, and the two titles stopped lining up (`home.spec.js` caught it).
+- The In progress separator between what a row is and where you are ("Puzzle · Rated 451") is drawn by CSS between two spans; VoiceOver reads each row's own label, which is unchanged.
+
+**Tests:** `nav.spec.js` walks every path in the table above and counts the taps (8 tests). `home.spec.js`: the five tabs by name, the header's two tools, arrow keys across both groups and wrapping, and a new test for the tab row at SE, 393×852 and large text (one row, or two split between games and practice; every tab at least 44 pt with its label whole); the large-text and SE layout tests now cover all five tabs. `story.spec.js` and `courses.spec.js` reach Story and Courses through their tabs, and check the Story tab's status, room and start button, and the Courses tab's status, rows and start button. `responsive.spec.js`'s dead-button checks now include the Story and Courses tabs, Home's room plates and the Courses tab's rows.
+
+**Sizes:** `app.js` +21 lines net (the Story and Courses panels, mostly moved from the ladder and Courses screens), `styles.css` +5, `index.html` +17. No new assets apart from the 24-unit glyph.

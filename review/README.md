@@ -53,3 +53,11 @@ Everything here was produced by the tools in `tools/`; nothing in this folder sh
 `tools/course-shots.mjs`: Chromium stills at 393×852 (iPhone 14 Pro), device scale 2, with its insets (`?debugsafe=59,34`). Progress is seeded in storage (two Italian lines and one Caro-Kann line learnt); every line is played through the UI.
 
 01 Home's Puzzles tab with the Opening courses card, 02 the course list, 03 a course (the Italian, one line due), 04 Learn (Caro-Kann, Classical, after three of your moves), 05 a drill (the Italian's …d6 line), 06 a mistake (d3, not the line's d4), 07 the help after a second miss (the move drawn, its note), 08 a completed line (Clean), 09 the progress it made (Next, back to the course).
+
+## Getting around Home (`nav/`)
+
+`tools/nav-shots.mjs` (DECISIONS §34): Chromium stills at 393×852 (iPhone 14 Pro), device scale 2, with its insets (`?debugsafe=59,34`), at the default text size and with large text (`393-large-*`, iOS's first accessibility size, 28 pt). `before/` is the build before §34, reached through its own controls (Story by the header button, Courses by Puzzles → Opening courses); `after/` is this one. A returning player is seeded (records, puzzle progress, six Story rungs climbed, one course line due); 03, 04 and 12 add games in progress.
+
+01 first launch, 02 no game in progress, 03 everything in progress at once (a game, a Story game, a puzzle, a course drill), 04 the same scrolled to the end, 05 Computer, 06 Computer scrolled, 07 Two players, 08 Puzzles, 09 Puzzles scrolled, 10 Story (before: the ladder screen; after: Home's Story tab), 11 Courses (before: the Courses screen over Puzzles; after: Home's Courses tab), 12 one game in progress.
+
+The earlier sets (`home/`, `story/*-01-home-story-button.jpg`, `courses/*-01-*`) show Home as it was before §34.

@@ -1212,7 +1212,7 @@ function courseFoot() { const [label, sub, go] = stepOf(courseTarget(), courseDa
 function renderCourseHome() {
   const data = courseData(), now = Date.now(), ps = COURSES.map((c) => courseProgress(data, c, now)), sum = (k) => ps.reduce((a, p) => a + p[k], 0);
   $('course-status').textContent = sum('due') ? `${plural(sum('due'), 'line')} due for a drill.` : sum('learnt') ? `${sum('learnt')} of ${sum('lines')} lines learnt. Nothing due today.` : `${COURSES.length} opening courses. Learn a line, then drill it.`;
-  $('course-list').innerHTML = COURSES.filter((x) => x.kind === 'opening').map((x, i) => {
+  $('course-list').innerHTML = COURSES.filter((x) => x.kind === 'opening').map((x) => {
     const p = ps[COURSES.indexOf(x)], moves = moveText(x.key.split(' '));
     const prog = p.complete ? `Complete${p.due ? ` · ${p.due} due` : ''}` : p.started ? `${p.learnt} of ${p.lines} lines learnt${p.due ? ` · ${p.due} due` : ''}` : `${p.lines} lines · not started`;
     return `<li><button class="rung course-row${p.complete ? ' climbed' : ''}" data-course="${x.id}" aria-label="${x.name}, for ${sideName(x)}: ${moves}. ${prog}.">`
