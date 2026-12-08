@@ -455,8 +455,8 @@ svg { display: block; }
 :where([data-view="2d"]) .scene, :where([data-view="2d"]) .b-top, :where([data-view="2d"]) .b-play, :where([data-view="2d"]) .pieces { position: absolute; inset: 0; }
 :where([data-view="2d"]) .b-play { z-index: auto; }
 :where([data-view="2d"]) .b-drop, :where([data-view="2d"]) .b-side, :where([data-view="2d"]) .b-fx, :where([data-view="2d"]) .shadows { display: none; }
-:where([data-view="2d"]) .sq { background: var(--light); overflow: hidden; }
-:where([data-view="2d"]) .sq.d { background: var(--dark); }
+:where([data-view="2d"]) .sq { background-color: var(--light); overflow: hidden; }
+:where([data-view="2d"]) .sq.d { background-color: var(--dark); } /* the colour only: a shorthand here erased .sq.mark's image on dark squares */
 :where([data-view="2d"]) .sq:focus-visible { outline: 3px solid #fff; outline-offset: -3px; z-index: 1; }
 :where([data-view="2d"]) .sq.last::before { inset: 0; background: var(--hl); }
 :where([data-view="2d"]) .sq.sel::before { inset: 0; background: var(--hl-sel); }

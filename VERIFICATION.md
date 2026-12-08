@@ -2,6 +2,40 @@
 
 What was checked, where, and what still needs a real iPhone. No iOS Simulator was available: the work was done in a Linux container, and the Simulator needs macOS and Xcode. So **nothing here was run on iOS itself.** The closest stand-ins were real WebKit on Linux (Playwright's WebKit 26.6, and WebKitGTK) and Chromium with iPhone emulation.
 
+## The four November defects: marks, promotion, Flip, PGN (DECISIONS.md §30, REVIEW.md rank 3)
+
+**Nothing here was run on an iPhone.** Chromium with iPhone 13 emulation and Playwright's WebKit on Linux, in a container.
+
+### Checked here (browser)
+
+- **REVIEW.md rank 3, as tests.** All twelve fail on main and pass with the change in both browsers.
+  - **B1** (`plan.spec.js`), in Sage, Walnut and Slate, 2D: Plan, then d4 (dark) and e4 (light) are marked. On main, d4's drawn colour didn't change at all (Sage 90,138,87 before and after). Now both squares change.
+  - **B2** (`board3d.spec.js`), at 393 × 852, 3D: White and Black, each the right way up and flipped, promote on all eight files. Every choice is on screen and is what a tap at its centre hits. On main, the bishop ran to x = 394 on the files nearest the right-hand edge (from f for White the right way up). A tap on the h-file's bishop now makes a bishop.
+  - **B6** (`board3d.spec.js`), 3D and 2D: after Plan on and off, Flip says "Board flipped. Black is at the bottom.", then "…White…" when flipped back, the second time cut short by a tap in 3D. Nothing else is said. On main the announcer still read "Plan mode off.".
+  - **B7** (`game.spec.js`): the shared PGN of an ongoing game, a resigned two-player game (names `Ann "A" \B` and `{Cy}`) and a mate:
+    - the seven-tag roster in order, with `Round "-"`;
+    - `Termination "unterminated"`, then `"normal"`;
+    - `{Ann "A" \B won, by resignation.}` and `{You lost, by checkmate.}` before the result;
+    - names escaped in the tags;
+    - each reads back with the app's own reader, and the mate replays to checkmate.
+- **B3 to B5** are still covered by their own tests: the spoken full-move numbers in review, the camera reset before the report, and the panels following the board. They pass in the full run below.
+- **Responsiveness** (`responsive.spec.js`, 4x CPU throttle in Chromium): three flips in 3D (one cut short by a tap), then the promotion picker on the h-file. Three runs on this branch and three on main gave the same numbers:
+  - orbit frames p95 16.8 ms in Chromium (budget 17.5);
+  - no long tasks during the orbits;
+  - worst input delay 20 to 25 ms, and the picker opening 7 to 12 ms after the tap;
+  - WebKit (no throttle, software 3D) about 170 ms per orbit frame on both, which isn't asserted, as in the handover test.
+- **Full suites** (`CI=1`, runner fonts): unit 96 of 96. e2e 326 passed, 3 skipped, 1 flaky (the offline puzzle-update test, known on main). 2 failed: duo.spec's two-player PGN test, in both browsers. It expected the result straight after the last move, and the reason comment now comes between them. Its expectation was updated (commit 2dddcc6), and the whole of duo.spec then passed in both browsers (30 of 30). The 3D two-player handover, which fails on main, passed this time.
+- **Screenshots** at 393×852 (WebKit, 3x, 59/34 pt insets), in `review/2026-12/fixes/3/` (`tools/r3-shots.mjs`):
+  - `before-marks.jpg` and `after-marks.jpg`: 2D, Sage, d4 and e4 marked. Before, only e4 shows.
+  - `before-promotion.jpg` and `after-promotion.jpg`: 3D, h7 to h8. Before, the bishop is cut by the screen's right edge.
+  - B6 is speech and B7 is text, so they have no picture.
+
+### On your iPhone (from REVIEW.md's checklist)
+
+- [ ] With VoiceOver, play and undo a move, flip, mark both board colours and underpromote. Record the exact utterances and any duplicates. Here: Flip says "Board flipped. Black is at the bottom." once, after the orbit or after a tap that cuts it short; a mark on a dark square shows; all four promotion choices are reachable.
+- [ ] At default and maximum Dynamic Type, inspect promotion. Here: on the h-file (and a-file), in 3D, as White and as Black and with the board flipped, the tray sits fully inside the screen, clear of the Dynamic Island and the home indicator.
+- [ ] Share a finished game and an unfinished one. Open each in another chess app that's strict about PGN. Check it reads every move and shows the reason comment.
+
 ## Saying why a move isn't allowed: the king (DECISIONS.md §29, REVIEW.md rank 8)
 
 **Nothing here was run on an iPhone.** Chromium with iPhone 13 emulation and Playwright's WebKit on Linux, in a container.

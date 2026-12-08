@@ -6,7 +6,7 @@
 |---|---|---|---|
 | 1 | Open | | |
 | 2 | Open | | |
-| 3 | Open | | |
+| 3 | Fixed | [#32](https://github.com/strikeadeal/neutrochess/pull/32) | DECISIONS §30. B1: marks show on dark 2D squares in every palette. B2: the 3D promotion tray fits on every file, either side, either way up. B6: Flip says which colour is at the bottom, once. B7: the seven-tag roster, a standard Termination, and the reason as a comment. |
 | 4 | Fixed | [#27](https://github.com/strikeadeal/neutrochess/pull/27) | DECISIONS §25. The game and puzzle cards had the same gap, and so did a reply saved by this tab while Home is open; all are covered. |
 | 5 | Fixed | [#28](https://github.com/strikeadeal/neutrochess/pull/28) | DECISIONS §26. Play here in review (solo, two players, Story → casual), then FEN and single-game PGN import. Games from a set position keep their history and aren't recorded; the release before plays them and keeps the field. |
 | 6 | Fixed | [#30](https://github.com/strikeadeal/neutrochess/pull/30) | DECISIONS §28. Try again, in Hint's place after the game, at your Mistakes, Blunders and Missed chances once a deeper search confirms them. The engine's move or one as good is accepted. Nothing is saved, and the puzzle rating and history are untouched. |

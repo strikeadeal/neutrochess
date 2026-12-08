@@ -368,5 +368,5 @@ test('the PGN names both players (escaped) and counts hints and takebacks per pl
   const pgn = (await page.evaluate(() => window.__pgn)).replace(/\s+/g, ' '); // the movetext is wrapped at 80 columns
   expect(pgn).toContain('[Black "Bob"]');
   expect(pgn).toContain('[Result "0-1"]');
-  expect(pgn).toContain('{Pass and play. Hints: Al "Ace" \\ x 2, Bob 0; takebacks: Al "Ace" \\ x 0, Bob 1} 1. f3 e5 2. g4 Qh4# 0-1');
+  expect(pgn).toContain('{Pass and play. Hints: Al "Ace" \\ x 2, Bob 0; takebacks: Al "Ace" \\ x 0, Bob 1} 1. f3 e5 2. g4 Qh4# {Bob won, by checkmate.} 0-1'); // how it ended, as announced (DECISIONS §30)
 });

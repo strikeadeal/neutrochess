@@ -26,9 +26,9 @@ A chess game for iPhone that you install from Safari. Play eight computer oppone
 - **After the game:** the computer checks every move in the background (a few seconds; you can keep using the app). Each move gets a category: Brilliant `!!`, Great move `!`, Best move, Excellent, Good, Book move, Inaccuracy `?!`, Mistake `?`, Missed chance `×` or Blunder `??`. The move list shows the glyphs. The result card gives both players' accuracy (out of 100), and **Review** opens the game report: accuracy and a count of each category, with its icon, for both sides. **Start review** jumps to your first key moment. In review, the opponent's bubble names the category, the engine's move is drawn as a green arrow when it was better, and ⚡ jumps to the next key moment. VoiceOver reads each move with its category, for example "Move 38, white: king to f2, mistake, allows mate in 2. Better was rook to e1." Options → **Game report** reopens the report. **See the board** on the result card puts it aside to show the whole final position; **Result**, under the board, brings it back. At one of your mistakes, once a deeper check agrees it was one, **Try again** (in Hint's place after the game) takes you back to the position before it to find a better move: the engine's move, or one as good, is accepted. It's practice only: nothing is saved, and the puzzle rating isn't touched. The rules are in DECISIONS.md §19.
 - **Options:**
   - **Home** (to start something new, or go to a puzzle) and **Records**;
-  - flip the board (the camera orbits round to the other side);
+  - flip the board (the camera orbits round to the other side). VoiceOver then says which colour is at the bottom;
   - **View: 3D or 2D.** 2D is the first release's design: flat board, vector pieces, full-size squares and its plainer interface. The choice is remembered, and you can switch mid-game;
-  - share the game as PGN;
+  - share the game as PGN, with the standard seven tags and a standard Termination. How the game ended, in words, is a comment just before the result (DECISIONS.md §30);
   - sound;
   - legal-move hints;
   - three boards, as real materials: **Sage** (green-dyed and natural sycamore in oak), **Walnut** (walnut and maple), **Slate** (slate and limestone);

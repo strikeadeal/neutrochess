@@ -1356,7 +1356,11 @@ function unzoom() { if (zoomAnim) { zoomAnim.cancel(); zoomAnim = null; } }
 // it turns the board until the next move turns it to that player.
 function flipBoard() {
   selected = -1;
-  const done = () => { if (duo() && settings.turn) seat ^= 1; else if (puzzled()) pflip = !pflip; else { settings.flip = !settings.flip; persistSettings(); } reoriented(); };
+  const done = () => {
+    if (duo() && settings.turn) seat ^= 1; else if (puzzled()) pflip = !pflip; else { settings.flip = !settings.flip; persistSettings(); }
+    reoriented();
+    announce(`Board flipped. ${COLOUR[bottomSide()]} is at the bottom.`); // once: orbit's end() runs done once, however it ends
+  };
   if (!staged() || !game) { done(); return; }
   orbit(M.flip, done);
 }
@@ -1712,7 +1716,7 @@ function showPromo(from, to, cands, dropped) {
   const btn = (t, style = '') => `<button data-pr="${t}"${style} class="p-${col}${' pnbrqk'[t]}" aria-label="Promote to ${PIECE_NAMES[t]}"></button>`;
   if (view === '2d') box.innerHTML = order.map((t, i) => btn(t, ` style="left:${x * 12.5}%;top:${(y === 0 ? i : 7 - i) * 12.5}%"`)).join(''); // a column over the file
   else { // a tray of the four pieces beside the promotion square, clamped on screen
-    const p = squarePoint(x, y), b = Math.max(54, Math.round(cam.s0 * 1.2)), w = b * 4 + 18, h = b + 18;
+    const p = squarePoint(x, y), b = Math.max(54, Math.round(cam.s0 * 1.2)), w = b * 4 + 36, h = b + 18; // .promo-tray: 9 px padding each side, three 6 px gaps
     const left = Math.min(Math.max(8, p.x - w / 2), cam.W - w - 8);
     const top = y === 0 ? p.y + p.s * 0.55 : p.y - p.s * 0.6 - h;
     box.innerHTML = `<div class="promo-tray" style="left:${left}px;top:${Math.min(Math.max(4, top), cam.H - h - 4)}px;--b:${b}px">${order.map((t) => btn(t)).join('')}</div>`;
@@ -2461,8 +2465,8 @@ function pgn() {
   const date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
   const res = game.result ? game.result.result : '*';
   const them = o && `${o.name} (${story() ? rungOf(o.id) : levelText(o)})`, tag = (v) => v.replace(/[\\"]/g, '\\$&'), plain = (v) => v.replace(/[{}]/g, '');
-  const tags = [['Event', story() ? 'Story: the club ladder' : 'Casual game'], ['Site', 'NeutroChess'], ['Date', date], ['White', duo() ? tag(nameOf(WHITE)) : game.color === 'w' ? 'You' : them], ['Black', duo() ? tag(nameOf(BLACK)) : game.color === 'b' ? 'You' : them], ['Result', res]];
-  if (game.result) tags.push(['Termination', resultText().reason.replace(/^by /, '')]);
+  const tags = [['Event', story() ? 'Story: the club ladder' : 'Casual game'], ['Site', 'NeutroChess'], ['Date', date], ['Round', '-'], ['White', duo() ? tag(nameOf(WHITE)) : game.color === 'w' ? 'You' : them], ['Black', duo() ? tag(nameOf(BLACK)) : game.color === 'b' ? 'You' : them], ['Result', res]]; // the seven-tag roster, in order
+  tags.push(['Termination', game.result ? 'normal' : 'unterminated']); // the PGN standard's words; the reason itself is a comment before the result
   if (game.fen !== START_FEN) tags.push(['SetUp', '1'], ['FEN', game.fen]);
   const each = (a) => `${plain(nameOf(WHITE))} ${a[WHITE]}, ${plain(nameOf(BLACK))} ${a[BLACK]}`;
   let body = duo() ? `{Pass and play. Hints: ${each(game.hintsBy)}; takebacks: ${each(game.undosBy)}} ` : story() ? `{Story: ${rungOf(game.opp).toLowerCase()}, club rules (no takebacks, no hints)} ` : `{Hints: ${game.hints}, takebacks: ${game.undos}} `, start = startSide();
@@ -2471,6 +2475,7 @@ function pgn() {
     if (white) body += `${no}. `; else if (i === 0) body += `${no}... `;
     body += s + ' ';
   });
+  if (game.result) { const t = resultText(); body += `{${plain(t.reason ? `${t.title}, ${t.reason}` : t.title)}.} `; } // as it's announced
   body += res;
   const wrapped = body.replace(/(.{1,79})(\s|$)/g, '$1\n').trim();
   return tags.map(([k, v]) => `[${k} "${v}"]`).join('\n') + '\n\n' + wrapped + '\n';
