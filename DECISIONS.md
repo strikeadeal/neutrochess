@@ -1336,3 +1336,72 @@ REVIEW.md rank 3 and its build brief 3: B1, B2, B6 and B7 from November, still o
 The grid, SVG pieces, slide timing, promotion column and interface come from §16. Home thumbnails and captured pieces use the same vector set. Sage, Walnut and Slate still change the square colours. The installed app keeps its existing icons.
 
 Removed the §15 camera, silhouette hit tests, orbit, staged effects, WebP textures and sprites, asset generators and View control. Launch ignores the independent view preference. Keeping its bytes lets the previous release recover the player's choice. Games and other saves continue through the same store. The build still derives the relative precache paths from the files in the release and the worker still waits for the existing update handoff.
+
+## 32. Courses: opening lines to learn and drill
+
+### Plan (written before building)
+
+- **Asked for:** a Courses section. The first courses are openings: learn a line and the ideas behind it, then drill it until you remember it. Shaped so middlegame or endgame courses can follow, without building any. Bundled, offline, every move legal and engine-checked, plain Australian English for a beginner-to-club player.
+- **Which openings, and why these four.** Two for White and two replies for Black, each a whole first-move answer a club player can use from tomorrow:
+
+  | Course | Side | Lines |
+  |---|---|---|
+  | **Italian Game** (1.e4 e5 2.Nf3 Nc6 3.Bc4) | White | Giuoco Piano with c3 and d4; Black's ...d6 first; the Two Knights with 4.d3 |
+  | **London System** (1.d4 and 2.Bf4) | White | against ...d5 and ...e6; against an early ...c5 and ...Qb6; against ...Bf5; against a King's Indian set-up |
+  | **Caro-Kann Defence** (1.e4 c6) | Black | Classical (3.Nc3 dxe4); Advance (3.e5); Exchange (3.exd5); Two Knights (2.Nc3 and 3.Nf3) |
+  | **Nimzo-Indian Defence** (1.d4 Nf6 2.c4 e6 3.Nc3 Bb4) | Black | 4.e3; 4.Qc2; 4.a3; and 3.Nf3, where it becomes a Queen's Gambit Declined |
+
+  - The Italian and the Caro-Kann are the most common club choices at their move, with plans that follow from a few ideas (the centre, f7, the light-squared bishop). The London is one set-up against almost anything, which suits a player who wants one system for 1.d4. The Nimzo-Indian answers 1.d4 2.c4 with one clear idea (pin the c3 knight, and take it when it pays).
+  - **Rejected by the engine, not by taste:** the Queen's Gambit Declined by 1...d5 2.c4 e6 (the review calls 2...e6 an Inaccuracy: at its budget it wants 2...dxc4), the Slav (2...c6, the same), and the Queen's Gambit Accepted (it then calls the main line's 4...e6 a Mistake). A course that teaches a move the app's own review then marks as an error in your games would contradict itself. The Nimzo course reaches the Queen's Gambit Declined by 1...Nf6 and ...d5, where the review calls every move a book move.
+  - **Not covered, and said so in each course's introduction:** White's rarer tries (for example 1...e5 2.Nf3 d6 in the Italian, or 3.f3 against the Caro-Kann), and the sharpest sidelines (7...Nxe4 in the Giuoco Piano).
+- **Every move is checked by the app's own review** (`test/courses.test.mjs`), the way the post-game review scores a game: each position searched at the review's budget (`ANALYSE`, 50,000 nodes, without its 400 ms cap so the result is the same on any machine), the book flag, `moveInfo`, and `classify`. The rule:
+  - **no move in any line, by either side, is a Mistake, Missed chance or Blunder** (the brief's rule);
+  - **stricter for the side the course teaches:** your moves are never even an Inaccuracy, so the review never marks a course move as an error in your own games. The opponent's moves may be Inaccuracies: they're what club players actually play;
+  - the same test fails if a bad move is added (a deliberate blunder is run through the checker as a control).
+- **No claim in the words that the engine or the rules contradict.** The notes explain plans and ideas, name squares and pieces, and avoid verdicts ("White is winning"). Where a note does make a concrete claim (a piece attacks a square, a move would lose a piece), it was checked with the rules core or the engine first. That's how the London's 6...Bf5 "trap" was dropped: the folk wisdom says taking on f5 loses the rook to ...Qxb2, but the engine's best move there is to take, so the line avoids the position instead.
+- **Course structure: course → lines, no chapters.** A course has a name, a side, a short introduction and three or four lines. A line is a named variation from the starting position (or a given FEN, which is the hook for middlegame and endgame courses later), 12–22 plies long, with a note on the moves that need one and a short "what to remember" at its end. Chapters were rejected: with three or four lines a course is one screen, and a level of grouping would be an extra tap with nothing to group. Courses are grouped on the Courses screen by kind ("Openings"); a later kind is a new heading.
+- **The content lives in `src/course.js`** as readable move text with notes in braces (`1.e4 {Take the centre.} e5 2.Nf3 ...`), parsed with the rules core when a course is opened (about 20 lines, a few milliseconds). No build step and no generated file: the text is the source a human reviews. The same file holds the pure logic (parsing, scheduling, what to drill next, progress), unit-tested in Node like `puzzle.js` and `story.js`.
+
+### Learn, then drill
+
+- **Learn** plays the line on the real board. The opponent's moves play themselves, as in puzzles, and their note shows. Before each of your moves, the move is drawn as the hint arrow and its note says why; you play it (tap, drag or VoiceOver, as always). A different move is taken back without a penalty ("In this line, play Bc4."). At the end, the line's summary, and **Next** drills it at once.
+- **Drill** plays the line from memory: no arrows, no notes before your moves. The opponent's moves come from the line, as in puzzles.
+  - **Right:** the square turns green and the line goes on.
+  - **Wrong:** red, the move is taken back (the puzzle's tint, sound and timing), and you're helped one step at a time: the first wrong move highlights the piece to move ("Not Nc3. The piece to move is lit."), the second draws the move and shows its note. You must play it to go on, so every mistake ends with the right move played by your own hand.
+  - **Hint** gives the same two steps (the piece, then the move).
+  - A wrong move or a hint marks the line as missed, saved the moment it happens, so quitting can't undo it (the puzzles' rule).
+  - A move the line doesn't have is wrong even if it's playable: a drill is about this repertoire's move. The words say which move the line wants, not that yours was bad. No engine is asked.
+- **The order lines come back: a small Leitner schedule** (`course.js`, unit-tested). Each line you've learnt is in a box from 0 to 5.
+  - A clean drill moves it up a box, and it's due again after 1, 3, 7, 14 or 30 days.
+  - A miss puts it back in box 0 and due now: it also goes to the end of the current drill, so a drill isn't over until every line in it has been played once without a mistake.
+  - **Drill** takes the lines that are due, most overdue first. With nothing due, it takes every learnt line, weakest first (lowest box, then the one due soonest), so a player who wants to practise is never refused.
+  - Rejected: SM-2 ease factors (a learner can't see why a line came back, and four lines don't need them); a fixed order (you'd rehearse the line you know best first); drilling lines you haven't learnt (you can't remember what you haven't seen).
+- **What counts as finishing.** A line is **learnt** once you've played it through in Learn and then drilled it once with no mistake and no hint. A course is **complete** when every line is learnt; it keeps a brass check from then on, like a beaten Story plate. Spaced drills carry on after that ("Complete · 1 line due"); a later miss moves the line's box, not the check.
+- **No rating, no score, no streak for courses** (the brief). Progress is the lines learnt and what's due.
+
+### Where it lives
+
+- **Home: a Courses card in the Puzzles tab,** styled like Puzzle of the day: "Opening courses", with what's due ("2 lines due" or "4 courses · learn a line, then drill it"). Puzzles and courses are both practice, the tab has room for it at 393×852 (the panel ended about 200 px above the start button), and nothing else on Home moves. Rejected:
+  - **a fourth tool in Home's header** (beside Story, Records, Settings): §24 already narrowed those to fit three at 375 px, and the header drops its knight with wider fonts; a fourth would wrap on an SE;
+  - **a fourth tab:** §24 rejected it for Story (each seat to about 80 px on an SE, and Move feedback pushed under the start button);
+  - **renaming the Puzzles tab "Training":** a Home redesign was tried and reverted (PR #20); the tab's name and every test that uses it stay.
+- **The Courses screen** is a screen of its own over Home, like Records and the Story ladder, with a back button and a start button at its foot. It lists the courses under "Openings", each with a small board of its key position, its side and first moves, and its progress. A course opens on the same screen (back goes to the list): its introduction, its lines with their state (New, Learnt · next drill in 3 days, Due), and the start button, which says exactly what it starts: "Drill 2 due lines", "Learn: Two Knights, 4.d3" or "Drill all 3 lines". A line's row learns it if it's new and drills it if it's learnt; **Learn again** on a learnt row reads it again.
+- **In progress:** a drill or a learn in progress has a Continue card at the top of Home, like the puzzle's ("Course · Italian Game", "Drill: Giuoco Piano", "Move 5 · Your move").
+- **On the board** (the game screen, as puzzles use it): the top panel is the course (the other side's king, the course's name, a chip saying Learn or Drill). The feedback line shows what's happening ("Learn · Giuoco Piano" on the left, "Move 3 of 11" on the right; after a move, its verdict). The note sits under the top panel in a box of its own, three lines high at 393 px, always the same height so the board never moves. The action bar: Options, **Retry** (this line again), Plan, Hint, **Next**. Undo isn't offered: a wrong move is taken back by itself.
+- **After a line:** **Next** drills it (after Learn) or goes on to the next line of the drill; after the last, it opens the course. **Play here** takes Hint's place: a game against Home's chosen opponent from the end of the line, with your colour and the line's moves as history (§26's `from`, `by: 'course'`), not recorded. It asks first if a game is in progress.
+- **From a game's review:** the game report gets one more row when the game's opening is in a course: "Opening: Italian Game. Open the course" (or "...from White's side" when you played the other side). It matches the deepest position of the game that's on any course line, transpositions included, within the first 30 plies. Rejected: a link in every book move's caption (the bubble isn't a control, and it would say the same thing 8 times).
+
+### Saves
+
+- **Two new keys, both envelope schema 1, which code from before this release never reads** (the puzzles' pattern, §22):
+  - **`neutrochess:v1:course`: the learn or drill in progress,** saved after every step with the same revision and tab guard as the game and the puzzle: `{ id, mode: 'course', color, fen, moves[], result: null, cs: { course, line, kind: 'learn' | 'drill', uci[], queue[], at, help, wrong, missed, done, fb, log[] } }`. It holds the line's moves (`uci`), so a drill in progress resumes even if a later release edits the course. A stale tab adopts the newer one instead of overwriting it.
+  - **`neutrochess:v1:courses`: progress,** `{ lines: { 'italian/giuoco': { learnt, box, due, done, drills, misses, at } } }`, written only through `store.update` (re-read, change, write), so two tabs' results merge. A box is only ever computed from the stored value at the moment of writing, never from a copy a tab held.
+- **Settings:** `mode` can be `'course'` (what to resume at launch), and `course` remembers the course last opened. Older code writes settings back with every field kept; it reads `mode: 'course'` as not two-player and not puzzle, so it opens the Computer tab and plays your normal game, exactly as it does with `'story'`.
+- **Nothing else is touched.** Games, puzzles and their rating, Story, records and two-player records keep their keys and shapes; a course never writes them. An e2e test checks every other key is byte for byte the same after a full course flow, and another runs the release before this one (built from its commit, as `story-old.spec.js` does) over this release's saves.
+- **Launching** with `mode: 'course'` resumes the learn or drill exactly where it was (an opponent move that was due plays again); with nothing in progress it opens Home on the Puzzles tab with the Courses screen over it, on the course you had open.
+- **Updates** never interrupt a line: as with puzzles, a waiting update is applied as the next line starts, after it's saved, so the reload opens straight onto it.
+- **If this release is reverted,** the two keys sit unused and everything else loads as before.
+
+### Not built
+
+Video, audio narration, an editor for your own repertoire, courses other than openings, and any rating or score for courses (the brief). Also not built: side variations inside a line (each line is one path; a branch is another line), and engine judging of a move the line doesn't have (a drill asks for this repertoire's move, not any good move).
