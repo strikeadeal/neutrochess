@@ -2,6 +2,34 @@
 
 What was checked, where, and what still needs a real iPhone. No iOS Simulator was available: the work was done in a Linux container, and the Simulator needs macOS and Xcode. So **nothing here was run on iOS itself.** The closest stand-ins were real WebKit on Linux (Playwright's WebKit 26.6, and WebKitGTK) and Chromium with iPhone emulation.
 
+## Home, reorganised (DECISIONS.md §34)
+
+**Nothing here was run on an iPhone.** It was checked in Playwright's Chromium (iPhone emulation, 393×852 with the 14 Pro's 59/34 insets faked by `?debugsafe=59,34`) in a Linux container, and in Playwright's WebKit on GitHub Actions. The phone checks are at the end of this section.
+
+### Checked here (browsers)
+
+- **The diagnosis** was measured on the shipped build before any code (`review/nav/before/`, and the numbers in DECISIONS §34).
+- **Every path in §34's tap-count table** is walked by tap with the taps counted (`nav.spec.js`, 8 tests): resuming each of four things in progress, back to a game from a puzzle, a new game at launch, from a game and from the result card, a rematch, two players and a puzzle from the Computer tab, colour and feedback, today's puzzle, a setting, Records, Story's next rung and a replay in and outside your room, the next drill and a chosen line, and Start from a position.
+- **Layout:** the five tabs on one row at 393 and 375 pt, and split between games and practice with large text, every tab at least 44 pt with its label whole; every tab of Home, the Courses screen and the ladder at the top and bottom of the scroll, at SE and 393×852, normal and large text, with nothing clipped and every control reachable (`home.spec.js`, `courses.spec.js`, `story.spec.js`).
+- **The stills** (`review/nav/after/`, 24 files) were looked at one by one against the before set: first launch, no game, everything in progress (and scrolled), each tab, Story, Courses, one game in progress, each at normal and large text.
+- **Keyboard and VoiceOver paths:** arrow keys move across all five tabs and wrap; choosing a tab never opens a card; Playwright's accessibility tree has one tablist named Play with five tabs (the two groups are layout only); the In progress rows keep their VoiceOver labels word for word.
+- **First tap after a change:** `responsive.spec.js`'s throttled dead-button checks now switch through all five tabs, open a story card from Home's room, open the ladder from Home, and open a course from Home's list.
+- **Unit tests** (`npm test`): 112 of 112.
+- **End to end** (`CI=1`, as CI runs them):
+  - **Chromium here** (the runner's fonts, 4× CPU throttle): 171 of 172 on the first full run. The failure was mine: Options' Home line, "Every way to play", wrapped with the runner's wider fonts, so its row was taller than the others and `home.spec.js` caught it. It now reads "Play anything", and `home.spec.js` then passed 20 of 20.
+  - **GitHub Actions on `70387ce`:** Chromium 172 passed. WebKit 168 passed, 3 skipped (its offline reloads, as before) and 1 flaky: "Play here: a new game from where the review stands", which passed on retry. It's already listed below as flaky in WebKit; this time Undo was still disabled after the computer's reply. That test never opens Home. The commit after `70387ce` only adds this entry.
+
+### What you need to check on the iPhone 14 Pro (installed from Safari)
+
+1. **Home with nothing in progress:** five tabs in one row under the header, Computer chosen; "Two players" on two lines; nothing under the Dynamic Island; the start button clear of the home indicator.
+2. **Everything in progress** (a game, a Story game, a puzzle, a course line): one list at the top with four rows, no brass in it; the line-up's second row fully above the start button.
+3. **Each tab:** tap Story: "N rungs climbed. X is next.", your room's plates, The Ladder row, and the start button naming the rung. Tap Courses: what's due, four courses, and the button naming the drill. Tap a course: its lines, and Back returns to Home.
+4. **The first tap after switching tabs** (especially Story, which draws three or four portraits) answers at once at 120 Hz.
+5. **Larger Text** (Settings → Accessibility → Display & Text Size, the first accessibility size): the tabs split into two rows, Computer · Two players · Story, then Puzzles · Courses; nothing cut.
+6. **VoiceOver:** swipe through Home: Records, Settings, each In progress row, then the five tabs. Each should be announced as a tab, with Safari counting five (Playwright's accessibility tree has one tablist of five; I couldn't listen to VoiceOver). Double-tap Story: nothing plays until you double-tap the start button.
+7. **Launch:** close the app on the Story tab with no Story game; it opens on Story. Do the same on Courses: it opens on Courses (not the Courses screen).
+8. **Reduced motion:** Home, the ladder and the Courses screen appear without sliding.
+
 ## Stockfish as the engine (DECISIONS.md §33)
 
 **Nothing here was run on an iPhone.** It was checked in Node, in Playwright's Chromium and in Playwright's WebKit (the engine iOS Safari uses), in a Linux container. The phone checks are at the end of this section.
