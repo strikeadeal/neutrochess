@@ -571,6 +571,10 @@ test('See the board and Result answer at once, during the mate\'s close-up and t
   const m = await metrics(page);
   const worstDelay = Math.max(...m.input.map((i) => i.delay));
   console.log(`[${browserName}] See the board / Result (ms): ${times.map((t) => t.toFixed(0)).join(', ')}; worst input delay ${worstDelay.toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
+  expect(worstDelay).toBeLessThan(BUDGET);
+  expect(Math.max(...times)).toBeLessThan(BUDGET);
+  expect(m.maxGap).toBeLessThan(GAP_BUDGET);
+});
 
 // DECISIONS §28: Try again. Its checks run in the coach's worker after the review, and an attempt is judged in the engine's;
 // meanwhile taps answer at once, and the attempt's own tap is handled without a long task.
