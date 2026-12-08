@@ -1114,3 +1114,35 @@ A Story game is played under club rules: **no takebacks, no hints and no move fe
 - **Polling storage while Home is open.** Storage events already arrive for every write from another tab; only a suspended page misses them, and the foreground refresh covers that. Polling would add work while Home is idle.
 - **Announcing the change.** Nobody using this tab did anything, and a card appearing elsewhere on the page would interrupt whatever VoiceOver is reading. The card's label is current when focus reaches it.
 - **Combining this with rank 1 (write authority).** Both pass through the storage listener and `loadGame`, but this fix only adds reads of keys that aren't on screen and doesn't change when this tab may write. Rank 1 stays a change of its own.
+
+## 26. Play from here, and starting from a FEN or a PGN game (REVIEW.md rank 5)
+
+### Plan (written before building)
+
+- **What's asked:** REVIEW.md rank 5: from a finished game's review, play on from the position on the board; then start a game from a pasted position (FEN) or one game (PGN), checked before anything is replaced.
+- **One idea for all three: a game that starts from a set position.** It's a normal solo or two-player save with one new optional field, `from: { by: 'review' | 'fen' | 'pgn', ply }`. Its `fen` and `moves` are the start position and the moves that led to it, so castling rights, en passant, the fifty-move count and repetitions all carry over, and the move list, review and PGN export show the game as it was. `ply` is where your game starts: Undo stops there, Rematch starts there again, and the game isn't recorded (its result isn't a game against that opponent from the start). The envelope and schema don't change; older code ignores `from` (see below).
+- **Play here:** once a game is over, a "Play here" key takes Resign's place in the action bar (the aria-label says what it does: a new game from this position). It starts from the position on screen: the end, or wherever the review has stepped to. Disabled where that position is itself over (mate, stalemate, a draw by rule). Same kind of game: solo keeps the opponent and your colour; two players keep their seats and names. A Story game's position becomes a casual game against the same opponent: the Story save, the ladder and Story's club rules aren't touched, and if a casual game is in progress you're asked first, as Home does. A puzzle has no Play here (it already has Retry and Next).
+- **Start from a position:** a row on Home under the Computer and Two players tabs (not Puzzles) opens a sheet with a text box. What's pasted is read as it's typed (`src/pgn.js`, no DOM): a FEN, or one PGN game (tags, comments, variations, glyphs and move numbers skipped; SAN checked move by move against the legal moves). Anything that isn't one playable game is refused with a reason a player can act on ("Move 12 for Black, Nxe4, isn't a legal move there."), and the position that would start shows as a small board. The Play button names what it starts, as Home's start button does, using Home's choices (opponent, colour, names). A game in progress is replaced only after the same question Home asks. A PGN's moves come with it as history.
+- **Older code meeting a `from` game** (the release before this one, after a phone update rolls back or another tab runs it): it loads and plays it (a FEN start has been supported since the first schema), undoes past the start, and records its result. Accepted: nothing is lost or refused, and the record is a real game that was played. Checked by a test in the story-old.spec.js pattern.
+- **Not built:** saving or naming positions, a FEN or PGN export of the position on screen (Share PGN already exports the game), importing several games, board editing, and variations.
+
+### Diagnosis
+
+- Review could already step to any position (`viewPly`), but the only ways on were Rematch (from the start) and Home (from the start). A game always began at `START_FEN` with no moves, although the save format, the rules core, review and the PGN export have handled a `fen` start since the first schema (puzzles use it).
+- So nothing new was needed to play from a position except a way to start there, and a way to say where the game proper begins. `from.ply` is that.
+
+### What was built
+
+- `fromOf(start)` and `startOf(game)` turn a start (`{ by, fen, moves }`) into a game's `fen`, `moves` and `from`, and back for Rematch. `newGame` and `newDuo` take an optional start; nothing else about starting a game changed.
+- `canUndo` and `undo` stop at `from.ply`. `recordResult` skips a game with `from`. The result card says "From a set position, not recorded".
+- **Play here** (`btn-here`): shown only once the game is over (Resign is hidden then, as it was already disabled); disabled when the position on the board is itself over. Its accessible name is "Play here: a new game from this position", starting with the visible words.
+- **Start from a position**: `src/pgn.js` reads a FEN or one PGN game with no DOM or engine, using the rules core: `readFen` (form, one king each, no pawns on the back ranks, piece counts, the side that just moved not in check, not already over), `readPgn` (tags, comments, variations, glyphs, move numbers, and SAN matched against the legal moves, accepting over-specified or loosely written moves such as Nb3d2, e8Q and 0-0, but only when exactly one legal move fits). The sheet reads what's pasted on every input event, shows the position on a small board, and names a refusal's cause.
+- The opponent's chip and the PGN tag show a Story player's title (Captain, Champion) when met outside the ladder, since they have no level number.
+
+### Alternatives rejected
+
+- **Dropping the history and starting from a bare FEN.** Simpler, but castling rights would survive only as FEN flags, repetitions and the fifty-move count before the start would be lost, and the move list and PGN would lose how the position arose. Keeping the moves costs one number (`from.ply`).
+- **Recording games from a set position.** A win from a won position isn't a win against that opponent; Records and Home's nameplates count games from the start.
+- **A new schema for these saves** (so older code refuses them). Older code plays them correctly except for recording and undoing past the start, and refusing would lock the player's normal game slot in that release ("A newer version is open elsewhere"). The field is ignored, not misread.
+- **Using `Position.moveFromSan` for PGN.** It accepts only the SAN this app writes; other apps over-specify or omit `=` in promotions. `pgn.js` matches by piece, square and disambiguation instead, and reports ambiguity rather than guessing.
+- **Play here for puzzles.** A puzzle already has Retry and Next, and its position comes from the puzzle set with its own rating rules.

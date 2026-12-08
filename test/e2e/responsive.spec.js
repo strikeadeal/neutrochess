@@ -498,3 +498,51 @@ test('the first puzzle: Start answers at once, and the puzzle is ready to solve 
   expect(ready).toBeLessThan(2000);
   expect(m.maxGap).toBeLessThan(GAP_BUDGET);
 });
+
+// DECISIONS §26: reading a pasted game runs on every input event, and Play here starts a game in the tap's handler.
+// A long game (120 plies, with tags and comments), a mistake in it and a FEN, read as typed; then Play here.
+test('Start from a position reads a long game as it\'s typed, and Play here answers at once (throttled CPU)', async ({ page, browserName }) => {
+  const p = new Position();
+  let text = '[Event "Long"]\n[White "A"]\n[Black "B"]\n\n';
+  for (let i = 0; i < 120; i++) {
+    const ms = p.legalMoves().filter((m) => { const q = new Position(p.fen()); q.make(m); return !q.status(); });
+    const m = ms[(i * 7) % ms.length];
+    text += `${i % 2 ? '' : `${p.full}. `}${p.san(m)} ${i % 10 === 0 ? '{a comment} ' : ''}`;
+    p.make(m);
+  }
+  await page.addInitScript(probe);
+  await page.addInitScript(() => { // the app's handlers, timed: one listener before them (capture), one after (bubbling)
+    window.__handled = [];
+    let t0 = 0;
+    for (const t of ['input', 'click']) {
+      addEventListener(t, () => { t0 = performance.now(); }, true);
+      addEventListener(t, (e) => window.__handled.push({ t, id: e.target.closest('[id]')?.id, ms: performance.now() - t0 }));
+    }
+  });
+  await seed(page, savedGame({ opp: 'rosa', moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6'], result: { result: '0-1', reason: 'resign' } }), SOUND_OFF);
+  await throttle(page, browserName);
+  await page.goto('./');
+  await settled(page);
+  await resetGap(page);
+  await page.click('#go-import');
+  await page.fill('#import-text', text + '*');
+  await expect(page.locator('#import-note')).toHaveText(/ to move, move 61\. The game's 120 moves come with it\.$/);
+  await page.fill('#import-text', text + 'Ke9 *');
+  await expect(page.locator('#import-note')).toHaveText(/isn't a legal move there\.$/);
+  await page.fill('#import-text', '');
+  await page.locator('#import-text').pressSequentially('8/8/8/4k3/8/8/4P3/4K3 w - - 0 1', { delay: 10 });
+  await expect(page.locator('#import-note')).toHaveText('White to move, move 1.');
+  await page.keyboard.press('Escape');
+  await page.click('#continue-game');
+  await expect(page.locator('#home')).not.toHaveClass(/open/);
+  await page.click('#btn-here');
+  await expect(page.locator('#announcer')).toHaveText(/^New game against Rosa from move 3/);
+  const m = await metrics(page), handled = await page.evaluate(() => window.__handled);
+  const reads = handled.filter((h) => h.t === 'input').map((h) => h.ms), here = handled.find((h) => h.t === 'click' && h.id === 'btn-here').ms;
+  const worstDelay = Math.max(...m.input.map((i) => i.delay));
+  console.log(`[${browserName}] import: ${reads.length} input events, the long game read in ${reads.slice(0, 2).map((t) => t.toFixed(1)).join(' and ')} ms, worst ${Math.max(...reads).toFixed(1)} ms; Play here handled in ${here.toFixed(1)} ms; worst input delay ${worstDelay.toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
+  expect(Math.max(...reads)).toBeLessThan(50); // never a long task, even for a long game
+  expect(here).toBeLessThan(BUDGET);
+  expect(worstDelay).toBeLessThan(BUDGET);
+  expect(m.maxGap).toBeLessThan(GAP_BUDGET);
+});
