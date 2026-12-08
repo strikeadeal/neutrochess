@@ -10,6 +10,10 @@ import {
   parseSet, pickPuzzle, dailyPuzzle, dateKey, progress as puzzleProgress, record, scoreOf, firstLook, judgeAlternative,
   goalOf, goalSpoken, nudgeOf, aboutOf, solverColour, PRACTICE, confirmed, asGood, mateAfter,
 } from './puzzle.js';
+import {
+  COURSES, courseById, lineById, lineKey, readLine, moveText, markLearnt, markMissed, markClean, lineState, courseProgress, nextStep,
+  dueText, findCourse,
+} from './course.js';
 import { sound, unlockAudio, resumeAudio, setSoundEnabled } from './sound.js';
 import { LOOK } from './look.js';
 import { pieceUrl } from './pieces.js';
@@ -54,6 +58,7 @@ if (safe) {
 const store = createStore();
 // mode: the Home tab ('solo' or 'duo'); names: two-player names (Player 1, Player 2); turn: the board turns to the player to move.
 // Puzzles (§22): mode 'puzzle' is that Home tab (and what to resume at launch); pdiff and ptheme choose the next puzzle.
+// Courses (§32): mode 'course' resumes the line in progress at launch (Home's Puzzles tab has Courses); course: the last one opened.
 const settings = { sound: true, legal: true, theme: 'sage', flip: false, opp: 'pip', color: 'w', feedback: false, mode: 'solo', names: ['', ''], turn: true, pdiff: 'normal', ptheme: 'any', ...store.loadSettings() };
 let game = null;          // persisted: { id, opp, color, chose, fen, moves[], result, hints, undos, startedAt, endedAt, feedback? }
                           // two-player (§21): { id, mode: 'duo', players: { w, b }, chose, fen, moves[], result, hints, undos, hintsBy, undosBy, ... }
@@ -89,8 +94,11 @@ const opp = () => opponentById(game.opp);
 // So do Story games (§24), played under club rules: no takebacks, no hints, no move feedback.
 const puzzled = () => !!game && game.mode === 'puzzle';
 const story = () => !!game && game.mode === 'story';
-const saveKey = () => (puzzled() ? 'puzzle' : story() ? 'story-game' : 'game');
-const aside = () => puzzled() || story(); // the normal game is in storage, not on screen
+// A course's line (§32) plays the same way as a puzzle, in its own key: no engine, no undo, the opponent's moves from the line.
+const coursed = () => !!game && game.mode === 'course';
+const lesson = () => puzzled() || coursed();
+const saveKey = () => (puzzled() ? 'puzzle' : story() ? 'story-game' : coursed() ? 'course' : 'game');
+const aside = () => lesson() || story(); // the normal game is in storage, not on screen
 
 function persistSettings() { store.saveSettings(settings); }
 
@@ -166,7 +174,7 @@ function cancelEngine() {
 let engineHold = true; // released after the first paint, so launch work never competes with a search
 function maybeEngineMove(retries = 2) {
   // Hidden tabs don't search; returning to the foreground (onVisible -> resync) restarts it.
-  if (engineHold || readOnly || document.hidden || !game || duo() || puzzled() || game.result || pos.side === playerSide()) return;
+  if (engineHold || readOnly || document.hidden || !game || duo() || lesson() || game.result || pos.side === playerSide()) return;
   const token = ++engineToken, o = opp(), t0 = performance.now();
   const gid = game.id, ply = game.moves.length;
   thinking = true;
@@ -175,7 +183,7 @@ function maybeEngineMove(retries = 2) {
     .then((r) => {
       const wait = Math.max(0, o.thinkMs * (0.7 + Math.random() * 0.6) - (performance.now() - t0));
       setTimeout(() => {
-        if (token !== engineToken || game.id !== gid || game.moves.length !== ply || game.result || duo() || puzzled()) return;
+        if (token !== engineToken || game.id !== gid || game.moves.length !== ply || game.result || duo() || lesson()) return;
         thinking = false;
         const m = r.move && pos.moveFromUci(r.move);
         if (m) applyMove(m);
@@ -191,6 +199,7 @@ function maybeEngineMove(retries = 2) {
 
 function requestHint() {
   if (puzzled()) { puzzleHint(); return; }
+  if (coursed()) { courseHelp(); return; }
   if (story()) return; // club rules (§24)
   if (!isPlayerTurn() || viewPly !== null || hintBusy) return;
   if (hint) { announce(`Hint: ${hint.spoken}`); return; }
@@ -239,7 +248,7 @@ function trimAnalysis() { // after undo: the scores for positions that no longer
   a.info.length = n;
 }
 function analyse() {
-  if (engineHold || readOnly || document.hidden || homeOpen || !game || puzzled() || !(game.result || (game.feedback && !story()))) return;
+  if (engineHold || readOnly || document.hidden || homeOpen || !game || lesson() || !(game.result || (game.feedback && !story()))) return;
   const a = analysisOf() || (analysis = { gid: game.id, evals: [], best: [], better: [], second: [], book: [], info: [], busy: false, epoch: 0, fails: 0, checked: {} });
   const i = a.evals.length, n = game.moves.length;
   if (a.busy || a.fails > 2) return; // running, or given up
@@ -324,6 +333,7 @@ const sanHtml = (ply) => { const mk = markAt(ply), g = mk && KIND[mk.kind][1]; r
 let fbShown = '';
 function renderFeedback() {
   if (puzzled()) { renderPuzzleLine(); return; }
+  if (coursed()) { renderCourseLine(); return; }
   let k = game.feedback && !story() && !game.result ? sans.length : 0;
   while (k && moverAt(k - 1) !== playerSide()) k--;
   const mk = k && markAt(k), i = k - 1, n = moveNo(i), white = ((i + startSide()) & 1) === 0;
@@ -362,6 +372,13 @@ function fillReport() {
       : 'Accuracy is how close each side\'s moves came to the engine\'s, out of 100.';
   $('report-rows').innerHTML = `<tr class="acc"><th scope="row">Accuracy</th><td>${done ? pct(acc[me]).replace('%', '') : '…'}</td><td>${done ? pct(acc[me ^ 1]).replace('%', '') : '…'}</td></tr>`
     + CATEGORIES.map((k) => `<tr><th scope="row">${kicon(k)}${KIND[k][0]}</th><td>${count(k, me)}</td><td>${count(k, me ^ 1)}</td></tr>`).join('');
+  // The game's opening, when a course has it (§32): the deepest position of the first 30 plies that's on a course line.
+  const f = game.fen === START_FEN ? findCourse(game.moves) : null, c = f && courseById(f.course), rc = $('report-course');
+  rc.hidden = !c;
+  if (!c) return;
+  const sub = !duo() && game.color === c.side ? 'Open the course' : `Open the course (it teaches ${sideName(c)}’s side)`;
+  $('report-course-name').textContent = `Opening: ${c.name}`; $('report-course-sub').textContent = sub;
+  rc.dataset.course = c.id; rc.setAttribute('aria-label', `Opening: ${c.name}. ${sub}.`);
 }
 function startReview() { // your first key moment, else the game's first, else the first move
   closeSheet(false);
@@ -428,9 +445,10 @@ function adopt(g) {
   game = g;
   if (duo()) { game.players ||= { w: '', b: '' }; game.hintsBy ||= [0, 0]; game.undosBy ||= [0, 0]; }
   if (puzzled()) settlePuzzle();
+  if (coursed()) settleCourse();
   if (story()) { game.feedback = false; if (game.result) settleStory(); } // club rules whatever the save says; progress from a game that ended elsewhere
-  // The feedback line takes its room for the whole game (DECISIONS §20) and every puzzle (§22).
-  const root = document.documentElement, fb = !!game.feedback || puzzled();
+  // The feedback line takes its room for the whole game (DECISIONS §20), every puzzle (§22) and every course line (§32).
+  const root = document.documentElement, fb = !!game.feedback || lesson();
   root.classList.toggle('fb', fb);
   pos = new Position(game.fen);
   sans = [];
@@ -446,10 +464,12 @@ function adopt(g) {
   viewPly = null; selected = -1; hint = null; promoPending = null;
   document.body.classList.remove('reviewing');
   computeLegal();
+  if (coursed()) hint = courseHint();
   renderAll();
   maybeEngineMove();
   analyse();
   if (puzzled()) puzzleStep();
+  if (coursed()) courseStep();
 }
 
 // start (DECISIONS §26): a game from a set position, { by: 'review' | 'fen' | 'pgn', fen, moves }. The moves that led to it
@@ -558,6 +578,7 @@ function rewindMove() {
 
 function applyMove(m, { dropped = false } = {}) {
   if (puzzled()) { puzzleMove(m, { dropped }); return; } // puzzles: judged against the line (DECISIONS §22)
+  if (coursed()) { courseMove(m, { dropped }); return; } // courses: the line's move, or it's taken back (§32)
   if (trying) { attempt(m, dropped); return; } // Try again (§28): judged against the engine's move, and never saved
   const byPlayer = pos.side === playerSide(), mover = pos.side, g = game;
   const { san } = appendMove(m);
@@ -602,7 +623,7 @@ function recordResult() {
 }
 
 function canUndo() {
-  if (!game || readOnly || puzzled() || story()) return false; // a Story game: club rules (§24)
+  if (!game || readOnly || lesson() || story()) return false; // a Story game: club rules (§24)
   const floor = game.from ? game.from.ply : 0; // a game from a set position starts there (§26)
   if (duo()) return game.moves.length > floor; // two players: the last move, whoever made it
   for (let i = floor; i < game.moves.length; i++) if (moverAt(i) === playerSide()) return true;
@@ -662,10 +683,12 @@ function endGame(result, said) {
 // the review has stepped to. A Story game's position becomes a casual game against the same opponent; the Story game and
 // the ladder stay as they are. The finished game keeps its result and its record.
 function canPlayHere() {
+  if (coursed()) return !readOnly && game.cs.done && viewPly === null; // the end of the line (§32)
   return !!game && !!game.result && !readOnly && !puzzled() && !trying && !displayPosition().status();
 }
 function playHere() {
   if (!canPlayHere()) return;
+  if (coursed()) { coursePlayHere(); return; }
   const g = game, start = { by: 'review', fen: g.fen, moves: g.moves.slice(0, viewPly ?? g.moves.length) };
   if (duo()) { newDuo({ ...g.players }, g.chose, start); return; }
   const go = () => newGame(g.opp, g.color, start);
@@ -760,7 +783,7 @@ function startPuzzle(p, { daily = null, rated = true } = {}) {
   game = g;
   persist();
   adopt(g); // the position before the opponent's move; puzzleStep plays it
-  if (motion()) $('scene').animate([{ opacity: 0.3 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+  if (motion()) animateScene([{ opacity: 0.3 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
   applyUpdateIfWaiting(); // between puzzles: an update reloads straight onto this one
 }
 
@@ -940,20 +963,313 @@ function renderPuzzleHome() {
   if (!sel.options.length) sel.innerHTML = '<option value="any">Any theme</option>' + Object.entries(PRACTICE).map(([k, [name]]) => `<option value="${k}">${name}</option>`).join('');
   sel.value = PRACTICE[settings.ptheme] ? settings.ptheme : 'any';
   for (const b of $('diff-pick').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.diff === settings.pdiff));
+  renderCoursesCard();
   setTimeout(loadPuzzles, 300); // in the background, so Start has it
+}
+
+// ---------------------------------------------------------------- courses (DECISIONS §32)
+// A line plays on the game screen as a game with mode 'course', saved in its own key ('course'), as a puzzle is. game.cs:
+// { course, line, kind ('learn' or 'drill'), uci (the line's moves, so a later edit to the course can't break a line in
+// progress), queue (the drill's lines still to come), help (0; 1: the piece is lit; 2: the move is drawn), missed (a wrong
+// move or a hint in this drill, recorded the moment it happens), done, fb (your last move: { san, ok }) }. The opponent's
+// moves come from the line, with the puzzles' timing; nothing asks the engine. Progress is the 'courses' key (store.update).
+let cview = null, coursesFrom = 'Home', coursesGo = null; // the Courses screen: the course open on it (null: the list), and what its button starts
+const courseData = () => store.load('courses');
+const mineAt = (n) => moverAt(n) === playerSide();
+const wrongOn = () => { const n = game.moves.length; return n > 0 && game.moves[n - 1] !== game.cs.uci[n - 1]; }; // a wrong move, waiting to go back
+// The course and line of a save, with the line read (moves, SAN, notes). A line this release doesn't have, or has
+// changed since the save, still plays: its saved moves, without notes.
+function lineOf(g = game) {
+  const c = courseById(g.cs.course), l = lineById(c, g.cs.line), r = l && readLine(c, l);
+  if (r && r.uci.join() === g.cs.uci.join()) return { c, l, r };
+  const p = new Position(g.fen), sans = g.cs.uci.map((u) => { const m = p.moveFromUci(u); if (!m) return u; const t = p.san(m); p.make(m); return t; });
+  return { c: c || { id: g.cs.course, name: 'Course', side: g.color }, l: { id: g.cs.line, name: l ? l.name : 'Line', end: '' }, r: { fen: g.fen, sans, uci: g.cs.uci, notes: [] } };
+}
+// [your moves played, your moves in the line] for a save, after its first n plies.
+function courseCount(g, n = g.moves.length) {
+  const w = g.fen.split(' ')[1] === 'b' ? 1 : 0, me = g.color === 'b' ? 1 : 0;
+  let k = 0, all = 0;
+  g.cs.uci.forEach((_, i) => { if (((w + i) & 1) === me) { all++; if (i < n) k++; } });
+  return [k, all];
+}
+// A move as the notes write it: Black's with an ellipsis.
+const noteSan = (r, i) => (((r.fen.split(' ')[1] === 'b' ? 1 : 0) + i) & 1 ? '…' : '') + r.sans[i];
+// SAN in a note, read the way VoiceOver reads a move (a square alone stays a square).
+const sayNote = (t) => (t || '').replace(/…?((?:[KQRBN][a-h1-8]?x?[a-h][1-8]|[a-h]x[a-h][1-8]|O-O(?:-O)?)[+#]?)/g, (_, san) => spoken(san));
+
+// The note box: n right moves on the board. Before your move in Learn: the opponent's last move and its note (dim), then
+// your move and why. In a drill your move's note shows once you've played it, or when help draws the move; the
+// opponent's notes stay hidden (they'd give the answer away). After a line, what to remember.
+function noteHtml(c, l, r, n, { kind, help = 0, wrong = '', done = false }) {
+  const start = r.fen.split(' ')[1] === 'b' ? 1 : 0, mine = (i) => ((start + i) & 1) === (c.side === 'b' ? 1 : 0);
+  if (done) return `<b>Remember</b> ${l.end}`;
+  if (wrong) return kind === 'learn' ? `Not ${wrong}. In this line, play <b>${noteSan(r, n)}</b>.` : `Not ${wrong}. Try again.`;
+  if (n < r.sans.length && mine(n)) {
+    const them = kind === 'learn' && n > 0 && r.notes[n - 1] ? `<span class="them">${noteSan(r, n - 1)} ${r.notes[n - 1]}</span> ` : '';
+    const level = kind === 'learn' ? 2 : help;
+    if (level === 2) return `${them}${r.notes[n] ? `<b>${noteSan(r, n)}</b> ${r.notes[n]}` : `Play <b>${noteSan(r, n)}</b>.`}`;
+    return level === 1 ? 'The piece to move is lit.' : 'Your move: play the line from memory.';
+  }
+  if (n > 0 && mine(n - 1) && r.notes[n - 1]) return `<b>${noteSan(r, n - 1)}</b> ${r.notes[n - 1]}`;
+  return n ? '' : `<span class="them">${c.name}: ${l.name}.</span>`;
+}
+let noteShown = '';
+function renderCourseLine() {
+  const C = game.cs, { c, l, r } = lineOf(), wrong = wrongOn(), n = game.moves.length - (wrong ? 1 : 0), [k, all] = courseCount(game, n), f = C.fb;
+  const left = f ? `<span class="k-${f.ok ? 'good' : 'mistake'}">${f.san} ${kicon(f.ok ? 'good' : 'mistake')}<b>${f.ok ? 'Right' : 'Not the line'}</b></span>`
+    : `<span>${C.kind === 'learn' ? 'Learn' : 'Drill'} · ${l.name}</span>`;
+  const right = !C.done ? `<span class="pz-goal">Move ${Math.min(k + 1, all)} of ${all}</span>`
+    : C.kind === 'learn' ? '<span class="pz-goal">Line played</span>' : C.missed ? '<span class="k-inaccuracy"><b>Missed</b></span>' : '<span class="k-best"><b>Clean</b></span>';
+  if (left + right !== fbShown) $('feedback').innerHTML = fbShown = left + right;
+  const note = noteHtml(c, l, r, n, { kind: C.kind, help: C.help, wrong: wrong ? sans[n] : '', done: C.done });
+  if (note !== noteShown) $('course-note').innerHTML = noteShown = note;
+}
+function courseStatus() {
+  const C = game.cs;
+  if (C.done) return [C.kind === 'learn' ? 'Next: drill it' : C.queue.length ? `${C.queue.length} more to drill` : 'Line complete', false];
+  if (wrongOn()) return ['Try again', true];
+  return [isPlayerTurn() ? 'Your move' : `${COLOUR[pos.side]} to move`, false];
+}
+// The help on the board for your move: always the arrow in Learn; in a drill, the piece, then the move, after a mistake or Hint.
+function courseHint() {
+  if (!coursed() || !isPlayerTurn()) return null;
+  const C = game.cs, level = C.kind === 'learn' ? 2 : C.help, m = level ? pos.moveFromUci(C.uci[game.moves.length]) : 0;
+  return m ? { from: moveFrom(m), to: level > 1 ? moveTo(m) : -1, spoken: spoken(pos.san(m)) } : null;
+}
+function helpText() { // what VoiceOver hears at your move
+  const C = game.cs, n = game.moves.length, { r } = lineOf(), m = pos.moveFromUci(C.uci[n]);
+  if (!m) return '';
+  const level = C.kind === 'learn' ? 2 : C.help, from = moveFrom(m);
+  if (level === 2) return `Play ${spoken(r.sans[n])}.${r.notes[n] ? ' ' + sayNote(r.notes[n]) : ''}`;
+  return level === 1 ? `The piece to move is lit: the ${PIECE_NAMES[pos.board[from] & 7]} on ${sqName(from)}.` : 'Your move.';
+}
+function lineEndText() {
+  const C = game.cs, { l } = lineOf();
+  return C.kind === 'learn' ? `Line complete. ${sayNote(l.end)} Next: drill it from memory.`
+    : `Line complete${C.missed ? '' : ' with no mistakes'}. ${sayNote(l.end)}${C.queue.length ? ` ${plural(C.queue.length, 'more line')} to drill.` : ''}`;
+}
+function courseIntro() {
+  const C = game.cs, { c, l } = lineOf();
+  return `${C.kind === 'learn' ? 'Learn' : 'Drill'}: ${c.name}, ${l.name}. You play ${game.color === 'w' ? 'white' : 'black'}.${C.done ? ' ' + lineEndText() : isPlayerTurn() ? ' ' + helpText() : ''}`;
+}
+
+// A line, from the start: Learn, or a drill with the lines still to come.
+function startLine(courseId, lineId, kind, queue = []) {
+  const c = courseById(courseId), l = lineById(c, lineId);
+  if (!l) return;
+  const r = readLine(c, l);
+  cancelEngine();
+  pflip = false;
+  const g = {
+    id: 'cs-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), mode: 'course', color: c.side,
+    fen: r.fen, moves: [], result: null, hints: 0, undos: 0, startedAt: Date.now(), endedAt: null,
+    cs: { course: c.id, line: l.id, kind, uci: r.uci.slice(), queue, help: 0, missed: false, done: false, fb: null },
+  };
+  settings.mode = 'course'; settings.course = c.id; persistSettings();
+  store.loadGame('course'); // re-sync revision: starting a line deliberately replaces the one stored
+  if (planning) setPlanning(false, true);
+  game = g;
+  persist();
+  adopt(g); // the opponent's first move, if it's theirs, plays by itself
+  if (motion()) animateScene([{ opacity: 0.3 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+  announce(courseIntro());
+  applyUpdateIfWaiting(); // between lines: an update reloads straight onto this one
+}
+// When a line is adopted (launch, another tab): a wrong move still on the board goes (its takeback was due).
+function settleCourse() {
+  const C = game.cs;
+  let k = 0;
+  while (k < game.moves.length && game.moves[k] === C.uci[k]) k++;
+  game.moves = game.moves.slice(0, k);
+}
+// What happens next, by itself: the opponent's move from the line, or taking back a wrong move. delay: when the last move lands.
+function courseStep(delay = 0) {
+  clearTimeout(ptimer); ptimer = 0;
+  if (!coursed() || homeOpen || readOnly) return;
+  const C = game.cs, n = game.moves.length, gid = game.id;
+  const go = (ms, fn) => { ptimer = setTimeout(() => { ptimer = 0; if (coursed() && game.id === gid && game.moves.length === n && !homeOpen) fn(); }, ms); };
+  if (wrongOn()) { go(delay + PZ.takeback, courseBack); return; }
+  if (C.done || n >= C.uci.length || mineAt(n)) return;
+  go(delay + (n ? PZ.reply : PZ.firstMove), () => courseReply(pos.moveFromUci(C.uci[n])));
+}
+function courseReply(m) { // the opponent's move
+  const C = game.cs, n = game.moves.length, mover = pos.side, { r } = lineOf();
+  const { san } = appendMove(m);
+  selected = -1; ptint = null;
+  const end = n + 1 === C.uci.length;
+  if (end) finishLine();
+  hint = courseHint();
+  persist();
+  computeLegal();
+  const land = viewPly === null ? renderBoard({ animate: true, move: m }) : 0;
+  renderMoves(); renderCaptures(); renderStatus(); renderButtons();
+  later(land, () => { sound.move(san); if (end) sound.end(true); });
+  const note = C.kind === 'learn' && r.notes[n] ? ` ${sayNote(r.notes[n])}` : '';
+  announce(`${COLOUR[mover]} played ${spoken(san)}.${note} ${end ? lineEndText() : helpText()}`);
+  courseStep(land);
+}
+// Your move: the line's, or it's taken back. In Learn that's all; in a drill it's a miss, and the help goes up a step.
+function courseMove(m, { dropped = false } = {}) {
+  const C = game.cs, i = game.moves.length, gid = game.id, to = moveTo(m), { r } = lineOf();
+  const { san, uci } = appendMove(m);
+  const ok = uci === C.uci[i], end = ok && i + 1 === C.uci.length;
+  selected = -1; hint = null;
+  ptint = { sq: to, ok };
+  C.fb = { san, ok };
+  if (ok) C.help = 0;
+  else if (C.kind === 'drill') { C.help = Math.min(2, C.help + 1); missLine(); }
+  if (end) finishLine();
+  persist();
+  computeLegal();
+  const land = viewPly === null ? renderBoard({ animate: !dropped, move: m, dropped }) : 0;
+  renderMoves(); renderCaptures(); renderStatus(); renderButtons();
+  later(land, () => { if (!coursed() || game.id !== gid) return; sound.move(san); if (!ok) sound.error(true); else if (end) sound.end(true); });
+  const note = ok && C.kind === 'drill' && r.notes[i] ? ` ${sayNote(r.notes[i])}` : '';
+  announce(ok ? `${spoken(san)}: right.${note}${end ? ' ' + lineEndText() : ''}` : `Not ${spoken(san)}.${C.kind === 'learn' ? ` In this line, play ${spoken(r.sans[i])}.` : ''}`);
+  courseStep(land);
+}
+function courseBack() { // the wrong move goes back; then the help it earned shows
+  rewindMove();
+  ptint = null; selected = -1;
+  hint = courseHint();
+  persist();
+  computeLegal();
+  renderBoard({ animate: true }); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
+  announce(helpText());
+}
+function missLine() { // recorded at once, so leaving the line can't undo it
+  const C = game.cs;
+  if (C.missed) return;
+  C.missed = true;
+  store.update('courses', (d) => markMissed(d, lineKey(C.course, C.line), Date.now()));
+}
+function finishLine() {
+  const C = game.cs, key = lineKey(C.course, C.line), at = Date.now();
+  C.done = true; game.result = { result: '*', reason: 'course' }; game.endedAt = at;
+  if (C.kind === 'learn') store.update('courses', (d) => markLearnt(d, key, at));
+  else if (!C.missed) store.update('courses', (d) => markClean(d, key, at));
+  else if (!C.queue.includes(C.line)) C.queue.push(C.line); // missed: once more, at the end of this drill
+}
+// Hint: in Learn it says the move again; in a drill, the piece, then the move (a miss, as a wrong move is).
+function courseHelp() {
+  const C = game.cs;
+  if (game.result || !isPlayerTurn() || viewPly !== null) return;
+  if (C.kind === 'drill' && C.help < 2) { C.help++; game.hints++; missLine(); persist(); }
+  hint = courseHint();
+  renderBoard(); renderStatus(); renderButtons();
+  announce(`Hint: ${helpText()}`);
+}
+function retryLine() { const C = game.cs; startLine(C.course, C.line, C.kind, C.queue.filter((x) => x !== C.line)); }
+// Next, after a line: drill it (after Learn), the drill's next line, or back to the course.
+function nextLine() {
+  const C = game.cs;
+  if (!C.done) return;
+  if (C.kind === 'learn') startLine(C.course, C.line, 'drill');
+  else if (C.queue.length) startLine(C.course, C.queue[0], 'drill', C.queue.slice(1));
+  else openCourses(C.course);
+}
+const nextLabel = (C) => (C.kind === 'learn' ? 'Next: drill this line' : C.queue.length ? 'Next line' : 'Back to the course');
+// Play here (§26) from the end of the line: a game against Home's opponent, with your colour, not recorded.
+function coursePlayHere() {
+  const g = game, go = () => newGame(settings.opp, g.color, { by: 'course', fen: g.fen, moves: g.moves.slice() });
+  const kept = store.loadGame().game; // the game in progress is in storage while a line is on screen
+  if (kept && !kept.result && kept.moves.length) { abandoned = go; openSheet('sheet-abandon'); return; }
+  go();
+}
+
+// ---- the Courses screen: the list, or one course with its lines. Over Home, or over the game after a drill.
+function openCourses(id = null) {
+  cview = courseById(id) ? id : null;
+  if (cview && settings.course !== cview) { settings.course = cview; persistSettings(); }
+  coursesFrom = homeOpen ? 'Home' : 'Game';
+  openSub('courses');
+}
+function coursesBack() { // from a course to the list; from the list, away
+  if (!cview) { closeSub(); return; }
+  const id = cview;
+  cview = null;
+  renderCourses();
+  $('courses-body').querySelector(`[data-course="${id}"]`)?.focus({ preventScroll: true });
+}
+const keyPosition = (c) => { const p = new Position(); for (const t of c.key.split(' ')) p.make(p.moveFromSan(t)); return p; };
+const sideName = (c) => (c.side === 'w' ? 'White' : 'Black');
+function stepOf(c, data, now) { // what the course's button starts: [label, sub, go]
+  const cur = (() => { const s = coursed() ? game : store.loadGame('course').game; return s && s.cs && !s.cs.done && s.cs.course === c.id ? s : null; })();
+  if (cur) { const l = lineById(c, cur.cs.line); return [`Continue · ${l ? l.name : 'your line'}`, `${c.name} · ${cur.cs.kind === 'learn' ? 'learning' : 'drilling'}`, resumeCourse]; }
+  const st = nextStep(data, c, now), first = st.lines[0], n = st.lines.length;
+  if (st.kind === 'learn') { const l = lineById(c, first); return [`Learn · ${l.name}`, `${c.name} · line ${c.lines.indexOf(l) + 1} of ${c.lines.length}`, () => startLine(c.id, first, 'learn')]; }
+  const go = () => startLine(c.id, first, 'drill', st.lines.slice(1));
+  return st.due ? [`Drill ${n} due line${n === 1 ? '' : 's'}`, c.name, go] : [n === 1 ? 'Drill the line again' : `Drill all ${n} lines`, `${c.name} · nothing due`, go];
+}
+function renderCourses() {
+  const data = courseData(), now = Date.now(), c = courseById(cview), back = $('courses').querySelector('[data-back]');
+  back.querySelector('span').textContent = c ? 'Courses' : coursesFrom;
+  back.setAttribute('aria-label', c ? 'Back to courses' : `Back to ${coursesFrom.toLowerCase()}`);
+  $('courses-title').textContent = c ? c.name : 'Courses';
+  let target = c;
+  if (!c) {
+    const rows = COURSES.filter((x) => x.kind === 'opening').map((x) => {
+      const p = courseProgress(data, x, now), moves = moveText(x.key.split(' '));
+      const prog = p.complete ? `Complete${p.due ? ` · ${p.due} due` : ''}` : p.started ? `${p.learnt} of ${p.lines} lines learnt${p.due ? ` · ${p.due} due` : ''}` : `${p.lines} lines · not started`;
+      return `<li><button class="rung course-row${p.complete ? ' climbed' : ''}" data-course="${x.id}" aria-label="${x.name}, for ${sideName(x)}: ${moves}. ${prog}.">`
+        + `<span class="thumb" aria-hidden="true">${thumb(keyPosition(x).board, x.side === 'b')}</span>`
+        + `<span class="rung-text"><span class="rung-name">${x.name}</span><small>${sideName(x)} · ${moves}</small><small class="cr-prog">${prog}</small></span>`
+        + (p.complete ? '<i class="rung-won" aria-hidden="true"></i>' : p.due ? `<b class="rung-next" aria-hidden="true">${p.due} due</b>` : '') + '</button></li>';
+    }).join('');
+    $('courses-body').innerHTML = '<p class="note">Learn a line move by move, then play it from memory. Lines you know come back for a drill after 1, 3, 7, 14 and 30 days.</p>'
+      + `<section aria-labelledby="cs-openings"><h3 class="rec-head" id="cs-openings">Openings</h3><ul class="courses-list">${rows}</ul></section>`;
+    // The button: the course with a line most overdue, else the last one opened, else the first.
+    const due = COURSES.map((x) => ({ x, q: nextStep(data, x, now) })).filter((e) => e.q.kind === 'drill' && e.q.due);
+    target = due.length ? due.sort((a, b) => data.lines[lineKey(a.x.id, a.q.lines[0])].due - data.lines[lineKey(b.x.id, b.q.lines[0])].due)[0].x : courseById(settings.course) || COURSES[0];
+  } else {
+    const p = courseProgress(data, c, now), moves = moveText(c.key.split(' '));
+    const status = p.complete ? `Complete: all ${p.lines} lines learnt.${p.due ? ` ${plural(p.due, 'line')} due for a drill.` : ''}`
+      : p.started ? `${p.learnt} of ${p.lines} lines learnt.${p.due ? ` ${plural(p.due, 'line')} due for a drill.` : ''}` : `${p.lines} lines. Learn one, then drill it from memory.`;
+    const rows = c.lines.map((l, i) => {
+      const st = lineState(data, lineKey(c.id, l.id), now), r = readLine(c, l), mine = courseCount({ fen: r.fen, color: c.side, cs: { uci: r.uci } }, 0)[1];
+      const small = st.state === 'new' ? `New · ${plural(mine, 'move')} to learn` : !st.done ? 'Played through · drill it to learn it'
+        : st.state === 'due' ? 'Learnt · due for a drill' : `Learnt · next drill ${dueText(st.due, now)}`;
+      return `<li class="line-item"><button class="rung${st.done ? ' climbed' : ''}" data-line="${l.id}" aria-label="${l.name}. ${small}. ${st.state === 'new' ? 'Learn it' : 'Drill it'}.">`
+        + `<span class="rung-no" aria-hidden="true">${i + 1}</span><span class="rung-text"><span class="rung-name">${l.name}</span><small>${small}</small></span>`
+        + (st.state === 'due' ? '<b class="rung-next" aria-hidden="true">Due</b>' : st.done ? '<i class="rung-won" aria-hidden="true"></i>' : '') + '</button>'
+        + (st.state === 'new' ? '' : `<button class="relearn" data-learn="${l.id}" aria-label="Learn ${l.name} again">Learn again</button>`) + '</li>';
+    }).join('');
+    $('courses-body').innerHTML = `<div class="course-head"><span class="thumb" aria-hidden="true">${thumb(keyPosition(c).board, c.side === 'b')}</span>`
+      + `<div><p class="course-side">You play ${sideName(c)}</p><p class="course-moves">${moves}</p></div></div>`
+      + `<p class="course-about">${c.about}</p><p class="ladder-status">${status}</p>`
+      + `<section aria-labelledby="cs-lines"><h3 class="rec-head" id="cs-lines">Lines</h3><ul class="rungs lines-list">${rows}</ul></section>`;
+  }
+  const [label, sub, go] = stepOf(target, data, now);
+  coursesGo = go;
+  $('courses-play-label').textContent = label; $('courses-play-sub').textContent = sub;
+  $('courses-play').setAttribute('aria-label', `${label}. ${sub}.`);
+}
+// Leaving the Courses screen for the board: over Home, Home closes too.
+function fromCourses(go) { closeSub(false); if (homeOpen) closeHome(go); else go(); }
+const resumeCourse = () => { const go = () => { if (!coursed()) { const s = store.loadGame('course').game; if (s) { adopt(s); announce(courseIntro()); } } }; if (homeOpen) closeHome(go); else go(); };
+// Home's card in the Puzzles tab.
+function renderCoursesCard() {
+  const data = courseData(), now = Date.now(), ps = COURSES.map((c) => courseProgress(data, c, now)), sum = (k) => ps.reduce((a, p) => a + p[k], 0);
+  $('courses-sub').textContent = sum('due') ? `${plural(sum('due'), 'line')} due for a drill` : sum('learnt') ? `${sum('learnt')} of ${sum('lines')} lines learnt` : `${COURSES.length} courses · learn a line, then drill it`;
+  $('go-courses').setAttribute('aria-label', `Opening courses. ${$('courses-sub').textContent}.`);
 }
 
 const M = LOOK.motion;
 document.documentElement.style.setProperty('--mark', LOOK.plan.mark);
 const motion = () => !reducedMotion.matches;
 const later = (ms, fn) => (ms > 0 ? setTimeout(fn, ms) : fn());
+// Every animation of the board's scene starts with a style change of the scene's own. Without it, Chromium animated the
+// scene from a style that still carried the inert of a sheet or screen closed since (the result card, then Rematch, then
+// the board's turn), and no square took a tap until something restyled it (duo.spec's rematch test).
+let sceneN = 0;
+const animateScene = (frames, opts) => { const sc = $('scene'); sc.style.setProperty('--n', ++sceneN); return sc.animate(frames, opts); };
 const sqEls = [];
 let pcs = [];
 let spinning = null;
 // Two-player games (§21): with Turn the board on, the side at the bottom (`seat`) follows the player to move once
 // each move lands; with it off, the board is fixed (White at the bottom, and Flip works as usual).
 let seat = WHITE;
-const flipped = () => (!game ? settings.flip : duo() ? (settings.turn ? seat === BLACK : settings.flip) : (game.color === 'b') !== (puzzled() ? pflip : settings.flip));
+const flipped = () => (!game ? settings.flip : duo() ? (settings.turn ? seat === BLACK : settings.flip) : (game.color === 'b') !== (lesson() ? pflip : settings.flip));
 const bottomSide = () => (flipped() ? BLACK : WHITE);
 const sqAt = (v) => (flipped() ? (v >> 3) * 16 + (7 - (v & 7)) : (7 - (v >> 3)) * 16 + (v & 7));
 const visOf = (sq) => (flipped() ? { x: 7 - (sq & 7), y: sq >> 4 } : { x: sq & 7, y: 7 - (sq >> 4) });
@@ -1098,7 +1414,7 @@ function syncPieces2d(board, animate, move, dropped) {
 
 function flipBoard() {
   selected = -1;
-  if (duo() && settings.turn) seat ^= 1; else if (puzzled()) pflip = !pflip; else { settings.flip = !settings.flip; persistSettings(); }
+  if (duo() && settings.turn) seat ^= 1; else if (lesson()) pflip = !pflip; else { settings.flip = !settings.flip; persistSettings(); }
   reoriented();
   announce(`Board flipped. ${COLOUR[bottomSide()]} is at the bottom.`);
 }
@@ -1107,7 +1423,7 @@ function reoriented() { coordKey = ''; renderBoard(); renderOpponent(); renderCa
 // exactly where the turned board draws them. Compositor-only (transforms), and any tap finishes it at once.
 function turn2d(ms, done) {
   const b = $('board'), easing = 'cubic-bezier(.45,0,.25,1)';
-  const anims = [$('scene').animate([{ transform: 'none' }, { transform: 'rotate(90deg) scale(0.72)' }, { transform: 'rotate(180deg)' }], { duration: ms, easing })]; // smaller mid-turn, so its corners stay inside the frame
+  const anims = [animateScene([{ transform: 'none' }, { transform: 'rotate(90deg) scale(0.72)' }, { transform: 'rotate(180deg)' }], { duration: ms, easing })]; // smaller mid-turn, so its corners stay inside the frame
   for (const it of pcs) anims.push(it.el.animate([{ transform: it.el.style.transform }, { transform: `${it.el.style.transform} rotate(-180deg)` }], { duration: ms, easing }));
   b.classList.add('spinning');
   const end = () => { if (!spinning) return; spinning = null; for (const a of anims) a.cancel(); b.classList.remove('spinning'); done(); };
@@ -1118,7 +1434,7 @@ function turnTo(side) {
   if (seat === side) return;
   if (spinning) spinning.finish();
   const done = () => { seat = side; reoriented(); };
-  if (!motion()) { done(); $('scene').animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); }
+  if (!motion()) { done(); animateScene([{ opacity: 0.25 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); }
   else turn2d(M.turn2d, done);
 }
 // After a move (or an undo) lands, the board turns to the player to move. Not while a finger is on the board or the
@@ -1219,6 +1535,15 @@ function renderOpponent() {
     $('me-dot').className = 'side-dot ' + game.color;
     $('opp-panel').setAttribute('aria-label', `Puzzle, rated ${P.rating}`);
     $('me-panel').setAttribute('aria-label', 'You');
+  } else if (coursed()) { // the top panel is the course (the other side's king), with Learn or Drill
+    const { c } = lineOf(), kind = game.cs.kind === 'learn' ? 'Learn' : 'Drill';
+    $('opp-avatar').innerHTML = `<span class="seat-king p-${game.color === 'w' ? 'b' : 'w'}k"></span>`;
+    $('opp-name').textContent = c.name;
+    chip.textContent = kind; chip.hidden = false;
+    $('me-name').textContent = 'You';
+    $('me-dot').className = 'side-dot ' + game.color;
+    $('opp-panel').setAttribute('aria-label', `${c.name}, ${kind.toLowerCase()}`);
+    $('me-panel').setAttribute('aria-label', 'You');
   } else {
     const o = opp();
     $('opp-avatar').innerHTML = avatarSvg(o);
@@ -1230,7 +1555,7 @@ function renderOpponent() {
     $('me-panel').setAttribute('aria-label', 'You');
   }
   // Two players: every move is announced with the names, so the status line isn't a second live region.
-  $('status').setAttribute('aria-live', duo() || puzzled() ? 'off' : 'polite'); // puzzles announce every step themselves
+  $('status').setAttribute('aria-live', duo() || lesson() ? 'off' : 'polite'); // puzzles and courses announce every step themselves
   renderSeats();
 }
 // The panel beside each army belongs to that side (B5): when the board shows the opponent's colour at the bottom,
@@ -1240,6 +1565,7 @@ function renderSeats() {
   root.classList.toggle('swap', !!game && !duo() && bottomSide() !== playerSide()); // two players: the panels are seats
   root.classList.toggle('duo', duo());
   root.classList.toggle('pz', puzzled());
+  root.classList.toggle('course', coursed());
   root.classList.toggle('story', story());
   root.classList.toggle('boss', story() && rungIndex(game.opp) === BOSS); // the last door (§24): a darker table behind Neutro
 }
@@ -1252,7 +1578,7 @@ function renderStatus() {
   if (!game) return;
   const bubble = $('opp-bubble');
   const mk = markAt(shownPly());
-  const line = trying ? tryLine(trying) : mk ? caption(mk) : duo() ? '' : puzzled() ? puzzleBubble() : bubbleText; // the strip shows the move; two players: review captions only
+  const line = trying ? tryLine(trying) : mk ? caption(mk) : duo() || coursed() ? '' : puzzled() ? puzzleBubble() : bubbleText; // the strip shows the move; two players: review captions only
   bubble.classList.toggle('thinking', thinking);
   renderFeedback();
   bubble.classList.toggle('quiet', !thinking && !line);
@@ -1261,6 +1587,7 @@ function renderStatus() {
   let text = '', alert = false;
   if (viewPly !== null) text = `Move ${viewPly} of ${game.moves.length}`;
   else if (puzzled()) [text, alert] = puzzleStatus();
+  else if (coursed()) [text, alert] = courseStatus();
   else if (game.result) text = resultText().title;
   else if (thinking) text = `${opp().name} is thinking…`;
   else if (duo()) { // the player at the bottom is "you"; on a fixed board the one at the top may be to move
@@ -1274,23 +1601,27 @@ function renderStatus() {
   $('opp-panel').classList.toggle('to-move', turnTop);
   $('me-panel').classList.toggle('to-move', duo() && !game.result && !turnTop);
   $('return-live').hidden = viewPly === null;
-  $('show-result').hidden = !game.result || viewPly !== null || puzzled(); // §27: the result card, a tap away from the final board
+  $('show-result').hidden = !game.result || viewPly !== null || lesson(); // §27: the result card, a tap away from the final board
   st.hidden = viewPly !== null;
   document.body.dataset.state = !game ? 'none' : game.result ? 'over' : thinking ? 'thinking' : isPlayerTurn() ? 'player' : 'waiting';
 }
 
 function renderButtons() {
-  const live = game && !readOnly, pz = puzzled(), P = pz && game.pz;
+  const live = game && !readOnly, pz = puzzled(), P = pz && game.pz, cz = coursed(), C = cz && game.cs, ls = pz || cz;
   // Puzzles (§22): Solution (Retry once it's over) in Resign's place, Next in Undo's. Plan's Erase takes the last place.
-  $('btn-resign').hidden = pz || !!game?.result; $('btn-solution').hidden = !pz || !!P.done; $('btn-retry').hidden = !pz || !P.done;
-  $('btn-here').hidden = pz || !game?.result; $('btn-here').disabled = !canPlayHere(); // once the game is over, Play here takes Resign's place (§26)
+  // Courses (§32): Retry and Next throughout (Next once the line is over), and Play here in Hint's place after it.
+  $('btn-resign').hidden = ls || !!game?.result; $('btn-solution').hidden = !pz || !!P.done; $('btn-retry').hidden = !cz && (!pz || !P.done);
+  $('btn-here').hidden = cz ? !C.done : pz || !game?.result; $('btn-here').disabled = !canPlayHere(); // once the game is over, Play here takes Resign's place (§26)
   // Story (§24): club rules, so no Hint or Undo at all (a button that never works would be a dead one).
-  $('btn-undo').hidden = pz || story() || planning; $('btn-next').hidden = !pz || planning; $('btn-erase').hidden = !planning;
-  $('btn-hint').hidden = story() || (!pz && !!game?.result); $('btn-try').hidden = pz || !game?.result; // after the game, Try again takes Hint's place (§28)
+  $('btn-undo').hidden = ls || story() || planning; $('btn-next').hidden = !ls || planning; $('btn-erase').hidden = !planning;
+  $('btn-hint').hidden = story() || (cz ? C.done : !pz && !!game?.result); $('btn-try').hidden = ls || !game?.result; // after the game, Try again takes Hint's place (§28)
   $('btn-try').disabled = !trying && !retryAt(viewPly);
   $('btn-resign').disabled = !live || !!game.result;
   $('btn-solution').disabled = !live || !pz || viewPly !== null;
-  $('btn-next').classList.toggle('ready', !!P && !!P.done);
+  $('btn-retry').disabled = !live;
+  $('btn-next').disabled = cz && (!live || !C.done);
+  $('btn-next').classList.toggle('ready', (!!P && !!P.done) || (cz && C.done));
+  if (cz) $('btn-next').setAttribute('aria-label', C.done ? nextLabel(C) : 'Next, after this line'); else $('btn-next').removeAttribute('aria-label');
   $('btn-hint').disabled = !live || !isPlayerTurn() || viewPly !== null || !!judging;
   $('btn-hint').classList.toggle('busy', hintBusy);
   $('btn-undo').disabled = !canUndo();
@@ -1373,7 +1704,7 @@ function hitSq(x, y) {
   return vx < 0 || vx > 7 || vy < 0 || vy > 7 ? -1 : sqAt(vy * 8 + vx);
 }
 
-function select(sq) { selected = sq; hint = null; renderBoard(); }
+function select(sq) { selected = sq; if (!coursed()) hint = null; renderBoard(); } // a course's arrow stays while you move
 function deselect() { if (selected < 0) return; selected = -1; renderBoard(); }
 
 function tapSquare(sq) {
@@ -1387,7 +1718,7 @@ function tapSquare(sq) {
 // toast (a polite live region, so VoiceOver hears it once). Only where moves are rated as you play: a game with move
 // feedback, a puzzle, Try again. Any other refusal, and every other game, stays quiet.
 function sayWhy(from, to) {
-  if (!game.feedback && !puzzled() && !trying) return;
+  if (!game.feedback && !lesson() && !trying) return;
   const p = displayPosition();
   if (p.wouldBeInCheck(from, to)) toast(p.inCheck() ? 'Your king would still be in check.' : 'That would put your king in check.');
 }
@@ -1618,7 +1949,7 @@ function updateInert() {
   const sc = !!scene; // a story card is over everything but the sheets
   $('game').inert = homeOpen || !!subOpen || !!sheetOpen || sc;
   $('home').inert = !!subOpen || !!sheetOpen || sc;
-  for (const id of ['records', 'settings', 'story']) $(id).inert = id !== subOpen || !!sheetOpen || sc;
+  for (const id of ['records', 'settings', 'story', 'courses']) $(id).inert = id !== subOpen || !!sheetOpen || sc;
   $('story-scene').inert = !sc || !!sheetOpen;
 }
 
@@ -1658,7 +1989,7 @@ function openHome(focus = true, tab = null) {
   clearTimeout(ptimer); ptimer = 0; // a puzzle's next step waits too
   settleTurn();
   homeOpen = true;
-  homeMode = tab || (game ? (duo() ? 'duo' : puzzled() ? 'puzzle' : 'solo') : homeMode);
+  homeMode = tab || (game ? (duo() ? 'duo' : lesson() ? 'puzzle' : 'solo') : homeMode); // courses live in the Puzzles tab
   renderHome();
   $('home').classList.add('open');
   $('home').querySelector('.screen-scroll').scrollTop = 0;
@@ -1674,9 +2005,10 @@ function closeHome(then = null) {
   updateInert();
   if (then) then();
   // Launch resumes what was on screen last (§22), so the remembered tab follows it.
-  const m = !game ? settings.mode : puzzled() ? 'puzzle' : duo() ? 'duo' : story() ? 'story' : 'solo';
+  const m = !game ? settings.mode : puzzled() ? 'puzzle' : coursed() ? 'course' : duo() ? 'duo' : story() ? 'story' : 'solo';
   if (settings.mode !== m) { settings.mode = m; persistSettings(); }
   if (puzzled()) puzzleStep();
+  if (coursed()) courseStep();
   analyse();
 }
 // The Continue cards: the game (on screen, or saved while a puzzle is on screen) and the puzzle (on screen, or saved).
@@ -1689,7 +2021,7 @@ function resumeStory() { // from Home or the ladder: back to the Story game, on 
   if (homeOpen) closeHome(go); else { go(); closeHome(); }
 }
 
-let homeOpp = settings.opp, homeColor = settings.color, homeMode = ['duo', 'puzzle'].includes(settings.mode) ? settings.mode : 'solo';
+let homeOpp = settings.opp, homeColor = settings.color, homeMode = ['duo', 'puzzle'].includes(settings.mode) ? settings.mode : settings.mode === 'course' ? 'puzzle' : 'solo';
 // Two-player records group named opponents in either colour. Records keeps the first
 // spelling and order seen for each pair. Home displays the names as entered.
 function pairKey(a, b) {
@@ -1843,8 +2175,8 @@ function fillResume(el, g, position, kick, title, meta, label) {
   el.hidden = false;
 }
 function renderResume() {
-  const cg = $('continue-game'), cp = $('continue-puzzle'), cs = $('continue-story');
-  cg.hidden = cp.hidden = cs.hidden = true;
+  const cg = $('continue-game'), cp = $('continue-puzzle'), cs = $('continue-story'), cc = $('continue-course');
+  cg.hidden = cp.hidden = cs.hidden = cc.hidden = true;
   const g = aside() ? store.loadGame().game : game;
   if (g) {
     const p = resumePosition(g), n = p.n;
@@ -1871,8 +2203,15 @@ function renderResume() {
     const meta = res ? `${res} · ${plural(Math.ceil(n / 2), 'move')}` : n ? `Move ${Math.floor(n / 2) + 1} · ${you}` : `Not started · ${you}`;
     fillResume(cs, sg, p, `Story · ${rungOf(o.id)}`, `You v ${o.name}`, meta, `${res ? 'Back to your last Story game' : 'Continue your Story game'}, against ${o.name}, ${rungOf(o.id).toLowerCase()}. ${meta}.`);
   }
+  // A course's line (§32): the one on screen, or one in progress.
+  const cl = coursed() ? game : (() => { const s = store.loadGame('course').game; return s && s.cs && !s.cs.done ? s : null; })();
+  if (cl) {
+    const C = cl.cs, { c, l } = lineOf(cl), [k, all] = courseCount(cl, Math.min(cl.moves.length, C.uci.length)), kind = C.kind === 'learn' ? 'Learn' : 'Drill';
+    const meta = C.done ? 'Line complete' : k ? `Move ${Math.min(k + 1, all)} of ${all}` : 'Not started';
+    fillResume(cc, cl, resumePosition(cl), `Course · ${c.name}`, `${kind}: ${l.name}`, meta, `${C.done ? 'Back to' : 'Continue'} ${c.name}, ${kind.toLowerCase()}: ${l.name}. ${meta}.`);
+  }
   // What's on screen comes first. Moved only when the order changes: moving a focused card drops its focus.
-  const cards = puzzled() ? [cp, cg, cs] : story() ? [cs, cg, cp] : [cg, cp, cs];
+  const cards = puzzled() ? [cp, cg, cs, cc] : story() ? [cs, cg, cp, cc] : coursed() ? [cc, cg, cp, cs] : [cg, cp, cs, cc];
   const now = $('resume').querySelectorAll('.resume-card');
   if (cards.some((c, i) => now[i] !== c)) $('resume-title').after(...cards);
   const shown = [...$('resume').querySelectorAll('.resume-card:not([hidden])')];
@@ -1902,6 +2241,7 @@ function openSub(id) {
   if (id === 'settings') { $('settings-body').append($('settings-list')); fillOptions(); }
   if (id === 'records') requestAnimationFrame(renderRecords); // the screen opens at once; its tables (eight portraits) follow in the next frame, while it slides in
   if (id === 'story') requestAnimationFrame(renderLadder); // the same, for the ten plates
+  if (id === 'courses') requestAnimationFrame(renderCourses); // and the courses' boards
   const el = $(id);
   el.querySelector('[data-back] span').textContent = from;
   el.querySelector('[data-back]').setAttribute('aria-label', `Back to ${from.toLowerCase()}`);
@@ -2083,8 +2423,8 @@ function fillOptions() {
   $('opt-turn-row').hidden = !duo();
   $('opt-turn').checked = settings.turn;
   $('opt-flip').disabled = !game;
-  $('opt-share').disabled = !game || !game.moves.length || puzzled();
-  $('opt-report').disabled = !game || !game.result || readOnly || puzzled();
+  $('opt-share').disabled = !game || !game.moves.length || lesson();
+  $('opt-report').disabled = !game || !game.result || readOnly || lesson();
 }
 
 function fillGameOver() {
@@ -2243,6 +2583,12 @@ function resync() {
     else if (!homeOpen) puzzleStep(); // re-arm a step lost while suspended
     return;
   }
+  if (coursed()) { // the course key
+    const { game: s } = store.loadGame('course');
+    if (s && (s.id !== game.id || s.moves.length !== game.moves.length || !!s.cs?.done !== !!game.cs.done)) adopt(s);
+    else if (!homeOpen) courseStep(); // re-arm a step lost while suspended
+    return;
+  }
   const { game: stored, newer } = store.loadGame(saveKey());
   if (newer) { goReadOnly(); return; }
   if (stored && game && stored.id === game.id && stored.moves.length === game.moves.length && !!stored.result === !!game.result) {
@@ -2284,8 +2630,8 @@ function wire() {
   $('btn-undo').addEventListener('click', undo);
   $('btn-here').addEventListener('click', playHere);
   $('btn-solution').addEventListener('click', showSolution);
-  $('btn-retry').addEventListener('click', retryPuzzle);
-  $('btn-next').addEventListener('click', () => nextPuzzle());
+  $('btn-retry').addEventListener('click', () => (coursed() ? retryLine() : retryPuzzle()));
+  $('btn-next').addEventListener('click', () => (coursed() ? nextLine() : nextPuzzle()));
   $('resign-confirm').addEventListener('click', () => { closeSheet(false); resign(); });
   $('scrim').addEventListener('click', () => closeSheet());
   for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => closeSheet());
@@ -2300,7 +2646,27 @@ function wire() {
   $('beat-skip').addEventListener('click', skipBeats);
   $('continue-story').addEventListener('click', resumeStory);
   $('go-settings').addEventListener('click', () => openSub('settings'));
-  for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', () => closeSub());
+  for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', () => (subOpen === 'courses' ? coursesBack() : closeSub()));
+  // Courses (§32)
+  $('go-courses').addEventListener('click', () => openCourses());
+  $('continue-course').addEventListener('click', resumeCourse);
+  $('courses-play').addEventListener('click', () => { const go = coursesGo; if (go) fromCourses(go); });
+  $('courses-body').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.course) { // a course: its own view, on the same screen
+      cview = b.dataset.course; settings.course = cview; persistSettings();
+      renderCourses();
+      $('courses-body').scrollTop = 0;
+      $('courses-title').focus({ preventScroll: true });
+      return;
+    }
+    const c = courseById(cview), id = b.dataset.learn || b.dataset.line;
+    if (!c || !id) return;
+    const kind = b.dataset.learn || lineState(courseData(), lineKey(c.id, id)).state === 'new' ? 'learn' : 'drill';
+    fromCourses(() => startLine(c.id, id, kind));
+  });
+  $('report-course').addEventListener('click', () => { closeSheet(false); openCourses($('report-course').dataset.course); });
   $('continue-game').addEventListener('click', resumeGame);
   $('continue-puzzle').addEventListener('click', resumePuzzle);
   $('opt-flip').addEventListener('click', () => { closeSheet(); flipBoard(); });
@@ -2416,7 +2782,7 @@ function wire() {
     if (promoPending) { closePromo(); selected = -1; renderBoard(); }
     else if (sheetOpen) closeSheet();
     else if (scene) closeScene();
-    else if (subOpen) closeSub();
+    else if (subOpen) { if (subOpen === 'courses') coursesBack(); else closeSub(); }
     else if (homeOpen && game) closeHome();
   });
   // Audio starts inside a tap (and restarts after iOS suspends it): on iOS that's touchend or click, not pointerdown.
@@ -2433,7 +2799,11 @@ function wire() {
   addEventListener('pageshow', (e) => { if (e.persisted) onVisible(); });
   addEventListener('storage', (e) => {
     if (e.key === store.key(saveKey()) && !drag && !promoPending) resync();
-    if (homeOpen && ['game', 'puzzle', 'story-game'].some((k) => e.key === store.key(k))) refreshResume(); // N3: the keys the cards read
+    if (homeOpen && ['game', 'puzzle', 'story-game', 'course'].some((k) => e.key === store.key(k))) refreshResume(); // N3: the keys the cards read
+    if (e.key === store.key('courses') || e.key === store.key('course')) { // another tab's progress, or its line
+      if (subOpen === 'courses') renderCourses();
+      if (homeOpen && homeMode === 'puzzle') renderCoursesCard();
+    }
     if (e.key === store.key('puzzles') && homeOpen && homeMode === 'puzzle') renderPuzzleHome(); // another tab's progress
     if ((e.key === store.key('story') || e.key === store.key('story-game')) && subOpen === 'story' && !scene) renderLadder();
     if (e.key === store.key('story') && scene && scene.beats[scene.at].kind === 'challenge') showBeat(true); // its colour follows the other tab's games
@@ -2472,6 +2842,21 @@ function exposeForTests() {
     // Story (§24): the game on screen, progress, the card showing; and ending the Story game on screen with a given result.
     story: () => ({ game: story() ? { id: game.id, opp: game.opp, color: game.color, feedback: game.feedback, moves: game.moves.length, result: game.result, fen: pos.fen() } : null, progress: storyData(), beat: scene ? scene.beats[scene.at] : null, mode: game && game.mode || null }),
     pgn: () => (game ? pgn() : null),
+    // Courses (§32): the line on screen, progress, and every note the box can show, measured in the box at this size.
+    course: () => (coursed() ? { ...game.cs, moves: [...game.moves], fen: pos.fen(), hint, flipped: flipped(), note: $('course-note').textContent } : null),
+    courses: () => courseData(),
+    noteOverflow: () => {
+      const el = $('course-note'), bad = [];
+      for (const c of COURSES) for (const l of c.lines) {
+        const r = readLine(c, l);
+        for (let n = 0; n <= r.uci.length; n++) for (const o of [{ kind: 'learn' }, { kind: 'drill', help: 2 }, { kind: 'learn', wrong: 'Qxf7+' }, { kind: 'learn', done: true }]) {
+          el.innerHTML = noteHtml(c, l, r, n, o);
+          if (el.scrollHeight > el.clientHeight + 1) bad.push(`${c.id}/${l.id} ${n} ${JSON.stringify(o)}: ${el.textContent}`);
+        }
+      }
+      el.innerHTML = noteShown;
+      return bad;
+    },
     endStory: (oc) => { if (story() && !game.result) endGame({ result: oc === 'draw' ? '1/2-1/2' : (oc === 'win') === (game.color === 'w') ? '1-0' : '0-1', reason: oc === 'draw' ? 'agreed' : 'checkmate' }, 'Test result.'); },
   };
 }
@@ -2493,12 +2878,17 @@ function boot() {
   const pzSaved = settings.mode === 'puzzle' ? store.loadGame('puzzle').game : null;
   // Story (§24): the Story game resumes the same way; once it's over, launch opens Home.
   const stSaved = settings.mode === 'story' ? storySaved() : null;
+  // Courses (§32): the line in progress resumes; with none, Home opens on the Puzzles tab with the Courses screen over it.
+  const csSaved = settings.mode === 'course' ? store.loadGame('course').game : null;
   if (pzSaved && pzSaved.pz && !pzSaved.pz.done) { adopt(pzSaved); if (game.moves.length) announce(puzzleIntro()); } // else the first move announces it
   else if (stSaved) { adopt(stSaved); if (stSaved.result) openHome(false); else if (!stSaved.moves.length) say(opp().lines.hi); }
+  else if (csSaved && csSaved.cs && !csSaved.cs.done) { adopt(csSaved); announce(courseIntro()); }
   else {
     if (saved) adopt(saved);
-    if (!saved || saved.result || settings.mode === 'puzzle') openHome(false, settings.mode === 'puzzle' ? 'puzzle' : null);
+    const pzTab = settings.mode === 'puzzle' || settings.mode === 'course';
+    if (!saved || saved.result || pzTab) openHome(false, pzTab ? 'puzzle' : null);
     else if (!saved.moves.length && !duo()) say(opp().lines.hi);
+    if (settings.mode === 'course') openCourses(settings.course);
   }
   // Everything heavy-ish (engine worker, a pending computer move, service worker) starts only after
   // the first frame is on screen and has settled, so the first taps after launch are never starved.

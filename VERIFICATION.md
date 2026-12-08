@@ -2,6 +2,67 @@
 
 What was checked, where, and what still needs a real iPhone. No iOS Simulator was available: the work was done in a Linux container, and the Simulator needs macOS and Xcode. So **nothing here was run on iOS itself.** The closest stand-ins were real WebKit on Linux (Playwright's WebKit 26.6, and WebKitGTK) and Chromium with iPhone emulation.
 
+## Courses: opening lines to learn and drill (DECISIONS.md §32)
+
+**Nothing here was run on an iPhone.** Everything was checked in Chromium with iPhone 13 emulation and in Node, in a Linux container. Playwright's WebKit isn't installed here, so the WebKit run is the pull request's GitHub Actions run.
+
+### Checked here (browser and Node)
+
+- **Every line, by the app's own review** (`test/courses.test.mjs`, Node). The courses have 15 lines and 242 plies. Every move is legal, and no line reaches mate, stalemate or a draw on the way. Every position was searched at the review's budget (50,000 nodes, no time cap, so the result is the same on any machine) and classed the way the post-game review classes a move:
+  - **your moves** (the side the course teaches): 124 moves: 72 Book, 19 Best, 14 Excellent, 19 Good, and no Inaccuracy;
+  - **the opponent's moves:** 118 moves: 66 Book, 21 Best, 14 Excellent, 7 Good, and 10 Inaccuracies, the kind of move club players actually make;
+  - nothing is a Mistake, Missed chance or Blunder.
+  - **Controls:** the check fails a line with a blunder added (9.Qb3?? in the Giuoco Piano), with a Mistake added (6…Nf6 in the Caro-Kann Classical, for either side), and with an Inaccuracy by the learner (2…e6 in the Queen's Gambit when learning Black).
+  - Also checked: the repertoire never asks two different moves of you in one position, no line is a prefix of another, and every note fits its limits.
+- **The flow, end to end** (`courses.spec.js`, 12 tests):
+  - From Home: open a course, learn a line, drill it, make a mistake, get the lit piece, then the arrow, finish, and see the progress on the Courses screen and Home's card.
+  - The saved games, puzzles, Story and records are byte for byte the same afterwards.
+  - **Leaving partway** (a reload, as when iOS kills the app) comes back to the same move. A drill killed with a wrong move still on the board comes back with that move gone, the miss kept and the piece still lit. With nothing in progress, launch opens the Courses screen on the course you had open. Home's Continue card says where you are ("Move 2 of 8").
+  - Every note of every line fits its box at 393×852 and 375×667, and the board never moves while you play.
+  - The Courses screen at SE and 393×852, with and without large text (AX1): nothing clipped, every control reachable and at least 44 px.
+  - Also covered: Play here (the abandon sheet when a game is in progress, and the game isn't recorded), the game report's link (and none for a Sicilian), reduced motion, and what a line leaves out: Undo and Resign are hidden, and Options can't share or report.
+- **The release before this one over these saves** (`course-old.spec.js`, built from `3babd0f`). It plays its own game, opens the Computer tab, has no Courses card, keeps `settings.course` when it writes settings back, and leaves both course keys byte for byte the same. This holds with a game saved, and with only course saves.
+- **Tap response** (`responsive.spec.js`, Chromium, 4x CPU throttle). Taps straight after each Courses screen change were answered in 6 to 39 ms. The worst input delay was 12.3 ms and the longest main-thread gap 116 ms, against budgets of 100 and 250 ms.
+- **Full suites** (`CI=1`, GitHub's fonts via `tools/runner-fonts.conf`):
+  - **Unit:** 109 of 109.
+  - **Chromium, locally:** 161 of 161, with no retries.
+  - **GitHub Actions on `3e26daf`:** Chromium 160 passed and 1 flaky, and WebKit 158 passed with 3 skipped (its offline reloads, as before).
+  - **The flaky test was a fault in the test, not in this change:** "puzzles work offline…" plays a move that isn't the puzzle's, then always tapped the queen in the promotion picker. In 3 of the 3,000 puzzles the puzzle's move is a queen promotion, and the move the test picks is a rook promotion of the same pawn. When one of those was drawn (`a1dai`, b2b1q, as on CI), the tap played the puzzle's own move. The test now taps the piece of the move it chose.
+- **A pass-and-play fault this branch exposed:** see DECISIONS.md §32, "A fix outside Courses". duo.spec's rematch test failed 4 of 4 here, and 1 of 2 on main, with the board refusing taps after Rematch.
+  - The cause was traced in Chromium, logging every frame: once the result card had made the game inert, the next turn left the scene's squares unhittable and unfocusable from its first frame.
+  - Any style change on the scene cleared it.
+  - With the fix, the test passed 5 of 5, twice.
+- **GitHub's fonts:** the first CI run failed three course layout tests, because DejaVu is wider than the fonts here. Two notes overflowed at 375 pt (shortened), and a tall row scrolled under the header was counted as covered (the helper fixed). With `tools/runner-fonts.conf`, all 12 course tests passed.
+- **Size:** the precache grew by 49,764 B (14,787 B gzip), and the JavaScript by 45,681 B (14,107 B gzip). DECISIONS.md §32 has the table.
+- **Screenshots** at 393×852 (Chromium, device scale 2, 59/34 pt insets), in `review/courses/` (`tools/course-shots.mjs`): Home's card, the course list, a course, Learn, a drill, a mistake, the help after a second miss, a completed line, and the progress it made.
+
+### What I couldn't verify
+
+- **Whether the explanations teach well.** I wrote the notes myself from standard opening theory, and no coach or club player has read them. What was checked:
+  - every move they name is legal and is the line's move;
+  - no move they recommend is marked as an error by the review;
+  - where a note makes a concrete claim (a piece attacks a square, a move would drop a piece), it was checked with the rules core or the engine. One claim failed that check, the London's …Bf5 "trap", and the line was changed to avoid it.
+- **What wasn't checked about the explanations:**
+  - whether the plans they describe are the best plans;
+  - whether they're pitched right for a beginner;
+  - whether they leave out an idea a coach would call essential;
+  - whether a note oversimplifies ("the usual plan").
+
+  Australian spelling and plain English were checked by reading, not by a tool. A club player reading `src/course.js` would settle this; it's plain move text with each note in braces.
+- **"Checked by the engine" means the app's engine at the review's depth**, which is shallow next to Stockfish. The brief's rule is the app's own review categories, and that's what was checked. A stronger engine could rank some opponent moves differently.
+- **WebKit, until the pull request's CI run finishes,** and everything on the phone (below).
+
+### On your iPhone 14 Pro (about 10 minutes)
+
+- [ ] **Layout.** Go to Home → Puzzles → Opening courses. The card sits above the start button, the Courses screen's header clears the Dynamic Island, and its start button clears the home indicator.
+- [ ] **Learn.** Learn a line (the Caro-Kann's Classical is the longest). The note box under the top panel shows all of each note at your text size, and the board doesn't jump between moves.
+- [ ] **Drill.** Drill it, then play a wrong move. The square turns red, the error sound plays, the move is taken back and the piece is lit. A second wrong move draws the arrow.
+- [ ] **Kill and resume.** Swipe the app away mid-drill in the app switcher and reopen it. You're on the same move, with the same help showing.
+- [ ] **VoiceOver.** The notes are read as words ("knight to f3", not "N f 3"), each once, and the opponent's move is announced with its note in Learn.
+- [ ] **Reduce Motion.** With it on, nothing fades between lines.
+- [ ] **Updates.** With an update waiting, finish a line and tap Next. The update applies then, not in the middle of a line.
+- [ ] **Large text.** At the largest Dynamic Type, the course rows wrap and Learn again stays reachable.
+
 ## 2D-only release (DECISIONS §31)
 
 **Browser and build checks.** Compared the production build against main at `8641633` with its 2D preference selected. Headless Chromium produced byte-identical JPEGs of Home, a game, the promotion picker, move review and the result card at 393 × 852 CSS pixels, 3× scale and simulated 59/34 pt portrait insets. The five captures are in `docs/`. All 96 unit tests passed. The board suite resumes games with stored `3d` and `flat` preferences, checks the vector pieces and plays another move on the same game ID.

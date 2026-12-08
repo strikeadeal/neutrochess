@@ -27,7 +27,8 @@
   --moves-h: 44px;
   --me-h: 44px;
   --fb-room: 0px;
-  --chrome: calc(var(--fb-room) + var(--opp-h) + var(--moves-h) + var(--me-h) + 12px);
+  --note-room: 0px;
+  --chrome: calc(var(--fb-room) + var(--note-room) + var(--opp-h) + var(--moves-h) + var(--me-h) + 12px);
   color-scheme: dark;
 }
 :root[data-theme="walnut"] { --light: #eedbc0; --dark: #986848; --coord-on-light: #7f5539; --coord-on-dark: #ffffff; --dot: rgba(40, 20, 8, 0.25); }
@@ -283,6 +284,7 @@ svg { display: block; }
   .player.me { grid-column: 2; grid-row: 4; }
   :root.swap .player.opp { grid-row: 4; } :root.swap .player.me { grid-row: 2; }
   .actions { grid-column: 2; grid-row: 6; border-top: 0; background: none; }
+  :root.course .course-note { grid-column: 2; grid-row: 5; align-self: start; padding: 4px 8px 0 0; }
   :root.fb .feedback { grid-column: 2; grid-row: 1; align-self: end; height: auto; flex-wrap: wrap; row-gap: 2px; padding: 0 8px 4px 0; } /* the column is narrow, and there's room to wrap */
   .action { height: 54px; }
 }
@@ -349,6 +351,36 @@ svg { display: block; }
 .feedback .pz-goal { color: var(--text-dim); font-weight: 650; }
 /* Next is the key you press most: amber once the puzzle is over */
 .action.ready:not(:disabled) { color: var(--accent); }
+
+/* ---------- Courses (DECISIONS §32) ---------- */
+/* The note under the top panel: three lines, always the same height, so the board never moves as the notes change.
+   The opponent's last move (dim), then yours (its move in brass). */
+.course-note { display: none; }
+:root.course { --note-room: 62px; } /* the box, and the stage's gap above the next row */
+:root.course .course-note { display: block; flex: none; height: 58px; margin: 0; padding: 0 14px; overflow: hidden; font-size: 14px; line-height: 1.3; color: var(--text); text-wrap: pretty; }
+.course-note .them { color: var(--text-dim); }
+.course-note b { font-weight: 750; color: var(--accent); }
+:root.course .bubble { display: none; } /* the course has no one to speak for */
+.chev { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--text-dim); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+/* The list: each course with its key position, side and first moves, and how far you are */
+.courses-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.course-row .thumb { width: 3.4em; height: 3.4em; }
+.course-row .rung-text small { overflow-wrap: anywhere; }
+.course-row .cr-prog { color: var(--text); font-weight: 600; }
+.course-head { display: flex; align-items: center; gap: 14px; margin: 2px 4px 0; }
+.course-head .thumb { width: 4.6em; height: 4.6em; max-width: 92px; max-height: 92px; }
+.course-head p { margin: 0; }
+.course-side { font-weight: 650; }
+.course-moves { margin-top: 2px !important; font-size: 0.86em; color: var(--text-dim); overflow-wrap: anywhere; }
+.course-about { margin: 12px 4px 0; line-height: 1.4; text-wrap: pretty; }
+.lines-list .line-item { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; } /* with large text, Learn again goes under its line */
+.lines-list .rung { flex: 1 1 14em; min-width: 0; }
+.relearn { flex: 1 0 auto; min-width: 44px; min-height: 44px; padding: 0 10px; border-radius: 16px; font-size: 0.78em; font-weight: 650; line-height: 1.15; color: var(--text-dim); background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07); }
+#courses .screen-scroll { padding-bottom: 40px; }
+#courses-play > * { pointer-events: none; }
+#courses-play-sub { font-size: 0.74em; font-weight: 600; opacity: 0.72; }
+#courses-play-sub:empty { display: none; }
+#report-course { margin-top: 12px; }
 
 /* ---------- Home, Records and Settings (DECISIONS §23) ---------- */
 /* The same room as the game: warm charcoal, lacquered trays, brass for the one action that starts something and for

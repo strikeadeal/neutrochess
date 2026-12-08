@@ -1,0 +1,242 @@
+// Courses (DECISIONS §32): every line is legal and passes the app's own review; the repertoire never contradicts
+// itself; the schedule; and saves, including two tabs and older code.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Position, START_FEN } from '../src/chess.js';
+import { think, clearMemory, inBook, ANALYSE } from '../src/engine.js';
+import { classify, moveInfo } from '../src/review.js';
+import {
+  COURSES, parseLine, readLine, lineKey, markLearnt, markMissed, markClean, lineState, courseProgress, drillQueue, nextStep,
+  dueText, findCourse, moveText, DAY, DAYS,
+} from '../src/course.js';
+import { createStore } from '../src/store.js';
+import { createStore as createV2Store } from './fixtures/store-v2.js'; // store.js as it shipped before Story
+
+const fakeLS = () => {
+  const m = new Map();
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), map: m };
+};
+
+// ---------------------------------------------------------------- the engine check
+// Each position is scored as the post-game review scores it (ANALYSE: 50,000 nodes), without its 400 ms cap and with a
+// fresh memory, so the result doesn't depend on the machine. Then classify() names each move's category.
+const OPTS = { ...ANALYSE, maxMs: 1e9 };
+const scored = new Map();
+function score(p) {
+  const k = p.fen();
+  if (!scored.has(k)) {
+    clearMemory();
+    let r = { score: 0, move: null, second: null };
+    if (!p.hasLegalMove()) r.score = p.inCheck() ? -31000 : 0;
+    else { const t = think(p, OPTS); r = { score: t.score, move: t.move ? p.uci(t.move) : null, second: t.second ?? null }; }
+    scored.set(k, { ...r, book: inBook(p) });
+  }
+  return scored.get(k);
+}
+// The review's category for every move of a line (UCI from fen).
+export function categories(uci, fen = START_FEN) {
+  const p = new Position(fen), g = { evals: [], best: [], second: [], book: [], moves: [], info: [] };
+  const add = () => { const r = score(p); g.evals.push(r.score); g.best.push(r.move); g.second.push(r.second); g.book.push(r.book); };
+  add();
+  for (const u of uci) { const m = p.moveFromUci(u); g.info.push(moveInfo(p, m)); g.moves.push(u); p.make(m); add(); }
+  return uci.map((_, i) => classify(g, i + 1).kind);
+}
+const ERRORS = ['mistake', 'miss', 'blunder'];
+// What's wrong with a line, by the rule: no move is a Mistake, Missed chance or Blunder, and the side the course
+// teaches never plays even an Inaccuracy. `side`: the course's colour ('w' or 'b').
+function faults(uci, side, fen = START_FEN) {
+  const first = fen.split(' ')[1], kinds = categories(uci, fen);
+  return kinds.map((k, i) => {
+    const mine = ((i % 2 === 0) === (first === 'w')) === (side === 'w');
+    return ERRORS.includes(k) || (mine && k === 'inaccuracy') ? `move ${i + 1} (${uci[i]}): ${k}` : null;
+  }).filter(Boolean);
+}
+
+test('every course line is legal, has no game-ending position on the way, and its notes belong to moves', () => {
+  let lines = 0, notes = 0;
+  for (const c of COURSES) {
+    assert.ok(['w', 'b'].includes(c.side) && c.kind === 'opening' && c.lines.length >= 3, c.id);
+    for (const l of c.lines) {
+      const r = parseLine(l.pgn, l.fen); // throws on an illegal move or a note with no move before it
+      lines++;
+      assert.ok(r.uci.length >= 10 && r.uci.length <= 24, `${c.id}/${l.id}: ${r.uci.length} plies`);
+      const p = new Position(r.fen);
+      for (const u of r.uci) { p.make(p.moveFromUci(u)); assert.equal(p.status(), null, `${c.id}/${l.id} ends the game at ${u}`); }
+      // Every one of the learner's moves is explained, or the line's summary covers it; notes are short enough for the
+      // note box (three lines at 393 px) and in plain text.
+      for (const n of r.notes) { if (n) notes++; assert.ok(n.length <= 150, `${c.id}/${l.id}: note too long (${n.length}): ${n}`); assert.doesNotMatch(n, /[<>{}]/); }
+      assert.ok(l.end && l.end.length <= 160, `${c.id}/${l.id}: summary`);
+      assert.ok(r.notes.some(Boolean), `${c.id}/${l.id} has notes`);
+      // A game that reaches the end of the line is linked back to it from the review.
+      assert.deepEqual(findCourse(r.uci, 99), { course: c.id, line: l.id, ply: r.uci.length }, `${c.id}/${l.id} is found from a game`);
+    }
+    assert.ok(c.about.length <= 320, `${c.id}: introduction`);
+  }
+  assert.ok(lines >= 12 && notes >= 80, `${lines} lines, ${notes} notes`);
+});
+
+test('a course never asks for two different moves in the same position, and no line repeats another', () => {
+  for (const c of COURSES) {
+    const mine = new Map(), seen = new Set();
+    for (const l of c.lines) {
+      const r = readLine(c, l), p = new Position(r.fen), key = r.uci.join(' ');
+      for (const other of seen) assert.ok(!other.startsWith(key) && !key.startsWith(other), `${c.id}/${l.id} is part of another line`);
+      seen.add(key);
+      r.uci.forEach((u) => {
+        const k = p.fen().split(' ').slice(0, 4).join(' ');
+        if ('wb'[p.side] === c.side) { assert.ok(!mine.has(k) || mine.get(k) === u, `${c.id}/${l.id}: ${u} where another line plays ${mine.get(k)}`); mine.set(k, u); }
+        p.make(p.moveFromUci(u));
+      });
+    }
+  }
+});
+
+test('every move of every line passes the review: nothing worse than an Inaccuracy, and never one by the side the course teaches', () => {
+  const report = [];
+  for (const c of COURSES) for (const l of c.lines) {
+    const r = readLine(c, l), bad = faults(r.uci, c.side, r.fen);
+    report.push(`${c.id}/${l.id}: ${categories(r.uci, r.fen).join(' ')}`);
+    assert.deepEqual(bad, [], `${c.id}/${l.id}`);
+  }
+  if (process.env.COURSE_REPORT) console.log(report.join('\n'));
+});
+
+test('the check fails a line with a bad move in it (a control)', () => {
+  const kinds = (t, side) => faults(parseLine(t).uci, side).map((f) => f.split(': ')[1]);
+  // A blunder by the learner: 9.Qb3?? leaves the bishop on c4 to the d5 pawn.
+  assert.deepEqual(kinds('1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Bd2 Bxd2+ 8.Nbxd2 d5 9.Qb3 dxc4', 'w'), ['blunder']);
+  // A Mistake fails the line whichever side plays it: 6…Nf6 lets h4-h5 trap the bishop on g6.
+  const nf6 = '1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Bf5 5.Ng3 Bg6 6.h4 Nf6';
+  assert.deepEqual(kinds(nf6, 'b'), ['mistake']);
+  assert.deepEqual(kinds(nf6, 'w'), ['mistake']);
+  // An Inaccuracy fails it only when the learner plays it.
+  assert.deepEqual(kinds('1.d4 d5 2.c4 e6', 'b'), ['inaccuracy']);
+  assert.deepEqual(kinds('1.d4 d5 2.c4 e6', 'w'), ['inaccuracy'], '2.c4 is White\'s, by the same review');
+  assert.deepEqual(kinds('1.d4 d5 2.c4 e6 3.Nc3', 'b'), ['inaccuracy']);
+});
+
+test('a course line is read the same way the app reads it: notes on the move before them, SAN as the app writes it', () => {
+  const r = parseLine('1.e4 {Centre.} e5 2.Nf3 {Attack e5.} Nc6 3.Bb5');
+  assert.deepEqual(r.sans, ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5']);
+  assert.deepEqual(r.uci, ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5']);
+  assert.deepEqual(r.notes, ['Centre.', '', 'Attack e5.', '', '']);
+  assert.throws(() => parseLine('1.e4 e5 2.Ke3'), /illegal move Ke3 after e4 e5/);
+  assert.throws(() => parseLine('{No move yet.} 1.e4'), /stray note/);
+  assert.equal(moveText(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4']), '1.e4 e5 2.Nf3 Nc6 3.Bc4');
+  assert.equal(moveText(['c6', 'd4'], 1), '1…c6 2.d4');
+});
+
+// ---------------------------------------------------------------- the schedule
+const C = { id: 'c', lines: [{ id: 'a' }, { id: 'b' }, { id: 'n' }] };
+const T0 = Date.UTC(2026, 11, 1);
+test('learn, then a clean drill: the line is learnt, up a box, and back after a day; then 3, 7, 14 and 30 days', () => {
+  const d = {};
+  assert.equal(lineState(d, 'c/a', T0).state, 'new');
+  markLearnt(d, 'c/a', T0);
+  assert.deepEqual(lineState(d, 'c/a', T0), { state: 'due', box: 0, due: T0, done: false }); // drill it straight away
+  markClean(d, 'c/a', T0 + 1000);
+  assert.equal(lineState(d, 'c/a', T0 + 2000).state, 'learnt');
+  assert.equal(d.lines['c/a'].due, T0 + 1000 + DAY);
+  let at = T0 + 1000;
+  for (const days of DAYS.slice(2)) { at = d.lines['c/a'].due; markClean(d, 'c/a', at); assert.equal(d.lines['c/a'].due - at, days * DAY); }
+  markClean(d, 'c/a', d.lines['c/a'].due); // box 5 stays at 30 days
+  assert.equal(d.lines['c/a'].box, 5);
+  assert.equal(lineState(d, 'c/a', d.lines['c/a'].due - 1).state, 'learnt');
+  assert.equal(lineState(d, 'c/a', d.lines['c/a'].due).state, 'due');
+});
+
+test('a miss puts the line back in box 0 and due now; it stays learnt (the course stays complete)', () => {
+  const d = {};
+  markLearnt(d, 'c/a', T0); markClean(d, 'c/a', T0); markClean(d, 'c/a', T0 + DAY);
+  markMissed(d, 'c/a', T0 + 2 * DAY);
+  assert.deepEqual(lineState(d, 'c/a', T0 + 2 * DAY), { state: 'due', box: 0, due: T0 + 2 * DAY, done: true });
+  assert.equal(d.lines['c/a'].misses, 1);
+  assert.equal(d.lines['c/a'].drills, 3);
+  // A miss straight after learning: not learnt until a clean drill.
+  markLearnt(d, 'c/b', T0); markMissed(d, 'c/b', T0);
+  assert.equal(lineState(d, 'c/b', T0).done, false);
+  markLearnt(d, 'c/b', T0 + 5); // learning again changes nothing in the schedule
+  assert.equal(d.lines['c/b'].due, T0);
+});
+
+test('what to drill: due lines, most overdue first; with nothing due, every learnt line, weakest first; never a new one', () => {
+  const d = {};
+  assert.deepEqual(drillQueue(d, C, T0), []);
+  assert.deepEqual(nextStep(d, C, T0), { kind: 'learn', lines: ['a'] });
+  markLearnt(d, 'c/a', T0); markLearnt(d, 'c/b', T0 - 5);
+  assert.deepEqual(drillQueue(d, C, T0), ['b', 'a']);
+  assert.deepEqual(nextStep(d, C, T0), { kind: 'drill', lines: ['b', 'a'], due: true });
+  markClean(d, 'c/a', T0); markClean(d, 'c/b', T0); markClean(d, 'c/b', T0 + DAY);
+  assert.deepEqual(nextStep(d, C, T0 + 10), { kind: 'learn', lines: ['n'] }, 'nothing due: the next new line');
+  markLearnt(d, 'c/n', T0 + 10); markClean(d, 'c/n', T0 + 10);
+  assert.deepEqual(nextStep(d, C, T0 + 20), { kind: 'drill', lines: ['a', 'n', 'b'], due: false }, 'all learnt, nothing due: weakest first');
+  assert.deepEqual(courseProgress(d, C, T0 + 20), { lines: 3, learnt: 3, due: 0, fresh: 0, complete: true, started: true });
+  assert.deepEqual(drillQueue(d, C, T0 + DAY + 20), ['a', 'n']); // b is in box 2
+  assert.equal(dueText(T0 + DAY, T0), 'tomorrow');
+  assert.equal(dueText(T0 + 3 * DAY - 5, T0), 'in 3 days');
+  assert.equal(dueText(T0, T0), 'today');
+});
+
+// ---------------------------------------------------------------- from a game's review to a course
+test('a game is linked to the deepest course position it reached, transpositions included', () => {
+  const ucis = (t) => parseLine(t).uci;
+  assert.deepEqual(findCourse(ucis('1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Nc3')), { course: 'italian', line: 'giuoco', ply: 12 });
+  assert.equal(findCourse(ucis('1.e4 c6 2.d4 d5 3.e5 Bf5 4.Nf3 e6')).course, 'caro');
+  assert.equal(findCourse(ucis('1.Nf3 Nf6 2.c4 e6 3.d4 d5')).course, 'nimzo', 'a transposition into the QGD line');
+  assert.equal(findCourse(ucis('1.e4 c5 2.Nf3 d6')), null, 'no course has the Sicilian');
+  assert.equal(findCourse(ucis('1.e4 e5 2.Nf3 Nc6 3.Bb5 a6'), 30), null, 'the Ruy Lopez shares 1.e4 e5 2.Nf3 Nc6, not the course');
+  assert.equal(findCourse(ucis('1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5'), 4), null, 'only the first plies count');
+});
+
+// ---------------------------------------------------------------- saves
+test('progress is merged across two tabs: each writes through update, so neither loses the other\'s result', () => {
+  const ls = fakeLS(), a = createStore(ls, 'A'), b = createStore(ls, 'B');
+  a.update('courses', (d) => markLearnt(d, 'italian/giuoco', T0));
+  const stale = b.load('courses'); // B read before A's next writes
+  a.update('courses', (d) => markClean(d, 'italian/giuoco', T0 + 1));
+  b.update('courses', (d) => markLearnt(d, 'caro/advance', T0 + 2)); // a different line
+  b.update('courses', (d) => markMissed(d, 'italian/giuoco', T0 + 3)); // the same line, later
+  const d = createStore(ls, 'C').load('courses');
+  assert.ok(d.lines['caro/advance'].learnt);
+  assert.equal(d.lines['italian/giuoco'].done, T0 + 1, 'A\'s clean drill stands (the course stays learnt)');
+  assert.equal(d.lines['italian/giuoco'].box, 0, 'B\'s later miss applies to what was stored');
+  assert.equal(d.lines['italian/giuoco'].drills, 2);
+  assert.equal(stale.lines['italian/giuoco'].drills, 0, 'what B held before was never written back');
+  assert.equal(JSON.parse(ls.getItem('neutrochess:v1:courses')).schema, 1);
+});
+
+test('the learn or drill in progress has the game\'s revision guard: a stale tab adopts the newer one', () => {
+  const ls = fakeLS(), a = createStore(ls, 'A'), b = createStore(ls, 'B');
+  const g = (moves) => ({ id: 'cs1', mode: 'course', color: 'w', fen: START_FEN, moves, result: null, cs: { course: 'italian', line: 'giuoco', kind: 'drill' } });
+  assert.ok(a.saveGame(g([]), 'course').ok);
+  b.loadGame('course');
+  assert.ok(b.saveGame(g(['e2e4', 'e7e5']), 'course').ok);
+  const r = a.saveGame(g(['e2e4']), 'course');
+  assert.equal(r.reason, 'conflict');
+  assert.deepEqual(r.current.moves, ['e2e4', 'e7e5']);
+  assert.equal(JSON.parse(ls.getItem('neutrochess:v1:course')).schema, 1);
+  assert.equal(ls.getItem('neutrochess:v1:game'), null, 'the game key is never touched');
+});
+
+test('the store as it shipped before Story ignores the course keys, and its saves leave them alone', () => {
+  const ls = fakeLS(), s = createStore(ls, 'NEW');
+  s.saveGame({ id: 'cs1', mode: 'course', color: 'b', fen: START_FEN, moves: ['e2e4'], result: null, cs: {} }, 'course');
+  s.update('courses', (d) => markLearnt(d, 'caro/advance', T0));
+  s.saveSettings({ mode: 'course', course: 'caro' });
+  const before = [ls.getItem('neutrochess:v1:course'), ls.getItem('neutrochess:v1:courses')];
+  const old = createV2Store(ls, 'OLD');
+  assert.equal(old.loadGame().game, null, 'no game: the course in progress isn\'t one');
+  assert.ok(old.saveGame({ id: 'g', opp: 'pip', color: 'w', fen: START_FEN, moves: [], result: null }).ok);
+  assert.ok(old.saveSettings({ ...old.loadSettings(), sound: false }));
+  assert.deepEqual([ls.getItem('neutrochess:v1:course'), ls.getItem('neutrochess:v1:courses')], before);
+  assert.deepEqual(createStore(ls, 'NEW2').loadSettings(), { mode: 'course', course: 'caro', sound: false }, 'older code keeps the new fields');
+});
+
+test('the course index knows every line, and each course\'s key moves lead into all its lines', () => {
+  for (const c of COURSES) {
+    const p = courseProgress({}, c, T0);
+    assert.deepEqual(p, { lines: c.lines.length, learnt: 0, due: 0, fresh: c.lines.length, complete: false, started: false });
+    assert.equal(new Set(c.lines.map((l) => l.id)).size, c.lines.length);
+    for (const l of c.lines) assert.equal(lineKey(c.id, l.id), `${c.id}/${l.id}`);
+  }
+});

@@ -31,6 +31,7 @@
         </div>
         <div class="bubble" id="opp-bubble" aria-hidden="true"><span id="opp-say"></span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
       </section>
+      <p class="course-note" id="course-note"></p>
 
       <nav class="movebar" aria-label="Moves">
         <ol class="moves" id="moves"></ol>
@@ -94,6 +95,7 @@
         <h2 class="sr-only" id="resume-title">In progress</h2>
         <button class="resume-card" id="continue-game" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-kick"></span><span class="rc-title"></span><span class="rc-meta"></span></span><span class="rc-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l10 7-10 7z"/></svg></span></button>
         <button class="resume-card" id="continue-story" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-kick"></span><span class="rc-title"></span><span class="rc-meta"></span></span><span class="rc-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l10 7-10 7z"/></svg></span></button>
+        <button class="resume-card" id="continue-course" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-kick"></span><span class="rc-title"></span><span class="rc-meta"></span></span><span class="rc-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l10 7-10 7z"/></svg></span></button>
         <button class="resume-card" id="continue-puzzle" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-kick"></span><span class="rc-title"></span><span class="rc-meta"></span></span><span class="rc-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l10 7-10 7z"/></svg></span></button>
       </section>
 
@@ -144,6 +146,7 @@
           </div>
         </div>
         <button class="pz-daily" id="pz-daily"><span>Puzzle of the day<small id="pz-daily-sub"></small></span><i class="pz-tick" id="pz-daily-tick" aria-hidden="true"></i></button>
+        <button class="pz-daily" id="go-courses"><span>Opening courses<small id="courses-sub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
         <label class="pz-theme"><span>Theme</span><select id="pz-theme"></select></label>
         <div class="field">
           <p class="field-label" id="diff-label">Difficulty</p>
@@ -173,6 +176,15 @@
   <section id="settings" class="screen sub" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <header class="sub-head"><button class="back" data-back><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Home</span></button><h2 id="settings-title">Settings</h2></header>
     <div class="screen-scroll" id="settings-body"></div>
+  </section>
+
+  <!-- Courses (DECISIONS §32): the list, or one course with its lines; the start button names what it starts -->
+  <section id="courses" class="screen sub" role="dialog" aria-modal="true" aria-labelledby="courses-title">
+    <header class="sub-head"><button class="back" data-back><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Home</span></button><h2 id="courses-title" tabindex="-1">Courses</h2></header>
+    <div class="screen-scroll" id="courses-body"></div>
+    <div class="home-foot">
+      <button class="primary" id="courses-play"><span id="courses-play-label">Start</span><small id="courses-play-sub"></small></button>
+    </div>
   </section>
 
   <!-- Story (DECISIONS §24): the club ladder, over Home or the game, and the story's cards over that -->
@@ -282,6 +294,7 @@
       <thead><tr><th scope="col"><span class="sr-only">Move type</span></th><th scope="col" id="report-me">You</th><th scope="col" id="report-opp"></th></tr></thead>
       <tbody id="report-rows"></tbody>
     </table>
+    <button class="pz-daily" id="report-course" hidden><span><span id="report-course-name"></span><small id="report-course-sub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <div class="btn-pair"><button class="secondary" data-close>Close</button><button class="primary" id="report-start">Start review</button></div>
   </section>
 
