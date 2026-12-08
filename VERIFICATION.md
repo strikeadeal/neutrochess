@@ -8,9 +8,9 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 
 ### Checked here (browser and Node)
 
-- **Every line, by the app's own review** (`test/courses.test.mjs`, Node). The courses have 15 lines and @PLIES@ plies. Every move is legal, and no line reaches mate, stalemate or a draw on the way. Every position was searched at the review's budget (50,000 nodes, no time cap, so the result is the same on any machine) and classed the way the post-game review classes a move:
-  - **your moves** (the side the course teaches): @MINE@;
-  - **the opponent's moves:** @THEIRS@;
+- **Every line, by the app's own review** (`test/courses.test.mjs`, Node). The courses have 15 lines and 242 plies. Every move is legal, and no line reaches mate, stalemate or a draw on the way. Every position was searched at the review's budget (50,000 nodes, no time cap, so the result is the same on any machine) and classed the way the post-game review classes a move:
+  - **your moves** (the side the course teaches): 124 moves: 72 Book, 19 Best, 14 Excellent, 19 Good, and no Inaccuracy;
+  - **the opponent's moves:** 118 moves: 66 Book, 21 Best, 14 Excellent, 7 Good, and 10 Inaccuracies, the kind of move club players actually make;
   - nothing is a Mistake, Missed chance or Blunder.
   - **Controls:** the check fails a line with a blunder added (9.Qb3?? in the Giuoco Piano), with a Mistake added (6…Nf6 in the Caro-Kann Classical, for either side), and with an Inaccuracy by the learner (2…e6 in the Queen's Gambit when learning Black).
   - Also checked: the repertoire never asks two different moves of you in one position, no line is a prefix of another, and every note fits its limits.
@@ -24,7 +24,12 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 - **The release before this one over these saves** (`course-old.spec.js`, built from `3babd0f`). It plays its own game, opens the Computer tab, has no Courses card, keeps `settings.course` when it writes settings back, and leaves both course keys byte for byte the same. This holds with a game saved, and with only course saves.
 - **Tap response** (`responsive.spec.js`, Chromium, 4x CPU throttle). Taps straight after each Courses screen change were answered in 6 to 39 ms. The worst input delay was 12.3 ms and the longest main-thread gap 116 ms, against budgets of 100 and 250 ms.
 - **Full suites:** @SUITES@
-- **Size:** the precache grew by 49,341 B (14,613 B gzip), and the JavaScript by 45,258 B (13,933 B gzip). DECISIONS.md §32 has the table.
+- **A pass-and-play fault this branch exposed:** see DECISIONS.md §32, "A fix outside Courses". duo.spec's rematch test failed 4 of 4 here, and 1 of 2 on main, with the board refusing taps after Rematch.
+  - The cause was traced in Chromium, logging every frame: once the result card had made the game inert, the next turn left the scene's squares unhittable and unfocusable from its first frame.
+  - Any style change on the scene cleared it.
+  - With the fix, the test passed 5 of 5, twice.
+- **GitHub's fonts:** the first CI run failed three course layout tests, because DejaVu is wider than the fonts here. Two notes overflowed at 375 pt (shortened), and a tall row scrolled under the header was counted as covered (the helper fixed). With `tools/runner-fonts.conf`, all 12 course tests passed.
+- **Size:** the precache grew by 49,764 B (14,787 B gzip), and the JavaScript by 45,681 B (14,107 B gzip). DECISIONS.md §32 has the table.
 - **Screenshots** at 393×852 (Chromium, device scale 2, 59/34 pt insets), in `review/courses/` (`tools/course-shots.mjs`): Home's card, the course list, a course, Learn, a drill, a mistake, the help after a second miss, a completed line, and the progress it made.
 
 ### What I couldn't verify

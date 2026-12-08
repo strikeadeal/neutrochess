@@ -783,7 +783,7 @@ function startPuzzle(p, { daily = null, rated = true } = {}) {
   game = g;
   persist();
   adopt(g); // the position before the opponent's move; puzzleStep plays it
-  if (motion()) $('scene').animate([{ opacity: 0.3 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+  if (motion()) animateScene([{ opacity: 0.3 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
   applyUpdateIfWaiting(); // between puzzles: an update reloads straight onto this one
 }
 
@@ -1071,7 +1071,7 @@ function startLine(courseId, lineId, kind, queue = []) {
   game = g;
   persist();
   adopt(g); // the opponent's first move, if it's theirs, plays by itself
-  if (motion()) $('scene').animate([{ opacity: 0.3 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+  if (motion()) animateScene([{ opacity: 0.3 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
   announce(courseIntro());
   applyUpdateIfWaiting(); // between lines: an update reloads straight onto this one
 }
@@ -1258,6 +1258,11 @@ const M = LOOK.motion;
 document.documentElement.style.setProperty('--mark', LOOK.plan.mark);
 const motion = () => !reducedMotion.matches;
 const later = (ms, fn) => (ms > 0 ? setTimeout(fn, ms) : fn());
+// Every animation of the board's scene starts with a style change of the scene's own. Without it, Chromium animated the
+// scene from a style that still carried the inert of a sheet or screen closed since (the result card, then Rematch, then
+// the board's turn), and no square took a tap until something restyled it (duo.spec's rematch test).
+let sceneN = 0;
+const animateScene = (frames, opts) => { const sc = $('scene'); sc.style.setProperty('--n', ++sceneN); return sc.animate(frames, opts); };
 const sqEls = [];
 let pcs = [];
 let spinning = null;
@@ -1418,7 +1423,7 @@ function reoriented() { coordKey = ''; renderBoard(); renderOpponent(); renderCa
 // exactly where the turned board draws them. Compositor-only (transforms), and any tap finishes it at once.
 function turn2d(ms, done) {
   const b = $('board'), easing = 'cubic-bezier(.45,0,.25,1)';
-  const anims = [$('scene').animate([{ transform: 'none' }, { transform: 'rotate(90deg) scale(0.72)' }, { transform: 'rotate(180deg)' }], { duration: ms, easing })]; // smaller mid-turn, so its corners stay inside the frame
+  const anims = [animateScene([{ transform: 'none' }, { transform: 'rotate(90deg) scale(0.72)' }, { transform: 'rotate(180deg)' }], { duration: ms, easing })]; // smaller mid-turn, so its corners stay inside the frame
   for (const it of pcs) anims.push(it.el.animate([{ transform: it.el.style.transform }, { transform: `${it.el.style.transform} rotate(-180deg)` }], { duration: ms, easing }));
   b.classList.add('spinning');
   const end = () => { if (!spinning) return; spinning = null; for (const a of anims) a.cancel(); b.classList.remove('spinning'); done(); };
@@ -1429,7 +1434,7 @@ function turnTo(side) {
   if (seat === side) return;
   if (spinning) spinning.finish();
   const done = () => { seat = side; reoriented(); };
-  if (!motion()) { done(); $('scene').animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); }
+  if (!motion()) { done(); animateScene([{ opacity: 0.25 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); }
   else turn2d(M.turn2d, done);
 }
 // After a move (or an undo) lands, the board turns to the player to move. Not while a finger is on the board or the

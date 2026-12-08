@@ -60,7 +60,8 @@ export function duoGame(extra = {}) {
 export async function reachable(page, root) {
   const bad = await page.evaluate((sel) => [...document.querySelector(sel).querySelectorAll('button, input, select, summary, [role="tab"]')].filter((b) => {
     const r = b.getBoundingClientRect();
-    if (!r.width || !r.height || b.closest('[hidden]') || r.top + r.height / 2 < 0 || r.top > innerHeight) return false; // scrolled out of view
+    const mid = r.top + r.height / 2, box = b.closest('.screen-scroll')?.getBoundingClientRect();
+    if (!r.width || !r.height || b.closest('[hidden]') || mid < 0 || r.top > innerHeight || (box && mid < box.top)) return false; // scrolled out of view (of the window, or above its screen's scrolling part, under the header)
     if (b.matches('input[type="checkbox"]')) return false; // a switch: its whole row is the target (checked below)
     const cx = r.left + r.width / 2, cy = Math.min(r.top + r.height / 2, innerHeight - 1);
     const hit = document.elementFromPoint(cx, cy), covered = !(b.contains(hit) || (b.labels && [...b.labels].some((l) => l.contains(hit))));

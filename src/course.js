@@ -47,14 +47,14 @@ exd4 8.cxd4 Bb6 9.Nc3 {Develop, guarding e4 and d5.}`,
         pgn: `1.d4 {Take the centre with the queen’s pawn.} d5 2.Bf4 {The London bishop: out before you play e3, which would shut it in.}
 Nf6 3.e3 {Support d4, and open a path for your other bishop.} e6 4.Nd2 {The knight goes to d2 first: from there it watches e4 and c4.}
 c5 {Black attacks your centre.} 5.c3 {The London triangle: c3, d4 and e3. If Black takes on d4, a pawn takes back.} Nc6 6.Ngf3 {Now the other knight.}
-Bd6 {Black challenges your bishop.} 7.Bg3 {Keep your bishop. If Black takes on g3, take back with the h-pawn and your rook gets the half-open h-file.}
+Bd6 {Black challenges your bishop.} 7.Bg3 {Keep the bishop. If Black swaps on g3, take back with the h-pawn for a half-open h-file.}
 O-O 8.Bd3 {Your last minor piece, aimed at h7. Castling comes next.}`,
         end: 'The set-up: Bf4, e3, Nd2, c3, Ngf3, Bd3, then castle. When Black offers a trade on d6, step back to g3.',
       },
       {
         id: 'c5', name: 'Against an early …c5 and …Qb6',
         pgn: `1.d4 d5 2.Bf4 c5 {Black attacks your centre at once.} 3.e3 {Support d4 with a pawn.} Nc6 4.c3 {The triangle again: d4 is solid.}
-Qb6 {Black’s queen hits b2, which your bishop guarded from c1.} 5.Qb3 {Meet the queen with yours: b2 is defended, and the queens face each other.}
+Qb6 {Black’s queen hits b2, no longer guarded by your bishop.} 5.Qb3 {Meet the queen with yours, defending b2.}
 c4 {Black attacks your queen with a pawn.} 6.Qxb6 {Take first. Black can only take back with the a-pawn, and gets doubled b-pawns.} axb6
 7.Nd2 {Develop: the knight attacks c4, and can help b3 or e4 later.} Nf6 8.Ngf3`,
         end: 'Against …c5 and …Qb6: guard b2 with Qb3. If Black pushes …c4, trade queens on b6.',

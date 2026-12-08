@@ -1411,7 +1411,7 @@ Video, audio narration, an editor for your own repertoire, courses other than op
 The plan above stands. Where building it changed a detail, this is what shipped and why:
 
 - **The saved line is smaller than planned:** `cs: { course, line, kind, uci[], queue[], help, missed, done, fb }`. `wrong`, `at` and `log` were dropped: a wrong move is simply the last move on the board that isn't the line's (`moves[i] !== uci[i]`), so it can't disagree with the board, and when a save is adopted with one still there (`settleCourse`) it is taken back, because its takeback was due. Nothing reads a log, so none is kept.
-- **A drill shows no notes before your move, and none of the opponent's.** After a right move, its own note shows, so the reason comes back once you've remembered the move. In Learn, the opponent's last note is shown dimmed in front of the note for your move, which keeps both in the three-line box. The longest pair is 146 characters, and an e2e test measures every note of every line in the box at 393 and at 375 pt.
+- **A drill shows no notes before your move, and none of the opponent's.** After a right move, its own note shows, so the reason comes back once you've remembered the move. In Learn, the opponent's last note is shown dimmed in front of the note for your move, which keeps both in the three-line box. The longest pair is now about 127 characters, and an e2e test measures every note of every line in the box at 393 and at 375 pt.
 - **Help after a wrong move comes in two steps.** While the wrong move is still on the board, the note reads "Not Nc3. Try again." Once it's taken back (the puzzle's 850 ms), the help the miss earned shows: first the lit piece, then after a second miss the arrow and the note. That is the plan's help, just split across the takeback so the words match the board.
 - **Learn never counts against you.** A wrong move in Learn is taken back and the note names the line's move, but the line isn't marked missed: you haven't been asked to remember anything yet.
 - **A missed line goes to the end of the current drill** (the plan's rule), and Retry restarts the line in front of you with the rest of the queue kept.
@@ -1419,15 +1419,23 @@ The plan above stands. Where building it changed a detail, this is what shipped 
 - **Play here sits in the second slot after a line ends** (Options, Play here, Retry, Plan, Next), where it sits after a game (§26). The plan put it in Hint's place. This way the bar after anything finished has the same shape.
 - **The start button's labels use " · "**: "Learn · Two Knights: 4.d3", "Drill 2 due lines", "Drill all 3 lines", "Continue · Advance: 3.e5". A line's name often has a colon of its own, so "Learn: Two Knights: 4.d3" read badly.
 - **The game report's link is a button,** styled like Puzzle of the day under the report's table ("Opening: Italian Game" / "Open the course"), and it says when the course teaches the other side. It shows only for games from the starting position. The match starts at a course's key moves, or one move after a line leaves them, so 1.e4 c5 isn't called an Italian. The Ruy Lopez finds no course, and a test checks that.
+- **A fix outside Courses: a board that stopped taking taps after a rematch (Chromium).** duo.spec's rematch test failed 4 of 4 on this branch and 1 of 2 on main (`3babd0f`), always the same way. After Rematch, Alice's tap on e7 landed on the board's frame, not the square. The cause:
+  - The result card makes the game screen `inert`.
+  - Chromium then animated the board's scene (the turn) from a cached style that still carried that `inert`, although the card had closed.
+  - So no square was hit-testable or focusable until something restyled the scene.
+
+  The fix: every animation of the scene now goes through one helper (`animateScene`), which first changes a custom property on the scene itself, forcing a fresh style. Four places use it: the turn, the reduced-motion fade, the puzzle start and the course start. The test then passed 5 of 5, twice. Whether iOS Safari has the same fault isn't known; the change is harmless there.
+- **The layout helper's "scrolled out of view"** (`test/e2e/helpers.js`, `reachable`) now also counts a control whose centre has scrolled above its screen's scrolling area, under the header. It used to count only the window's top edge. With GitHub's fonts and large text, a course row is up to 270 px tall, and scrolled to the end its centre sits behind the header, where nobody can tap it, while its visible part works. Nothing on screen is exempted that wasn't before.
+- **Two notes were shortened** to fit three lines at 375 pt in GitHub's fonts (DejaVu is wider than iOS's): the London's 7.Bg3 and its 4…Qb6 and 5.Qb3.
 - **The Courses screen** shows each course's key position as a small board (the Story ladder's thumbnails). Each line's row has a **Learn again** button beside it, and with large text the row wraps instead of squeezing.
 
 **Measured** (precache is every file the service worker caches; gzip at level 9, images and sounds counted raw):
 
 | | before (3babd0f) | after | change |
 |---|---|---|---|
-| Precache | 25 files, 777,995 B (299,867 B gzip) | 26 files, 827,336 B (314,480 B gzip) | +49,341 B (+14,613 B gzip) |
-| JavaScript | 369,169 B (102,194 B gzip) | 414,427 B (116,127 B gzip) | +45,258 B (+13,933 B gzip) |
-| of which `course.js` (new) | – | 18,085 B (6,530 B gzip) | |
-| of which `app.js` | 144,066 B (45,305 B gzip) | 171,225 B (52,703 B gzip) | +27,159 B (+7,398 B gzip) |
+| Precache | 25 files, 777,995 B (299,867 B gzip) | 26 files, 827,759 B (314,654 B gzip) | +49,764 B (+14,787 B gzip) |
+| JavaScript | 369,169 B (102,194 B gzip) | 414,850 B (116,301 B gzip) | +45,681 B (+14,107 B gzip) |
+| of which `course.js` (new) | – | 18,032 B (6,516 B gzip) | |
+| of which `app.js` | 144,066 B (45,305 B gzip) | 171,701 B (52,891 B gzip) | +27,635 B (+7,586 B gzip) |
 
 **Tests added:** `test/courses.test.mjs` (every line legal and checked by the engine, with controls that a bad move fails it; the repertoire is consistent; parsing, the schedule, the report's match, the progress merge across two tabs, the course key's revision guard, and the old store ignoring both keys). `test/e2e/courses.spec.js` (the full flow with every other key byte for byte the same, leaving partway and coming back, Home's Continue card, notes fitting their box, the Courses screen at SE and 393 with and without large text, Play here, the report link, reduced motion). `test/e2e/course-old.spec.js` (the release before this one over these saves). A Courses case in `test/e2e/responsive.spec.js` (tap response after each Courses screen change).
