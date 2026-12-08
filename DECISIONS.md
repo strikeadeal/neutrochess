@@ -1405,3 +1405,29 @@ Removed the §15 camera, silhouette hit tests, orbit, staged effects, WebP textu
 ### Not built
 
 Video, audio narration, an editor for your own repertoire, courses other than openings, and any rating or score for courses (the brief). Also not built: side variations inside a line (each line is one path; a branch is another line), and engine judging of a move the line doesn't have (a drill asks for this repertoire's move, not any good move).
+
+### What was built, and where it differs from the plan
+
+The plan above stands. Where building it changed a detail, this is what shipped and why:
+
+- **The saved line is smaller than planned:** `cs: { course, line, kind, uci[], queue[], help, missed, done, fb }`. `wrong`, `at` and `log` were dropped: a wrong move is simply the last move on the board that isn't the line's (`moves[i] !== uci[i]`), so it can't disagree with the board, and when a save is adopted with one still there (`settleCourse`) it is taken back, because its takeback was due. Nothing reads a log, so none is kept.
+- **A drill shows no notes before your move, and none of the opponent's.** After a right move, its own note shows, so the reason comes back once you've remembered the move. In Learn, the opponent's last note is shown dimmed in front of the note for your move, which keeps both in the three-line box. The longest pair is 146 characters, and an e2e test measures every note of every line in the box at 393 and at 375 pt.
+- **Help after a wrong move comes in two steps.** While the wrong move is still on the board, the note reads "Not Nc3. Try again." Once it's taken back (the puzzle's 850 ms), the help the miss earned shows: first the lit piece, then after a second miss the arrow and the note. That is the plan's help, just split across the takeback so the words match the board.
+- **Learn never counts against you.** A wrong move in Learn is taken back and the note names the line's move, but the line isn't marked missed: you haven't been asked to remember anything yet.
+- **A missed line goes to the end of the current drill** (the plan's rule), and Retry restarts the line in front of you with the rest of the queue kept.
+- **Next is on the bar throughout, disabled until the line ends** (its VoiceOver label is "Next, after this line"), so the bar doesn't change shape mid-line. When the line ends it lights up and its label names what it does: "Next: drill this line", "Next line" or "Back to the course".
+- **Play here sits in the second slot after a line ends** (Options, Play here, Retry, Plan, Next), where it sits after a game (§26). The plan put it in Hint's place. This way the bar after anything finished has the same shape.
+- **The start button's labels use " · "**: "Learn · Two Knights: 4.d3", "Drill 2 due lines", "Drill all 3 lines", "Continue · Advance: 3.e5". A line's name often has a colon of its own, so "Learn: Two Knights: 4.d3" read badly.
+- **The game report's link is a button,** styled like Puzzle of the day under the report's table ("Opening: Italian Game" / "Open the course"), and it says when the course teaches the other side. It shows only for games from the starting position. The match starts at a course's key moves, or one move after a line leaves them, so 1.e4 c5 isn't called an Italian. The Ruy Lopez finds no course, and a test checks that.
+- **The Courses screen** shows each course's key position as a small board (the Story ladder's thumbnails). Each line's row has a **Learn again** button beside it, and with large text the row wraps instead of squeezing.
+
+**Measured** (precache is every file the service worker caches; gzip at level 9, images and sounds counted raw):
+
+| | before (3babd0f) | after | change |
+|---|---|---|---|
+| Precache | 25 files, 777,995 B (299,867 B gzip) | 26 files, 827,336 B (314,480 B gzip) | +49,341 B (+14,613 B gzip) |
+| JavaScript | 369,169 B (102,194 B gzip) | 414,427 B (116,127 B gzip) | +45,258 B (+13,933 B gzip) |
+| of which `course.js` (new) | – | 18,085 B (6,530 B gzip) | |
+| of which `app.js` | 144,066 B (45,305 B gzip) | 171,225 B (52,703 B gzip) | +27,159 B (+7,398 B gzip) |
+
+**Tests added:** `test/courses.test.mjs` (every line legal and checked by the engine, with controls that a bad move fails it; the repertoire is consistent; parsing, the schedule, the report's match, the progress merge across two tabs, the course key's revision guard, and the old store ignoring both keys). `test/e2e/courses.spec.js` (the full flow with every other key byte for byte the same, leaving partway and coming back, Home's Continue card, notes fitting their box, the Courses screen at SE and 393 with and without large text, Play here, the report link, reduced motion). `test/e2e/course-old.spec.js` (the release before this one over these saves). A Courses case in `test/e2e/responsive.spec.js` (tap response after each Courses screen change).

@@ -47,3 +47,9 @@ Everything here was produced by the tools in `tools/`; nothing in this folder sh
 01 Home with the Story button, 02 the ladder (six rungs climbed, Ines next), 03 an introduction (Ines's first words), 04 the challenge (rung, rating, colour, club rules), 05 a game in progress, 06 a loss (by resignation), 07 a win, 08 what follows a first win (her words, then the next rung's introduction), 09 the boss's arrival, 10 Neutro's words, 11 the boss challenge, 12 the boss game, 13 the finale, 14 the finale (Emil), 15 the completed ladder, 16 Records with the Story section.
 
 `run-through.txt`: the log of `tools/story-run.mjs`, the full story by touch on the built app under /neutrochess/, offline, in Chromium (see VERIFICATION.md).
+
+## Courses (`courses/`)
+
+`tools/course-shots.mjs`: Chromium stills at 393×852 (iPhone 14 Pro), device scale 2, with its insets (`?debugsafe=59,34`). Progress is seeded in storage (two Italian lines and one Caro-Kann line learnt); every line is played through the UI.
+
+01 Home's Puzzles tab with the Opening courses card, 02 the course list, 03 a course (the Italian, one line due), 04 Learn (Caro-Kann, Classical, after three of your moves), 05 a drill (the Italian's …d6 line), 06 a mistake (d3, not the line's d4), 07 the help after a second miss (the move drawn, its note), 08 a completed line (Clean), 09 the progress it made (Next, back to the course).

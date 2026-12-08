@@ -320,6 +320,54 @@ test('buttons work immediately after every Story screen change', async ({ page, 
 
 // N3 (DECISIONS §25): an open Home redraws its cards on every save another tab makes. The redraw must stay small: each
 // storage event's handling is timed in the Home tab (throttled), with taps on Home landing straight after each one.
+// Courses (DECISIONS §32): Home's card, the list, a course, a line started from its foot, and back to it from Home.
+test('buttons work immediately after every Courses screen change', async ({ page, browserName }) => {
+  const env = (data) => JSON.stringify({ schema: 1, rev: 1, tab: 'seed', at: 0, data });
+  await page.addInitScript(probe);
+  await seed(page, savedGame({ opp: 'pip', moves: ['e2e4', 'e7e5'] }), { 'neutrochess:v1:settings': env({ sound: false, mode: 'puzzle' }) });
+  await throttle(page, browserName);
+  await page.goto('./');
+  await expect(page.locator('#home')).toHaveClass(/open/);
+  await settled(page);
+  await resetGap(page);
+  const times = [], steps = [];
+  const open = async (click, target, isOpen = true) => {
+    await page.click(`#${click}`, { timeout: 5000 });
+    if (isOpen) await expect(page.locator(`#${target}`)).toHaveClass(/open/, { timeout: 3000 });
+    else await expect(page.locator(`#${target}`)).not.toHaveClass(/open/, { timeout: 3000 });
+    times.push(await responseTime(page, click, target, isOpen)); steps.push(`${click} ${times.at(-1).toFixed(0)}`);
+  };
+  await open('go-courses', 'courses');
+  await hitTest(page, '#courses');
+  await page.click('#courses-body [data-course="italian"]', { timeout: 5000 }); // the course, on the same screen
+  await expect(page.locator('#courses-title')).toHaveText('Italian Game', { timeout: 3000 });
+  await hitTest(page, '#courses');
+  await page.click('#courses [data-back]', { timeout: 5000 }); // the list
+  await expect(page.locator('#courses-title')).toHaveText('Courses', { timeout: 3000 });
+  await hitTest(page, '#courses');
+  await page.click('#courses-body [data-course="caro"]', { timeout: 5000 });
+  await expect(page.locator('#courses-title')).toHaveText('Caro-Kann Defence', { timeout: 3000 });
+  await open('courses-play', 'courses', false); // Learn: the board, with White's first move on its way
+  await hitTestActions(page);
+  await page.click('#btn-plan', { timeout: 5000 });
+  await expect(page.locator('#btn-plan')).toHaveAttribute('aria-pressed', 'true', { timeout: 3000 });
+  await page.click('#btn-plan', { timeout: 5000 });
+  await page.click('#btn-options', { timeout: 5000 });
+  await open('opt-home', 'home');
+  await hitTest(page, '#home');
+  await open('continue-course', 'home', false);
+  await hitTestActions(page);
+  await page.click('#btn-retry', { timeout: 5000 }); // the line again, at once
+  await expect.poll(() => page.evaluate(() => window.__nc.course().moves.length), { timeout: 5000 }).toBe(0);
+  const m = await metrics(page);
+  const worstDelay = Math.max(...m.input.map((i) => i.delay));
+  console.log(`[${browserName}] Courses screen changes (ms): ${steps.join(', ')}`);
+  console.log(`[${browserName}] Courses screen changes: worst input delay ${worstDelay.toFixed(1)}ms, worst response ${Math.max(...times).toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
+  expect(worstDelay).toBeLessThan(BUDGET);
+  expect(Math.max(...times)).toBeLessThan(BUDGET);
+  expect(m.maxGap).toBeLessThan(GAP_BUDGET);
+});
+
 test('an open Home following another tab\'s Story game never blocks its taps (throttled CPU)', async ({ page, context, browserName }) => {
   await seed(page, null, SOUND_OFF);
   await page.goto('./');
