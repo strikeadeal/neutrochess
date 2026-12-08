@@ -1180,3 +1180,23 @@ A Story game is played under club rules: **no takebacks, no hints and no move fe
 - **A "Hide" or "×" on the card.** Every other sheet's close button means "done with this". Here the card has to come back, so the control names what you get ("See the board").
 - **Reopening the card from Options.** That takes two taps, and Options → Game report already opens the report, not the card with Rematch.
 - **Making the card shorter by moving Share or New opponent elsewhere.** That changes the actions REVIEW asks to preserve.
+
+## 28. Try again at your mistake (REVIEW.md rank 6)
+
+### Plan (written before building)
+
+- **The problem:** the review already finds your mistakes and names the better move, and the puzzles train tactics, but the two never meet. The position where *you* went wrong is the most relevant puzzle there is, and the only way to replay it is to reconstruct it (REVIEW.md rank 6; November's item 9).
+- **Where it's offered:** in the review of a finished game (not a puzzle). After the game, **Try again** takes Hint's place in the action bar: Hint can't work once a game is over, and Undo can (it takes the move back and the game goes on), so Undo stays. It's enabled at one of your moves that the review called a Mistake, Blunder or Missed chance, once that verdict has been confirmed. In a two-player game, at either player's move. In a Story game, too: club rules are about the game, and the game is over.
+- **Confirmed, because the review's verdicts are shallow:** the review scores each position with a short search (50,000 nodes or 400 ms). Once it's done, the coach worker scores each such move again: the move played and the engine's, each searched from the position after it at the puzzles' budget (§22's `judge`, 100,000 nodes or 500 ms each). The mistake stands only if the engine's move is still better by the Mistake margin (0.2 in win chance), or it mates in 3 or fewer and the move played doesn't mate. Anything smaller is left alone: a slip that only the shallow search saw, or a positional one, isn't a "tactical mistake" worth a retry. The results are kept with the analysis, in memory.
+- **The retry:** the board steps back to the position before your move and the bubble says "Find a better move than a3." ("Find mate in 2." against a short mate). You move as in a game, by tap, drag or VoiceOver.
+  - The engine's move is right at once. The move you played is wrong at once.
+  - Any other move is judged as a puzzle's alternative is (§22): this move and the engine's, each searched. It's accepted if it's less than the Excellent margin (0.04) behind, which is the review's own line for Excellent, or, against a short mate, if it mates as fast.
+  - Right: the square turns green and the move stays ("Nxg5: that's it." or "Bxg5 works too, as good as Nxg5."). Wrong: red, "Not h3. Try again.", and the move is taken back, as in puzzles. Tries are unlimited.
+  - The answer is a step away: Next shows your move again, with the engine's arrow, as the review always has.
+- **Leaving:** any step in the review (moves, ⚡, Back to game), Undo, Play here or a new game ends it.
+- **Nothing is saved.** The retry never touches the game, the records, the puzzle slot, or the puzzle rating and history (REVIEW: "Keep practice outside rated puzzle history"). With no new save fields, there's nothing for the release before to read, so no old-release test is needed.
+- **Not built:**
+  - A list of your past mistakes as puzzles on Home. It needs a new save key, and the review's analysis isn't saved to build it from.
+  - Retrying the opponent's moves.
+  - Hints inside the retry: the answer is one step forward.
+  - A count or a score for retries.
