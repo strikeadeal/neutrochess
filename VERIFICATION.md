@@ -2,6 +2,37 @@
 
 What was checked, where, and what still needs a real iPhone. No iOS Simulator was available: the work was done in a Linux container, and the Simulator needs macOS and Xcode. So **nothing here was run on iOS itself.** The closest stand-ins were real WebKit on Linux (Playwright's WebKit 26.6, and WebKitGTK) and Chromium with iPhone emulation.
 
+## Saying why a move isn't allowed: the king (DECISIONS.md §29, REVIEW.md rank 8)
+
+**Nothing here was run on an iPhone.** Chromium with iPhone 13 emulation and Playwright's WebKit on Linux, in a container.
+
+### Checked here (browser)
+
+- **REVIEW.md rank 8, as tests** (`feedback.spec.js`). All five fail on main, where the toast stays empty, and pass with the change in both browsers. The sixth, the quiet case, passes on both, as it should.
+  - **In check**, after 1.e4 e5 2.f3? Qh4+ with move feedback on, in 3D and 2D:
+    - b1 → b3 (not a knight move) says nothing, as before;
+    - b1 → c3 by tap, and g1 → e2 by drag, show "Your king would still be in check." The knight stays where it is, and the save is unchanged;
+    - g3 is then played as usual.
+  - **Pinned:** the knight on e2, pinned by a rook on e8, moved to c3 by the VoiceOver path (focus, Enter). It shows "That would put your king in check." Ke1–f2 then plays, and nothing is said.
+  - **A puzzle** in check after the opponent's Re7+ says the same. No attempt is counted.
+  - **Try again (§28):** before 3.a3, Ke1–d2 into the queen's diagonal says so, and isn't taken as an attempt.
+  - **Move feedback off:** the same in-check taps and drops say nothing.
+  - The toast is `role="status"`, `aria-live="polite"`.
+- **The rules core** (`rules.test.mjs`): in check, a pin, the king onto an attacked square, a promotion, and the position left unchanged. These stay quiet, being moves the core never generates: a non-move, castling out of check, and an en passant that would expose the king.
+- **Responsiveness** (`responsive.spec.js`, 4x CPU throttle in Chromium). Three refused moves in check, then the answer. From the tap to the line showing: 10 to 11 ms in Chromium, 2 to 4 ms in WebKit. The worst input delay was 35 ms and the longest main-thread gap 53 ms, against budgets of 100 and 250 ms.
+- **Full suites** (`CI=1`, runner fonts): FULL8
+- **Screenshots** at 393×852 (WebKit, 3x, 59/34 pt insets, 2D board), in `review/2026-12/fixes/8/` (`tools/r8-shots.mjs`). After Nb1–c3 in check: `before.jpg` (main) shows nothing, and `after.jpg` shows the line at the top. That line covers the feedback line for its 2.2 s, as Plan's toasts do.
+
+### On your iPhone (from REVIEW.md's checklist)
+
+- [ ] With VoiceOver: play a move and record exact utterances and duplicate announcements. For this change, in check with move feedback on, pick a piece and a square that doesn't answer the check. Check it's said once, politely, after the square's own label.
+- [ ] At default and maximum Dynamic Type: the line at the top, over the feedback line (its text doesn't scale, as the other toasts don't).
+- [ ] Check the first tap after every screen change. Here, that's the first tap after the line appears: it shouldn't be blocked.
+
+### Not verified
+
+- What VoiceOver says first on iOS. The square's own label may come before the polite line, after it, or cut it short. Only the phone can show the order.
+
 ## Try again at your mistake (DECISIONS.md §28, REVIEW.md rank 6)
 
 **Nothing here was run on an iPhone.** Chromium with iPhone 13 emulation and Playwright's WebKit on Linux, in a container.

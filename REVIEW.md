@@ -11,7 +11,7 @@
 | 5 | Fixed | [#28](https://github.com/strikeadeal/neutrochess/pull/28) | DECISIONS §26. Play here in review (solo, two players, Story → casual), then FEN and single-game PGN import. Games from a set position keep their history and aren't recorded; the release before plays them and keeps the field. |
 | 6 | Fixed | [#30](https://github.com/strikeadeal/neutrochess/pull/30) | DECISIONS §28. Try again, in Hint's place after the game, at your Mistakes, Blunders and Missed chances once a deeper search confirms them. The engine's move or one as good is accepted. Nothing is saved, and the puzzle rating and history are untouched. |
 | 7 | Fixed | [#29](https://github.com/strikeadeal/neutrochess/pull/29) | DECISIONS §27. See the board on the result card; a Result pill under the board reopens it with Review, Rematch, New opponent and Share. |
-| 8 | Open | | |
+| 8 | Fixed | [#31](https://github.com/strikeadeal/neutrochess/pull/31) | DECISIONS §29. A refused tap or drop that the piece could make, but only into check, says "Your king would still be in check." (or "That would put your king in check.") on the toast, a polite live region. Only with move feedback on, in puzzles and in Try again. Every other refusal and game stays quiet. |
 
 **Fix cross-tab saves and updates before adding another mode.** A second tab can erase a hint already counted on disk. An idle Home tab can reload a live Story game in another tab. The moves survived my update, but my active plan did not. Both defects need two clients sharing the same storage and worker registration. Safari tabs are a relevant case. Whether the installed app shares either with Safari on the owner's phone needs a separate check (§11 documents separate storage).
 
