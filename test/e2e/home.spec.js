@@ -22,9 +22,12 @@ test('first launch: Home says what you can do, settings and records work before 
   await expect(page.locator('#home')).toHaveClass(/open/);
   await expect(page.locator('#home h1')).toHaveText('NeutroChess');
   await expect(page.locator('#resume')).toBeHidden(); // nothing in progress
-  // The three ways to play are tabs, the computer's eight opponents a radio group, all visible at once.
+  // The five ways to play are tabs (§34), the computer's eight opponents a radio group, all visible at once.
   await expect(page.locator('#mode-pick')).toHaveAttribute('role', 'tablist');
-  await expect(page.locator('#mode-pick [role="tab"]')).toHaveText(['Computer', 'Two players', 'Puzzles']);
+  await expect(page.locator('#mode-pick [role="tab"]')).toHaveText(['Computer', 'Two players', 'Story', 'Puzzles', 'Courses']);
+  for (const tab of await page.locator('#mode-pick [role="tab"]').all()) await expect(tab).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.home-head .tool')).toHaveText(['Records', 'Settings']); // the header holds only the two tools
+  await expect(page.getByRole('tablist', { name: 'Play' }).getByRole('tab')).toHaveCount(5); // the groups are layout only: VoiceOver hears one set of five
   await expect(page.locator('#tab-solo')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#solo-setup')).toHaveAttribute('role', 'tabpanel');
   await expect(page.locator('#opponents .opp-card')).toHaveCount(8);
@@ -253,7 +256,8 @@ test('an open Home follows a Story game played in another tab: its card comes, k
   const y0 = (await marco.boundingBox()).y;
 
   // The first tab starts the Story against Pip and plays 1.e4; Pip replies (N3's recipe).
-  await page.click('#go-story');
+  await page.click('#tab-story');
+  await page.click('#play'); // the prologue first
   await page.click('#beat-skip');
   await page.click('#beat-next'); // Play as White
   await waitState(page, 'player');
@@ -354,10 +358,18 @@ test('keyboard and VoiceOver paths: tabs and choices by arrow keys, activation b
   await expect(page.locator('#tab-duo')).toBeFocused();
   await expect(page.locator('#tab-duo')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#duo-setup')).toBeVisible();
-  await page.keyboard.press('ArrowRight');
-  await expect(page.locator('#tab-puzzle')).toHaveAttribute('aria-selected', 'true');
+  for (const [id, panel] of [['story', 'story-setup'], ['puzzle', 'puzzle-setup'], ['courses', 'course-setup']]) { // across the gap between the groups
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator(`#tab-${id}`)).toBeFocused();
+    await expect(page.locator(`#tab-${id}`)).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator(`#${panel}`)).toBeVisible();
+    await expect(page.locator('#story-scene')).not.toHaveClass(/open/); // a tab never opens anything over Home
+  }
   await page.keyboard.press('ArrowRight'); // wraps
   await expect(page.locator('#tab-solo')).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('ArrowLeft'); // and back
+  await expect(page.locator('#tab-courses')).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('ArrowRight');
   // Only the chosen tab and the chosen opponent are in the Tab order; arrows move within the group.
   await expect(page.locator('#tab-duo')).toHaveAttribute('tabindex', '-1');
   await page.focus('.opp-card[aria-checked="true"]');
@@ -408,7 +420,7 @@ for (const [name, w, h] of [['SE', 375, 667], ['393x852', 393, 852]]) {
     await expect(page.locator('#opt-home')).toBeVisible();
     await noClipping(page, '#sheet-options');
     await page.click('#opt-home');
-    for (const tab of ['solo', 'duo', 'puzzle']) {
+    for (const tab of ['solo', 'duo', 'story', 'puzzle', 'courses']) {
       await page.click(`#tab-${tab}`);
       const sc = page.locator('#home .screen-scroll');
       for (const where of [0, 1e5]) { // the top, then the bottom
@@ -431,16 +443,31 @@ test('normal text, SE: the start button, the opponents and the colour are on the
   await page.setViewportSize({ width: 375, height: 667 });
   await seed(page, null, { 'neutrochess:v1:settings': env({ sound: false }) });
   await page.goto('./?debugsafe=20,0');
-  for (const id of ['#play', '#color-pick', '#home-fb-row', '.opp-card >> nth=7', '#go-story', '#go-records', '#go-settings', '#tab-puzzle']) await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
-  const [a, b, c] = await page.locator('.tool span').evaluateAll((s) => s.map((e) => e.getBoundingClientRect()));
-  expect(b.left - a.right).toBeGreaterThanOrEqual(12); // "Story", "Records" and "Settings" read as three labels, not one phrase
-  expect(c.left - b.right).toBeGreaterThanOrEqual(12);
-  // Story's button (§24) fits beside them without wrapping the header onto a second line.
+  for (const id of ['#play', '#color-pick', '#home-fb-row', '.opp-card >> nth=7', '#go-records', '#go-settings', '#tab-story', '#tab-courses']) await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
+  const [a, b] = await page.locator('.tool span').evaluateAll((s) => s.map((e) => e.getBoundingClientRect()));
+  expect(b.left - a.right).toBeGreaterThanOrEqual(12); // "Records" and "Settings" read as two labels, not one phrase
   const head = await page.locator('.home-head').boundingBox(), brand = await page.locator('.brand').boundingBox(), tools = await page.locator('.tools').boundingBox();
   expect(tools.y).toBeLessThan(brand.y + brand.height);
   expect(head.height).toBeLessThan(60);
   await reachable(page, '#home');
 });
+
+// §34: the five tabs on one row with room to spare at both sizes; with large text the row breaks between games and
+// practice, never inside a group. Every tab at least 44 px, every label whole.
+for (const [name, w, h, big] of [['SE', 375, 667, false], ['393x852', 393, 852, false], ['393x852, large text', 393, 852, true]]) {
+  test(`the five tabs (${name}): one row, or two split between the groups; nothing cut`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await seed(page, null, { 'neutrochess:v1:settings': env({ sound: false }) });
+    if (big) await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html{font-size:28px!important}'; document.head.append(s); }));
+    await page.goto('./');
+    const boxes = await page.locator('#mode-pick [role="tab"]').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(), l = e.querySelector('.seat-name'); return { top: Math.round(r.top), w: r.width, h: r.height, fits: l.scrollWidth <= l.clientWidth + 1 }; }));
+    for (const b of boxes) { expect(b.w).toBeGreaterThanOrEqual(44); expect(b.h).toBeGreaterThanOrEqual(44); expect(b.fits).toBe(true); }
+    const rows = [...new Set(boxes.map((b) => b.top))];
+    if (big) expect(boxes.map((b) => b.top)).toEqual([rows[0], rows[0], rows[0], rows[1], rows[1]]); // games, then practice
+    else expect(rows).toHaveLength(1);
+    await noClipping(page, '#mode-pick');
+  });
+}
 
 test('reduced motion: Home, Records and Settings appear and go without sliding', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });

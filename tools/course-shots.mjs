@@ -34,12 +34,12 @@ async function playRight(p, n = Infinity) { // your moves from the line, n of th
     await wait(p, 120);
   }
 }
-const toCourse = async (p, id) => { await p.click('#go-courses'); await wait(p, 600); await p.click(`[data-course="${id}"]`); await wait(p, 200); };
+const toCourse = async (p, id) => { await p.click('#tab-courses'); await wait(p, 300); await p.click(`[data-course="${id}"]`); await wait(p, 200); };
 
 // [file, action]
 const SHOTS = [
   ['01-home-card', async () => {}],
-  ['02-course-list', async (p) => { await p.click('#go-courses'); await wait(p, 700); }],
+  ['02-course-list', async (p) => { await p.click('#tab-courses'); await wait(p, 400); }], // §34: the list is Home's Courses tab
   ['03-course', async (p) => { await toCourse(p, 'italian'); }],
   ['04-learn', async (p) => { await toCourse(p, 'caro'); await p.click('#courses [data-line="classical"]'); await wait(p, 900); await playRight(p, 3); await wait(p, 900); }],
   ['05-drill', async (p) => { await toCourse(p, 'italian'); await p.click('#courses-play'); await wait(p, 600); await playRight(p, 4); await wait(p, 900); }],

@@ -14,7 +14,7 @@ try {
   await story.goto(at);
   await home.goto(at); // first launch: Home, nothing in progress
   await home.waitForSelector('#home.open');
-  await story.click('#go-story');
+  await story.click('#tab-story'); await story.click('#play'); // the prologue (§34: Home's Story tab)
   await story.click('#beat-skip');
   await story.click('#beat-next'); // Play as White against Pip
   await waitState(story, 'player');

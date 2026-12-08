@@ -2,7 +2,8 @@
 // with its safe-area insets (59/34 pt), normal and large text. Chromium stills at device scale 2.
 // Dev-only; output goes to review/nav/ (never shipped: the build copies only src/).
 //   node tools/build.mjs && node tools/serve.mjs 4175 &
-//   node tools/nav-shots.mjs [--before] [--out=review/nav/after] [--only=name]
+//   node tools/nav-shots.mjs [--before] [--out=review/nav/after] [--only=name] [--scale=2] [--normal]
+// README's docs/home.jpg: --only=12-game --normal --scale=3 --out=<dir>, then moved there.
 // --before: the build from before §34 (serve it with DIST=... on BASE_URL), reached through its own controls.
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
@@ -12,7 +13,7 @@ import { RUNGS } from '../src/story.js';
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=')[1] || d;
 const before = process.argv.includes('--before');
 const out = arg('out', before ? 'review/nav/before' : 'review/nav/after');
-const only = arg('only', '');
+const only = arg('only', ''), scale = Number(arg('scale', 2)), sizes = process.argv.includes('--normal') ? [false] : [false, true];
 const base = process.env.BASE_URL || 'http://localhost:4175/neutrochess/';
 mkdirSync(out, { recursive: true });
 
@@ -79,10 +80,10 @@ const SHOTS = [
 ];
 
 const browser = await chromium.launch();
-for (const large of [false, true]) {
+for (const large of sizes) {
   for (const [name, seed, action] of SHOTS) {
     if (only && !name.includes(only)) continue;
-    const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: scale, isMobile: true, hasTouch: true });
     const page = await ctx.newPage();
     const items = Object.entries(seed).map(([k, v]) => `localStorage.setItem('neutrochess:v1:${k}', ${JSON.stringify(v)});`).join('');
     await page.addInitScript(`if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.clear(); ${items} }`);

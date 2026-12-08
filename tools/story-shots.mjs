@@ -37,7 +37,7 @@ const OPENING = ['e2e4', 'c7c5', 'g1f3', 'd7d6', 'd2d4', 'c5d4', 'f3d4', 'g8f6',
 
 const wait = (p, ms = 500) => p.waitForTimeout(ms);
 const cards = async (p, n) => { for (let i = 0; i < n; i++) { await p.click('#beat-next'); await wait(p, 420); } };
-const ladder = async (p) => { await p.click('#go-story'); await wait(p, 700); };
+const ladder = async (p) => { await p.click('#tab-story'); await wait(p, 250); await p.click('#go-ladder'); await wait(p, 700); }; // §34: Home's Story tab, then The Ladder
 
 // [file, seed, action]
 const SHOTS = [
