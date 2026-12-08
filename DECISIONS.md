@@ -1293,3 +1293,40 @@ A Story game is played under club rules: **no takebacks, no hints and no move fe
 - **The announcer instead of the toast,** or both. Both would make VoiceOver say it twice, and the announcer alone shows nothing on screen. The toast is already a live region, made for this.
 - **Highlighting the attacking piece.** It's more helpful for a pin, but it's a new drawing on the board, with its own timing and its own VoiceOver wording. It can come later, with the other reasons.
 - **The feedback line instead of the toast.** That line rates the last move until the next one. Replacing it for a moment would need its own state and a timer, and then it would have to come back.
+
+## 30. The four November defects left open (REVIEW.md rank 3)
+
+REVIEW.md rank 3 and its build brief 3: B1, B2, B6 and B7 from November, still open in December. Each was reproduced against main as a test first. REVIEW's cause was right in all four.
+
+### Diagnosis
+
+- **B1, a mark that doesn't show on a dark square (2D).** `.sq.mark` draws the mark as a `background-image`. The 2D squares set their colour with the `background` shorthand: `:where([data-view="2d"]) .sq.d { background: var(--dark) }`. The `:where()` adds no specificity, so this rule ties with `.sq.mark` (two classes each) and wins by coming later. The shorthand resets `background-image` to `none`. Light squares were fine (`.sq` alone is one class, so the mark wins), and 3D squares are transparent, with no shorthand. Every palette was affected the same way: d4 said "marked" and looked unchanged.
+- **B2, the bishop off the screen's edge (3D promotion).** `showPromo` clamps the tray on screen using its width, `b * 4 + 18`. The tray is four buttons, `9px` padding on each side and three `6px` gaps. The 18 counted the padding only, not the gaps. So on the right-hand files the clamp left the tray 18 px too far right: at 393 pt the bishop ran to x = 394 and the tray's edge to 403. The height (`b + 18`) was right.
+- **B6, a flip that says nothing.** `flipBoard`'s `done` (run once, when the orbit ends, by its own end or by a tap that finishes it) re-renders the board and never calls `announce`. So the announcer kept its last words, "Plan mode off." in REVIEW's recipe.
+- **B7, a PGN that strict readers query.** `pgn()` wrote six of the seven-tag roster (no `Round`) and `Termination` as the reason in words ("resignation", "checkmate"). The PGN standard's `Termination` values are "abandoned", "adjudication", "death", "emergency", "normal", "rules infraction", "time forfeit" and "unterminated". Mate, resignation, stalemate and the draws by rule or agreement are all "normal". The White and Black names were already escaped (`\` and `"`), and braces were already dropped from comments.
+
+### What was built
+
+- **B1:** the 2D squares set `background-color`, not `background`. The colour comes from the same palette variables, and nothing else on a 2D square uses a background image.
+- **B2:** the tray's width is `b * 4 + 36`: padding 2 × 9 and three 6 px gaps, as the CSS draws it. The clamp, the button size and the tray's place above or below the square are unchanged. The 2D picker (a column over the file, in board percentages) always fitted.
+- **B6:** `done` ends with `announce('Board flipped. White is at the bottom.')` or "Black", from `bottomSide()`, which reflects whatever was flipped: your board, a two-player seat with Turn the board on, or a puzzle's look from the other side. `done` runs once per flip however the orbit ends, so it's said once. In 2D and with reduced motion it runs at once. The automatic two-player turns (`turnTo`) don't use it and stay quiet, as each move's announcement already names the player to move.
+- **B7:** the roster in order: Event, Site, Date, `Round "-"` (the standard's "not applicable"), White, Black, Result. Then `Termination`: "normal" once the game is over, "unterminated" while it goes on. The reason in words goes into a comment before the result, as it's announced: `{You lost, by checkmate.}`, `{Ann won, by resignation.}`, `{Draw, by stalemate.}`. The result card's wording is unchanged.
+- **Tests,** all failing on main and passing after in both browsers:
+  - `plan.spec.js`: in each palette (Sage, Walnut, Slate), d4 (dark) and e4 (light) are marked in 2D. Each square's drawn colour must change, read from a screenshot of the square.
+  - `board3d.spec.js`:
+    - at 393 × 852, for White and Black, each the right way up and flipped, a pawn promotes on each of the eight files. Every choice must lie on screen and be what a tap at its centre hits. On the h-file the bishop is chosen with a tap, and the pawn becomes one;
+    - in 3D and 2D, Plan on and off, then Flip twice: "Board flipped. Black is at the bottom.", then "…White…", the second time cut short by a tap in 3D. Nothing more is said.
+  - `game.spec.js`: the shared PGN of an ongoing game, a resigned two-player game whose names hold a quote, a backslash and braces, and a mate. Each is checked as a strict reader would (tag syntax, the roster in order, Round, Termination, the result at the end, lines within 80 characters). Each reads back move for move with the app's own reader (§26); for the mate, that reader reaches the final position and calls it checkmate.
+  - `responsive.spec.js`: three flips (one cut short) and the promotion picker, with the CPU throttled, measured like the two-player handover.
+  - `pgn.test.mjs`: the fixture of the app's own export now has Round and Termination.
+
+### Alternatives rejected
+
+- **B1: raising `.sq.mark`'s specificity** or `!important`. That would fix this one rule, and the next square state that sets a background would collide again. The squares only ever meant to set a colour.
+- **B2: measuring the tray after it's drawn** (`offsetWidth`) and moving it. It's always right, but it costs a layout and a second position on the tap that opens the picker. The tray's sizes are constants in the CSS, so the sum is exact, with a comment naming them.
+- **B2: smaller buttons in portrait.** The buttons are 59 pt at 393 pt, and four with their spacing take 272 of 393. It fits; making them smaller makes them harder to hit.
+- **B6: saying it when the flip starts.** If a tap cuts the orbit short, or a sheet closes over it, the colour named first might not be the one at the bottom. Saying it in `done` names the board as it ends up.
+- **B6: announcing the automatic two-player turns too.** Each move already ends with "Bob to move.", and the board turning to Bob says the same thing twice.
+- **B7: dropping the reason entirely,** or keeping it in a non-standard tag. A comment is what every reader keeps and shows, and the tag stays standard.
+- **B7: PGN fixture files.** The tests build the three exports from the app itself, so they can't go out of step with `pgn()`. A file copied from today's output would.
+- **B7: a Story round number.** A rung isn't a tournament round; "-" says so.
