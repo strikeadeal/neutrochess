@@ -17,8 +17,13 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
   - **PGN.** An illegal move is named ("Move 5 for White, Bxf7+, isn't a legal move there."). A good game comes with its 10 moves. A game in progress is kept until confirmed.
 - **Reading FEN and PGN** (`test/pgn.test.mjs`, Node). Normalisation, every refusal and its words, NeutroChess's own export read back move for move, and a Lichess-style game (clock comments, nested variations, glyphs, escaped quotes, 0-0, an over-specified knight move). Also set-up positions with promotions and a FEN-only game.
 - **The release before** (`from-old.spec.js`, built from its commit and served beside this one, as `story-old.spec.js` does). It loads and plays a game from a PGN start and from a FEN start, castles, and keeps `from` in what it saves.
-- **Responsiveness** (`responsive.spec.js`, 4x CPU throttle in Chromium): RESULTS.
-- Full suites: RESULTS.
+- **Responsiveness** (`responsive.spec.js`, 4x CPU throttle in Chromium):
+  - Pasting a 120-ply game with tags and comments, then a mistake in it, then typing a FEN a key at a time: each input event was read in at most 35 ms in Chromium (11 ms in WebKit), against the 50 ms long-task limit.
+  - Play here was handled in 7 to 19 ms. Input delay and main-thread gaps were within the file's budgets.
+- **Full suites** (`CI=1`, runner fonts):
+  - Unit: 94 of 94 passed.
+  - e2e: 271 passed, 3 skipped. Everything in WebKit passed.
+  - Two tests failed, both in Chromium: the two-player handover timing tests, in 3D and 2D. 3D fails on main, as in the baseline. 2D is a flake on main too. Run 3 times per version, twice over, it failed once in every set: main before rank 4 (`ac6851b`), main with rank 4 (`0e41679`) and this branch. The failures were a frame p95 of 33 ms, or a single long task of 51 to 68 ms.
 - **Screenshots** at 393×852 (WebKit, 3x, 59/34 pt insets, 2D board), in `review/2026-12/fixes/5/` (`tools/r5-shots.mjs`). `before-*` is main, with no Play here and no import row. `after-*` shows Play here in review, Home's row, and the import sheet with a game pasted.
 
 ### On your iPhone (from REVIEW.md's checklist)
