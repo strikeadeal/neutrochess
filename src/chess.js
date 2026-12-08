@@ -1,4 +1,4 @@
-// Rules core shared by the UI, the engine worker and the tests.
+// Rules core shared by the UI, engine.js (legal moves, and tunnel vision's 1-ply look) and the tests.
 // 0x88 board, incremental make/unmake, Zobrist hashing. Pure data, no DOM.
 
 export const WHITE = 0, BLACK = 1;
@@ -261,25 +261,8 @@ export class Position {
     this.hlo = this.kLo[n]; this.hhi = this.kHi[n];
   }
 
-  makeNull() {
-    const n = this.n;
-    let lo = this.hlo ^ ZS_LO, hi = this.hhi ^ ZS_HI;
-    this.uMove[n] = 0; this.uCap[n] = 0; this.uCastle[n] = this.castle; this.uEp[n] = this.ep; this.uHalf[n] = this.half;
-    if (this.ep >= 0) { lo ^= ZE_LO[this.ep & 7]; hi ^= ZE_HI[this.ep & 7]; this.ep = -1; }
-    this.half++;
-    this.side ^= 1;
-    this.n = n + 1;
-    this.hlo = this.kLo[n + 1] = lo; this.hhi = this.kHi[n + 1] = hi;
-  }
-
-  unmakeNull() {
-    const n = --this.n;
-    this.side ^= 1; this.ep = this.uEp[n]; this.half = this.uHalf[n];
-    this.hlo = this.kLo[n]; this.hhi = this.kHi[n];
-  }
-
   // Pseudo-legal moves into `list` from index i; returns the new end index.
-  // quiet=false generates only captures and promotions (for quiescence search).
+  // quiet=false generates only captures and promotions.
   gen(list, i, quiet = true) {
     const b = this.board, us = this.side, them = us ^ 1;
     const fwd = us === WHITE ? 16 : -16, startRank = us === WHITE ? 1 : 6, lastRank = us === WHITE ? 6 : 1;

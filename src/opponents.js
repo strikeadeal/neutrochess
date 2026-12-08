@@ -1,5 +1,5 @@
 // The eight computer opponents: original characters drawn for this app.
-// `level` indexes engine LEVELS; `rating` is the approximate strength label (see DECISIONS.md §12).
+// `level` indexes engine LEVELS; `rating` is the approximate strength label (see DECISIONS.md §12; Neutro's, §33).
 
 export const OPPONENTS = [
   {
@@ -38,7 +38,7 @@ export const OPPONENTS = [
     lines: { hi: 'Every pawn matters.', win: 'The endgame rarely forgives.', lose: 'Excellent technique. Congratulations.', draw: 'A well-fought draw.' },
   },
   {
-    id: 'neutro', name: 'Neutro', level: 8, thinkMs: 300, rating: 2400, blurb: 'The house engine. Full strength, every move.',
+    id: 'neutro', name: 'Neutro', level: 8, thinkMs: 300, rating: 2700, blurb: 'The house engine. Full strength, every move.',
     look: { bg: '#2f3640', robot: true },
     lines: { hi: 'Engine online.', win: 'Calculation complete.', lose: 'Unexpected. Well played, human.', draw: 'Equilibrium reached.' },
   },

@@ -11,6 +11,8 @@ Short entries: what was decided, what else was considered, why. Written before t
 
 ## 2. Engine: written for this app (MIT), sharing one rules core with the UI
 
+*Superseded by §33: Stockfish is now the engine. Kept as the record of why it wasn't at first.*
+
 - **Chosen:** a compact alpha-beta engine in JS (`src/engine.js`) on top of the same move generator the UI uses (`src/chess.js`). The search uses iterative deepening, PVS, a transposition table, null-move pruning, late-move reductions, killer and history ordering, check extensions and quiescence. Evaluation is tapered material and piece-square tables written for this project, plus pawn structure, the bishop pair, rook files, king shelter and endgame king-mop-up.
 - **Considered: Stockfish (WASM).** It's far stronger, but:
   - it's GPL-3.0, so the whole repo would have to be GPL;
@@ -38,6 +40,7 @@ Short entries: what was decided, what else was considered, why. Written before t
   This produces human-looking mistakes (plausible moves that drop material) rather than random ones. A first version without top-K made each level beat the one below ~98% of the time: monotonic, but far too steep to climb. Top-K and retuning brought the steps down to 70–90%. See section 12.
 - **Strength is set by node budget, not wall-clock time,** so a level plays the same on an iPhone 8 and a 16 Pro. A hard time cap protects old phones. Low levels get a short artificial "thinking" pause so replies don't feel robotic.
 - **Calibration:** see section 12 (filled in from measured results).
+- *Since §33 the same model runs on Stockfish's scores (its best `top` moves by MultiPV), and each level was retuned to its old strength. Tunnel vision still uses this engine's material and piece-square tables.*
 
 ## 5. Move input
 
@@ -141,6 +144,8 @@ Short entries: what was decided, what else was considered, why. Written before t
 
 ## 12. Calibration (measured)
 
+*The level settings below are the house engine's. §33 retuned every level on Stockfish to score 30–70% against its old self, so these strengths, anchors and labels still stand; the settings and the ladder for the new engine are in §33.*
+
 **Method.** Calibration used `tools/calibrate.mjs`, the same engine code that ships, run in Node. Because strength comes from node budgets, these results carry over to the phone; only the thinking time differs. Two independent measurements were used:
 
 1. **Ladder:** each level against the one below, over 16–20 games from 8–12 varied openings with colours alternated. A drawn-out bot-vs-bot game where one side is a rook or more up is scored as a win for that side, so weak levels that can't checkmate don't hide the gap. Humans still have to mate them.
@@ -212,7 +217,7 @@ For the beginner levels, the better yardstick is tactical awareness, measured ov
 
 ## 14. Licence
 
-- **Everything in the repo is original to this project and released under MIT:** code, engine, piece art, avatars and icons.
+- **Everything in the repo is original to this project and released under MIT:** code, piece art, avatars and icons. *Since §33, not the engine: Stockfish (`src/stockfish/`) is GPL-3.0, bundled for private play. A public release must meet the GPL for it (keep its notices, offer its source) or replace it. README has the details.*
 - **Nothing third-party is bundled or served,** except the opening book and the puzzles (both CC0, §19 and §22) and the sounds (`src/sounds/`, §9): Lichess's standard set, which lila's `COPYING.md` lists as "non-free" with no licence stated. Fine for this private app; replace them before any public or commercial release.
 - **Development-only tools aren't distributed:**
   - Playwright (Apache-2.0) is installed from npm for tests.
@@ -985,6 +990,8 @@ Every chess club has a ladder: a board of name plates, and you move up by beatin
 
 ### Calibration of the two new rungs (measured)
 
+*These are the house engine's settings. §33 retuned both rungs on Stockfish against these, and measured the new steps.*
+
 Same method and tool as §12: matches of 16–20 games over 8–10 openings with colours alternated, and Stockfish 16's `UCI_Elo` at 1 s a move as the anchor.
 
 **The captain** (`captain`: depth 7, 130k nodes, temperature 25, top 3, tunnel vision 1.2%), labelled **1750**:
@@ -1023,7 +1030,7 @@ Same method and tool as §12: matches of 16–20 games over 8–10 openings with
 
 ### The boss: Neutro at full strength
 
-- **The boss is the same Neutro as in normal play: level 8, every setting unchanged** (1.2M nodes, no randomness, capped at 6 s a move). A test checks the Story's Neutro resolves to exactly `LEVELS[7]`, and the e2e tests watch the messages sent to the engine worker and fail if the boss game ever asks for anything but level 8.
+- **The boss is the same Neutro as in normal play: level 8, every setting unchanged** (1.2M nodes, no randomness, capped at 6 s a move; since §33, Stockfish at 600,000 nodes, with the same rule). A test checks the Story's Neutro resolves to exactly `LEVELS[7]`, and the e2e tests watch the messages sent to the engine worker and fail if the boss game ever asks for anything but level 8.
 - **Why full strength.** The boss battle has to be the hardest game in the app, and by §12 that's level 8 (≈ 2590 on the Stockfish scale, labelled 2400). A weaker "Story Neutro" would make the story's last fight easier than the Neutro anyone can pick on Home, which is backwards. The two new rungs are what make the climb fair, not a weaker boss: the champion sits about 300 below Neutro on the Stockfish scale (measured above), where Dr. Ofori sat about 590 below.
 - **Honestly: most players won't beat it.** At about 2590 on that scale, finishing the story is for strong club players. Everyone else climbs as far as their chess takes them, and every rung below is still a real step. That's what a ladder is, and it's why the rest of the app (hints, takebacks, feedback) is still there for learning.
 - **Rejected: a Neutro with a time limit or extra randomness for the story.** Above. Also rejected: a scripted boss (special rules, extra pieces). It would no longer be chess against the house engine, which is the point of the boss.
@@ -1439,3 +1446,153 @@ The plan above stands. Where building it changed a detail, this is what shipped 
 | of which `app.js` | 144,066 B (45,305 B gzip) | 171,701 B (52,891 B gzip) | +27,635 B (+7,586 B gzip) |
 
 **Tests added:** `test/courses.test.mjs` (every line legal and checked by the engine, with controls that a bad move fails it; the repertoire is consistent; parsing, the schedule, the report's match, the progress merge across two tabs, the course key's revision guard, and the old store ignoring both keys). `test/e2e/courses.spec.js` (the full flow with every other key byte for byte the same, leaving partway and coming back, Home's Continue card, notes fitting their box, the Courses screen at SE and 393 with and without large text, Play here, the report link, reduced motion). `test/e2e/course-old.spec.js` (the release before this one over these saves). A Courses case in `test/e2e/responsive.spec.js` (tap response after each Courses screen change).
+
+## 33. Stockfish is the engine (supersedes §2)
+
+- **Asked for:** replace the house engine's search and evaluation with Stockfish, for everything the engine does: the eight opponents and the Story rungs, hints, the post-game review and its categories, move feedback, Try again, puzzle verdicts and the Courses check. Licensing doesn't matter (private play only). The levels keep their identities and roughly their measured strengths and steps; Pip still plays like a beginner; Neutro gets stronger. No dead buttons, offline, no save format change. Not wanted: a multi-threaded build, the full network, engine settings, an evaluation bar.
+
+### The build, and how it's loaded
+
+- **Stockfish 19, the "lite" single-threaded WebAssembly build** from nmrugg/stockfish.js (npm `stockfish` 19.0.1), in `src/stockfish/` exactly as published: a 28 KB loader and a 1.85 MB `.wasm` with the small network built in. No CDN: it's in the repo, precached by the service worker like every other file, and found by a relative path, so the Pages subpath and offline both just work.
+  - **Single-threaded,** because threads need `SharedArrayBuffer`, which needs COOP/COEP headers GitHub Pages can't send (§2's reason still holds). It's also the one that runs the same on every phone.
+  - **The lite network, not the full one:** the full net is tens of megabytes to download and cache on a phone, and the brief rules it out. The lite build at these budgets is already far stronger than anything a level needs (Neutro, below).
+- **The worker is Stockfish's own loader** (`new Worker('./stockfish/stockfish-19-lite-single.js')`), created 250 ms after first paint as the old worker was (§11.2). The wasm is fetched and compiled inside the worker, so the main thread never waits for it. A request made before it's ready is queued behind `uci`/`isready` and answered once Stockfish says `readyok`. Measured below: launch, the first tap and the first computer move.
+- **What runs on the main thread:** `Engine` in `src/engine.js`, the module that speaks UCI. It turns a request into a few lines of UCI and Stockfish's `info … pv` lines back into moves and scores. That's string splitting: Stockfish prints one line per depth per line of MultiPV, a few dozen per search. The level's choice (below) and the opening book (§19) also run here, and the book is now built in slices of 100 lines with a `setTimeout` between, so building it never makes a long task (it took 114 ms in one piece in Node).
+- **The scores** are converted to the scale the rest of the app has always used: centipawns from the side to move, clamped inside ±30,000, and mate in n as 31,000 − (2n − 1) (being mated: −(31,000 − 2n)). So `review.js`, `puzzle.js`, the saved games and every threshold read Stockfish's scores unchanged.
+
+### Two instances, and stopping a search
+
+- **Two Stockfish instances, as there were two workers** (§20): the opponent's (its moves, hints, puzzle verdicts, Try again's check) and the coach's (the post-game review and move feedback). Each needs to run without cancelling the other: feedback rates your move while the opponent thinks, and the review must not take the opponent's hash. The coach is still started only when something needs analysing.
+- **Memory**, measured in WebKit (below): the page's process went from 340 MB to 463 MB once both instances had started, and peaked at 482 MB with both searching (376 before). I didn't break that down; each instance holds a 16 MB hash, the network and its compiled code.
+- **Stopping:** UCI `stop`, not terminating the worker. The old engine was killed and restarted because a JS search can't be interrupted; Stockfish reads `stop` between nodes and answers within a few milliseconds, and a terminated worker would have to fetch and compile the wasm again. The answer to a stopped search is dropped (each request carries an epoch). The watchdog (§11.5) still terminates a worker that errors or doesn't answer in time, and the next request starts a fresh one.
+- **Strength doesn't depend on the device.** Every search is limited by depth or by nodes, never by time; the hash is 16 MB everywhere; a new game id sends `ucinewgame`, as the old engine cleared its memory. Time only caps: 8 s for anything (6 s for Neutro, 2 s for a hint, 0.4 s per position for the review, 0.5 s per move for a puzzle verdict), so an unusually slow phone plays weaker rather than stalling. On this machine's WebKit the caps never bind (below).
+
+### How each level is weakened
+
+The model is §4's, run on Stockfish's scores instead of the house search's:
+
+- **Stockfish's best `top` moves** (MultiPV), searched to the level's depth or node limit.
+- **A softmax pick among them** at the level's temperature (centipawns, scores clamped at ±1,500 so a mate isn't infinitely attractive). Below a temperature of 25, only moves within 4 × temperature of the best are considered, so the strong levels' "second choices" stay sensible.
+- **Tunnel vision:** with the level's per-move probability, the move comes from a 1-ply look at material and piece-square tables instead (temperature at least 60). It doesn't see the recapture, which is what makes a beginner's mistakes look human: a piece left hanging, a capture that loses the queen to a simple reply.
+- **Style** (§4): an aggressive character leans up to 40 cp toward checks and moves next to the enemy king among the moves it was choosing between anyway; a positional one leans away.
+- **Opening variety:** the strongest settings (temperature under 12) pick from the best three at temperature 12 in the first five moves.
+
+**Rejected: Stockfish's own weakening.** `UCI_Elo` stops at 1320 (the bottom five levels are below it) and `Skill Level` weakens by picking among its multi-PV moves with random noise added to the scores, which gives the unnatural blunders §2 warned about: random losing moves rather than a hanging piece.
+
+**Kept of the house engine:** its material and piece-square tables (in `src/engine.js`), for tunnel vision's 1-ply look. Stockfish has no cheap static evaluation to ask for, and the old tables are what made the low levels' tunnel-vision mistakes human-looking in §12. Everything else is deleted: the search, the evaluation terms, the transposition table, `engine-worker.js`, and the null move it needed in `chess.js`.
+
+### Recalibration
+
+**Method.** `tools/calibrate.mjs`, rerun on the new engine in Node, with the same Stockfish wasm the app ships (`tools/sf-node.mjs` runs it in Node). The old engine is rebuilt from git (`101ea79`) in a temporary folder, so every level plays **its old self** head to head: the most direct test of "roughly its old strength". Openings and colours alternate as in §12, and a drawn-out game with a rook or more up is scored as a win.
+
+**The band:** a new level is within band if it scores **30–70% against its old self**, about ±150 Elo. That's the noise §12 already lives with (16–20 games leave ±150–170 points), so a level inside it is as close to its old strength as the old calibration could tell. Every level was tuned until it was inside, then aimed at 50%.
+
+| Level | Old setting (house engine) | New setting (Stockfish) | New v old | Games |
+|---|---|---|---|---|
+| L1 Pip | depth 1, temperature 300, top 99, tunnel vision 40% | depth 1, 300, top 99, 40% | 49% | 80 |
+| L2 Rosa | depth 1, 230, top 8, 30% | depth 1, 210, top 8, 28% | 54% | 80 |
+| L3 Marco | depth 2, 160, top 7, 18% | depth 2, 160, top 7, 18% | 56% | 80 |
+| L4 Priya | depth 2, 80, top 5, 9% | depth 2, 120, top 5, 13% | 48% | 80 |
+| L5 Tomasz | depth 3, 55, top 4, 4.5% | depth 3, 75, top 4, 6% | 49% | 80 |
+| L6 Aiko | depth 6, 30, top 3, 1.5% | depth 6, 70, top 3, 3% | 48% | 30 |
+| Captain (Ines) | depth 7, 130k nodes, 25, top 3, 1.2% | 2,500 nodes, 42, top 3, 2% | 48% | 30 |
+| L7 Dr. Ofori | 200k nodes, 20, top 3, 1% | 3,500 nodes, 34, top 3, 1.5% | 42% | 30 |
+| Champion (Emil) | 450k nodes, 10, top 2, 0.4%, 5 s cap | 8,000 nodes, 26, top 3, 1.2% | 58% | 30 |
+| L8 Neutro | 1.2M nodes, best move, 6 s cap | 600,000 nodes, best move, 6 s cap | 100% (8–0) | 8 |
+
+(The old levels also had a node budget beside their depth; it never bound at depths 1–3.)
+
+- **The higher the level, the more weakening Stockfish needed** to come down to its old self. L6 needed more than twice the temperature and the tunnel vision; Dr. Ofori searches 3,500 nodes where the house engine searched 200,000. With the old settings, L4 to L6 scored 67–81% against their old selves (L4 73%, L5 81%, L6 67%), and L7 and the captain at the first settings tried 83–85%.
+- **Neutro got stronger, as asked,** with the least work that does it. A million nodes was tried first: 7–0 against the old Neutro and 9–0 against the champion. 600,000 nodes won every game too (above), so more nodes would only lengthen its think and the phone's work; at 600,000 its middlegame reply takes 1.84 s here against the old Neutro's 2.08 s (below).
+- **Story's last step is now a wall.** The champion scored 31% against the old Neutro and 0 of 12 against the new one. That follows from the brief (Neutro stronger, the champion unchanged) and from §24's rule that the boss is Neutro at full strength. If beating the ladder should stay within reach, the fix is a Story-only Neutro at about the old strength (§24 rejected it, so I didn't).
+- **Settings tried and rejected** (new v old unless stated): L2 at 230/30% (33%, too weak); L4 at 80/9% (73%); L5 at 55/4.5% (81%); L6 at temperature 30 (67%), 45 (58%) and 50 (64%); L7 at 20,000 nodes and 20 (85%), 6,000 nodes and 25 (69%), 4,000 nodes and 32 (70% over 33 games: the band's edge) and 3,000 nodes and 35 (25%); the champion at 60,000 nodes, top 2, 10 (9 wins in 9) and 12,000 nodes, 22 (80% of 10); the captain at depth 5 and 35 (76%), and at depth 7 with 45 (63%) and 52 (63%). That last one was inside the band but **beat Dr. Ofori 60–40**: a depth-7 search with three lines is 7,000–25,000 nodes in a middlegame, more than Dr. Ofori's 3,500, so "depth 7" was the bigger search however it looked. The captain is now limited by nodes, below Dr. Ofori's.
+
+**Pip still plays like a beginner.** Tactical awareness, measured as §12 did over many trials in fixed positions (25 mate-in-one and 25 free-queen positions from the puzzle set, 8 trials each):
+
+| Level | Mate in one, old → new | Free queen, old → new |
+|---|---|---|
+| L1 Pip | 59% → 63% | 60% → 55% |
+| L2 Rosa | 71% → 78% | 71% → 71% |
+| L3 Marco | 84% → 84% | 81% → 85% |
+| L4 Priya | 94% → 89% | 88% → 87% |
+
+(These are a different, harder set of positions than §12's, so compare across, not with §12's table.) Pip still misses a mate in one a third of the time and leaves a free queen nearly half the time, and its mistakes come from the same 1-ply tunnel vision.
+
+**The steps, new engine against itself** (the ladder, 20 games each), beside §12's and §24's:
+
+| Pair | Old | New |
+|---|---|---|
+| L2 v L1 | 95% | 88% |
+| L3 v L2 | 98% | 90% |
+| L4 v L3 | 90% | 83% |
+| L5 v L4 | 94% | 95% |
+| L6 v L5 | 88% | 93% |
+| L7 v L6 | 78% | 73% |
+| Captain v L6 | 80% | 55% |
+| L7 v captain | 75% | 65% |
+| Champion v L7 | 88% | 65% |
+| Neutro v champion | 69% | 100% (12–0) |
+
+**Labels:** the levels kept their strength, so they keep their labels (§12, §24): 200 to 2000, and 1750 and 2250 for the captain and the champion. **Neutro: 2700, up from 2400.** It won all 8 games against its old self and all 12 against the champion. With 95% confidence, 8–0 is at least about 140 points: above 2,540 on these labels, or about 2,730 on §12's Stockfish scale, where the old Neutro was ≈ 2590 (its 2400 label was the conservative one). The matches can't say how far above, because nothing in the app scores against it. 2700 is a round label at that floor, not a measurement.
+
+### The review, feedback, Try again and puzzles
+
+- **The thresholds stay as they were.** The categories' cut-offs (0.10, 0.20, 0.30 of win chance) and the win-chance curve are Lichess's, fitted to Stockfish's centipawns. The house engine was read through them as an approximation; Stockfish is what they were made for. Accuracy (Lichess's formula) likewise.
+- **Budgets:** the review and feedback search each position to 50,000 nodes with the two best lines (`ANALYSE`, as before); a hint 300,000 nodes (the old hint searched 600,000 house nodes); a puzzle verdict or Try again's check searches both moves side by side in one search, 100,000 nodes each (`PUZZLE`, as before). Stockfish at 50,000 nodes reaches depth 12–14 in a middlegame; the house engine reached about 7.
+- **One change to the rules: any checkmate is a Best move.** Stockfish sometimes prefers a different mate in one from the one played (in G1a it picks 4.Bxf7#, the game played 4.Qxf7#), and calling a mate "Excellent" read as a criticism. It's one line in `classify`, unit-tested.
+- **Label changes on the fixed games.** `node tools/calibrate.mjs labels` reviews the four fixed games (REVIEW.md's G1a, Légal's mate, G2 and G3: 154 moves) with the old engine and the new, and a referee: the same Stockfish at 2,000,000 nodes per position, 40 times the review's budget. 82 of 154 moves keep their category. Of the 72 that change, **the referee agrees with the new label on 45 and with the old on 13**; in the other 14 it disagrees with both, mostly by one step (Good/Excellent, Inaccuracy/Mistake). Accuracy (White/Black), old → new → referee: G1a 81.9/30.6 → 86.9/21.4 → 89.9/20.6; Légal's mate 98.6/54.7 → 95.8/53.7 → 96.5/54.7; G2 70.2/80.8 → 73.4/83.7 → 73.8/83.6; G3 85.9/94.6 → 81.4/87.8 → 78.6/85.4.
+  - **The house engine missed tactics Stockfish sees.** G3's 12.Qxe4 was "Best" and is now a Blunder: 12.Qh6 or Qf4 keeps White about +5.5, and after Qxe4 it's +1.7 (the referee agrees, at depth 22). 24.Bb4 (Good → Blunder), 33.Rd2 (Inaccuracy → Blunder) and G2's 12…Bd7 (Inaccuracy → Blunder) are the same kind.
+  - **And saw ghosts.** G2's 15.Qxc7 (Blunder → Inaccuracy), G3's 36.Ne4 (Mistake → Good) and 22…Bg4+ (a Missed mate in 3 → Excellent) were horizon effects of the house search.
+  - **Slower mates aren't missed chances.** G2's 24…Nf3+ was "Missed chance, mate in 1" (24…Nd3# was there). Stockfish sees that 24…Nf3+ still mates, so by §19's rule ("still mating, just slower") it's Excellent, as the referee says.
+  - **Moments REVIEW.md named, and what they are now:** G1a's 3…Bb7 is still a Blunder (allows mate in 1); Légal's 5.Nxe5 is still Brilliant and 5…Bxd1 a Blunder (allows mate in 2); G2's 19.Nxe4 is still a Blunder, but 19…dxe4 is an Inaccuracy, not a Missed chance, and 20.c4 a Mistake, not a Blunder (the referee: an Inaccuracy); G3's 37.fxe4 is a Mistake, not a Blunder (the referee agrees), 38.Kf2 still "allows mate in 2, Re1 was better", and 25.Rxe6 is still fine. `test/review.test.mjs` asserts the new labels.
+- **Puzzle verdicts:** §22's measurement rerun on Stockfish (`node tools/calibrate.mjs puzzles`): every solver move of every tenth shipped puzzle (300 puzzles, 703 moves), and for each the three most plausible other moves (checks, then captures: 2,091 in all), each judged beside the puzzle's move in one search, as the app judges.
+  - **No wrong move was accepted: 0 of 2,091**, and still 0 without the "sees" rule, which the house engine needed to stop it accepting 11 (§22). The rule stays: it costs nothing, and it's the guard if a puzzle is ever deeper than the search.
+  - **Every mate in the lines was found** (312 of 312), as before.
+  - **It sees the puzzle's move as clearly winning in 330 of the 391 winning-line moves (84%), and 141 of 158 last moves (89%)**. §22 reported about half for the house engine, counted over a differently defined set of steps, so compare loosely: an equally good second solution is now recognised far more often.
+  - **Time:** a verdict (one search, 200,000 nodes for the two moves) took 418 ms at the median, 633 ms at the 95th percentile and 1.5 s at worst in Node (on a core shared with another match for part of the run), against about 0.2 s for the house engine's two shorter searches. The cap is 1 s (0.5 s a move), the watchdog 6 s; "Checking…" shows a little longer.
+- **Courses:** every line passes the check against Stockfish, with one change. In the Italian's …d6 line, the review at 50,000 nodes calls 7.O-O an Inaccuracy (it wants 7.h3), with or without the earlier positions in its hash; at 2,000,000 nodes 7.O-O is Excellent. A course move your own review then marks as an error is what §32 rules out, so the line now plays 7.h3, 8.O-O, 9.Nc3 (all Best or Excellent). The notes follow the new order, with one new note for 7.h3 (it stops …Bg4 pinning the knight), short enough for the iPhone SE's note box. The test's controls changed too: the Caro-Kann's 6…Nf6 is now an Inaccuracy (it was a Mistake), so the Mistake control is 2…f6 against the Italian, and the Queen's Gambit Declined, which §32 left out because the house engine called 2…e6 an Inaccuracy, passes (it's all book).
+
+### Measured in WebKit
+
+**Setup.** `tools/perf.mjs`: Playwright's WebKit (the engine iOS Safari uses), 393×852, touch, the installed app served from its service worker, pinned to two CPU cores with `taskset`. An iPhone 14 Pro's A16 has two performance cores (and four efficiency cores); this machine's cores are 2.1 GHz Xeons, which I expect to be slower per core than the A16's 3.46 GHz cores, so these times should be on the slow side of the phone's. That's an approximation, not a measurement of an iPhone: it can't show thermal throttling, iOS's memory limits, or Safari's own WebAssembly speed. Run on both builds:
+
+| | Before (house engine, `101ea79`) | After (Stockfish) |
+|---|---|---|
+| Launch: Options opens after the first tap, at | 434 ms | 443 ms |
+| Launch: worst input delay / worst response, 8 taps over 3 s | 34 / 22 ms | 81 / 25 ms (one run; the other five 6–10 ms) |
+| First computer move after launch, Tomasz (you're Black) | 1.19 s | 1.13 s |
+| First computer move after launch, Neutro | 2.87 s | 2.83 s |
+| Hint, middlegame | 1.32 s | 1.31 s |
+| Neutro's reply, middlegame | 2.08 s | 1.84 s |
+| Full-game review, G3 (78 moves) | 6.6 s (6.3–6.9) | 11.3 s (10.9–11.9) |
+| Memory, the page's process: first frame / engine ready / both searching | 285 / 340 / 376 MB | 286 / 463 / 482 MB (496 at most) |
+
+Medians: six runs each, four for the review and memory, in two rounds that alternated the builds on the same two cores (1 and 3) while calibration matches ran on the other two. "After launch" counts from navigation. Offline (step 6, the server stopped): the computer's first move came at 1.0–1.2 s on both builds.
+
+- **Everything the player waits on is the same or quicker,** except the review: Stockfish's 50,000 nodes with two lines take about 1.7 times as long as the house engine's search did. The review fills in move by move as you read it; the whole game takes 11 s here. I kept the budget: at fewer nodes the Courses check and the labels above would need redoing, and the review is the one thing nobody is waiting on to make a move.
+- **The first tap isn't blocked.** Stockfish's loader and wasm load in the worker, after first paint; the 81 ms delay was one tap in one run (the old build had 34 ms once), inside the 100 ms budget (§15).
+- **Memory is about 110–120 MB more** with both instances running (see "Two instances" above).
+
+**Sizes** (every file the service worker caches; gzip at level 9, images and sounds raw):
+
+| | Before (`101ea79`) | After | Change |
+|---|---|---|---|
+| Precache | 26 files, 827,759 B (314,654 B gzip) | 27 files, 2,689,579 B (1,516,761 B gzip) | +1,861,820 B (+1,202,107 B gzip) |
+| of which the Stockfish wasm | – | 1,845,971 B (1,194,302 B gzip) | |
+| JavaScript | 414,850 B (116,301 B gzip) | 430,699 B (124,106 B gzip) | +15,849 B (+7,805 B gzip) |
+
+- **That breaks §15's 500 KB first-install budget by more than §22 did.** The first install goes from about 315 KB to about 1.5 MB over the wire, or 2.2 MB if Pages doesn't compress wasm (I couldn't check before it's deployed). That's a few seconds on 4G. The brief asked for Stockfish in the app and offline from the start, and the lite build is the smallest Stockfish with its network; the full one is tens of megabytes.
+- **Every update downloads it again:** the service worker's install fetches every file fresh into the new version's cache (`cache: 'reload'`, so a version is never stitched from stale files). That's about 1.2–1.85 MB per update, depending on whether Pages compresses it. Rejected: carrying the wasm over from the old cache, which saves that download but adds a path where a stale file could survive an update; worth it only if updates over mobile data become a problem.
+
+### Not verified (needs the phone)
+
+- **Heat and battery.** Two Stockfish instances searching at once is more sustained work than the house engine did. Neutro's 600,000 nodes a move and the review's 79 searches are seconds of one core each; I couldn't measure how warm the phone gets over a long session.
+- **Memory limits.** 482 MB is WebKit's figure on Linux; iOS kills a web page that uses too much, at a limit I can't see from here.
+- **Speed on the A16.** The table above is a stand-in. If Neutro or the review is slower on the phone than here, the caps keep it bounded (Neutro 6 s, the review 0.4 s a position).
+
+### Rejected
+
+- **One instance shared by everything.** Feedback would stop the opponent's search or wait for it, and the review would take the opponent's hash, changing its play (§20's reasons, unchanged).
+- **Terminating the worker to stop a search** (the old way). It would mean fetching and compiling the wasm again each time.
+- **`UCI_Elo` / `Skill Level`:** above.
+- **Time-limited levels:** strength would depend on the phone.

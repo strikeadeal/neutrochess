@@ -2,6 +2,57 @@
 
 What was checked, where, and what still needs a real iPhone. No iOS Simulator was available: the work was done in a Linux container, and the Simulator needs macOS and Xcode. So **nothing here was run on iOS itself.** The closest stand-ins were real WebKit on Linux (Playwright's WebKit 26.6, and WebKitGTK) and Chromium with iPhone emulation.
 
+## Stockfish as the engine (DECISIONS.md §33)
+
+**Nothing here was run on an iPhone.** It was checked in Node, in Playwright's Chromium and in Playwright's WebKit (the engine iOS Safari uses), in a Linux container. The phone checks are at the end of this section.
+
+### Checked here (Node and browsers)
+
+- **Every level against its old self** (`tools/calibrate.mjs`, Node, the shipped wasm against the house engine rebuilt from `101ea79`): all nine settings that were meant to keep their strength scored 42–58%, inside the agreed band of 30–70% (DECISIONS.md §33 has the table). Neutro, which was meant to get stronger, won all 8 games against its old self at 600,000 nodes (and 7 of 7 at the 1,000,000 tried first).
+- **Pip and the low levels still play like beginners:** mate-in-one and free-queen rates within a few points of the old levels (Pip: 63% and 55%, against 59% and 60%), and their mistakes still come from the 1-ply tunnel vision.
+- **The steps:** in normal play each level beats the one below it 73–95% (the old ladder: 78–98%). In Story the captain and the champion sit between their neighbours, but the steps around them are smaller than before (the captain beats Aiko 55%, was 80%; the champion beats Dr. Ofori 65%, was 88%), and the last one is far bigger: Neutro beat the champion 12–0 (was 69%). Story's boss is now a wall; DECISIONS.md §33 says why I left it.
+- **The review's categories** on four fixed games (154 moves): 82 keep their category. Of the 72 that change, a referee search at 40 times the budget agrees with the new label on 45 and with the old on 13.
+- **Courses:** every line passes the check against Stockfish (15 lines), after one reorder in the Italian's …d6 line (7.h3 before castling). The controls fail as they should.
+- **Puzzle verdicts:** the unit tests pass against Stockfish. §22's measurement over every tenth shipped puzzle: 0 of 2,091 wrong moves accepted, 312 of 312 mates found.
+- **Unit tests** (`npm test`): 112 of 112, including a complete game at every level, a search stopped midway, and the same move from the same request on two engines.
+- **End to end** (`CI=1`, as CI runs them):
+  - **WebKit:** 158 passed, 3 skipped (its offline reloads, as before), with no retries. The review there analysed G3's 79 positions in 10.5 s.
+  - **Chromium** (4× CPU throttle): 159 of 161 on the first run. One failure was mine: the new 7.h3 note in the Italian overflowed its box on the iPhone SE. I shortened it, and `courses.spec.js` then passed 12 of 12.
+  - The other Chromium failure is the two-player handover frame check, a known flake in this container (see the notes below). Each failure is one missed frame: p95 33 ms against 17.5. Run 4 times each, it failed 2 of 4 on this branch and 1 of 4 on `101ea79`. That game never asks the engine for a move, and the frames are measured from about 3 s after launch, when Stockfish has normally finished loading (the computer's first move comes at about 1.1 s in the table below).
+- **Measured in WebKit pinned to two cores** (`tools/perf.mjs`), before and after, medians:
+
+| | Before (house engine) | After (Stockfish) |
+|---|---|---|
+| Options opens after the first tap at launch | 434 ms | 443 ms |
+| Worst input delay, 8 taps while the engine starts | 34 ms | 81 ms once, otherwise 6–10 ms |
+| First computer move after launch: Tomasz / Neutro | 1.19 / 2.87 s | 1.13 / 2.83 s |
+| Hint, middlegame | 1.32 s | 1.31 s |
+| Neutro's reply, middlegame | 2.08 s | 1.84 s |
+| Full-game review (78 moves) | 6.6 s | 11.3 s |
+| Memory, page process, both engines searching | 376 MB | 482 MB (496 at most) |
+
+  Medians of six runs (review and memory: four), the builds alternated on the same cores. Everything you wait on to play is the same or quicker; the review is 1.7 times slower but fills in move by move.
+
+- **Offline:** with the web server stopped, the installed app in WebKit still got the computer's first move, so the wasm came from the service worker's cache (`tools/perf.mjs`, both rounds). In Chromium, `offline.spec.js` plays the computer and has a puzzle move judged with the network off.
+- **WebKitGTK (`tools/webkit-check.mjs`)** wasn't re-run; Playwright's WebKit was.
+
+### What I couldn't verify
+
+- **Heat and battery.** I can't measure how warm the phone gets. Neutro searches 600,000 nodes a move and the review 79 positions of 50,000; with feedback on, two Stockfish instances search at once while Neutro thinks.
+- **Memory on iOS.** WebKit on Linux reports 482 MB (376 MB before) for the page with both engines searching. iOS kills a page that uses too much, at a limit I can't see from here.
+- **Speed on the A16.** Two Xeon cores at 2.1 GHz stand in for it; I expect the phone to be faster per core, but Safari's WebAssembly and thermal throttling aren't measured.
+
+### On your iPhone 14 Pro (about 15 minutes)
+
+- [ ] **Update first.** Open the app on wifi once so this version installs (1.2–1.9 MB more than before, for the engine), then relaunch.
+- [ ] **No dead buttons.** From a cold launch, tap Options as fast as you can: it opens at once.
+- [ ] **The first move.** Start a game as Black against Neutro: its first move comes within about 3 s, with no stall. Against Tomasz, about 1 s.
+- [ ] **Hint and review.** A hint in the middlegame takes about 1.5 s. Finish a game and open it: the review fills in over about 10 s.
+- [ ] **Memory.** Play a game with move feedback on, review it, solve a few puzzles, go Home and back. The app never reloads by itself (that's iOS killing it for memory).
+- [ ] **Heat.** Play Neutro for a whole game with move feedback on, then review it. Note whether the phone gets noticeably warm.
+- [ ] **Offline.** Turn on Airplane Mode, force-quit and relaunch. Play a move against Tomasz, ask for a hint, and solve a puzzle with a different winning move, which needs the engine's verdict.
+- [ ] **Strength by feel.** Pip still hangs pieces and misses mates; Neutro feels clearly stronger than before.
+
 ## Courses: opening lines to learn and drill (DECISIONS.md §32)
 
 **Nothing here was run on an iPhone.** Everything was checked in Chromium with iPhone 13 emulation and in Node, in a Linux container. Playwright's WebKit isn't installed here, so the WebKit run is the pull request's GitHub Actions run.

@@ -1,11 +1,12 @@
-// NeutroChess UI. Main thread only does cheap work: legal moves for one position, DOM updates.
-// All searching happens in engine-worker.js.
+// NeutroChess UI. Main thread only does cheap work: legal moves for one position, DOM updates, and speaking UCI to
+// Stockfish, which searches in its own worker (engine.js, DECISIONS §33).
 import { Position, START_FEN, WHITE, BLACK, FLAG_CASTLE, moveFrom, moveTo, movePromo, sqName } from './chess.js';
 import { OPPONENTS, STORY_CAST, opponentById, avatarSvg } from './opponents.js';
 import { RUNGS, BOSS, CHAPTERS, RULES, rungIndex, nextRung, isBeaten, complete, canPlay, colourFor, settle, introScene, onwardScene, pendingScene, markSeen } from './story.js';
 import { createStore } from './store.js';
 import { readGame } from './pgn.js';
 import { classify, moveInfo, accuracy, CATEGORIES, KEY, MATE, MATE_IN } from './review.js';
+import { Engine } from './engine.js';
 import {
   parseSet, pickPuzzle, dailyPuzzle, dateKey, progress as puzzleProgress, record, scoreOf, firstLook, judgeAlternative,
   goalOf, goalSpoken, nudgeOf, aboutOf, solverColour, PRACTICE, confirmed, asGood, mateAfter,
@@ -122,36 +123,43 @@ function goReadOnly() {
 }
 
 // ---------------------------------------------------------------- engine client
+// One Stockfish worker and the requests it answers, one at a time (DECISIONS §33). A request no longer wanted is
+// stopped with UCI's `stop`, not by killing the worker: a new one would fetch and compile its 1.8 MB again. Only a
+// timeout or an error kills it, and the next request starts a fresh one.
 class EngineClient {
-  constructor() { this.worker = null; this.seq = 0; this.pending = null; this.timer = 0; }
+  constructor() { this.worker = null; this.engine = null; this.seq = 0; this.pending = null; this.timer = 0; }
   start() {
     if (this.worker) return;
-    this.worker = new Worker(new URL('./engine-worker.js', import.meta.url), { type: 'module' });
-    this.worker.onmessage = (e) => this.onMessage(e.data);
-    this.worker.onerror = (e) => { e.preventDefault?.(); this.fail('worker error'); };
+    const w = this.worker = new Worker(new URL('./stockfish/stockfish-19-lite-single.js', import.meta.url));
+    const e = this.engine = new Engine((line) => w.postMessage(line));
+    w.onmessage = (ev) => { if (typeof ev.data === 'string') e.line(ev.data); };
+    w.onerror = (ev) => { ev.preventDefault?.(); this.fail('worker error'); };
   }
   search(payload, timeoutMs) {
     this.cancel();
     this.start();
+    // The e2e tests read every request (window.__asks), and can make judge requests go unanswered (window.__holdJudge).
+    let held = false;
+    if (navigator.webdriver) { (window.__asks ||= []).push({ game: payload.game, opts: payload.opts }); held = !!(window.__holdJudge && payload.opts.judge); }
     const id = ++this.seq;
     return new Promise((resolve, reject) => {
       this.pending = { id, resolve, reject };
       this.timer = setTimeout(() => this.fail('timeout'), timeoutMs);
-      this.worker.postMessage({ id, ...payload });
+      if (!held) this.engine.request(payload).then((r) => this.settle(id, r), (err) => this.settle(id, null, String(err && err.message || err)));
     });
   }
-  onMessage(d) {
-    if (!this.pending || d.id !== this.pending.id) return;
+  settle(id, r, err) {
+    if (!this.pending || this.pending.id !== id) return;
     clearTimeout(this.timer);
     const p = this.pending; this.pending = null;
-    if (d.error) p.reject(d.error); else p.resolve(d);
+    if (err) p.reject(err); else p.resolve(r);
   }
-  kill() { if (this.worker) { this.worker.terminate(); this.worker = null; } }
+  kill() { if (this.worker) { this.worker.terminate(); this.worker = this.engine = null; } }
   cancel() {
     if (!this.pending) return;
     clearTimeout(this.timer);
     const p = this.pending; this.pending = null;
-    this.kill(); // a busy worker can't be interrupted; a new one starts in milliseconds
+    this.engine.stop();
     p.reject('cancelled');
   }
   fail(msg) {

@@ -7,7 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { zstdCompressSync } from 'node:zlib';
 import { Position, moveFrom, WHITE } from '../src/chess.js';
-import { judge } from '../src/engine.js';
+import { PUZZLE } from '../src/engine.js';
+import { nodeEngine } from '../tools/sf-node.mjs';
 import {
   parseSet, validate, THEMES, PRACTICE, inTheme, pickPuzzle, dailyPuzzle, dayNumber, glicko, progress, record, scoreOf,
   firstLook, judgeAlternative, mateAfter, confirmed, asGood, goalOf, goalSpoken, nudgeOf, aboutOf, solverColour, START, expected,
@@ -92,6 +93,11 @@ test('the shipped set: 3,000 sound puzzles, each legal under the app\'s rules co
 
 // ---------------------------------------------------------------- the solving rule
 const position = (fen, ...moves) => { const p = new Position(fen); for (const u of moves) p.make(p.moveFromUci(u)); return p; };
+// The app's judge request (Stockfish, PUZZLE's budget per move), without its time cap so the scores don't depend on the machine.
+PUZZLE.maxMs = 1e9;
+const sf = nodeEngine();
+let asked = 0;
+const judge = async (p, moves) => (await sf.request({ game: `judge${++asked}`, fen: p.fen(), moves: [], opts: { judge: moves } })).scores;
 // Two rooks against a king: after 1...Kh8 both Rb8# and Ra8# mate.
 const TWO_MATES = { fen: '6k1/RR6/8/8/8/8/8/4K3 b - - 0 1', line: ['g8h8', 'b7b8'], themes: ['mate', 'mateIn1'] };
 // Mate in 2: 1...Kg8 2.Rb8+ Kh7 3.Rh2#. 2.Ra8+ also mates in 2.
@@ -137,9 +143,9 @@ test('Try again: a mistake stands only if the deeper scores still show it, and a
   assert.equal(asGood(1500, MATE - 8), true); // against a long mate, crushing is as good
 });
 
-test('the engine, in a mate line: another first move that still mates in 2 is as good; one that mates later, or not at all, isn\'t', () => {
+test('the engine, in a mate line: another first move that still mates in 2 is as good; one that mates later, or not at all, isn\'t', async () => {
   const p = position(MATE2.fen, 'h8g8');
-  const [stored, alt, slow, quiet] = judge(p, ['b1b8', 'a2a8', 'f6e5', 'b1b2']);
+  const [stored, alt, slow, quiet] = await judge(p, ['b1b8', 'a2a8', 'f6e5', 'b1b2']);
   assert.equal(mateAfter(stored), 2);
   assert.deepEqual(judgeAlternative({ alt, stored, mateLine: true, movesLeft: 2 }), { ok: true, kind: 'excellent' });
   assert.equal(mateAfter(slow), 4);
@@ -148,9 +154,9 @@ test('the engine, in a mate line: another first move that still mates in 2 is as
   assert.equal(judgeAlternative({ alt: quiet, stored, mateLine: true, movesLeft: 2 }).ok, false);
 });
 
-test('the engine, in a winning line: an equal or better move is accepted; a worse one gets its category', () => {
+test('the engine, in a winning line: an equal or better move is accepted; a worse one gets its category', async () => {
   const p = position(HANGING.fen, 'c6d5');
-  const [stored, queen, blunder] = judge(p, ['a5d5', 'd1d5', 'f2f3']);
+  const [stored, queen, blunder] = await judge(p, ['a5d5', 'd1d5', 'f2f3']);
   assert.ok(stored > 900, `Rxd5 wins: ${stored}`);
   assert.deepEqual(judgeAlternative({ alt: queen, stored, mateLine: false, movesLeft: 1 }), { ok: true, kind: 'excellent' });
   assert.deepEqual(judgeAlternative({ alt: blunder, stored, mateLine: false, movesLeft: 1 }), { ok: false, kind: 'blunder' });

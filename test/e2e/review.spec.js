@@ -42,7 +42,7 @@ test(`after the game: every move gets a category, the report shows accuracy, key
   console.log(`[${browserName}] analysed ${G3.length + 1} positions in ${((Date.now() - t0) / 1000).toFixed(1)} s (from the result card opening)`);
   await expect(san(page, 75).locator('.mk')).toHaveText('?');
   await expect(san(page, 75)).toHaveAttribute('aria-label', KF2);
-  await expect(san(page, 73).locator('.mk')).toHaveText('??'); // 37.fxe4: this is where White lost
+  await expect(san(page, 73).locator('.mk')).toHaveText('?'); // 37.fxe4: a Mistake by Stockfish (the house engine said Blunder; DECISIONS §33)
   await expect(san(page, 1)).toHaveAttribute('aria-label', 'Move 1, white: pawn to e4, book move.');
 
   // Review opens the report: accuracy and a count per category for each side.
@@ -58,7 +58,7 @@ test(`after the game: every move gets a category, the report shows accuracy, key
   const total = await rows.evaluateAll((trs) => trs.slice(1).map((tr) => [...tr.querySelectorAll('td')].map((td) => +td.textContent)));
   expect(total.reduce((a, [me]) => a + me, 0)).toBe(39); // every one of Black's 39 moves has a category
   expect(total.reduce((a, [, them]) => a + them, 0)).toBe(39);
-  expect(total[9][1]).toBeGreaterThan(0); // White blundered (37.fxe4)
+  expect(total[9][1]).toBeGreaterThan(0); // White blundered (12.Qxe4, among others)
 
   // Start review: straight to a key moment.
   await page.click('#report-start');
