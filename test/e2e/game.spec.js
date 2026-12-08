@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { Position } from '../../src/chess.js';
-import { seed, savedGame, tap, move, sq, waitState, moves, stored, startGame } from './helpers.js';
+import { seed, savedGame, tap, move, sq, waitState, moves, stored, startGame, reachable, noClipping } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
   const errors = [];
@@ -150,6 +150,73 @@ test('checkmate ends the game, shows the result and records it', async ({ page }
   await expect(page.locator('#plate-rec')).toHaveText('1 win'); // Pip is chosen: his plate has the record
   await page.click('#go-records');
   await expect(page.locator('#records tbody tr', { hasText: 'Pip' }).locator('td')).toHaveText(['1', '0', '0']);
+});
+
+// REVIEW.md rank 7 (DECISIONS §27): the result card covers the finish. See the board shows it; Result brings the card back,
+// with its actions, however it was closed, after a review, and after Home.
+const onBoard = (page, name) => sq(page, name).evaluate((el) => { // nothing covers the square's centre
+  const r = el.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return !!hit && !!hit.closest('#board');
+});
+for (const v of ['3d', '2d']) test(`the final board: See the board shows the mate, and Result brings the card back with its actions (${v})`, async ({ page }) => {
+  const env = (data) => JSON.stringify({ schema: 1, rev: 1, data });
+  await seed(page, savedGame({ moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6'] }), { 'neutrochess:v1:settings': env({ sound: false }), 'neutrochess:v1:view': env({ view: v }) });
+  await page.goto('./');
+  await move(page, 'h5', 'f7');
+  await expect(page.locator('#sheet-over')).toHaveClass(/open/);
+  await expect(page.locator('#over-review')).toBeFocused(); // the card still opens on Review
+  expect(await onBoard(page, 'c4')).toBe(false); // the card covers the bishop behind the mate
+
+  const see = page.locator('#over-board');
+  await expect(see).toHaveAccessibleName('See the board');
+  await see.click();
+  await expect(page.locator('#sheet-over')).not.toHaveClass(/open/);
+  const result = page.locator('#show-result');
+  await expect(result).toHaveText('Result');
+  await expect(result).toBeFocused();
+  await expect(page.locator('#status')).toHaveText('You won');
+  expect(await page.evaluate(() => document.getElementById('scene').getAnimations().length)).toBe(0); // 3D: the close-up on the king is released
+  for (const s of ['c4', 'f7', 'e8']) expect(await onBoard(page, s), s).toBe(true);
+
+  await result.click();
+  await expect(page.locator('#sheet-over')).toHaveClass(/open/);
+  await expect(page.locator('#over-title')).toHaveText('You won');
+  await page.locator('#scrim').click({ position: { x: 20, y: 20 } }); // a tap above the card closes it too
+  await expect(page.locator('#sheet-over')).not.toHaveClass(/open/);
+  await expect(result).toBeVisible();
+
+  // Through the review and back: Result again, and the card's actions still work.
+  await result.click();
+  await page.click('#over-review');
+  await page.click('#report-start');
+  await expect(page.locator('#return-live')).toBeVisible();
+  await expect(result).toBeHidden(); // in the review, the way back is Back to game
+  await page.click('#return-live');
+  await expect(result).toBeVisible();
+  await page.click('#btn-options');
+  await page.click('#opt-home');
+  await page.click('#continue-game'); // the last game, from Home
+  await expect(result).toBeVisible();
+  await result.click();
+  await page.click('#over-rematch');
+  await expect(page.locator('#sheet-over')).not.toHaveClass(/open/);
+  await expect(result).toBeHidden();
+  expect((await stored(page)).data.moves).toEqual([]);
+});
+
+test('the result card with See the board, at SE with large text: nothing clips, every control at least 44 px', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await seed(page, savedGame({ opp: 'ofori', moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6'] }), { 'neutrochess:v1:settings': JSON.stringify({ schema: 1, rev: 1, data: { sound: false } }) });
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html{font-size:28px!important}'; document.head.append(s); }));
+  await page.goto('./');
+  await move(page, 'h5', 'f7');
+  await expect(page.locator('#sheet-over')).toHaveClass(/open/);
+  await expect(page.locator('#sheet-over')).toHaveCSS('transform', 'none'); // risen
+  await noClipping(page, '#sheet-over');
+  await reachable(page, '#sheet-over');
+  await page.click('#over-board');
+  await expect(page.locator('#show-result')).toBeVisible();
+  await noClipping(page, '#me-panel'); // Result is a .pill like Back to game: 34 px drawn, 44 px to the finger (its ::after)
 });
 
 test('resign asks first, then records a loss', async ({ page }) => {

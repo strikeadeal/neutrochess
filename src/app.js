@@ -1498,6 +1498,7 @@ function renderStatus() {
   $('opp-panel').classList.toggle('to-move', turnTop);
   $('me-panel').classList.toggle('to-move', duo() && !game.result && !turnTop);
   $('return-live').hidden = viewPly === null;
+  $('show-result').hidden = !game.result || viewPly !== null || puzzled(); // §27: the result card, a tap away from the final board
   st.hidden = viewPly !== null;
   document.body.dataset.state = !game ? 'none' : game.result ? 'over' : thinking ? 'thinking' : isPlayerTurn() ? 'player' : 'waiting';
 }
@@ -1896,7 +1897,7 @@ function openSheet(id) {
   $(id).classList.add('open');
   $('scrim').classList.add('open');
   updateInert();
-  const first = $(id).querySelector('button, input, textarea');
+  const first = $(id).querySelector('[data-first]') || $(id).querySelector('button, input, textarea'); // the result card: Review, though See the board comes first (§27)
   first?.focus({ preventScroll: true });
 }
 
@@ -2583,6 +2584,9 @@ function wire() {
   $('opt-about').addEventListener('click', () => openSheet('sheet-about'));
 
   $('over-review').addEventListener('click', () => { unzoom(); openSheet('sheet-report'); });
+  // §27: the final board, the whole of it, and the card a tap away.
+  $('over-board').addEventListener('click', () => { closeSheet(false); unzoom(); $('show-result').focus({ preventScroll: true }); });
+  $('show-result').addEventListener('click', () => openSheet('sheet-over'));
   $('opt-report').addEventListener('click', () => openSheet('sheet-report'));
   $('report-start').addEventListener('click', startReview);
   $('over-rematch').addEventListener('click', () => { // two players: colours swap, names stay with the people

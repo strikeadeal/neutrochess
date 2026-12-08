@@ -546,3 +546,32 @@ test('Start from a position reads a long game as it\'s typed, and Play here answ
   expect(worstDelay).toBeLessThan(BUDGET);
   expect(m.maxGap).toBeLessThan(GAP_BUDGET);
 });
+
+// DECISIONS §27: See the board and Result, at the mate, while the 3D close-up plays and the game is being analysed.
+test('See the board and Result answer at once, during the mate\'s close-up and the analysis (throttled CPU)', async ({ page, browserName }) => {
+  await page.addInitScript(probe);
+  await seed(page, savedGame({ opp: 'ofori', moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6'] }), SOUND_OFF);
+  await throttle(page, browserName);
+  await page.goto('./');
+  await waitState(page, 'player');
+  await settled(page);
+  await move(page, 'h5', 'f7');
+  await expect(page.locator('#sheet-over')).toHaveClass(/open/, { timeout: 5000 });
+  await resetGap(page);
+  const times = [];
+  for (let i = 0; i < 3; i++) {
+    await page.click('#over-board', { timeout: 5000 });
+    times.push(await responseTime(page, 'over-board', 'sheet-over', false));
+    await page.click('#show-result', { timeout: 5000 });
+    times.push(await responseTime(page, 'show-result', 'sheet-over', true));
+  }
+  await page.click('#over-board', { timeout: 5000 });
+  await page.click('#btn-options', { timeout: 5000 }); // the screen under the card answers at once
+  await expect(page.locator('#sheet-options')).toHaveClass(/open/, { timeout: 3000 });
+  const m = await metrics(page);
+  const worstDelay = Math.max(...m.input.map((i) => i.delay));
+  console.log(`[${browserName}] See the board / Result (ms): ${times.map((t) => t.toFixed(0)).join(', ')}; worst input delay ${worstDelay.toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
+  expect(worstDelay).toBeLessThan(BUDGET);
+  expect(Math.max(...times)).toBeLessThan(BUDGET);
+  expect(m.maxGap).toBeLessThan(GAP_BUDGET);
+});
