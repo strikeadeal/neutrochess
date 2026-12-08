@@ -1,4 +1,4 @@
-// Pass-and-play (DECISIONS §21): complete two-player games through the UI in both views and all three themes, by touch
+// Pass-and-play (DECISIONS §21): complete two-player games through the UI in all three themes, by touch
 // and the VoiceOver-style path, with and without reduced motion. Also: the board turns to the player to move and the
 // panels follow; undo takes back one move; resign, draw, rematch with colours swapped, the review and records; and the
 // computer never moves, including after a reload, the watchdog and a stale tab.
@@ -6,9 +6,8 @@ import { test, expect } from '@playwright/test';
 import { seed, savedGame, duoGame, sq, stored, waitState, move as tapMove } from './helpers.js';
 
 const env = (data) => JSON.stringify({ schema: 1, rev: 1, data });
-const setup = ({ view = '3d', theme = 'sage', turn = true } = {}) => ({
+const setup = ({ theme = 'sage', turn = true } = {}) => ({
   'neutrochess:v1:settings': env({ sound: false, theme, turn }),
-  'neutrochess:v1:view': env({ view }),
 });
 const FOOLS = ['f2f3', 'e7e5', 'g2g4', 'd8h4']; // Black mates
 const SCHOLARS = ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6', 'h5f7']; // White mates
@@ -89,7 +88,7 @@ async function resultCard(page, title, reason) {
 }
 
 test('start from Home with names: the save is a two-player game (schema 2) and the computer is never asked to move', async ({ page }) => {
-  await seed(page, null, setup({ view: '2d', theme: 'walnut' }));
+  await seed(page, null, setup({ theme: 'walnut' }));
   await page.goto('./');
   await page.click('#mode-pick [data-mode="duo"]');
   await expect(page.locator('#duo-setup')).toBeVisible();
@@ -130,23 +129,22 @@ test('start from Home with names: the save is a two-player game (schema 2) and t
 test.describe('by touch', () => {
   test.use({ hasTouch: true, isMobile: true });
 
-  test('checkmate by Black (3D, Sage): the board turns each move, and the mating move doesn\'t turn it', async ({ page }) => {
-    await open(page, duoGame({ players: { w: 'Alice', b: 'Bob' } }), { view: '3d', theme: 'sage' });
+  test('checkmate by Black (Sage): the board turns each move, and the mating move doesn\'t turn it', async ({ page }) => {
+    await open(page, duoGame({ players: { w: 'Alice', b: 'Bob' } }), { theme: 'sage' });
     await play(page, FOOLS, { how: 'touch', names: ['Alice', 'Bob'] });
     await resultCard(page, 'Bob won', 'By checkmate.');
     await facing(page, 'b'); // still facing Black, who delivered mate
-    await expect(page.locator('#pieces .pc.fallen')).toHaveCount(1);
     expect(await moveAsks(page)).toBe(0);
   });
 
   test('threefold repetition (2D, Sage, reduced motion)', async ({ page }) => {
-    await open(page, duoGame(), { view: '2d', theme: 'sage', reducedMotion: true });
+    await open(page, duoGame(), { theme: 'sage', reducedMotion: true });
     await play(page, REPEAT, { how: 'touch' });
     await resultCard(page, 'Draw', 'By threefold repetition.');
   });
 
   test('draw by agreement (2D, Slate), and it counts in the head-to-head', async ({ page }) => {
-    await open(page, duoGame({ players: { w: 'Alice', b: 'Bob' } }), { view: '2d', theme: 'slate' });
+    await open(page, duoGame({ players: { w: 'Alice', b: 'Bob' } }), { theme: 'slate' });
     await play(page, ['e2e4', 'e7e5'], { how: 'touch', names: ['Alice', 'Bob'] });
     await page.click('#btn-resign');
     await expect(page.locator('#sheet-end')).toHaveClass(/open/);
@@ -163,8 +161,8 @@ test.describe('by touch', () => {
     await expect(page.locator('#duo-h2h')).toBeHidden(); // unnamed: not tallied
   });
 
-  test('castling, en passant and promotion for both sides (3D, Walnut)', async ({ page }) => {
-    await open(page, duoGame(), { view: '3d', theme: 'walnut' });
+  test('castling, en passant and promotion for both sides (Walnut)', async ({ page }) => {
+    await open(page, duoGame(), { theme: 'walnut' });
     await play(page, SPECIAL, { how: 'touch' });
     expect(await page.locator('#moves .san span').allTextContents()).toEqual(['e4', 'Nf6', 'e5', 'd5', 'exd6', 'b5', 'dxc7', 'b4', 'c4', 'bxc3', 'cxb8=Q', 'cxb2', 'Nf3', 'bxa1=N', 'Be2', 'e6', 'O-O', 'Be7', 'Qxa7', 'O-O']);
     await expect(sq(page, 'g1')).toHaveAttribute('aria-label', /white king/);
@@ -175,21 +173,21 @@ test.describe('by touch', () => {
 });
 
 test('castling, en passant and promotion for both sides by the VoiceOver path (2D, Slate, reduced motion)', async ({ page }) => {
-  await open(page, duoGame(), { view: '2d', theme: 'slate', reducedMotion: true });
+  await open(page, duoGame(), { theme: 'slate', reducedMotion: true });
   await play(page, SPECIAL, { how: 'vo' });
   expect((await stored(page)).data.moves).toEqual(SPECIAL);
 });
 
-test('stalemate (3D, Slate, reduced motion, VoiceOver path)', async ({ page }) => {
-  await open(page, duoGame(), { view: '3d', theme: 'slate', reducedMotion: true });
+test('stalemate (Slate, reduced motion, VoiceOver path)', async ({ page }) => {
+  await open(page, duoGame(), { theme: 'slate', reducedMotion: true });
   await play(page, STALEMATE, { how: 'vo' });
   await resultCard(page, 'Draw', 'By stalemate.');
-  // Reduced motion: no orbit; the board just changed sides with a short fade.
+  // With reduced motion the board changed sides with a short fade.
   expect(await page.evaluate(() => document.getElementById('board').classList.contains('spinning'))).toBe(false);
 });
 
-test('checkmate by White, a rematch with colours swapped, a resignation, and the review for both players (3D, Walnut)', async ({ page }) => {
-  await open(page, duoGame({ players: { w: 'Alice', b: 'Bob' } }), { view: '3d', theme: 'walnut' });
+test('checkmate by White, a rematch with colours swapped, a resignation, and the review for both players (Walnut)', async ({ page }) => {
+  await open(page, duoGame({ players: { w: 'Alice', b: 'Bob' } }), { theme: 'walnut' });
   await play(page, SCHOLARS, { names: ['Alice', 'Bob'] });
   await resultCard(page, 'Alice won', 'By checkmate.');
   await expect(page.locator('#over-marks')).toHaveText(/^Accuracy: Alice \d+\.\d%, Bob \d+\.\d%\.$/, { timeout: 60000 });
@@ -204,7 +202,6 @@ test('checkmate by White, a rematch with colours swapped, a resignation, and the
   await page.click('#btn-resign');
   await page.click('#end-resign-w');
   await resultCard(page, 'Alice won', 'Bob resigned.');
-  await expect(page.locator('#pieces .pc.fallen')).toHaveCount(1); // his king lies down
   await expect.poll(async () => (await said(page)).at(-1)).toBe('Bob resigned. Alice won.');
   // The review: both players' accuracy by name, and the report with a column each (White first).
   await expect(page.locator('#over-marks')).toHaveText(/^Accuracy: Bob \d+\.\d%, Alice \d+\.\d%\.$/, { timeout: 60000 });
@@ -223,7 +220,7 @@ test('checkmate by White, a rematch with colours swapped, a resignation, and the
 });
 
 test('undo takes back one move, whoever made it, and the board turns back to that player', async ({ page }) => {
-  await open(page, duoGame({ players: { w: 'Alice', b: 'Bob' } }), { view: '3d' });
+  await open(page, duoGame({ players: { w: 'Alice', b: 'Bob' } }));
   await play(page, ['e2e4', 'e7e5', 'g1f3'], { names: ['Alice', 'Bob'] });
   await facing(page, 'b');
   await page.click('#btn-undo');
@@ -261,7 +258,7 @@ test('undo takes back one move, whoever made it, and the board turns back to tha
 });
 
 test('a fixed board: White stays at the bottom, the player at the top is marked, and Turn the board can be switched on mid-game', async ({ page }) => {
-  await open(page, duoGame({ players: { w: 'Alice', b: 'Bob' } }), { view: '2d', turn: false });
+  await open(page, duoGame({ players: { w: 'Alice', b: 'Bob' } }), { turn: false });
   await play(page, ['e2e4', 'e7e5', 'g1f3'], { names: ['Alice', 'Bob'], turn: false });
   await expect(page.locator('#opp-panel')).toHaveClass(/to-move/);
   await expect(page.locator('#status')).toHaveText('Bob to move');
@@ -276,7 +273,7 @@ test('a fixed board: White stays at the bottom, the player at the top is marked,
 });
 
 test('plan mode and move review are drawn for the player holding the phone', async ({ page }) => {
-  await open(page, duoGame(), { view: '2d' });
+  await open(page, duoGame());
   await play(page, ['e2e4'], { how: 'vo' });
   await facing(page, 'b');
   await page.click('#btn-plan');
@@ -297,7 +294,7 @@ test('plan mode and move review are drawn for the player holding the phone', asy
 
 test.describe('the computer never moves in a two-player game', () => {
   test('not for either side, not after a reload, and not after the app is backgrounded', async ({ page }) => {
-    await open(page, duoGame(), { view: '3d' });
+    await open(page, duoGame());
     await waitState(page, 'player');
     await page.waitForTimeout(2500); // White to move: longer than any opponent's think time
     await play(page, ['e2e4']);
@@ -360,7 +357,7 @@ test.describe('the computer never moves in a two-player game', () => {
 
 test('the PGN names both players (escaped) and counts hints and takebacks per player', async ({ page }) => {
   await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: undefined }); navigator.clipboard.writeText = async (t) => { window.__pgn = t; }; });
-  await open(page, duoGame({ players: { w: 'Al "Ace" \\ {x}', b: 'Bob' }, moves: FOOLS, result: { result: '0-1', reason: 'checkmate' }, endedAt: Date.now(), hintsBy: [2, 0], undosBy: [0, 1], hints: 2, undos: 1 }), { view: '2d' });
+  await open(page, duoGame({ players: { w: 'Al "Ace" \\ {x}', b: 'Bob' }, moves: FOOLS, result: { result: '0-1', reason: 'checkmate' }, endedAt: Date.now(), hintsBy: [2, 0], undosBy: [0, 1], hints: 2, undos: 1 }));
   await page.click('#continue-game');
   await page.click('#btn-options');
   await page.click('#opt-share');

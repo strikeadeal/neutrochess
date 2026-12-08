@@ -13,11 +13,6 @@ import {
 import { sound, unlockAudio, resumeAudio, setSoundEnabled } from './sound.js';
 import { LOOK } from './look.js';
 import { pieceUrl } from './pieces.js';
-import { SIL } from './silhouettes.js';
-import {
-  WX0, WX1, WY1, cam, fit, proj, layerMatrix, setPlayMatrix, floorPoint, spriteAt, spriteTransform, squarePoint, onSilhouette,
-  AIM, setSpin, resetAngles, sideVisible, sideLight, scenePerspective, TOP, PLAY, SIDES, HALF, THICK, RAIL,
-} from './board3d.js';
 
 const VERSION = '__VERSION__'; // stamped by tools/build.mjs
 const $ = (id) => document.getElementById(id);
@@ -60,9 +55,6 @@ const store = createStore();
 // mode: the Home tab ('solo' or 'duo'); names: two-player names (Player 1, Player 2); turn: the board turns to the player to move.
 // Puzzles (§22): mode 'puzzle' is that Home tab (and what to resume at launch); pdiff and ptheme choose the next puzzle.
 const settings = { sound: true, legal: true, theme: 'sage', flip: false, opp: 'pip', color: 'w', feedback: false, mode: 'solo', names: ['', ''], turn: true, pdiff: 'normal', ptheme: 'any', ...store.loadSettings() };
-// '3d' (the redesign) or '2d' (the first release's design). Own key, neutrochess:v1:view, read by index.html before
-// the first paint. viewWanted runs ahead of view while a switch to 3D waits for its images to decode.
-let view = document.documentElement.dataset.view === '2d' ? '2d' : '3d', viewWanted = view;
 let game = null;          // persisted: { id, opp, color, chose, fen, moves[], result, hints, undos, startedAt, endedAt, feedback? }
                           // two-player (§21): { id, mode: 'duo', players: { w, b }, chose, fen, moves[], result, hints, undos, hintsBy, undosBy, ... }
                           // a puzzle (§22, saved in its own key): { id, mode: 'puzzle', color (the solver), fen, moves[], result, pz: {...} }
@@ -374,7 +366,7 @@ function fillReport() {
 function startReview() { // your first key moment, else the game's first, else the first move
   closeSheet(false);
   const k = keyMoments(), first = (duo() ? undefined : k.find((x) => moverAt(x - 1) === playerSide())) ?? k[0] ?? (sans.length ? 1 : null);
-  if (first) setView(first); else unzoom();
+  if (first) setView(first);
 }
 function nextKeyMoment() {
   const k = keyMoments();
@@ -417,7 +409,7 @@ function attempt(m, dropped) {
     t.ok = ok; ptint = { sq: to, ok };
     renderBoard(); renderStatus(); renderButtons();
     const wait = Math.max(0, land - (performance.now() - t0));
-    later(wait, () => { if (trying !== t) return; fx(ok ? 'good' : 'bad', to); if (!ok) sound.error(true); });
+    later(wait, () => { if (trying !== t) return; if (!ok) sound.error(true); });
     announce(tryLine(t, spoken));
     if (!ok) setTimeout(() => { if (trying === t && t.move === uci) { p.unmake(); t.move = null; ptint = null; computeLegal(); renderBoard({ animate: true }); renderStatus(); renderButtons(); } }, wait + PZ.takeback);
   };
@@ -437,9 +429,9 @@ function adopt(g) {
   if (duo()) { game.players ||= { w: '', b: '' }; game.hintsBy ||= [0, 0]; game.undosBy ||= [0, 0]; }
   if (puzzled()) settlePuzzle();
   if (story()) { game.feedback = false; if (game.result) settleStory(); } // club rules whatever the save says; progress from a game that ended elsewhere
-  // The feedback line takes its room for the whole game (DECISIONS §20) and every puzzle (§22); the 3D camera refits round it.
+  // The feedback line takes its room for the whole game (DECISIONS §20) and every puzzle (§22).
   const root = document.documentElement, fb = !!game.feedback || puzzled();
-  if (root.classList.contains('fb') !== fb) { root.classList.toggle('fb', fb); layoutBoard(); }
+  root.classList.toggle('fb', fb);
   pos = new Position(game.fen);
   sans = [];
   const ok = [];
@@ -453,7 +445,6 @@ function adopt(g) {
   seat = game.result ? pos.side ^ 1 : pos.side; // two players: facing the player to move (a finished game: the last mover)
   viewPly = null; selected = -1; hint = null; promoPending = null;
   document.body.classList.remove('reviewing');
-  unzoom();
   computeLegal();
   renderAll();
   maybeEngineMove();
@@ -484,7 +475,6 @@ function newGame(oppId, chose, start = null) {
   persist();
   if (planning) setPlanning(false, true);
   adopt(g);
-  requestAnimationFrame(intro); // staged in the next frame (before it paints), so the tap that started the game returns at once
   sound.start();
   say(opp().lines.hi);
   announce(`New game against ${opp().name}${fromText()}. You play ${color === 'w' ? 'white' : 'black'}.`);
@@ -507,7 +497,6 @@ function newDuo(players, chose, start = null) {
   if (planning) setPlanning(false, true);
   bubbleText = ''; // no opponent's lines
   adopt(g);
-  requestAnimationFrame(intro);
   sound.start();
   announce(`New game${fromText()}. ${nameOf(WHITE)} plays white, ${nameOf(BLACK)} plays black. ${nameOf(pos.side)} to move.`);
   applyUpdateIfWaiting();
@@ -538,7 +527,6 @@ function newStory(id) {
   applyUpdateIfWaiting();
   if (planning) setPlanning(false, true);
   adopt(g);
-  requestAnimationFrame(intro);
   sound.start();
   say(opp().lines.hi);
   announce(`${rungOf(id)}: ${opp().name}. You play ${color === 'w' ? 'white' : 'black'}. Club rules: no takebacks, no hints.`);
@@ -585,17 +573,13 @@ function applyMove(m, { dropped = false } = {}) {
   const land = viewPly === null ? renderBoard({ animate: !dropped, move: m, dropped }) : 0;
   renderMoves(); renderCaptures(); renderStatus(); renderButtons();
   if (byPlayer) quiet();
-  const check = pos.inCheck(), kingSq = pos.kings[pos.side], gid = game.id;
   later(land, () => { // sounds and effects land with the piece
     sound.move(san);
     if (st) sound.end(true); // the end of the game follows the move's own sound
-    if (game.id !== gid || viewPly !== null) return;
-    if (check && !st) fx('check', kingSq);
-    if (st && st.reason === 'checkmate') { fx('mate', kingSq); later(Math.round(M.mate * 0.5), () => { if (game.id === gid && game.result && viewPly === null) zoomTo(kingSq); }); }
   });
   const who = duo() ? nameOf(mover) + ' played' : byPlayer ? 'You played' : opp().name + ' played';
   announce(`${who} ${spoken(san)}.${st ? ' ' + resultText().title + ', ' + resultText().reason + '.' : duo() ? ` ${nameOf(pos.side)} to move.` : ''}`);
-  if (st) { if (!duo()) say(opp().lines[outcome() === 'win' ? 'lose' : outcome() === 'loss' ? 'win' : 'draw']); setTimeout(() => { if (game.result && !sheetOpen && !homeOpen) openSheet('sheet-over'); analyse(); }, staged() ? land + M.mate + 500 : 750); }
+  if (st) { if (!duo()) say(opp().lines[outcome() === 'win' ? 'lose' : outcome() === 'loss' ? 'win' : 'draw']); setTimeout(() => { if (game.result && !sheetOpen && !homeOpen) openSheet('sheet-over'); analyse(); }, 750); }
   else { maybeEngineMove(); analyse(); turnSoon(land); }
 }
 
@@ -643,7 +627,6 @@ function undo() {
   trimAnalysis();
   game.undos++;
   viewPly = null; selected = -1; hint = null; trying = ptint = null;
-  unzoom();
   persist();
   computeLegal();
   const land = renderBoard({ animate: true }); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
@@ -805,11 +788,8 @@ function playLine(m) {
   computeLegal();
   const land = viewPly === null ? renderBoard({ animate: true, move: m }) : 0;
   renderMoves(); renderCaptures(); renderStatus(); renderButtons();
-  const check = pos.inCheck(), kingSq = pos.kings[pos.side], gid = game.id, mate = end && game.result.reason === 'checkmate';
   later(land, () => {
     sound.move(san);
-    if (!puzzled() || game.id !== gid || viewPly !== null) return;
-    if (check) fx(mate ? 'mate' : 'check', kingSq);
   });
   const who = `${COLOUR[mover]} played ${spoken(san)}.`;
   announce(n === 0 ? `Puzzle, rated ${P.rating}. ${who} ${goalSpoken(puzzleOf())}` : P.done ? `${who}${end ? ' That was the solution.' : ''}` : `${who} Your move.`);
@@ -856,13 +836,10 @@ function setVerdict(i, to, v, final) {
 }
 // Its sound, motion and words, when the piece lands; then the reply, or the move is taken back.
 function afterVerdict(i, to, v, final, land) {
-  const P = game.pz, gid = game.id, mate = final && game.result?.reason === 'checkmate', kingSq = pos.kings[pos.side];
+  const P = game.pz, gid = game.id;
   later(land, () => {
     if (!puzzled() || game.id !== gid) return;
     if (v.ok && final) sound.end(true); else if (!v.ok) sound.error(true); // after the move's sound
-    if (viewPly !== null) return;
-    fx(v.ok ? 'good' : 'bad', to);
-    if (mate) { fx('mate', kingSq); later(Math.round(M.mate * 0.5), () => { if (game.id === gid && viewPly === null) zoomTo(kingSq); }); }
   });
   const said = `You played ${spoken(sans[i])}. ${v.ok && P.fb.back ? 'That works too, but the puzzle has another line.' : KIND[v.kind][0] + '.'}`;
   if (v.ok && final) {
@@ -966,15 +943,12 @@ function renderPuzzleHome() {
   setTimeout(loadPuzzles, 300); // in the background, so Start has it
 }
 
-// ---------------------------------------------------------------- board rendering (3D: the camera is board3d.js; 2D below)
 const M = LOOK.motion;
 document.documentElement.style.setProperty('--mark', LOOK.plan.mark);
 const motion = () => !reducedMotion.matches;
-const staged = () => view === '3d' && motion(); // the 3D staging: effects, intro, mate zoom, flip orbit
 const later = (ms, fn) => (ms > 0 ? setTimeout(fn, ms) : fn());
-const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-const sqEls = [], sideEls = [];
-let pcs = []; // { el, sh, sq, code, lift, fallen, x, y, s }: x, y, s = where the sprite stands now (hit-testing)
+const sqEls = [];
+let pcs = [];
 let spinning = null;
 // Two-player games (§21): with Turn the board on, the side at the bottom (`seat`) follows the player to move once
 // each move lands; with it off, the board is fixed (White at the bottom, and Flip works as usual).
@@ -994,49 +968,8 @@ function buildBoard() {
     frag.append(b);
   }
   $('squares').append(frag);
-  sideEls.push(...document.querySelectorAll('#scene .b-side'));
 }
 
-// Fit the camera and place every layer. Runs at launch, on resize/rotation and on a view change; never in a tap.
-function layoutBoard() {
-  document.documentElement.dataset.view = view;
-  if (view === '2d') { // the first release's board is laid out by CSS alone
-    for (const el of [$('scene'), $('b-top'), $('b-play'), $('b-fx'), $('b-drop'), ...sideEls]) el.removeAttribute('style');
-    return;
-  }
-  const b = $('board'), w = b.clientWidth, h = b.clientHeight;
-  if (!w || !h) return;
-  fit(w, h);
-  document.documentElement.style.setProperty('--s0', cam.s0.toFixed(3) + 'px');
-  applyCamera();
-  for (const it of pcs) place(it);
-}
-
-function applyCamera() {
-  const s0 = cam.s0, T = s0 * 2 * HALF, L = s0 * 8;
-  Object.assign($('scene').style, scenePerspective());
-  const top = $('b-top');
-  top.style.width = top.style.height = T + 'px';
-  top.style.transform = layerMatrix(TOP.O, TOP.U, TOP.V, T, T).css;
-  // The playing area lies inside the board top (one perspective layer for both); effects get their own plane.
-  const pm = layerMatrix(PLAY.O, PLAY.U, PLAY.V, L, L), play = $('b-play'), fx = $('b-fx');
-  Object.assign(play.style, { left: RAIL * s0 + 'px', top: RAIL * s0 + 'px', width: L + 'px', height: L + 'px' });
-  fx.style.width = fx.style.height = L + 'px'; fx.style.transform = pm.css;
-  setPlayMatrix(pm.h);
-  SIDES.forEach((sd, i) => {
-    const el = sideEls[i], vis = sideVisible(sd);
-    el.style.display = vis ? '' : 'none';
-    if (!vis) return;
-    const len = 2 * HALF * s0, th = THICK * s0;
-    el.style.width = len + 'px'; el.style.height = th + 'px';
-    el.style.transform = layerMatrix(sd.O, sd.U, [0, -THICK, 0], len, th).css;
-    el.style.setProperty('--lit', sideLight(sd).toFixed(3));
-  });
-  // the board's soft shadow on the table
-  const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, z]) => proj([a * HALF, -THICK, z * HALF]));
-  const x0 = Math.min(...c.map((p) => p.x)), x1 = Math.max(...c.map((p) => p.x)), y0 = Math.min(...c.map((p) => p.y)), y1 = Math.max(...c.map((p) => p.y));
-  Object.assign($('b-drop').style, { left: x0 + 'px', top: y0 + 'px', width: x1 - x0 + 'px', height: y1 - y0 + 'px' });
-}
 
 let coordKey = '';
 function renderCoords() {
@@ -1095,176 +1028,9 @@ function renderBoard({ animate = false, move = 0, dropped = false } = {}) {
     for (const [f, t] of marks.arrows) if (f === sq) label += `, arrow to ${sqName(t)}`; else if (t === sq) label += `, arrow from ${sqName(f)}`;
     el.setAttribute('aria-label', label);
   }
-  // A king that was mated, or resigned, lies on its side while the game is over.
-  let fallen = -1;
-  const r = game.result;
-  if (view === '2d') { syncPieces2d(p.board, animate && motion(), move, dropped); renderArrow(); return animate && motion() && !dropped ? 170 : 0; } // the slide (--move-ms)
-  if (viewPly === null && r && (r.reason === 'checkmate' || r.reason === 'resign')) fallen = p.kings[r.reason === 'resign' ? (r.result === '1-0' ? BLACK : WHITE) : p.side];
-  const land = syncPieces(p.board, animate && motion(), move, dropped, fallen);
+  syncPieces2d(p.board, animate && motion(), move, dropped);
   renderArrow();
-  return land;
-}
-
-// ---- pieces: a sprite (#pieces) and its shadow on the board (#shadows) per piece
-const shadowOpacity = (h) => Math.max(0.12, 1 - h * 1.3);
-function setCode(it, c) {
-  it.code = c; it.fallen = false;
-  it.el.className = 'pc p-' + c;
-  it.sh.className = 'pcs s-' + c[1];
-}
-function makeItem(sq, c) {
-  const it = { el: document.createElement('div'), sh: document.createElement('div'), sq, code: '', lift: 0 };
-  setCode(it, c);
-  $('pieces').append(it.el); $('shadows').append(it.sh);
-  place(it, 0);
-  return it;
-}
-function place(it, lift = it.lift || 0) {
-  it.lift = lift;
-  const { x, y } = visOf(it.sq), p = spriteAt(x, y, lift), f = spriteAt(x, y, 0, 1 + lift * 0.6);
-  const set = (el, k, v) => { if (el.style[k] !== v) el.style[k] = v; }; // unchanged pieces cost nothing
-  set(it.el, 'transform', p.t); set(it.el, 'zIndex', String(Math.round(p.y) + 10));
-  set(it.sh, 'transform', f.t); set(it.sh, 'opacity', String(shadowOpacity(lift)));
-  it.x = p.x; it.y = p.y; it.s = p.s;
-}
-// Each piece keeps its own running animations, so stopping them never asks the document for its animations
-// (getAnimations() forces a full style recalculation).
-function run(it, target, kf, o) { const a = target.animate(kf, o); (it.anims || (it.anims = [])).push(a); a.onfinish = () => { it.anims = it.anims.filter((x) => x !== a); }; return a; }
-function halt(it) { if (it.anims) for (const a of it.anims) a.cancel(); it.anims = []; }
-// Animate from whatever is on screen now to the placed state.
-function ease2(it, ms, from = it.el.style.transform, fromS = it.sh.style.transform, fromO = it.sh.style.opacity) {
-  if (!motion()) return;
-  run(it, it.el, [{ transform: from }, { transform: it.el.style.transform }], { duration: ms, easing: 'cubic-bezier(.3,.7,.4,1)' });
-  run(it, it.sh, [{ transform: fromS, opacity: fromO }, { transform: it.sh.style.transform, opacity: it.sh.style.opacity }], { duration: ms, easing: 'cubic-bezier(.3,.7,.4,1)' });
-}
-// A move: the piece lifts, travels in an arc (knights jump), and lands; its shadow stays on the board.
-function fly(it, from, hopMore) {
-  const a = visOf(from), b = visOf(it.sq), dist = Math.hypot(b.x - a.x, b.y - a.y);
-  const dur = Math.round(Math.min(M.moveMax, M.moveBase + M.movePerSquare * Math.max(0, dist - 1)));
-  const hop = hopMore ? M.knightHop : M.hop * Math.min(1, 0.5 + dist / 4);
-  const kf = [], ks = [];
-  for (let i = 0; i <= 16; i++) {
-    const t = ease(i / 16), h = hop * 4 * t * (1 - t), x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
-    kf.push({ transform: spriteAt(x, y, h).t });
-    ks.push({ transform: spriteAt(x, y, 0, 1 + h * 0.6).t, opacity: shadowOpacity(h) });
-  }
-  it.el.style.zIndex = '2000';
-  run(it, it.el, kf, { duration: dur, easing: 'linear' }).addEventListener('finish', () => { if (it.el.style.zIndex === '2000') it.el.style.zIndex = String(Math.round(it.y) + 10); });
-  run(it, it.sh, ks, { duration: dur, easing: 'linear' });
-  return dur;
-}
-// A captured piece is knocked over and fades as the attacker lands.
-function knockOver(it, fromVis, delay) {
-  const { x, y } = visOf(it.sq), p = spriteAt(x, y, 0), dir = fromVis && fromVis.x > x ? -1 : 1;
-  const opts = { duration: M.capture, delay, easing: 'cubic-bezier(.45,0,.9,.55)', fill: 'forwards' };
-  run(it, it.el, [{ transform: spriteTransform(p.x, p.y, p.s, ' rotate(0deg)'), opacity: 1 }, { transform: spriteTransform(p.x + dir * p.s * 0.28, p.y + p.s * 0.04, p.s, ` rotate(${dir * 70}deg)`), opacity: 0 }], opts); // same function list at both ends: stays on the compositor
-  run(it, it.sh, [{ opacity: it.sh.style.opacity }, { opacity: 0 }], opts);
-  setTimeout(() => { it.el.remove(); it.sh.remove(); }, delay + M.capture + 50);
-  fx('ring', it.sq, delay);
-}
-function fadeOut(it) {
-  it.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
-  it.sh.animate([{ opacity: it.sh.style.opacity }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
-  setTimeout(() => { it.el.remove(); it.sh.remove(); }, 200);
-}
-// The losing king topples onto its side.
-function setFallen(it, on, delay) {
-  if (!!it.fallen === on) return;
-  it.fallen = on;
-  const apply = () => { it.el.classList.toggle('fallen', it.fallen); it.sh.classList.toggle('fallen', it.fallen); };
-  if (!on || delay < 0 || !motion()) { apply(); return; }
-  const p = spriteAt(visOf(it.sq).x, visOf(it.sq).y, 0);
-  const fall = run(it, it.el, [{ transform: spriteTransform(p.x, p.y, p.s, ' rotate(0deg)') }, { transform: spriteTransform(p.x, p.y, p.s, ' rotate(84deg)') }], { duration: Math.round(M.mate * 0.6), delay, easing: 'cubic-bezier(.55,0,.95,.5)', fill: 'backwards' });
-  fall.addEventListener('finish', () => {
-    if (!it.fallen) return;
-    apply();
-    run(it, it.el, [{ transform: spriteTransform(p.x, p.y - p.s * 0.07, p.s) }, { transform: p.t }], { duration: Math.round(M.mate * 0.4), easing: 'cubic-bezier(.3,1.7,.55,1)' });
-  });
-}
-// Effects drawn on the board plane (#b-fx): capture ring, check pulse, promotion burst.
-function fx(kind, sq, delay = 0) {
-  if (!staged()) return;
-  const { x, y } = visOf(sq), el = document.createElement('i');
-  el.className = 'fx fx-' + kind;
-  el.style.cssText = `left:${x * 12.5}%;top:${y * 12.5}%;animation-delay:${delay}ms`;
-  $('b-fx').append(el);
-  setTimeout(() => el.remove(), delay + 1600);
-}
-
-function syncPieces(board, animate, move, dropped, fallenSq) {
-  const want = [];
-  for (let sq = 0; sq < 120; sq++) {
-    if (sq & 0x88) { sq += 7; continue; }
-    if (board[sq]) want.push({ sq, code: code(board[sq]) });
-  }
-  const left = new Set(pcs), next = [], flights = [];
-  let mover = null, moverFrom = -1;
-  const take = (w, item, anim) => {
-    left.delete(item);
-    const from = item.sq, promoted = item.code !== w.code;
-    halt(item);
-    if (promoted && !anim) setCode(item, w.code);
-    item.sq = w.sq;
-    place(item, 0);
-    if (anim && from !== w.sq) flights.push({ item, from, promoted, code: w.code });
-    else if (promoted) setCode(item, w.code);
-    next.push(item);
-  };
-  // 1. unchanged pieces
-  const rest = [];
-  for (const w of want) {
-    const same = [...left].find((it) => it.sq === w.sq && it.code === w.code);
-    if (same) { left.delete(same); place(same); next.push(same); } else rest.push(w); // re-placed: the camera may have moved
-  }
-  // 2. the piece that just moved (keeps its element through promotion)
-  if (move) {
-    const from = moveFrom(move), to = moveTo(move);
-    const item = [...left].find((it) => it.sq === from);
-    const wi = rest.findIndex((w) => w.sq === to);
-    if (item && wi >= 0) { mover = item; moverFrom = from; take(rest[wi], item, animate && !dropped); rest.splice(wi, 1); }
-  }
-  // 3. other movers (castling rook, takebacks): nearest element with the same piece
-  for (const w of rest) {
-    let best = null, bd = 99;
-    for (const it of left) {
-      if (it.code !== w.code) continue;
-      const d = Math.abs((it.sq & 7) - (w.sq & 7)) + Math.abs((it.sq >> 4) - (w.sq >> 4));
-      if (d < bd) { bd = d; best = it; }
-    }
-    if (best) take(w, best, animate);
-    else {
-      const it = makeItem(w.sq, w.code);
-      if (animate) run(it, it.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
-      next.push(it);
-    }
-  }
-  // 4. flights, then what was captured or removed
-  let land = 0;
-  for (const f of flights) {
-    const d = fly(f.item, f.from, f.item === mover && f.code[1] === 'n');
-    land = Math.max(land, d);
-    if (f.promoted) { // the pawn arrives, then becomes the new piece
-      setTimeout(() => { if (f.item.code !== f.code && pcs.includes(f.item)) { setCode(f.item, f.code); place(f.item); pop(f.item); fx('promote', f.item.sq); } }, d);
-    }
-  }
-  for (const it of left) {
-    if (animate && mover) knockOver(it, visOf(moverFrom), Math.round(land * 0.72));
-    else if (animate) fadeOut(it);
-    else { it.el.remove(); it.sh.remove(); }
-  }
-  pcs = next;
-  // the selected piece hovers; the losing king lies down
-  for (const it of pcs) {
-    const h = it.sq === selected && !flights.some((f) => f.item === it) ? M.selectLift : 0;
-    if (it.lift !== h) { const f = [it.el.style.transform, it.sh.style.transform, it.sh.style.opacity]; place(it, h); ease2(it, 140, ...f); }
-    setFallen(it, it.sq === fallenSq && it.code[1] === 'k', animate ? land : -1);
-  }
-  return land;
-}
-function pop(it) {
-  if (!motion()) return;
-  const { x, y } = visOf(it.sq), p = spriteAt(x, y, 0);
-  run(it, it.el, [{ transform: spriteTransform(p.x, p.y, p.s * 0.7), opacity: 0.4 }, { transform: spriteTransform(p.x, p.y, p.s * 1.1), opacity: 1, offset: 0.6 }, { transform: p.t }], { duration: 380, easing: 'ease-out' });
+  return animate && motion() && !dropped ? 170 : 0;
 }
 
 // ---- 2D: the first release's pieces, as they were (vector art from pieces.js, sliding on a CSS transition),
@@ -1330,63 +1096,13 @@ function syncPieces2d(board, animate, move, dropped) {
   pcs = next;
 }
 
-// Game start: the pieces settle onto the board, far ranks first.
-function intro() {
-  if (!staged()) return;
-  for (const it of pcs) {
-    const { x, y } = visOf(it.sq), p = spriteAt(x, y, 0), hi = spriteAt(x, y, 0.8);
-    const o = { duration: 340, delay: y * 34 + (x % 2) * 10, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'backwards' };
-    run(it, it.el, [{ transform: hi.t, opacity: 0 }, { transform: p.t, opacity: 1, offset: 0.72 }, { transform: spriteTransform(p.x, p.y - p.s * 0.025, p.s), offset: 0.86 }, { transform: p.t }], o);
-    run(it, it.sh, [{ opacity: 0 }, { opacity: it.sh.style.opacity }], o);
-  }
-  $('scene').animate([{ transform: 'translateY(2%) scale(.97)', opacity: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.2,.8,.2,1)' });
-}
-
-// Checkmate: the camera eases in on the fallen king.
-function zoomTo(sq) {
-  if (!staged()) return;
-  const { x, y } = visOf(sq), p = squarePoint(x, y), sc = $('scene');
-  sc.style.transformOrigin = `${p.x}px ${p.y}px`;
-  zoomAnim = sc.animate([{ transform: 'none' }, { transform: `scale(${1 + M.zoomMate})` }], { duration: 1600, easing: 'cubic-bezier(.2,.6,.3,1)', fill: 'forwards' });
-}
-let zoomAnim = null;
-function unzoom() { if (zoomAnim) { zoomAnim.cancel(); zoomAnim = null; } }
-
-// Flip: the camera orbits the board, rising a little on the way round. In a two-player game with Turn the board on,
-// it turns the board until the next move turns it to that player.
 function flipBoard() {
   selected = -1;
-  const done = () => {
-    if (duo() && settings.turn) seat ^= 1; else if (puzzled()) pflip = !pflip; else { settings.flip = !settings.flip; persistSettings(); }
-    reoriented();
-    announce(`Board flipped. ${COLOUR[bottomSide()]} is at the bottom.`); // once: orbit's end() runs done once, however it ends
-  };
-  if (!staged() || !game) { done(); return; }
-  orbit(M.flip, done);
+  if (duo() && settings.turn) seat ^= 1; else if (puzzled()) pflip = !pflip; else { settings.flip = !settings.flip; persistSettings(); }
+  reoriented();
+  announce(`Board flipped. ${COLOUR[bottomSide()]} is at the bottom.`);
 }
 function reoriented() { coordKey = ''; renderBoard(); renderOpponent(); renderCaptures(); renderStatus(); }
-function orbit(ms, done) {
-  unzoom();
-  renderBoard();
-  const t0 = performance.now(), base = LOOK.camera.elevation, b = $('board');
-  b.classList.add('spinning');
-  let raf = 0;
-  const end = () => {
-    cancelAnimationFrame(raf);
-    if (!spinning) return;
-    spinning = null;
-    resetAngles(); b.classList.remove('spinning'); applyCamera(); done();
-  };
-  const step = (now) => {
-    const t = Math.min(1, (now - t0) / ms), e = ease(t);
-    setSpin(Math.PI * e, base + (Math.max(base, 82) - base) * Math.sin(Math.PI * e));
-    applyCamera();
-    for (const it of pcs) place(it, 0);
-    if (t < 1) raf = requestAnimationFrame(step); else end();
-  };
-  spinning = { finish: end };
-  raf = requestAnimationFrame(step);
-}
 // 2D: the board rotates half a turn as one layer while each piece counter-rotates, so pieces stay upright and end
 // exactly where the turned board draws them. Compositor-only (transforms), and any tap finishes it at once.
 function turn2d(ms, done) {
@@ -1398,13 +1114,11 @@ function turn2d(ms, done) {
   spinning = { finish: end };
   anims[0].onfinish = end;
 }
-// Turn the board to `side` (two players, Turn the board on): an orbit in 3D, a half turn in 2D, a fade with reduced motion.
 function turnTo(side) {
   if (seat === side) return;
   if (spinning) spinning.finish();
   const done = () => { seat = side; reoriented(); };
   if (!motion()) { done(); $('scene').animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); }
-  else if (view === '3d') orbit(M.turn, done);
   else turn2d(M.turn2d, done);
 }
 // After a move (or an undo) lands, the board turns to the player to move. Not while a finger is on the board or the
@@ -1420,7 +1134,7 @@ function turnSoon(land) {
     if (drag || pdrag || promoPending) { turnTimer = setTimeout(go, 150); return; }
     turnTo(pos.side);
   };
-  if (!land && view === '2d' && motion()) land = 170; // the 2D slide (--move-ms)
+  if (!land && motion()) land = 170; // the 2D slide (--move-ms)
   turnTimer = setTimeout(go, land + (motion() ? M.turnPause : 450));
 }
 // Leaving the board for Home, Records or Settings: a turn that's due or under way is finished at once, so coming back finds
@@ -1445,16 +1159,12 @@ function renderArrow() {
   const mk = game && !trying && markAt(shownPly())?.better, arrow = hint && hint.to >= 0 && viewPly === null ? hint : mk; // a puzzle's second hint marks only the piece
   $('arrows').classList.toggle('better', !!mk); // review: the engine's move, in green
   if (arrow) {
-    const a = visOf(arrow.from), b = visOf(arrow.to), col = mk ? (view === '2d' ? 'rgba(40,170,80,.85)' : '#7fdc8f') : (view === '2d' ? 'rgba(60,150,255,.85)' : '#7cc4ff');
+    const a = visOf(arrow.from), b = visOf(arrow.to), col = mk ? 'rgba(40,170,80,.85)' : 'rgba(60,150,255,.85)';
     const x1 = a.x + 0.5, y1 = a.y + 0.5, x2 = b.x + 0.5, y2 = b.y + 0.5;
     const len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len;
     const ex = x2 - ux * 0.32, ey = y2 - uy * 0.32;
-    html = view === '2d'
-      ? `<defs><marker id="ah" viewBox="0 0 4 4" refX="1.2" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L4 2L0 4Z" fill="${col}"/></marker></defs>
-    <line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="0.17" stroke-linecap="round" marker-end="url(#ah)"/>`
-      : `<defs><marker id="ah" viewBox="0 0 4 4" refX="1.2" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L4 2L0 4Z" fill="${col}"/></marker></defs>
-    <path class="arrow-glow" d="M${x1} ${y1}L${ex} ${ey}"/>
-    <line class="arrow" x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" marker-end="url(#ah)"/>`;
+    html = `<defs><marker id="ah" viewBox="0 0 4 4" refX="1.2" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L4 2L0 4Z" fill="${col}"/></marker></defs>
+    <line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="0.17" stroke-linecap="round" marker-end="url(#ah)"/>`;
   }
   $('arrows').innerHTML = html + planSvg();
 }
@@ -1524,7 +1234,7 @@ function renderOpponent() {
   renderSeats();
 }
 // The panel beside each army belongs to that side (B5): when the board shows the opponent's colour at the bottom,
-// the two panels swap places, in both views. Only their order changes, so the board keeps its size.
+// the two panels swap places. Only their order changes, so the board keeps its size.
 function renderSeats() {
   const root = document.documentElement;
   root.classList.toggle('swap', !!game && !duo() && bottomSide() !== playerSide()); // two players: the panels are seats
@@ -1658,28 +1368,9 @@ const reaches = (m, from, to) => moveFrom(m) === from && (moveTo(m) === to || ((
 const isTarget = (from, to) => legal.some((m) => reaches(m, from, to));
 const own = (sq) => { const p = displayPosition(); return p.board[sq] && (p.board[sq] >> 3) === p.side; }; // only asked when you may move
 
-// Tap -> square. What you see is what you tap: the visible body of a piece (nearest piece first), otherwise the
-// board under the finger. Where a piece's body reaches over the square behind it, the tap goes to whichever is
-// nearer to where you'd aim: that piece's centre, or the square behind (its piece's centre, or its middle). For
-// a finger's Gaussian error that's the boundary that misses least (measured: tools/measure.mjs).
-// Taps through the selected (hovering) piece onto a legal square behind it are moves.
-function aimOf(sq) {
-  const it = pcs.find((p) => p.sq === sq), { x, y } = visOf(sq);
-  if (!it) return squarePoint(x, y);
-  const a = AIM[it.code];
-  return { x: it.x + a.dx * it.s, y: it.y - a.dy * it.s };
-}
 function hitSq(x, y) {
-  if (view === '2d') { // the first release's grid
-    const s = $('board').getBoundingClientRect().width / 8, vx = Math.floor(x / s), vy = Math.floor(y / s);
-    return vx < 0 || vx > 7 || vy < 0 || vy > 7 ? -1 : sqAt(vy * 8 + vx);
-  }
-  const fl = floorPoint(x, y), floorSq = fl && fl.v >= 0 ? sqAt(fl.v) : -1;
-  const it = pcs.slice().sort((a, b) => b.y - a.y).find((p) => onSilhouette(p.code, p.x, p.y, p.s, x, y));
-  if (!it || it.sq === floorSq || floorSq < 0) return it ? it.sq : floorSq;
-  if (it.sq === selected && isTarget(selected, floorSq)) return floorSq;
-  const a = aimOf(it.sq), b = aimOf(floorSq);
-  return Math.hypot(x - a.x, y - a.y) <= Math.hypot(x - b.x, y - b.y) ? it.sq : floorSq;
+  const s = $('board').getBoundingClientRect().width / 8, vx = Math.floor(x / s), vy = Math.floor(y / s);
+  return vx < 0 || vx > 7 || vy < 0 || vy > 7 ? -1 : sqAt(vy * 8 + vx);
 }
 
 function select(sq) { selected = sq; hint = null; renderBoard(); }
@@ -1714,13 +1405,7 @@ function showPromo(from, to, cands, dropped) {
   const box = $('promo'), { x, y } = visOf(to), col = displayPosition().side === WHITE ? 'w' : 'b';
   const order = [5, 2, 4, 3]; // queen, knight, rook, bishop
   const btn = (t, style = '') => `<button data-pr="${t}"${style} class="p-${col}${' pnbrqk'[t]}" aria-label="Promote to ${PIECE_NAMES[t]}"></button>`;
-  if (view === '2d') box.innerHTML = order.map((t, i) => btn(t, ` style="left:${x * 12.5}%;top:${(y === 0 ? i : 7 - i) * 12.5}%"`)).join(''); // a column over the file
-  else { // a tray of the four pieces beside the promotion square, clamped on screen
-    const p = squarePoint(x, y), b = Math.max(54, Math.round(cam.s0 * 1.2)), w = b * 4 + 36, h = b + 18; // .promo-tray: 9 px padding each side, three 6 px gaps
-    const left = Math.min(Math.max(8, p.x - w / 2), cam.W - w - 8);
-    const top = y === 0 ? p.y + p.s * 0.55 : p.y - p.s * 0.6 - h;
-    box.innerHTML = `<div class="promo-tray" style="left:${left}px;top:${Math.min(Math.max(4, top), cam.H - h - 4)}px;--b:${b}px">${order.map((t) => btn(t)).join('')}</div>`;
-  }
+  box.innerHTML = order.map((t, i) => btn(t, ` style="left:${x * 12.5}%;top:${(y === 0 ? i : 7 - i) * 12.5}%"`)).join(''); // a column over the file
   box.classList.add('open');
   if (dropped) renderBoard();
   box.querySelector('button').focus({ preventScroll: true });
@@ -1766,7 +1451,6 @@ function onPointerDown(e) {
   try { $('board').setPointerCapture(e.pointerId); } catch { /* not all pointers can be captured */ }
 }
 
-// While dragging, the piece is held up above the point it would land on, and its shadow falls on that square.
 function onPointerMove(e) {
   if (pdrag) { planMove(e); return; }
   if (!drag || e.pointerId !== drag.id || !drag.item) return;
@@ -1774,23 +1458,11 @@ function onPointerMove(e) {
   if (!drag.started) {
     if (Math.hypot(dx, dy) < 6) return;
     drag.started = true;
-    halt(drag.item);
-    drag.item.el.classList.remove('anim'); drag.item.el.classList.add('drag'); drag.item.sh?.classList.add('drag');
+    drag.item.el.classList.remove('anim'); drag.item.el.classList.add('drag');
   }
-  if (view === '2d') { // the first release: the piece follows the finger (held above it on touch), enlarged
-    const s = drag.rect.width / 8, x = e.clientX - drag.rect.left, y = e.clientY - drag.rect.top - (drag.touch ? s * 0.45 : 0);
-    drag.item.el.style.transform = `translate(${x - s / 2}px, ${y - s / 2}px) scale(${drag.touch ? 1.25 : 1.08})`;
-    hover(hitSq(x, y));
-    return;
-  }
-  const x = e.clientX - drag.rect.left, y = e.clientY - drag.rect.top - (drag.touch ? cam.s0 * 0.55 : 0);
-  const fl = floorPoint(x, y);
-  if (!fl) return;
-  const g = drag.touch ? 1.16 : 1.05;
-  drag.item.el.style.transform = spriteAt(fl.fx - 0.5, fl.fy - 0.5, M.dragLift, g).t;
-  drag.item.sh.style.transform = spriteAt(fl.fx - 0.5, fl.fy - 0.5, 0, 1.3).t;
-  drag.item.sh.style.opacity = '0.45';
-  hover(fl.v >= 0 ? sqAt(fl.v) : -1);
+  const s = drag.rect.width / 8, x = e.clientX - drag.rect.left, y = e.clientY - drag.rect.top - (drag.touch ? s * 0.45 : 0);
+  drag.item.el.style.transform = `translate(${x - s / 2}px, ${y - s / 2}px) scale(${drag.touch ? 1.25 : 1.08})`;
+  hover(hitSq(x, y));
 }
 function hover(over) {
   if (over === drag.hover) return;
@@ -1810,20 +1482,8 @@ function onPointerUp(e) {
     const to = d.hover, onto = e.type === 'pointerup' && to >= 0 && to !== d.sq, legalDrop = onto && isTarget(d.sq, to);
     if (onto && !legalDrop) { sound.error(); sayWhy(d.sq, to); } // dropped where it can't go (back on its own square or off the board is just letting go)
     d.item.el.classList.remove('drag');
-    if (view === '2d') { // the move puts it on its square; otherwise it slides back
-      place2d(d.item.el, d.sq, !legalDrop && motion());
-      if (legalDrop) tryMove(d.sq, to, true);
-      return;
-    }
-    const held = [d.item.el.style.transform, d.item.sh.style.transform, d.item.sh.style.opacity];
-    d.item.sh.classList.remove('drag');
-    if (legalDrop) {
-      tryMove(d.sq, to, true); // the move places the piece on its square; it drops the last bit
-      if (pcs.includes(d.item)) ease2(d.item, 110, ...held);
-      return;
-    }
-    place(d.item); // not a legal drop: it floats back
-    ease2(d.item, 200, ...held);
+    place2d(d.item.el, d.sq, !legalDrop && motion());
+    if (legalDrop) tryMove(d.sq, to, true);
     return;
   }
   if (d.wasSelected) deselect();
@@ -1863,7 +1523,7 @@ function renderPlanKeys() {
   b.disabled = !hasPlan(); b.setAttribute('aria-pressed', String(erasing));
 }
 // Screen point (board-local px) -> visual square units on the board plane (pieces ignored), or null.
-const boardUnits = (x, y, rect) => (view === '2d' ? { fx: (x / rect.width) * 8, fy: (y / rect.height) * 8 } : floorPoint(x, y));
+const boardUnits = (x, y, rect) => ({ fx: (x / rect.width) * 8, fy: (y / rect.height) * 8 });
 function planDown(e) {
   if (!canPlan()) return;
   const rect = $('board').getBoundingClientRect(), x = e.clientX - rect.left, y = e.clientY - rect.top, sq = erasing ? -1 : hitSq(x, y);
@@ -1879,8 +1539,8 @@ function planMove(e) {
   if (pdrag.erase) { eraseAlong(e.clientX - pdrag.rect.left, e.clientY - pdrag.rect.top); return; }
   if (!pdrag.started && Math.hypot(e.clientX - pdrag.x0, e.clientY - pdrag.y0) < 6) return;
   pdrag.started = true;
-  const x = e.clientX - pdrag.rect.left, y = e.clientY - pdrag.rect.top, fl = view === '3d' && floorPoint(x, y);
-  const to = view === '2d' ? hitSq(x, y) : fl && fl.v >= 0 ? sqAt(fl.v) : -1; // the tip follows the finger on the board
+  const x = e.clientX - pdrag.rect.left, y = e.clientY - pdrag.rect.top;
+  const to = hitSq(x, y); // the tip follows the finger on the board
   if (to !== pdrag.to) { pdrag.to = to; renderArrow(); }
 }
 function planUp(e) {
@@ -1946,7 +1606,6 @@ function setView(ply) {
   const n = game.moves.length;
   viewPly = ply >= n ? null : Math.max(0, ply);
   selected = -1;
-  unzoom();
   document.body.classList.toggle('reviewing', viewPly !== null);
   computeLegal();
   renderBoard({ animate: true }); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
@@ -2420,7 +2079,6 @@ function fillOptions() {
   $('opt-sound').checked = settings.sound;
   $('opt-legal').checked = settings.legal;
   for (const b of document.querySelectorAll('.themes button')) b.setAttribute('aria-checked', String(b.dataset.theme === settings.theme));
-  for (const b of document.querySelectorAll('.views button')) b.setAttribute('aria-checked', String(b.dataset.view === viewWanted));
   $('opt-update').hidden = !updateWaiting;
   $('opt-turn-row').hidden = !duo();
   $('opt-turn').checked = settings.turn;
@@ -2597,7 +2255,6 @@ function resync() {
 
 function onVisible() {
   fitViewport();
-  layoutBoard();
   resumeAudio();
   resync();
   if (homeOpen) refreshResume(); // a suspended page can miss another tab's storage events
@@ -2647,7 +2304,6 @@ function wire() {
   $('continue-game').addEventListener('click', resumeGame);
   $('continue-puzzle').addEventListener('click', resumePuzzle);
   $('opt-flip').addEventListener('click', () => { closeSheet(); flipBoard(); });
-  for (const b of document.querySelectorAll('.views button')) b.addEventListener('click', () => setViewMode(b.dataset.view));
   $('opt-share').addEventListener('click', shareGame);
   $('opt-sound').addEventListener('change', (e) => { settings.sound = e.target.checked; setSoundEnabled(settings.sound); unlockAudio(); persistSettings(); });
   $('opt-legal').addEventListener('change', (e) => { settings.legal = e.target.checked; persistSettings(); renderBoard(); });
@@ -2655,15 +2311,15 @@ function wire() {
     b.addEventListener('click', () => {
       const th = b.dataset.theme;
       settings.theme = th; persistSettings(); fillOptions();
-      decodeAssets(view === '3d' ? themeFiles(th) : []).then(() => { if (settings.theme === th) applyTheme(); }); // 3D: swap once decoded
+      applyTheme();
     });
   }
   $('opt-update').addEventListener('click', () => applyUpdateIfWaiting(true));
   $('opt-about').addEventListener('click', () => openSheet('sheet-about'));
 
-  $('over-review').addEventListener('click', () => { unzoom(); openSheet('sheet-report'); });
+  $('over-review').addEventListener('click', () => { openSheet('sheet-report'); });
   // §27: the final board, the whole of it, and the card a tap away.
-  $('over-board').addEventListener('click', () => { closeSheet(false); unzoom(); $('show-result').focus({ preventScroll: true }); });
+  $('over-board').addEventListener('click', () => { closeSheet(false); $('show-result').focus({ preventScroll: true }); });
   $('show-result').addEventListener('click', () => openSheet('sheet-over'));
   $('opt-report').addEventListener('click', () => openSheet('sheet-report'));
   $('report-start').addEventListener('click', startReview);
@@ -2767,8 +2423,8 @@ function wire() {
   // Capture phase, so a handler that stops the event (the promotion picker) can't hide it.
   for (const t of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(t, unlockAudio, { capture: true, passive: true });
 
-  addEventListener('resize', () => { fitViewport(); layoutBoard(); });
-  addEventListener('orientationchange', () => setTimeout(() => { fitViewport(); layoutBoard(); }, 300));
+  addEventListener('resize', () => { fitViewport(); });
+  addEventListener('orientationchange', () => setTimeout(() => { fitViewport(); }, 300));
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { if (game) persist(); }
     else onVisible();
@@ -2787,42 +2443,9 @@ function wire() {
 
 function applyTheme() { document.documentElement.dataset.theme = settings.theme; }
 
-// 3D <-> 2D. The choice is saved and shown at once; the 3D look waits until its images are decoded, then the board
-// is rebuilt in the other design.
-function setViewMode(v) {
-  if (v === viewWanted) return;
-  viewWanted = v;
-  store.savePref('view', { view: v });
-  fillOptions();
-  decodeAssets(v === '3d' ? [...themeFiles(settings.theme), ...SPRITES] : []).then(() => {
-    if (viewWanted !== v || view === v) return;
-    if (spinning) spinning.finish();
-    unzoom();
-    for (const it of pcs) { halt(it); it.el.remove(); it.sh?.remove(); }
-    pcs = [];
-    view = v;
-    layoutBoard(); applyTheme(); renderBoard();
-    if (promoPending) { const pp = promoPending; showPromo(pp.from, pp.to, pp.cands); }
-    if (motion()) $('scene').animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
-  });
-}
-
-// Images are decoded off the main thread (img.decode) before anything paints them, so no tap or screen change
-// waits on decoding. The board fades in once the current theme and the pieces are ready.
-const decoded = new Map();
-const themeFiles = (th) => [`board-${th}.webp`, `edge-${th}.webp`];
-const SPRITES = [...'wb'].flatMap((c) => [...'pnbrqk'].map((t) => `${c}${t}.webp`))
-  .concat(['wk-fallen.webp', 'bk-fallen.webp', 'sh-k-fallen.webp', 'table.webp'], [...'pnbrqk'].map((t) => `sh-${t}.webp`));
-function decodeAssets(files) {
-  return Promise.all(files.map((f) => {
-    if (!decoded.has(f)) { const img = new Image(); img.src = 'assets/' + f; decoded.set(f, img.decode().catch(() => {}).then(() => img)); }
-    return decoded.get(f);
-  }));
-}
-
 function installPieceStyles() {
   let css = ''; // the 2D design's pieces: the first release's vector art
-  for (const c of 'wb') for (const t of 'pnbrqk') css += `:where([data-view="2d"]) .p-${c}${t}{background-image:${pieceUrl(c, t)}}`;
+  for (const c of 'wb') for (const t of 'pnbrqk') css += `.p-${c}${t}{background-image:${pieceUrl(c, t)}}`;
   const style = document.createElement('style');
   style.textContent = css;
   document.head.append(style);
@@ -2830,42 +2453,19 @@ function installPieceStyles() {
   for (const s of document.querySelectorAll('.seg-piece[data-piece], .pc-ico[data-piece]')) s.classList.add('p-' + s.dataset.piece);
 }
 
-// Geometry hooks for the e2e tests and tools/measure.mjs (automation only). Client coordinates.
+// Geometry hooks for the e2e tests (automation only). Client coordinates.
 function exposeForTests() {
   if (!navigator.webdriver) return;
   const origin = () => $('board').getBoundingClientRect();
-  const silBox = (it) => {
-    const mask = SIL[it.code]; let x0 = 32, x1 = -1, y0 = 32, y1 = -1, sx = 0, sy = 0, n = 0;
-    mask.forEach((row, y) => { for (let x = 0; x < 32; x++) if ((row >>> x) & 1) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); sx += x; sy += y; n++; } });
-    const cell = (WX1 - WX0) / 32 * it.s, ox = it.x + WX0 * it.s, oy = it.y - WY1 * it.s;
-    return { w: (x1 - x0 + 1) * cell, h: (y1 - y0 + 1) * cell, cx: ox + (sx / n + 0.5) * cell, cy: oy + (sy / n + 0.5) * cell };
-  };
   window.__nc = {
     canAutoUpdate,
-    view: () => view,
     hitName: (x, y) => { const o = origin(), sq = hitSq(x - o.left, y - o.top); return sq < 0 ? null : sqName(sq); },
     squareGeometry: () => {
-      const o = origin();
-      if (view === '2d') {
-        return sqEls.map((el, v) => {
-          const r = el.getBoundingClientRect(), sq = sqAt(v), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-          return { name: sqName(sq), cx, cy, w: r.width, h: r.height, aim: pcs.some((p) => p.sq === sq) ? { x: cx, y: cy } : null };
-        });
-      }
       return sqEls.map((el, v) => {
-        const vx = v & 7, vy = v >> 3, sq = sqAt(v);
-        const P = (a, b) => proj([vx - 4 + a, 0, 4 - vy - b]);
-        const l = P(0, 0.5), r = P(1, 0.5), t = P(0.5, 0), b = P(0.5, 1), c = P(0.5, 0.5);
-        const it = pcs.find((p) => p.sq === sq), sb = it && silBox(it);
-        return { name: sqName(sq), cx: o.left + c.x, cy: o.top + c.y, w: Math.hypot(r.x - l.x, r.y - l.y), h: Math.hypot(b.x - t.x, b.y - t.y), aim: sb ? { x: o.left + sb.cx, y: o.top + sb.cy } : null };
+        const r = el.getBoundingClientRect(), sq = sqAt(v), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        return { name: sqName(sq), cx, cy, w: r.width, h: r.height, aim: pcs.some((p) => p.sq === sq) ? { x: cx, y: cy } : null };
       });
     },
-    pieceSizes: () => {
-      const boxes = pcs.map((it) => ({ code: it.code, ...silBox(it) }));
-      const small = boxes.reduce((a, b) => (b.h < a.h ? b : a));
-      return { minW: +Math.min(...boxes.map((b) => b.w)).toFixed(1), minH: +small.h.toFixed(1), smallest: small.code };
-    },
-    camera: () => ({ ...cam }),
     facing: () => (game && !spinning && !turnTimer ? 'wb'[bottomSide()] : null), // the colour at the bottom, once settled
     failEngine: () => engine.fail('timeout'), // the watchdog firing
     puzzle: () => (puzzled() ? { ...game.pz, fen: game.fen, moves: [...game.moves], judging: !!judging, flipped: flipped() } : null),
@@ -2883,10 +2483,6 @@ function boot() {
   installPieceStyles();
   buildBoard();
   wire();
-  const ready = () => document.documentElement.classList.add('assets-ready');
-  if (view === '2d') ready(); // the 2D design has nothing to decode
-  else { decodeAssets([...themeFiles(settings.theme), ...SPRITES]).then(ready); setTimeout(ready, 2500); } // never leave the board hidden
-  layoutBoard();
   exposeForTests();
   $('about-version').textContent = VERSION.startsWith('__') ? 'dev' : VERSION;
   const { game: saved, newer } = store.loadGame();

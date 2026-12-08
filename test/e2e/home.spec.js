@@ -56,12 +56,9 @@ test('first launch: Home says what you can do, settings and records work before 
   await page.click('#settings .themes [data-theme="walnut"]');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'walnut');
   await expect(page.locator('#settings .themes [data-theme="walnut"]')).toHaveAttribute('aria-checked', 'true');
-  await page.click('#settings .views [data-view="2d"]');
-  await expect(page.locator('html')).toHaveAttribute('data-view', '2d');
   await page.locator('#opt-legal').uncheck();
   const s = await settingsOf(page);
   expect([s.sound, s.theme, s.legal]).toEqual([false, 'walnut', false]);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('neutrochess:v1:view')).data.view)).toBe('2d');
   await page.click('#opt-about'); // a sheet over Settings
   await expect(page.locator('#sheet-about')).toHaveClass(/open/);
   await expect(page.locator('#settings')).toHaveJSProperty('inert', true);
@@ -544,16 +541,12 @@ for (const how of ['touch', 'voiceover']) for (const reduced of [false, true]) {
     await act('#go-settings');
     for (const sel of ['#opt-sound', '#opt-legal']) await act(sel);
     for (const t of ['walnut', 'slate', 'sage']) { await act(`#settings [data-theme="${t}"]`); await expect(page.locator('html')).toHaveAttribute('data-theme', t); }
-    await act('#settings [data-view="2d"]');
-    await expect(page.locator('html')).toHaveAttribute('data-view', '2d');
     let s = await settingsOf(page);
     expect([s.sound, s.legal, s.theme]).toEqual([true, false, 'sage']);
     await act('#settings [data-back]');
     await act('#continue-game');
     await act('#btn-options');
     for (const sel of ['#opt-sound', '#opt-legal', '#opt-turn']) await act(sel);
-    await act('#sheet-options [data-view="3d"]');
-    await expect(page.locator('html')).toHaveAttribute('data-view', '3d');
     await act('#sheet-options [data-theme="walnut"]');
     s = await settingsOf(page);
     expect([s.sound, s.legal, s.turn, s.theme]).toEqual([false, true, false, 'walnut']);

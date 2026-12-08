@@ -17,7 +17,7 @@ const browser = await webkit.launch();
 try {
   const context = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
   await context.addInitScript((keys) => { if (!localStorage.length) for (const [k, v] of Object.entries(keys)) localStorage.setItem(k, v); }, {
-    'neutrochess:v1:game': env(game), 'neutrochess:v1:settings': env({ sound: false }), 'neutrochess:v1:view': env({ view: '2d' }),
+    'neutrochess:v1:game': env(game), 'neutrochess:v1:settings': env({ sound: false }),
   });
   const page = await context.newPage();
   await page.goto(at);

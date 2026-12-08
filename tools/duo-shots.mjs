@@ -1,6 +1,6 @@
 // Review screenshots for pass-and-play (DECISIONS §21): the start flow, mid-game for each player, a handover (the board
-// mid-turn), check, checkmate, the result card and the review, in both views, at iPhone SE and Pro Max sizes.
-// Chromium stills at device scale 2 (Playwright's WebKit screenshots flatten 3D: see VERIFICATION.md). Dev-only;
+// mid-turn), check, checkmate, the result card and the review, at iPhone SE and Pro Max sizes.
+// Chromium stills at device scale 2. Dev-only;
 // output goes to review/duo/ (never shipped: the build copies only src/).
 //   node tools/serve.mjs 4175 &
 //   node tools/duo-shots.mjs [outDir]
@@ -25,10 +25,10 @@ const MOMENTS = [
   ['01-home-two-players', null, async (p) => { await p.click('#mode-pick [data-mode="duo"]'); await p.fill('#name-1', 'Alice'); await p.fill('#name-2', 'Bob'); await p.locator('#name-2').blur(); }],
   ['02-start', null, async (p) => { await p.click('#mode-pick [data-mode="duo"]'); await p.fill('#name-1', 'Alice'); await p.fill('#name-2', 'Bob'); await p.click('#play'); await p.waitForTimeout(1300); }],
   ['03-white-to-move', duo(ITALIAN), settle],
-  ['04-handover-mid-turn', duo(ITALIAN.slice(0, 4)), async (p, v) => {
+  ['04-handover-mid-turn', duo(ITALIAN.slice(0, 4)), async (p) => {
     await settle(p); await tap(p, 'f1'); await tap(p, 'c4');
     await p.waitForFunction(() => document.getElementById('board').classList.contains('spinning'), null, { timeout: 5000 });
-    await p.waitForTimeout(v === '3d' ? 300 : 170);
+    await p.waitForTimeout(170);
   }],
   ['05-black-to-move', duo(ITALIAN.slice(0, 5)), settle],
   ['06-check', duo(['e2e4', 'f7f5', 'd1h5']), settle],
@@ -52,21 +52,18 @@ const MOMENTS = [
 
 const browser = await chromium.launch();
 for (const ph of PHONES) {
-  for (const v of ['3d', '2d']) {
-    for (const [name, game, action] of MOMENTS) {
-      const ctx = await browser.newContext({ viewport: { width: ph.width, height: ph.height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-      const page = await ctx.newPage();
-      await page.addInitScript(`if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.clear();
-        ${game ? `localStorage.setItem('neutrochess:v1:game', ${JSON.stringify(env(2, game))});` : ''}
-        localStorage.setItem('neutrochess:v1:settings', ${JSON.stringify(env(1, { sound: false, mode: 'duo' }))});
-        localStorage.setItem('neutrochess:v1:view', ${JSON.stringify(env(1, { view: v }))}); }`);
-      await page.goto(`${base}?debugsafe=${ph.safe}`);
-      await page.waitForTimeout(900);
-      await action(page, v);
-      await page.screenshot({ path: `${out}/${ph.name}-${v}-${name}.jpg`, type: 'jpeg', quality: 82 });
-      await ctx.close();
-      console.log(`${ph.name} ${v} ${name}`);
-    }
+  for (const [name, game, action] of MOMENTS) {
+    const ctx = await browser.newContext({ viewport: { width: ph.width, height: ph.height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage();
+    await page.addInitScript(`if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.clear();
+      ${game ? `localStorage.setItem('neutrochess:v1:game', ${JSON.stringify(env(2, game))});` : ''}
+      localStorage.setItem('neutrochess:v1:settings', ${JSON.stringify(env(1, { sound: false, mode: 'duo' }))}); }`);
+    await page.goto(`${base}?debugsafe=${ph.safe}`);
+    await page.waitForTimeout(900);
+    await action(page);
+    await page.screenshot({ path: `${out}/${ph.name}-${name}.jpg`, type: 'jpeg', quality: 82 });
+    await ctx.close();
+    console.log(`${ph.name} ${name}`);
   }
 }
 await browser.close();

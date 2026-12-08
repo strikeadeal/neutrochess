@@ -1,6 +1,5 @@
 // Review screenshots for the Home redesign (DECISIONS §23): every Home state and navigation path, at iPhone SE,
-// 393x852 and Pro Max sizes, with normal and large text, in real WebKit (Playwright's WebKit; Home is flat, so its
-// screenshots are exact. Moments that show the 3D board are also taken in Chromium, whose stills keep perspective).
+// 393x852 and Pro Max sizes, with normal and large text, in Playwright WebKit or Chromium.
 // Dev-only; output goes to review/home/ (never shipped: the build copies only src/).
 //   node tools/build.mjs && node tools/serve.mjs 4175 &
 //   node tools/home-shots.mjs [--before] [--browser=webkit|chromium] [--out=review/home/after]
@@ -84,14 +83,12 @@ const AFTER = [
   ['18-2d-options-sheet', 'both', async (p) => { await optionsSheet(p); }],
   ['16-2d-settings', 'midgame2d', async (p) => { await optionsSheet(p); await p.click('#opt-home'); await wait(p); await p.click('#go-settings'); await wait(p); }],
 ];
-const BOARD = /game-in-progress|puzzle-in-progress|\d-options-sheet|from-game/; // moments with the 3D board on screen
 
 const browser = await (engine === 'chromium' ? chromium : webkit).launch();
 for (const ph of PHONES) {
   for (const large of [false, true]) {
     for (const [name, seed, action] of before ? BEFORE : AFTER) {
       if (only && !name.includes(only)) continue;
-      if (engine === 'chromium' && !BOARD.test(name)) continue; // Chromium only for the 3D board
       const ctx = await browser.newContext({ viewport: { width: ph.width, height: ph.height }, deviceScaleFactor: 2, isMobile: engine === 'chromium' ? true : undefined, hasTouch: true });
       const page = await ctx.newPage();
       const items = Object.entries(SEEDS[seed]).map(([k, v]) => `localStorage.setItem('neutrochess:v1:${k}', ${JSON.stringify(v)});`).join('');

@@ -1,9 +1,7 @@
 // Review captures: every screen and moment from the redesign brief, at three phone sizes, in Playwright
 // WebKit (or Chromium), plus short recordings. Dev-only; output goes to review/ (never shipped).
 //   node tools/serve.mjs 4175 &   (DIST=... to serve another build)
-//   node tools/review.mjs <outDir> [webkit|chromium] [--video] [--frames] [--2d] [--only=se,393] [--moments=20,21]
-// --frames (WebKit): Playwright's WebKit screenshot API paints 3D-transformed layers without perspective, but its
-// video screencast comes from the real compositor. --frames records each moment and keeps the last frame (1x).
+//   node tools/review.mjs <outDir> [webkit|chromium] [--video] [--frames] [--only=se,393] [--moments=20,21]
 import { webkit, chromium } from '@playwright/test';
 import { mkdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -31,10 +29,9 @@ const G3 = (() => { // Game 3 from REVIEW.md, as UCI
 const MID = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'c2c3', 'g8f6', 'd2d4', 'e5d4', 'c3d4', 'c5b4', 'b1c3', 'f6e4', 'e1g1', 'e4c3', 'b2c3', 'b4c3', 'd1b3', 'c3a1'];
 const game = (extra) => ({ id: 'shot' + Math.random().toString(36).slice(2, 6), opp: 'priya', color: 'w', chose: 'w', fen: START, moves: MID, result: null, hints: 1, undos: 0, startedAt: Date.UTC(2026, 10, 28), endedAt: null, ...extra });
 const env = (data) => JSON.stringify({ schema: 1, rev: 1, tab: 'seed', at: 0, data });
-const seedScript = (g, settings, view) => `if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.clear();
+const seedScript = (g, settings) => `if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.clear();
   ${g ? `localStorage.setItem('neutrochess:v1:game', ${JSON.stringify(env(g))});` : ''}
-  localStorage.setItem('neutrochess:v1:settings', ${JSON.stringify(env({ sound: false, ...settings }))});
-  ${view ? `localStorage.setItem('neutrochess:v1:view', ${JSON.stringify(env({ view }))});` : ''} }`;
+  localStorage.setItem('neutrochess:v1:settings', ${JSON.stringify(env({ sound: false, ...settings }))}); }`;
 
 const sqBox = async (p, name) => {
   const b = await p.locator(`#squares .sq[aria-label="${name}"], #squares .sq[aria-label^="${name},"]`).boundingBox();
@@ -94,7 +91,6 @@ const MOMENTS = [
     await p.waitForFunction(() => document.body.dataset.state === 'player', null, { timeout: 60000 }); await settle(p, 1200);
   }],
 ];
-const V2D = process.argv.includes('--2d'); // the same moments in the 2D view (the first release's design)
 
 const browser = await engine.launch();
 for (const ph of PHONES.filter((p) => !only.length || only.includes(p.name))) {
@@ -103,11 +99,11 @@ for (const ph of PHONES.filter((p) => !only.length || only.includes(p.name))) {
   for (const [name, g, settings, act, o = {}] of MOMENTS.filter((m) => !moments.length || moments.includes(m[0].slice(0, 2)))) {
     if (framesMode) ctx = await browser.newContext({ ...opts, recordVideo: { dir: `${out}/video-tmp`, size: { width: ph.width, height: ph.height } } });
     const page = await ctx.newPage();
-    await page.addInitScript(seedScript(g, settings, V2D ? '2d' : null));
+    await page.addInitScript(seedScript(g, settings));
     await page.goto(`${base}?debugsafe=${ph.safe}`);
     await page.waitForTimeout(o.noSettle ? 700 : 1200);
     if (act) await act(page);
-    const file = `${out}/${ph.name}-${name}${V2D ? '-2d' : ''}`;
+    const file = `${out}/${ph.name}-${name}`;
     if (framesMode) {
       await page.waitForTimeout(120);
       const v = page.video();
@@ -134,7 +130,7 @@ if (video) {
   for (const [name, g, act] of clips) {
     const ctx = await browser.newContext({ viewport: { width: ph.width, height: ph.height }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, recordVideo: { dir: `${out}/video-tmp`, size: { width: ph.width, height: ph.height } } });
     const page = await ctx.newPage();
-    await page.addInitScript(seedScript(g, {}, null));
+    await page.addInitScript(seedScript(g, {}));
     await page.goto(`${base}?debugsafe=${ph.safe}`);
     await page.waitForTimeout(1200);
     await act(page);

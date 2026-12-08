@@ -5,7 +5,6 @@ import { test, expect } from '@playwright/test';
 import { seed, savedGame, move, sq, noClipping, reachable } from './helpers.js';
 
 const SOUND_OFF = { 'neutrochess:v1:settings': JSON.stringify({ schema: 1, rev: 1, data: { sound: false } }) };
-const view = (v) => ({ ...SOUND_OFF, 'neutrochess:v1:view': JSON.stringify({ schema: 1, rev: 1, data: { view: v } }) });
 // 2...Qg5?? hangs the queen to the knight and the bishop alike; 3.a3? lets it go. Then White resigned.
 const QUEEN = () => savedGame({ opp: 'ofori', moves: ['d2d3', 'e7e5', 'g1f3', 'd8g5', 'a2a3', 'g5g6'], result: { result: '0-1', reason: 'resign' }, endedAt: Date.now() });
 const san = (page, ply) => page.locator(`#moves .san[data-ply="${ply}"]`);
@@ -19,8 +18,8 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(async ({ page }) => { expect(page.errors, 'no console errors').toEqual([]); });
 
-for (const v of ['3d', '2d']) test(`Try again at a mistake that stands: the game's move and a worse one are taken back, one as good as the engine's is accepted, nothing is saved (${v})`, async ({ page }) => {
-  await seed(page, QUEEN(), view(v));
+test(`Try again at a mistake that stands: the game's move and a worse one are taken back, one as good as the engine's is accepted, nothing is saved`, async ({ page }) => {
+  await seed(page, QUEEN(), SOUND_OFF);
   await page.goto('./');
   await page.click('#continue-game');
   await expect(page.locator('#btn-hint')).toBeHidden(); // after the game, Try again takes Hint's place

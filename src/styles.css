@@ -30,9 +30,6 @@
   --chrome: calc(var(--fb-room) + var(--opp-h) + var(--moves-h) + var(--me-h) + 12px);
   color-scheme: dark;
 }
-:root { --tex-board: url(assets/board-sage.webp); --tex-edge: url(assets/edge-sage.webp); --sheen: 0.55; --shadow-strength: 0.75; }
-:root[data-theme="walnut"] { --tex-board: url(assets/board-walnut.webp); --tex-edge: url(assets/edge-walnut.webp); }
-:root[data-theme="slate"] { --tex-board: url(assets/board-slate.webp); --tex-edge: url(assets/edge-slate.webp); }
 :root[data-theme="walnut"] { --light: #eedbc0; --dark: #986848; --coord-on-light: #7f5539; --coord-on-dark: #ffffff; --dot: rgba(40, 20, 8, 0.25); }
 :root[data-theme="slate"] { --light: #dfe5ec; --dark: #62799a; --coord-on-light: #4d6582; --coord-on-dark: #ffffff; --dot: rgba(14, 24, 40, 0.25); }
 
@@ -159,88 +156,15 @@ svg { display: block; }
 .icon-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .icon-btn:disabled { opacity: 0.3; }
 
-/* Board: layers placed by the camera in board3d.js (matrix3d from a top-left origin). */
-:where([data-view="3d"]) .board-area { flex: 1 1 auto; min-height: 0; position: relative; }
-:where([data-view="3d"]) .board { position: absolute; inset: 0; touch-action: none; }
-:where([data-view="3d"]) .scene { position: absolute; inset: 0; opacity: 0; transition: opacity 0.35s ease-out; }
-:where([data-view="3d"]).assets-ready .scene { opacity: 1; }
-:where([data-view="3d"]) .scene > * { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-:where([data-view="3d"]) .scene > .shadows, :where([data-view="3d"]) .scene > .pieces { width: 100%; height: 100%; pointer-events: none; }
-.shadows { opacity: var(--shadow-strength); }
-.b-drop { border-radius: 8%; background: rgba(0, 0, 0, 0.6); box-shadow: 0 calc(var(--s0) * 0.25) calc(var(--s0) * 0.9) calc(var(--s0) * 0.3) rgba(0, 0, 0, 0.62); }
-:where([data-view="3d"]) .b-top { background: var(--tex-board) 0 0 / 100% 100%; }
-.b-play { position: absolute; z-index: 1; }
-.b-fx:empty { display: none; } /* not composited while there's nothing to show */
-:where([data-view="3d"]) .b-top::after { /* the soft reflection of the room light across the board (symmetric, so a flip lands on the same image) */
-  content: ""; position: absolute; inset: 0; opacity: var(--sheen);
-  background: radial-gradient(ellipse 70% 60% at 50% 48%, rgba(255, 246, 226, 0.16), rgba(255, 246, 226, 0.04) 55%, rgba(0, 0, 0, 0.16) 100%);
-}
-.b-side { background: var(--tex-edge) 0 0 / 100% 100%; }
-.b-side::after { content: ""; position: absolute; inset: 0; background: #000; opacity: calc(1 - var(--lit, 0.6)); }
-.b-top, .b-play, .b-fx { pointer-events: none; }
-.b-play .squares { pointer-events: auto; }
 .squares { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); }
 .sq { position: relative; display: block; width: 100%; height: 100%; }
-:where([data-view="3d"]) .sq:focus-visible { outline: calc(var(--s0) * 0.07) solid #fff; outline-offset: calc(var(--s0) * -0.07); z-index: 1; }
 .sq::before, .sq::after { content: ""; position: absolute; pointer-events: none; }
 .sq.mark { background-image: linear-gradient(var(--mark), var(--mark)); } /* plan mode: a marked square */
-:where([data-view="3d"]) .sq.last::before { inset: 0; background: rgba(255, 190, 70, 0.34); }
-:where([data-view="3d"]) .sq.sel::before { inset: 0; background: rgba(255, 190, 70, 0.5); box-shadow: inset 0 0 0 calc(var(--s0) * 0.045) rgba(255, 215, 130, 0.95); }
-:where([data-view="3d"]) .sq.check::before { inset: -15%; background: radial-gradient(closest-side, rgba(255, 70, 45, 0.95), rgba(235, 40, 25, 0.55) 48%, rgba(220, 20, 10, 0) 100%); }
-:where([data-view="3d"]) .sq.hint::before { inset: 0; background: rgba(110, 185, 255, 0.42); }
-:where([data-view="3d"]) .sq.tgt::after { left: 50%; top: 50%; width: 30%; height: 30%; margin: -15% 0 0 -15%; border-radius: 50%; background: radial-gradient(circle at 50% 40%, rgba(255, 236, 190, 0.55), rgba(255, 200, 90, 0.75) 55%, rgba(120, 80, 20, 0.6) 100%); box-shadow: 0 0 calc(var(--s0) * 0.12) rgba(255, 200, 90, 0.55); }
-:where([data-view="3d"]) .sq.tgt.occ::after { inset: 4%; width: auto; height: auto; margin: 0; background: radial-gradient(circle, transparent 0 60%, rgba(255, 200, 90, 0.85) 62% 70%, transparent 72%); box-shadow: none; }
-:where([data-view="3d"]) .sq.hover::after, :where([data-view="3d"]) .sq.pfrom::after { inset: 0; width: auto; height: auto; margin: 0; border-radius: 0; background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 calc(var(--s0) * 0.06) rgba(255, 255, 255, 0.85); }
-:where([data-view="3d"]) .sq .cr, :where([data-view="3d"]) .sq .cf { position: absolute; font-size: calc(var(--s0) * 0.22); font-weight: 750; line-height: 1; pointer-events: none; color: var(--coord-on-light); opacity: 0.85; transition: opacity 0.2s; }
 .sq.d .cr, .sq.d .cf { color: var(--coord-on-dark); }
-:where([data-view="3d"]) .sq .cr { left: 5%; top: 5%; }
-:where([data-view="3d"]) .sq .cf { right: 6%; bottom: 4%; }
 .spinning .sq .cr, .spinning .sq .cf { opacity: 0; transition: none; }
 .arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.arrows .arrow { stroke: #7cc4ff; stroke-width: 0.16; stroke-linecap: round; }
-.arrows .arrow-glow { stroke: rgba(124, 196, 255, 0.32); stroke-width: 0.44; stroke-linecap: round; fill: none; }
-.arrows.better .arrow { stroke: #7fdc8f; }
-.arrows.better .arrow-glow { stroke: rgba(127, 220, 143, 0.32); }
-
-/* Pieces: ray-traced sprites (tools/render-assets.mjs). One square = --s0 px; the window is 1.3 x 1.3 squares
-   around the base point (LOOK.sprite.window), which is the transform origin. */
-/* Each piece is its own compositing layer (as in the first release), so a move never repaints the others. Shadows
-   share one layer: they change only when a piece moves, and are promoted while they animate. */
-:where([data-view="3d"]) .pc, :where([data-view="3d"]) .pcs { position: absolute; left: 0; top: 0; width: calc(var(--s0) * 1.3); height: calc(var(--s0) * 1.3); background: 0 0 / 100% 100% no-repeat; transform-origin: 50% 65.385%; }
 .pc { will-change: transform; }
-.pc.fallen, .pcs.fallen { width: calc(var(--s0) * 2); transform-origin: 32.5% 65.385%; }
-:where([data-view="3d"]) .pc.drag { z-index: 3000 !important; }
-:where([data-view="3d"]) .p-wp { background-image: url(assets/wp.webp); } :where([data-view="3d"]) .p-wn { background-image: url(assets/wn.webp); } :where([data-view="3d"]) .p-wb { background-image: url(assets/wb.webp); }
-:where([data-view="3d"]) .p-wr { background-image: url(assets/wr.webp); } :where([data-view="3d"]) .p-wq { background-image: url(assets/wq.webp); } :where([data-view="3d"]) .p-wk { background-image: url(assets/wk.webp); }
-:where([data-view="3d"]) .p-bp { background-image: url(assets/bp.webp); } :where([data-view="3d"]) .p-bn { background-image: url(assets/bn.webp); } :where([data-view="3d"]) .p-bb { background-image: url(assets/bb.webp); }
-:where([data-view="3d"]) .p-br { background-image: url(assets/br.webp); } :where([data-view="3d"]) .p-bq { background-image: url(assets/bq.webp); } :where([data-view="3d"]) .p-bk { background-image: url(assets/bk.webp); }
-:where([data-view="3d"]) .p-wk.fallen { background-image: url(assets/wk-fallen.webp); } :where([data-view="3d"]) .p-bk.fallen { background-image: url(assets/bk-fallen.webp); }
-.s-p { background-image: url(assets/sh-p.webp); } .s-n { background-image: url(assets/sh-n.webp); } .s-b { background-image: url(assets/sh-b.webp); }
-.s-r { background-image: url(assets/sh-r.webp); } .s-q { background-image: url(assets/sh-q.webp); } .s-k { background-image: url(assets/sh-k.webp); }
-.s-k.fallen { background-image: url(assets/sh-k-fallen.webp); }
-
-/* Effects on the board plane */
-/* Gradients only (no blurred shadows), each on its own layer: nothing here repaints per frame. */
-.fx { position: absolute; width: 12.5%; height: 12.5%; pointer-events: none; will-change: transform, opacity; animation: fx-ring 0.55s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
-.fx-ring { border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 220, 160, 0) 62%, rgba(255, 240, 210, 0.8) 74%, rgba(255, 220, 160, 0.25) 86%, rgba(255, 220, 160, 0) 100%); }
-.fx-check, .fx-mate { border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 80, 50, 0.9), rgba(255, 60, 30, 0) 100%); animation: fx-pulse 0.9s ease-out 2 both; }
-.fx-mate { animation: fx-flash 1.2s ease-out both; }
-.fx-promote { border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 230, 160, 0.95), rgba(255, 190, 70, 0.5) 50%, rgba(255, 190, 70, 0) 100%); animation: fx-flash 0.8s ease-out both; }
-@keyframes fx-ring { from { transform: scale(0.5); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
-@keyframes fx-pulse { 0% { transform: scale(0.7); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(2); opacity: 0; } }
-@keyframes fx-flash { 0% { transform: scale(0.6); opacity: 0; } 25% { opacity: 1; } 100% { transform: scale(3); opacity: 0; } }
-
-:where([data-view="3d"]) .promo { position: absolute; inset: 0; display: none; z-index: 50; background: rgba(12, 11, 9, 0.5); }
 .promo.open { display: block; }
-.promo-tray {
-  position: absolute; display: flex; gap: 6px; padding: 9px; border-radius: 18px;
-  background: linear-gradient(180deg, #3d3a34, #2a2824); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-}
-.promo-tray button {
-  width: var(--b); height: var(--b); border-radius: 12px; background-color: #4b4840; background-size: 135% auto; background-position: 50% 28%;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 0 rgba(0, 0, 0, 0.45);
-}
-.promo-tray button:active, .promo-tray button:focus-visible { background-color: var(--accent); }
 
 /* Bottom actions */
 .actions {
@@ -260,7 +184,7 @@ svg { display: block; }
 /* ---------- Two players on the game screen (DECISIONS §21) ---------- */
 /* A seat's king where the opponent's avatar was, and on the result card */
 .seat-king { display: block; width: 100%; height: 100%; background-position: 50% 30%; background-size: 135% auto; background-repeat: no-repeat; } /* longhands: the piece classes set the image */
-:where([data-view="2d"]) .seat-king { background-size: 80%; background-position: 50% 50%; }
+.seat-king { background-size: 80%; background-position: 50% 50%; }
 .seat-king.half { background: linear-gradient(90deg, #f4f1e8 50%, #2b2926 50%); border-radius: 50%; transform: scale(0.5); box-shadow: 0 0 0 3px #8c877c; }
 :root.duo .player.opp .bubble.quiet { display: none; }
 .name-row .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -332,78 +256,12 @@ svg { display: block; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---------- Interface treatment: the chrome belongs to the same lit room as the board ---------- */
-/* The room: warm charcoal, a pool of light on a felt table where the board sits, darker at the edges. */
-:where([data-view="3d"]) .game { background: radial-gradient(ellipse 95% 55% at 50% 52%, #2e2b26 0%, #22201c 52%, #161513 100%); }
-:where([data-view="3d"]) .board-area::before {
-  content: ""; position: absolute; inset: -6% 0; pointer-events: none;
-  background: url(assets/table.webp) 0 0 / 256px 256px; opacity: 0.55;
-  -webkit-mask-image: radial-gradient(ellipse 75% 60% at 50% 50%, #000 40%, transparent 100%); mask-image: radial-gradient(ellipse 75% 60% at 50% 50%, #000 40%, transparent 100%);
-}
-:where([data-view="3d"]) .board-area::after { /* review: the room dims a little, so it reads as "the past" */
-  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.3s;
-  background: radial-gradient(ellipse 80% 70% at 50% 50%, transparent 55%, rgba(8, 7, 6, 0.55));
-}
-:where([data-view="3d"]) .reviewing .board-area::after { opacity: 1; }
-:where([data-view="3d"]) body[data-state="over"] .board-area::after { opacity: 0.8; }
-
-/* Nameplate: the opponent sits across the table */
-:where([data-view="3d"]) .player.opp { margin: 6px 10px 0; padding: 0 12px 0 8px; border-radius: 18px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 8px 18px rgba(0, 0, 0, 0.25); }
-:where([data-view="3d"]) .avatar { box-shadow: 0 0 0 2px #1b1a17, 0 0 0 3.5px rgba(242, 184, 75, 0.85), 0 4px 10px rgba(0, 0, 0, 0.45); }
-:where([data-view="3d"]) .avatar svg { border-radius: 50%; }
-:where([data-view="3d"]) .chip { background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
-:where([data-view="3d"]) .bubble { background: linear-gradient(180deg, #3a3731, #2e2c27); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 12px rgba(0, 0, 0, 0.3); }
-:where([data-view="3d"]) .bubble::before { border-right-color: #34322c; }
-
-/* Move tray: recessed, the current move raised in amber */
-:where([data-view="3d"]) .movebar { margin: 6px 10px 0; border-radius: 14px; background: rgba(0, 0, 0, 0.22); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.04); }
-:where([data-view="3d"]) .moves .san[aria-current="true"] span { background: linear-gradient(180deg, #f6c766, #e3a536); color: var(--accent-ink); box-shadow: 0 2px 0 #a8741c, 0 4px 8px rgba(0, 0, 0, 0.35); }
-
-/* Your strip */
-:where([data-view="3d"]) .player.me { margin: 0 10px 4px; }
-:where([data-view="3d"]):root.swap .player.me { margin: 6px 10px 0; } /* the same margins, so the board keeps its size */
-:where([data-view="3d"]):root.swap .player.opp { margin: 0 10px 4px; }
-:where([data-view="3d"]) .status { padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05); }
-:where([data-view="3d"]) body[data-state="player"] .status { color: var(--text); box-shadow: inset 0 0 0 1px rgba(242, 184, 75, 0.45), 0 0 14px rgba(242, 184, 75, 0.12); }
-:where([data-view="3d"]) .status.alert { background: rgba(225, 70, 45, 0.16); box-shadow: inset 0 0 0 1px rgba(255, 110, 80, 0.6); color: #ffb3a0; }
-
-/* Console: four tactile keys */
-:where([data-view="3d"]) .actions { gap: 8px; padding: 8px calc(10px + var(--safe-r)) calc(8px + var(--safe-b)) calc(10px + var(--safe-l)); background: linear-gradient(180deg, #2a2824, #1f1d1a); border-top: 0; box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.06), 0 -10px 24px rgba(0, 0, 0, 0.3); }
-:where([data-view="3d"]) .action { height: 56px; border-radius: 14px; background: linear-gradient(180deg, #3a3832, #2e2c28); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 3px 0 #151412, 0 5px 10px rgba(0, 0, 0, 0.3); color: #d6d1c5; transition: transform 0.08s, box-shadow 0.08s; }
-:where([data-view="3d"]) .action:active:not(:disabled) { transform: translateY(2px); background: linear-gradient(180deg, #34322d, #2a2824); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 0 #151412; color: var(--text); }
-:where([data-view="3d"]) .action:disabled { opacity: 0.4; }
-:where([data-view="3d"]) .action[aria-pressed="true"] { transform: translateY(2px); background: linear-gradient(180deg, #34322d, #2a2824); box-shadow: inset 0 0 0 1.5px rgba(242, 184, 75, 0.6), 0 1px 0 #151412; color: var(--accent); }
-:where([data-view="3d"]) .action svg { width: 24px; height: 24px; }
-
-/* Buttons with a lip */
-:where([data-view="3d"]) .primary { background: linear-gradient(180deg, #f7c96c, #eaae3e); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 3px 0 #a8741c, 0 6px 14px rgba(0, 0, 0, 0.35); }
-:where([data-view="3d"]) .secondary { background: linear-gradient(180deg, #45423b, #37352f); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 3px 0 #1a1916, 0 6px 12px rgba(0, 0, 0, 0.25); }
-:where([data-view="3d"]) .danger { background: linear-gradient(180deg, #d55a43, #b93c28); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 3px 0 #6f2015, 0 6px 12px rgba(0, 0, 0, 0.3); }
-:where([data-view="3d"]) .primary:active, :where([data-view="3d"]) .secondary:active, :where([data-view="3d"]) .danger:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 0 #1a1916; filter: none; }
-
-/* Sheets: a dark lacquered tray sliding up */
-:where([data-view="3d"]) .sheet { background: linear-gradient(180deg, #33312c, #282622 120px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09); } /* no big blurred shadow: the scrim separates it, and a blur on a sliding layer costs every frame */
-:where([data-view="3d"]) .row { border-bottom-color: rgba(255, 255, 255, 0.06); }
-:where([data-view="3d"]) .toggle input { background: #4a4843; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45); }
-:where([data-view="3d"]) .toggle input:checked { background: linear-gradient(180deg, #f7c96c, #e3a536); }
-/* Swatches are gradients, not the textures: opening Options decodes nothing. */
-:where([data-view="3d"]) .themes [data-theme="sage"] { --tl: #e3dcc2; --td: #4f7f4c; --fr: #6d4f31; }
-:where([data-view="3d"]) .themes [data-theme="walnut"] { --tl: #ead6b3; --td: #7a4f2f; --fr: #3d2414; }
-:where([data-view="3d"]) .themes [data-theme="slate"] { --tl: #d3d7da; --td: #52637a; --fr: #2a313a; }
 
 /* ---------- Sizes ---------- */
 @media (min-height: 780px) {
   :root { --av: 60px; --opp-h: 84px; --me-h: 52px; }
   .name { font-size: 17px; }
   .bubble { font-size: 15px; }
-}
-@media (max-height: 700px) { /* iPhone SE-class: give the board every pixel the chrome can spare */
-  :where([data-view="3d"]) .player.opp { margin-top: 2px; }
-  :where([data-view="3d"]) .movebar { margin-top: 3px; }
-  :where([data-view="3d"]) .player.me { margin-bottom: 0; }
-  :where([data-view="3d"]):root.swap .player.me { margin-top: 2px; }
-  :where([data-view="3d"]):root.swap .player.opp { margin: 0 10px; }
-  :where([data-view="3d"]) .actions { padding-top: 5px; padding-bottom: calc(5px + var(--safe-b)); }
-  :where([data-view="3d"]) .action { height: 50px; }
 }
 @media (max-height: 640px) {
   :root { --av: 40px; --opp-h: 52px; --moves-h: 44px; --me-h: 36px; }
@@ -420,14 +278,12 @@ svg { display: block; }
   .game { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto auto auto 1fr auto; column-gap: 12px; padding-bottom: var(--safe-b); }
   .stage { display: contents; }
   .board-area { grid-column: 1; grid-row: 1 / -1; }
-  :where([data-view="3d"]) .board-area { width: min(62vw, calc(var(--app-h, 100vh) * 1.05)); }
   .player.opp { grid-column: 2; grid-row: 2; }
   .movebar { grid-column: 2; grid-row: 3; }
   .player.me { grid-column: 2; grid-row: 4; }
   :root.swap .player.opp { grid-row: 4; } :root.swap .player.me { grid-row: 2; }
   .actions { grid-column: 2; grid-row: 6; border-top: 0; background: none; }
   :root.fb .feedback { grid-column: 2; grid-row: 1; align-self: end; height: auto; flex-wrap: wrap; row-gap: 2px; padding: 0 8px 4px 0; } /* the column is narrow, and there's room to wrap */
-  :where([data-view="3d"]) .actions { padding: 0 8px 8px 0; box-shadow: none; }
   .action { height: 54px; }
 }
 
@@ -436,74 +292,63 @@ svg { display: block; }
   .bubble .dots i { opacity: 0.8; }
 }
 
-/* ---------- 2D: the first release's design (Options > View > 2D) ---------- */
-/* The rules above that belong to the 3D redesign are scoped to [data-view="3d"]. These put back the first
-   release's board, pieces and layout as they were; :where() adds no specificity, so the cascade is the original's.
-   One fix: the promotion buttons set background-color, not the background shorthand, which had erased the pieces. */
-:where([data-view="2d"]) .stage { justify-content: center; gap: 4px; }
-:where([data-view="2d"]) .board { --board: min(100vw, calc(var(--app-h, 100vh) - 300px)); }
+.stage { justify-content: center; gap: 4px; }
+.board { --board: min(100vw, calc(var(--app-h, 100vh) - 300px)); }
 @supports (container-type: size) {
-  :where([data-view="2d"]) .stage { container-type: size; }
-  :where([data-view="2d"]) .board { --board: min(100cqw, 100cqh - var(--chrome)); }
+  .stage { container-type: size; }
+  .board { --board: min(100cqw, 100cqh - var(--chrome)); }
 }
-:where([data-view="2d"]) .captures { height: 18px; }
-:where([data-view="2d"]) .captures .cap { width: 18px; height: 18px; background-size: 100%; background-position: 0 0; margin-right: -7px; }
-:where([data-view="2d"]) .captures .cap[class*="p-b"] { filter: drop-shadow(0 0 1.2px rgba(255, 255, 255, 0.75)); } /* static icons only */
-:where([data-view="2d"]) .board-area { display: flex; justify-content: center; flex: none; }
-:where([data-view="2d"]) .board { position: relative; width: var(--board); height: var(--board); touch-action: none; contain: layout paint; }
-/* The 3D scene's layers become plain boxes over the board; the 3D-only ones are hidden. */
-:where([data-view="2d"]) .scene, :where([data-view="2d"]) .b-top, :where([data-view="2d"]) .b-play, :where([data-view="2d"]) .pieces { position: absolute; inset: 0; }
-:where([data-view="2d"]) .b-play { z-index: auto; }
-:where([data-view="2d"]) .b-drop, :where([data-view="2d"]) .b-side, :where([data-view="2d"]) .b-fx, :where([data-view="2d"]) .shadows { display: none; }
-:where([data-view="2d"]) .sq { background-color: var(--light); overflow: hidden; }
-:where([data-view="2d"]) .sq.d { background-color: var(--dark); } /* the colour only: a shorthand here erased .sq.mark's image on dark squares */
-:where([data-view="2d"]) .sq:focus-visible { outline: 3px solid #fff; outline-offset: -3px; z-index: 1; }
-:where([data-view="2d"]) .sq.last::before { inset: 0; background: var(--hl); }
-:where([data-view="2d"]) .sq.sel::before { inset: 0; background: var(--hl-sel); }
-:where([data-view="2d"]) .sq.check::before { inset: 0; background: radial-gradient(circle, rgba(255, 70, 50, 0.95) 0%, rgba(235, 45, 30, 0.6) 38%, rgba(220, 20, 10, 0) 72%); }
-:where([data-view="2d"]) .sq.hint::before { inset: 0; background: rgba(120, 190, 255, 0.45); }
-:where([data-view="2d"]) .sq.tgt::after { left: 50%; top: 50%; width: 30%; height: 30%; margin: -15% 0 0 -15%; border-radius: 50%; background: var(--dot); }
-:where([data-view="2d"]) .sq.tgt.occ::after { inset: 0; width: auto; height: auto; margin: 0; border-radius: 0; background: radial-gradient(circle, transparent 0 63%, var(--dot) 64%); }
-:where([data-view="2d"]) .sq.hover::after, :where([data-view="2d"]) .sq.pfrom::after { inset: 0; width: auto; height: auto; margin: 0; border-radius: 0; background: none; box-shadow: inset 0 0 0 max(3px, calc(var(--board) * 0.009)) rgba(255, 255, 255, 0.75); }
-:where([data-view="2d"]) .sq .cr, :where([data-view="2d"]) .sq .cf { position: absolute; font-size: max(9px, calc(var(--board) * 0.029)); font-weight: 700; line-height: 1; color: var(--coord-on-light); pointer-events: none; }
-:where([data-view="2d"]) .sq .cr { left: 3px; top: 3px; }
-:where([data-view="2d"]) .sq .cf { right: 3px; bottom: 2px; }
-:where([data-view="2d"]) .pieces { pointer-events: none; }
-:where([data-view="2d"]) .pc { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; background-size: 100% 100%; }
-:where([data-view="2d"]) .pc.anim { transition: transform var(--move-ms) cubic-bezier(0.25, 0.8, 0.35, 1); }
-:where([data-view="2d"]) .pc.top { z-index: 3; }
-:where([data-view="2d"]) .pc.drag { z-index: 6; }
-:where([data-view="2d"]) .pc.gone { opacity: 0; transition: opacity 120ms; }
-:where([data-view="2d"]) .arrows { z-index: 1; } /* over the pieces, as in the first release */
-:where([data-view="2d"]) .promo { position: absolute; inset: 0; display: none; background: rgba(15, 14, 12, 0.55); z-index: 8; }
-:where([data-view="2d"]) .promo button {
+.captures { height: 18px; }
+.captures .cap { width: 18px; height: 18px; background-size: 100%; background-position: 0 0; margin-right: -7px; }
+.captures .cap[class*="p-b"] { filter: drop-shadow(0 0 1.2px rgba(255, 255, 255, 0.75)); } /* static icons only */
+.board-area { display: flex; justify-content: center; flex: none; }
+.board { position: relative; width: var(--board); height: var(--board); touch-action: none; contain: layout paint; }
+.scene, .pieces { position: absolute; inset: 0; }
+.sq { background-color: var(--light); overflow: hidden; }
+.sq.d { background-color: var(--dark); } /* the colour only: a shorthand here erased .sq.mark's image on dark squares */
+.sq:focus-visible { outline: 3px solid #fff; outline-offset: -3px; z-index: 1; }
+.sq.last::before { inset: 0; background: var(--hl); }
+.sq.sel::before { inset: 0; background: var(--hl-sel); }
+.sq.check::before { inset: 0; background: radial-gradient(circle, rgba(255, 70, 50, 0.95) 0%, rgba(235, 45, 30, 0.6) 38%, rgba(220, 20, 10, 0) 72%); }
+.sq.hint::before { inset: 0; background: rgba(120, 190, 255, 0.45); }
+.sq.tgt::after { left: 50%; top: 50%; width: 30%; height: 30%; margin: -15% 0 0 -15%; border-radius: 50%; background: var(--dot); }
+.sq.tgt.occ::after { inset: 0; width: auto; height: auto; margin: 0; border-radius: 0; background: radial-gradient(circle, transparent 0 63%, var(--dot) 64%); }
+.sq.hover::after, .sq.pfrom::after { inset: 0; width: auto; height: auto; margin: 0; border-radius: 0; background: none; box-shadow: inset 0 0 0 max(3px, calc(var(--board) * 0.009)) rgba(255, 255, 255, 0.75); }
+.sq .cr, .sq .cf { position: absolute; font-size: max(9px, calc(var(--board) * 0.029)); font-weight: 700; line-height: 1; color: var(--coord-on-light); pointer-events: none; }
+.sq .cr { left: 3px; top: 3px; }
+.sq .cf { right: 3px; bottom: 2px; }
+.pieces { pointer-events: none; }
+.pc { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; background-size: 100% 100%; }
+.pc.anim { transition: transform var(--move-ms) cubic-bezier(0.25, 0.8, 0.35, 1); }
+.pc.top { z-index: 3; }
+.pc.drag { z-index: 6; }
+.pc.gone { opacity: 0; transition: opacity 120ms; }
+.arrows { z-index: 1; } /* over the pieces, as in the first release */
+.promo { position: absolute; inset: 0; display: none; background: rgba(15, 14, 12, 0.55); z-index: 8; }
+.promo button {
   position: absolute; width: 12.5%; height: 12.5%; background-color: #f3f1ea; border-radius: 50%;
   background-size: 92%; background-position: center; background-repeat: no-repeat; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
-:where([data-view="2d"]) .promo button:active { background-color: var(--accent); }
-:where([data-view="2d"]) .brand-mark { width: 34px; height: 34px; background-size: 100%; }
-:where([data-view="2d"]) .seg-piece { width: 26px; height: 26px; background-size: 100%; }
-:where([data-view="2d"]) .themes [data-theme="sage"] { --tl: #e9e6d2; --td: #5a8a57; }
-:where([data-view="2d"]) .themes [data-theme="walnut"] { --tl: #eedbc0; --td: #986848; }
-:where([data-view="2d"]) .themes [data-theme="slate"] { --tl: #dfe5ec; --td: #62799a; }
+.promo button:active { background-color: var(--accent); }
+.brand-mark { width: 34px; height: 34px; background-size: 100%; }
+.seg-piece { width: 26px; height: 26px; background-size: 100%; }
+.themes [data-theme="sage"] { --tl: #e9e6d2; --td: #5a8a57; }
+.themes [data-theme="walnut"] { --tl: #eedbc0; --td: #986848; }
+.themes [data-theme="slate"] { --tl: #dfe5ec; --td: #62799a; }
 @media (orientation: landscape) and (max-height: 540px) {
-  :where([data-view="2d"]) .board-area { align-items: center; padding: 8px 0 8px 8px; }
-  :where([data-view="2d"]) .board { --board: calc(var(--app-h, 100vh) - var(--safe-t) - var(--safe-b) - 16px); }
-  :where([data-view="2d"]) .actions { padding: 0; }
+  .board-area { align-items: center; padding: 8px 0 8px 8px; }
+  .board { --board: calc(var(--app-h, 100vh) - var(--safe-t) - var(--safe-b) - 16px); }
+  .actions { padding: 0; }
 }
 
 /* ---------- Puzzles (DECISIONS §22) ---------- */
-/* Your last move's square: green when right, red when wrong (both views; after the last-move highlight, so it wins). */
+/* Your last move's square: green when right, red when wrong (after the last-move highlight, so it wins). */
 .sq.pz-ok::before, .sq.pz-no::before { inset: 0; }
 .sq.pz-ok::before { background: rgba(80, 200, 100, 0.55); }
 .sq.pz-no::before { background: rgba(235, 70, 50, 0.55); }
-/* 3D: a ring on the board plane as the piece lands (gradients only, like the other effects) */
-.fx-good { border-radius: 50%; background: radial-gradient(closest-side, rgba(150, 240, 165, 0) 58%, rgba(170, 245, 180, 0.9) 72%, rgba(150, 240, 165, 0.25) 86%, rgba(150, 240, 165, 0) 100%); }
-.fx-bad { border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 90, 60, 0.85), rgba(255, 60, 30, 0) 100%); animation: fx-pulse 0.7s ease-out both; }
 .feedback .pz-goal { color: var(--text-dim); font-weight: 650; }
 /* Next is the key you press most: amber once the puzzle is over */
 .action.ready:not(:disabled) { color: var(--accent); }
-:where([data-view="3d"]) .action.ready:not(:disabled) { box-shadow: inset 0 0 0 1.5px rgba(242, 184, 75, 0.7), 0 3px 0 #151412, 0 5px 10px rgba(0, 0, 0, 0.3); }
 
 /* ---------- Home, Records and Settings (DECISIONS §23) ---------- */
 /* The same room as the game: warm charcoal, lacquered trays, brass for the one action that starts something and for
@@ -526,7 +371,7 @@ svg { display: block; }
 .home-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; min-height: 58px; }
 .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .brand-mark { flex: none; width: 36px; height: 40px; background-position: 50% 30%; background-size: 150% auto; background-repeat: no-repeat; } /* longhands: the piece classes set the image */
-:where([data-view="2d"]) .brand-mark { width: 34px; height: 34px; background-size: 100%; background-position: 0 0; }
+.brand-mark { width: 34px; height: 34px; background-size: 100%; background-position: 0 0; }
 .brand h1 { margin: 0; font: 700 min(1.35em, 30px)/1.1 var(--serif); letter-spacing: -0.01em; }
 .tools { display: flex; gap: 4px; flex: none; margin-left: auto; }
 .home-head.tight .brand-mark { display: none; } /* only where the header would otherwise wrap (fitHead in app.js) */
@@ -547,7 +392,7 @@ svg { display: block; }
 .thumb i { position: relative; background: var(--light); }
 .thumb i.d { background: var(--dark); }
 .thumb b { position: absolute; inset: -14% -14% -2%; background-position: 50% 30%; background-size: 165% auto; background-repeat: no-repeat; }
-:where([data-view="2d"]) .thumb b { inset: -12%; background-size: 100%; background-position: 0 0; } /* the sprite has a margin: at this size the pieces need the whole square */
+.thumb b { inset: -12%; background-size: 100%; background-position: 0 0; } /* the sprite has a margin: at this size the pieces need the whole square */
 .rc-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .rc-kick { font-size: 0.76em; font-weight: 700; color: var(--accent); }
 .rc-title { font: 700 1.2em/1.15 var(--serif); overflow-wrap: anywhere; }
@@ -572,7 +417,7 @@ svg { display: block; }
 .pc-ico { display: block; width: 28px; height: 36px; background-position: 50% 30%; background-size: 150% auto; background-repeat: no-repeat; }
 .pc-ico + .pc-ico { margin-left: -6px; }
 .pc-ico[data-piece^="b"], .seg-piece[data-piece^="b"] { filter: drop-shadow(0 0 0.8px rgba(244, 241, 232, 0.9)); } /* dark on dark otherwise */
-:where([data-view="2d"]) .pc-ico { width: 28px; height: 28px; background-size: 100%; background-position: 0 0; }
+.pc-ico { width: 28px; height: 28px; background-size: 100%; background-position: 0 0; }
 .seat-art .kdot { width: 18px; height: 18px; margin: 0 0 0 -8px; }
 .seat-art .kdot svg { width: 12px; height: 12px; }
 
@@ -605,12 +450,10 @@ svg { display: block; }
 .field { margin: 0 0 12px; }
 .field-label { margin: 0 4px 6px; font-size: 0.8em; font-weight: 650; color: var(--text-dim); }
 .segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: rgba(0, 0, 0, 0.25); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4); }
-.segmented.small { display: flex; }
 .segmented button { min-width: 0; min-height: 48px; padding: 4px 3px; border-radius: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 5px; font-size: 0.95em; font-weight: 650; line-height: 1.15; color: var(--text-dim); }
-.segmented.small button { min-height: 44px; min-width: 3.6em; padding: 0 12px; }
 .segmented button[aria-checked="true"] { background: var(--brass); color: var(--accent-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 1px 3px rgba(0, 0, 0, 0.35); }
 .seg-piece { flex: none; width: 26px; height: 30px; background-position: 50% 30%; background-size: 150% auto; background-repeat: no-repeat; }
-:where([data-view="2d"]) .seg-piece { height: 26px; background-size: 100%; background-position: 0 0; }
+.seg-piece { height: 26px; background-size: 100%; background-position: 0 0; }
 .seg-piece.half { border-radius: 50%; width: 18px; height: 18px; background: linear-gradient(90deg, #f4f1e8 50%, #2b2926 50%); box-shadow: 0 0 0 2px #8c877c; }
 .theme-row { flex-wrap: wrap; } /* with large text the choices go under their label rather than off the screen */
 .themes { display: flex; gap: 8px; }

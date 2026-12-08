@@ -17,7 +17,6 @@ const G3 = uci(`1. e4 Nc6 2. Nf3 e6 3. d4 Nf6 4. Nc3 Bb4 5. Bd3 d5 6. e5 Bxc3+ 7
 36. Ne4 Bxe4 37. fxe4 Rd1+ 38. Kf2 Rf7+ 39. Ke3 Nc4#`);
 const G3_OVER = savedGame({ opp: 'ofori', moves: G3, result: { result: '0-1', reason: 'checkmate' }, endedAt: Date.now() });
 const SOUND_OFF = { 'neutrochess:v1:settings': JSON.stringify({ schema: 1, rev: 1, data: { sound: false } }) };
-const view = (v) => ({ ...SOUND_OFF, 'neutrochess:v1:view': JSON.stringify({ schema: 1, rev: 1, data: { view: v } }) });
 const marks = (page) => page.locator('#moves .mk').count();
 const san = (page, ply) => page.locator(`#moves .san[data-ply="${ply}"]`);
 const KF2 = 'Move 38, white: king to f2, mistake, allows mate in 2. Better was rook to e1.';
@@ -30,57 +29,55 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(async ({ page }) => { expect(page.errors, 'no console errors').toEqual([]); });
 
-for (const v of ['3d', '2d']) {
-  test(`after the game: every move gets a category, the report shows accuracy, key moments are drawn and spoken (${v})`, async ({ page, browserName }) => {
-    // Black's side of Game 3, one move from the end, so the player delivers the mate and the result card opens.
-    await seed(page, savedGame({ opp: 'ofori', color: 'b', chose: 'b', moves: G3.slice(0, -1) }), view(v));
-    await page.goto('./');
-    await waitState(page, 'player');
-    await move(page, 'a3', 'c4');
-    await expect(page.locator('#sheet-over')).toHaveClass(/open/, { timeout: 10000 });
-    await expect(page.locator('#over-marks')).toHaveText('Checking the game for key moments…');
-    const t0 = Date.now();
-    await expect(page.locator('#over-marks')).toHaveText(/^Accuracy: you \d+\.\d%, Dr\. Ofori \d+\.\d%\.$/, { timeout: 90000 });
-    console.log(`[${browserName} ${v}] analysed ${G3.length + 1} positions in ${((Date.now() - t0) / 1000).toFixed(1)} s (from the result card opening)`);
-    await expect(san(page, 75).locator('.mk')).toHaveText('?');
-    await expect(san(page, 75)).toHaveAttribute('aria-label', KF2);
-    await expect(san(page, 73).locator('.mk')).toHaveText('??'); // 37.fxe4: this is where White lost
-    await expect(san(page, 1)).toHaveAttribute('aria-label', 'Move 1, white: pawn to e4, book move.');
+test(`after the game: every move gets a category, the report shows accuracy, key moments are drawn and spoken`, async ({ page, browserName }) => {
+  // Black's side of Game 3, one move from the end, so the player delivers the mate and the result card opens.
+  await seed(page, savedGame({ opp: 'ofori', color: 'b', chose: 'b', moves: G3.slice(0, -1) }), SOUND_OFF);
+  await page.goto('./');
+  await waitState(page, 'player');
+  await move(page, 'a3', 'c4');
+  await expect(page.locator('#sheet-over')).toHaveClass(/open/, { timeout: 10000 });
+  await expect(page.locator('#over-marks')).toHaveText('Checking the game for key moments…');
+  const t0 = Date.now();
+  await expect(page.locator('#over-marks')).toHaveText(/^Accuracy: you \d+\.\d%, Dr\. Ofori \d+\.\d%\.$/, { timeout: 90000 });
+  console.log(`[${browserName}] analysed ${G3.length + 1} positions in ${((Date.now() - t0) / 1000).toFixed(1)} s (from the result card opening)`);
+  await expect(san(page, 75).locator('.mk')).toHaveText('?');
+  await expect(san(page, 75)).toHaveAttribute('aria-label', KF2);
+  await expect(san(page, 73).locator('.mk')).toHaveText('??'); // 37.fxe4: this is where White lost
+  await expect(san(page, 1)).toHaveAttribute('aria-label', 'Move 1, white: pawn to e4, book move.');
 
-    // Review opens the report: accuracy and a count per category for each side.
-    await page.click('#over-review');
-    await expect(page.locator('#sheet-report')).toHaveClass(/open/);
-    await expect(page.locator('#report-status')).toHaveText(/^Accuracy is how close/);
-    const rows = page.locator('#report-rows tr');
-    await expect(rows).toHaveCount(11);
-    await expect(rows.nth(0)).toHaveText(/^Accuracy\d+\.\d\d+\.\d$/);
-    await expect(rows.nth(10).locator('th')).toHaveText('Blunder');
-    await expect(rows.nth(10).locator('.kdot.k-blunder')).toHaveAttribute('data-g', '??'); // its icon
-    await expect(rows.nth(3).locator('.kdot.k-best svg')).toHaveCount(1); // the pictures: best, excellent, good, book
-    const total = await rows.evaluateAll((trs) => trs.slice(1).map((tr) => [...tr.querySelectorAll('td')].map((td) => +td.textContent)));
-    expect(total.reduce((a, [me]) => a + me, 0)).toBe(39); // every one of Black's 39 moves has a category
-    expect(total.reduce((a, [, them]) => a + them, 0)).toBe(39);
-    expect(total[9][1]).toBeGreaterThan(0); // White blundered (37.fxe4)
+  // Review opens the report: accuracy and a count per category for each side.
+  await page.click('#over-review');
+  await expect(page.locator('#sheet-report')).toHaveClass(/open/);
+  await expect(page.locator('#report-status')).toHaveText(/^Accuracy is how close/);
+  const rows = page.locator('#report-rows tr');
+  await expect(rows).toHaveCount(11);
+  await expect(rows.nth(0)).toHaveText(/^Accuracy\d+\.\d\d+\.\d$/);
+  await expect(rows.nth(10).locator('th')).toHaveText('Blunder');
+  await expect(rows.nth(10).locator('.kdot.k-blunder')).toHaveAttribute('data-g', '??'); // its icon
+  await expect(rows.nth(3).locator('.kdot.k-best svg')).toHaveCount(1); // the pictures: best, excellent, good, book
+  const total = await rows.evaluateAll((trs) => trs.slice(1).map((tr) => [...tr.querySelectorAll('td')].map((td) => +td.textContent)));
+  expect(total.reduce((a, [me]) => a + me, 0)).toBe(39); // every one of Black's 39 moves has a category
+  expect(total.reduce((a, [, them]) => a + them, 0)).toBe(39);
+  expect(total[9][1]).toBeGreaterThan(0); // White blundered (37.fxe4)
 
-    // Start review: straight to a key moment.
-    await page.click('#report-start');
-    await expect(page.locator('#return-live')).toBeVisible();
-    await expect(page.locator('#moves [aria-current="true"] .mk')).toHaveCount(1);
+  // Start review: straight to a key moment.
+  await page.click('#report-start');
+  await expect(page.locator('#return-live')).toBeVisible();
+  await expect(page.locator('#moves [aria-current="true"] .mk')).toHaveCount(1);
 
-    // Next key moment walks them; at 38.Kf2 the caption names Re1, its arrow is drawn and VoiceOver hears it.
-    for (let i = 0; i < 30 && (await page.locator('#moves [aria-current="true"]').getAttribute('data-ply')) !== '75'; i++) await page.click('#next-mark');
-    await expect(page.locator('#opp-say')).toHaveText('Allows mate in 2. Re1 was better.');
-    await expect(page.locator('#arrows.better line')).toHaveCount(1);
-    await expect(page.locator('#announcer')).toHaveText(KF2);
-    await page.click('#return-live');
-    await expect(page.locator('#arrows line')).toHaveCount(0); // the mating move was the best one
-    // The report stays a tap away.
-    await page.click('#btn-options'); await page.click('#opt-report');
-    await expect(page.locator('#sheet-report')).toHaveClass(/open/);
-    await page.locator('#sheet-report [data-close]').click();
-    await expect(page.locator('#sheet-report')).not.toHaveClass(/open/);
-  });
-}
+  // Next key moment walks them; at 38.Kf2 the caption names Re1, its arrow is drawn and VoiceOver hears it.
+  for (let i = 0; i < 30 && (await page.locator('#moves [aria-current="true"]').getAttribute('data-ply')) !== '75'; i++) await page.click('#next-mark');
+  await expect(page.locator('#opp-say')).toHaveText('Allows mate in 2. Re1 was better.');
+  await expect(page.locator('#arrows.better line')).toHaveCount(1);
+  await expect(page.locator('#announcer')).toHaveText(KF2);
+  await page.click('#return-live');
+  await expect(page.locator('#arrows line')).toHaveCount(0); // the mating move was the best one
+  // The report stays a tap away.
+  await page.click('#btn-options'); await page.click('#opt-report');
+  await expect(page.locator('#sheet-report')).toHaveClass(/open/);
+  await page.locator('#sheet-report [data-close]').click();
+  await expect(page.locator('#sheet-report')).not.toHaveClass(/open/);
+});
 
 test('leaving the game pauses analysis; undo and a new game cancel it cleanly', async ({ page }) => {
   await seed(page, G3_OVER, SOUND_OFF);
