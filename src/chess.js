@@ -346,6 +346,22 @@ export class Position {
     return i;
   }
 
+  // Saying why (DECISIONS §29): can the side to move's piece on `from` move to `to` by its own rules, but only into
+  // check? True if there's such a move and every one of them (the four promotions) leaves the king attacked.
+  wouldBeInCheck(from, to) {
+    const list = new Int32Array(256), n = this.gen(list, 0);
+    let found = false;
+    for (let k = 0; k < n; k++) {
+      if (moveFrom(list[k]) !== from || moveTo(list[k]) !== to) continue;
+      this.make(list[k]);
+      const ok = this.lastMoveLegal();
+      this.unmake();
+      if (ok) return false;
+      found = true;
+    }
+    return found;
+  }
+
   // Did the last make() leave the mover's king safe?
   lastMoveLegal() { const mover = this.side ^ 1; return !this.isAttacked(this.kings[mover], this.side); }
 

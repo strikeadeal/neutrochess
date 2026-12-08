@@ -1685,7 +1685,16 @@ function tapSquare(sq) {
   if (!canInteract() || sq < 0) return;
   if (selected >= 0 && isTarget(selected, sq)) { tryMove(selected, sq); return; }
   if (own(sq)) { if (selected === sq) deselect(); else select(sq); return; }
+  if (selected >= 0) sayWhy(selected, sq);
   deselect();
+}
+// Saying why (DECISIONS §29): a move the piece could make, refused because the king would be in check, says so, on the
+// toast (a polite live region, so VoiceOver hears it once). Only where moves are rated as you play: a game with move
+// feedback, a puzzle, Try again. Any other refusal, and every other game, stays quiet.
+function sayWhy(from, to) {
+  if (!game.feedback && !puzzled() && !trying) return;
+  const p = displayPosition();
+  if (p.wouldBeInCheck(from, to)) toast(p.inCheck() ? 'Your king would still be in check.' : 'That would put your king in check.');
 }
 
 function tryMove(from, to, dropped = false) {
@@ -1745,7 +1754,7 @@ function onPointerDown(e) {
   if (sq < 0) return;
   suppressClickUntil = performance.now() + 700;
   if (selected >= 0 && isTarget(selected, sq)) { tryMove(selected, sq); return; }
-  if (!own(sq)) { deselect(); return; }
+  if (!own(sq)) { if (selected >= 0) sayWhy(selected, sq); deselect(); return; } // a finger's tap (tapSquare: keyboard and VoiceOver)
   const wasSelected = selected === sq;
   if (!wasSelected) select(sq);
   const item = pcs.find((it) => it.sq === sq);
@@ -1795,7 +1804,7 @@ function onPointerUp(e) {
   suppressClickUntil = performance.now() + 500;
   if (d.started) {
     const to = d.hover, onto = e.type === 'pointerup' && to >= 0 && to !== d.sq, legalDrop = onto && isTarget(d.sq, to);
-    if (onto && !legalDrop) sound.error(); // dropped where it can't go (back on its own square or off the board is just letting go)
+    if (onto && !legalDrop) { sound.error(); sayWhy(d.sq, to); } // dropped where it can't go (back on its own square or off the board is just letting go)
     d.item.el.classList.remove('drag');
     if (view === '2d') { // the move puts it on its square; otherwise it slides back
       place2d(d.item.el, d.sq, !legalDrop && motion());

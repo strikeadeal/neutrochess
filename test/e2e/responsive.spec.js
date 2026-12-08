@@ -611,3 +611,37 @@ test('Try again: the checks and an attempt\'s judging never block taps (throttle
   expect(Math.max(...times)).toBeLessThan(BUDGET);
   expect(m.maxGap).toBeLessThan(GAP_BUDGET);
 });
+
+// DECISIONS §29: saying why. A refused tap asks the rules core about the moves from one square, in the tap's handler;
+// the line shows at once, and nothing else waits.
+test('saying why a move isn\'t allowed answers at once (throttled CPU)', async ({ page, browserName }) => {
+  await page.addInitScript(probe);
+  await page.addInitScript(() => addEventListener('DOMContentLoaded', () => {
+    window.__toasts = [];
+    new MutationObserver(() => { if (document.getElementById('toast').classList.contains('show')) window.__toasts.push(performance.now()); })
+      .observe(document.getElementById('toast'), { attributes: true, attributeFilter: ['class'] });
+  }));
+  await seed(page, savedGame({ opp: 'rosa', moves: ['e2e4', 'e7e5', 'f2f3', 'd8h4'], feedback: true }), SOUND_OFF);
+  await throttle(page, browserName);
+  await page.goto('./');
+  await waitState(page, 'player');
+  await settled(page);
+  await resetGap(page);
+  const times = [];
+  for (const [from, to] of [['b1', 'c3'], ['b1', 'a3'], ['g1', 'e2']]) { // none of them answers Qh4+
+    await page.evaluate(() => { window.__toasts = []; document.getElementById('toast').classList.remove('show'); });
+    await move(page, from, to);
+    await expect(page.locator('#toast')).toHaveText('Your king would still be in check.', { timeout: 3000 });
+    const [m, shown] = await Promise.all([metrics(page), page.evaluate(() => window.__toasts[0])]);
+    const tap = [...m.input].reverse().find((i) => i.t === 'pointerdown' || i.t === 'click');
+    times.push(shown - tap.at);
+  }
+  await move(page, 'g2', 'g3'); // and the answer is played at once
+  await expect(page.locator('#moves .san')).toHaveCount(5, { timeout: 3000 });
+  const m = await metrics(page);
+  const worstDelay = Math.max(...m.input.map((i) => i.delay));
+  console.log(`[${browserName}] saying why: tap to line ${times.map((t) => t.toFixed(1)).join(', ')} ms; worst input delay ${worstDelay.toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
+  expect(Math.max(...times)).toBeLessThan(BUDGET);
+  expect(worstDelay).toBeLessThan(BUDGET);
+  expect(m.maxGap).toBeLessThan(GAP_BUDGET);
+});

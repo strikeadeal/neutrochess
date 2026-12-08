@@ -197,3 +197,34 @@ test('FEN round trip and bad FEN rejected', () => {
 test('square helpers', () => {
   assert.equal(moveTo(new Position().moveFromUci('e2e4')), sqFromName('e4'));
 });
+
+// Saying why (DECISIONS §29): a move the piece makes by its own rules but only into check, and nothing else.
+test('wouldBeInCheck: in check, pinned, onto an attacked square, and not for moves the piece can\'t make', () => {
+  const at = (fen) => new Position(fen), s = sqFromName;
+  const check = at('4r1k1/8/8/8/8/8/8/1N2K3 w - - 0 1'); // the rook on e8 checks the king on e1
+  assert.ok(check.inCheck());
+  assert.equal(check.wouldBeInCheck(s('b1'), s('c3')), true); // a knight move that doesn't block
+  assert.equal(check.wouldBeInCheck(s('e1'), s('e2')), true); // still on the file
+  assert.equal(check.wouldBeInCheck(s('e1'), s('d1')), false); // legal
+  assert.equal(check.wouldBeInCheck(s('b1'), s('b3')), false); // not a knight move at all
+  const pin = at('4r1k1/8/8/8/8/8/4N3/4K3 w - - 0 1');
+  assert.ok(!pin.inCheck());
+  assert.equal(pin.wouldBeInCheck(s('e2'), s('c3')), true);
+  assert.equal(pin.wouldBeInCheck(s('e1'), s('d2')), false);
+  const rank = at('6k1/8/8/8/8/8/r7/4K3 w - - 0 1'); // the rook holds the second rank
+  assert.equal(rank.wouldBeInCheck(s('e1'), s('e2')), true);
+  assert.equal(rank.wouldBeInCheck(s('e1'), s('f1')), false);
+  assert.equal(rank.wouldBeInCheck(s('e1'), s('e3')), false); // two squares: not a king move
+  // exd6 e.p. would take both pawns off the fifth rank. The rules core keeps an en passant square only when the capture
+  // is legal (epCapturable), so this one isn't a move at all, and nothing is claimed.
+  const ep = at('8/8/8/K2pP2r/8/8/8/7k w - d6 0 1');
+  assert.equal(ep.wouldBeInCheck(s('e5'), s('d6')), false);
+  assert.equal(ep.wouldBeInCheck(s('e5'), s('e6')), false);
+  const promo = at('3k4/4P3/8/8/8/8/8/r3K3 w - - 0 1'); // e8 would promote, but the rook on a1 checks the king
+  assert.equal(promo.wouldBeInCheck(s('e7'), s('e8')), true); // all four promotions leave the king in check
+  const castle = at('4k3/4r3/8/8/8/8/8/4K2R w K - 0 1'); // castling out of check: a different rule, not claimed
+  assert.equal(castle.wouldBeInCheck(s('e1'), s('g1')), false);
+  const fen = check.fen();
+  check.wouldBeInCheck(s('b1'), s('c3'));
+  assert.equal(check.fen(), fen); // the position is left as it was
+});

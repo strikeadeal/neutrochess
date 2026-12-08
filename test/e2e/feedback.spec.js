@@ -1,7 +1,7 @@
 // Move feedback (DECISIONS §20): with it on, each of your moves is rated as you play on a line of its own, which
 // names the best move; the opponent's moves wait for the review. Off, nothing changes during play.
 import { test, expect } from '@playwright/test';
-import { seed, savedGame, move, waitState, stored, startGame } from './helpers.js';
+import { seed, savedGame, move, waitState, stored, startGame, tap, sq } from './helpers.js';
 
 const SOUND_OFF = { 'neutrochess:v1:settings': JSON.stringify({ schema: 1, rev: 1, data: { sound: false } }) };
 const view = (v) => ({ ...SOUND_OFF, 'neutrochess:v1:view': JSON.stringify({ schema: 1, rev: 1, data: { view: v } }) });
@@ -92,4 +92,93 @@ test('the Move feedback switch on Home applies to new games and is remembered', 
   await expect(fb(page, 1)).toHaveText('1. e4 Book move', { timeout: 30000 });
   const settings = await page.evaluate(() => JSON.parse(localStorage.getItem('neutrochess:v1:settings')).data);
   expect(settings.feedback).toBe(true);
+});
+
+// Saying why (DECISIONS §29, REVIEW.md rank 8): a move the piece could make, refused because the king would be in check,
+// says so on the toast (a polite live region). Any other refusal, and a game without move feedback, stays quiet.
+// 1.e4 e5 2.f3? Qh4+: White is in check; g3 and Ke2 are the only answers.
+const QH4 = ['e2e4', 'e7e5', 'f2f3', 'd8h4'];
+const toast = (page) => page.locator('#toast');
+const quiet = async (page) => { await page.waitForTimeout(400); await expect(toast(page)).not.toHaveClass(/show/); };
+async function drag(page, from, to) {
+  const a = await sq(page, from).boundingBox(), b = await sq(page, to).boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 });
+  await page.mouse.up();
+}
+
+for (const v of ['3d', '2d']) test(`in check, a move that doesn't answer it says why, by tap and by drag; a move the piece can't make stays quiet (${v})`, async ({ page }) => {
+  await seed(page, savedGame({ opp: 'rosa', moves: QH4, feedback: true }), view(v));
+  await page.goto('./');
+  await waitState(page, 'player');
+  await expect(toast(page)).toHaveAttribute('role', 'status');
+  await expect(toast(page)).toHaveAttribute('aria-live', 'polite');
+  await move(page, 'b1', 'b3'); // not a knight move: quiet, as before
+  await quiet(page);
+  await expect(sq(page, 'b1')).toHaveAttribute('aria-label', 'b1, white knight');
+  await move(page, 'b1', 'c3'); // a knight move, but the queen still checks
+  await expect(toast(page)).toHaveText('Your king would still be in check.');
+  await expect(toast(page)).toHaveClass(/show/);
+  await expect(sq(page, 'b1')).toHaveAttribute('aria-label', 'b1, white knight'); // deselected, not moved
+  expect((await stored(page)).data.moves).toEqual(QH4);
+  await expect(toast(page)).not.toHaveClass(/show/, { timeout: 5000 });
+  await drag(page, 'g1', 'e2'); // the same by drag
+  await expect(toast(page)).toHaveText('Your king would still be in check.');
+  await expect(toast(page)).toHaveClass(/show/);
+  await expect(sq(page, 'g1')).toHaveAttribute('aria-label', /^g1, white knight/); // back on its square (still selected after a drag, as before)
+  await move(page, 'g2', 'g3'); // the answer is played as usual
+  await expect(sq(page, 'g3')).toHaveAttribute('aria-label', 'g3, white pawn');
+});
+
+test('a pinned piece, by the VoiceOver path: it would put the king in check; a legal move says nothing', async ({ page }) => {
+  await seed(page, savedGame({ opp: 'rosa', fen: '4r1k1/8/8/8/8/8/4N3/4K3 w - - 0 1', feedback: true }), SOUND_OFF);
+  await page.goto('./');
+  await waitState(page, 'player');
+  for (const n of ['e2', 'c3']) { await sq(page, n).focus(); await page.keyboard.press('Enter'); } // as VoiceOver does
+  await expect(toast(page)).toHaveText('That would put your king in check.');
+  await expect(toast(page)).toHaveClass(/show/);
+  await expect(sq(page, 'e2')).toHaveAttribute('aria-label', 'e2, white knight');
+  await expect(toast(page)).not.toHaveClass(/show/, { timeout: 5000 });
+  await move(page, 'e1', 'f2'); // the king steps aside: legal, nothing said
+  await quiet(page);
+  await expect(sq(page, 'f2')).toHaveAttribute('aria-label', /^f2, white king/);
+});
+
+test('without move feedback, a refused move stays quiet, as before', async ({ page }) => {
+  await seed(page, savedGame({ opp: 'rosa', moves: QH4 }), SOUND_OFF);
+  await page.goto('./');
+  await waitState(page, 'player');
+  await move(page, 'b1', 'c3');
+  await quiet(page);
+  await expect(sq(page, 'b1')).toHaveAttribute('aria-label', 'b1, white knight');
+  await drag(page, 'g1', 'e2');
+  await quiet(page);
+});
+
+// The other places moves are rated as you play: a puzzle (§22), and Try again (§28).
+test('a puzzle says why too: in check after the opponent\'s move', async ({ page }) => {
+  const env = (data) => JSON.stringify({ schema: 1, rev: 1, tab: 'seed', at: 0, data });
+  const pz = { id: 'pz-why', mode: 'puzzle', color: 'w', fen: '6k1/3r4/8/8/8/8/8/1N2K3 b - - 0 1', moves: [], result: null, hints: 0, undos: 0, startedAt: 0, endedAt: null,
+    pz: { id: 'WHY1', line: ['d7e7', 'e1d2'], rating: 900, themes: ['endgame'], open: null, daily: null, rated: true, help: 0, failed: false, done: null, shown: false, delta: null, streak: 0, fb: null } };
+  await seed(page, null, { 'neutrochess:v1:settings': env({ sound: false, mode: 'puzzle' }), 'neutrochess:v1:puzzle': env(pz) });
+  await page.goto('./');
+  await expect(sq(page, 'e7')).toHaveAttribute('aria-label', 'e7, black rook', { timeout: 10000 }); // Re7+
+  await waitState(page, 'player');
+  await move(page, 'b1', 'c3');
+  await expect(toast(page)).toHaveText('Your king would still be in check.');
+  expect(await page.evaluate(() => localStorage.getItem('neutrochess:v1:puzzles'))).toBeNull(); // not counted as an attempt
+});
+
+test('Try again says why too: the king can\'t step into the queen\'s diagonal', async ({ page }) => {
+  // 1.d3 e5 2.Nf3 Qg5?? 3.a3? (Try again's game, §28): before 3.a3 the queen on g5 covers d2.
+  await seed(page, savedGame({ opp: 'ofori', moves: ['d2d3', 'e7e5', 'g1f3', 'd8g5', 'a2a3', 'g5g6'], result: { result: '0-1', reason: 'resign' }, endedAt: Date.now() }), SOUND_OFF);
+  await page.goto('./');
+  await page.click('#continue-game');
+  await san(page, 5).click();
+  await expect(page.locator('#btn-try')).toBeEnabled({ timeout: 60000 });
+  await page.click('#btn-try');
+  await move(page, 'e1', 'd2');
+  await expect(toast(page)).toHaveText('That would put your king in check.');
+  await expect(page.locator('#opp-say')).toHaveText('Find a better move than a3.'); // not an attempt
 });
