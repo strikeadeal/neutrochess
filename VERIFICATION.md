@@ -2,6 +2,37 @@
 
 What was checked, where, and what still needs a real iPhone. No iOS Simulator was available: the work was done in a Linux container, and the Simulator needs macOS and Xcode. So **nothing here was run on iOS itself.** The closest stand-ins were real WebKit on Linux (Playwright's WebKit 26.6, and WebKitGTK) and Chromium with iPhone emulation.
 
+## Try again at your mistake (DECISIONS.md §28, REVIEW.md rank 6)
+
+**Nothing here was run on an iPhone.** Chromium with iPhone 13 emulation and Playwright's WebKit on Linux, in a container.
+
+### Checked here (browser)
+
+- **REVIEW.md rank 6, as a test** (`try.spec.js`, 3D and 2D). It fails on main, where there's no Try again (Hint stays), and passes with the change in both browsers. The game is 1.d3 e5 2.Nf3 Qg5?? 3.a3?, and White resigns.
+  - **Where it's offered.** Try again replaces Hint after the game. It's disabled at the final position and at Black's blunder, and enabled at 3.a3 once confirmed.
+  - **Trying.** It goes back to the position before 3.a3: "Find a better move than a3." VoiceOver hears "Try again. White to move. Find a better move than pawn to a3." No arrow gives the answer away.
+  - **Wrong moves.** a3 is wrong at once, red, and taken back. h3 is judged in the worker ("Not h3. Try again.") and taken back.
+  - **An equally good move.** The other queen capture is accepted: "Nxg5 works too, as good as Bxg5." It stays, tinted green.
+  - **Starting over and leaving.** Try again starts the try over and keeps focus. Back to game restores the game's position. The engine's own move is "that's it", and Next shows the review's answer.
+  - **Nothing saved.** Every localStorage key is the same before and after, and there's no puzzle progress.
+- **The engine on this position** (Node, the app's own searches). The review called 3.a3 a Missed chance (+963 before it, −75 after). The deeper check scores a3 at +47 and Bxg5 at +959, so the mistake stands. Nxg5 scores +923 against +947: as good. h3 scores +55: not.
+- **The rules** (`puzzles.test.mjs`): `confirmed` and `asGood` at their margins, including mates.
+- **Large text** (`try.spec.js`): at 375×667 with 28 px root text, the action bar with Try again doesn't clip, every key is at least 44 px, and the bubble fits.
+- **Responsiveness** (`responsive.spec.js`, 4x CPU throttle in Chromium). Taps during the review and its checks, then during an attempt being judged. Chromium: worst input delay 36 ms, worst response 55 ms, longest main-thread gap 82 ms. WebKit: 16, 25 and 20 ms. The budgets are 100 ms (input and response) and 250 ms (gap).
+- **Full suites** (`CI=1`, runner fonts): FULL6
+- **Screenshots** at 393×852 (WebKit, 3x, 59/34 pt insets, 2D board), in `review/2026-12/fixes/6/` (`tools/r6-shots.mjs`). `before-review` is main at 3.a3: Hint, dimmed. `after-review` shows Try again in its place. `after-try` is the position before 3.a3 with the prompt, and `after-right` is Bxg5 accepted.
+
+### On your iPhone (from REVIEW.md's checklist)
+
+- [ ] With VoiceOver: play a move, open the report and step through both colours. Record exact utterances, focus after closing sheets and duplicate announcements. For this change: Try again at a key moment, a move by focus and double-tap, and what's said for a wrong and a right move.
+- [ ] At default and maximum Dynamic Type: the action bar with Try again, and the bubble's longest line ("Nxg5 works too, as good as Bxg5.").
+- [ ] Check the first tap after every screen change. Here, that's Try again, and the first piece you touch in the try.
+
+### Not verified
+
+- How often a real game of yours gets a Try again. The check drops anything under the Mistake margin, so a game with only small slips gets none. Only your games can show whether that's too strict.
+- The checks' cost on the phone. Each is two searches of at most 500 ms in the coach's worker, after the review. Here, with Chromium's CPU throttled 4x, Try again was ready within the tests' waits, but how long the checks take wasn't timed on its own.
+
 ## See the board, and Result (DECISIONS.md §27, REVIEW.md rank 7)
 
 **Nothing here was run on an iPhone.** Chromium with iPhone 13 emulation and Playwright's WebKit on Linux, in a container.

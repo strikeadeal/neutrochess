@@ -9,7 +9,7 @@
 | 3 | Open | | |
 | 4 | Fixed | [#27](https://github.com/strikeadeal/neutrochess/pull/27) | DECISIONS §25. The game and puzzle cards had the same gap, and so did a reply saved by this tab while Home is open; all are covered. |
 | 5 | Fixed | [#28](https://github.com/strikeadeal/neutrochess/pull/28) | DECISIONS §26. Play here in review (solo, two players, Story → casual), then FEN and single-game PGN import. Games from a set position keep their history and aren't recorded; the release before plays them and keeps the field. |
-| 6 | Open | | |
+| 6 | Fixed | [#30](https://github.com/strikeadeal/neutrochess/pull/30) | DECISIONS §28. Try again, in Hint's place after the game, at your Mistakes, Blunders and Missed chances once a deeper search confirms them. The engine's move or one as good is accepted. Nothing is saved, and the puzzle rating and history are untouched. |
 | 7 | Fixed | [#29](https://github.com/strikeadeal/neutrochess/pull/29) | DECISIONS §27. See the board on the result card; a Result pill under the board reopens it with Review, Rematch, New opponent and Share. |
 | 8 | Open | | |
 
