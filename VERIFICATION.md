@@ -23,7 +23,11 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
   - Also covered: Play here (the abandon sheet when a game is in progress, and the game isn't recorded), the game report's link (and none for a Sicilian), reduced motion, and what a line leaves out: Undo and Resign are hidden, and Options can't share or report.
 - **The release before this one over these saves** (`course-old.spec.js`, built from `3babd0f`). It plays its own game, opens the Computer tab, has no Courses card, keeps `settings.course` when it writes settings back, and leaves both course keys byte for byte the same. This holds with a game saved, and with only course saves.
 - **Tap response** (`responsive.spec.js`, Chromium, 4x CPU throttle). Taps straight after each Courses screen change were answered in 6 to 39 ms. The worst input delay was 12.3 ms and the longest main-thread gap 116 ms, against budgets of 100 and 250 ms.
-- **Full suites:** @SUITES@
+- **Full suites** (`CI=1`, GitHub's fonts via `tools/runner-fonts.conf`):
+  - **Unit:** 109 of 109.
+  - **Chromium, locally:** 161 of 161, with no retries.
+  - **GitHub Actions on `3e26daf`:** Chromium 160 passed and 1 flaky, and WebKit 158 passed with 3 skipped (its offline reloads, as before).
+  - **The flaky test was a fault in the test, not in this change:** "puzzles work offline…" plays a move that isn't the puzzle's, then always tapped the queen in the promotion picker. In 3 of the 3,000 puzzles the puzzle's move is a queen promotion, and the move the test picks is a rook promotion of the same pawn. When one of those was drawn (`a1dai`, b2b1q, as on CI), the tap played the puzzle's own move. The test now taps the piece of the move it chose.
 - **A pass-and-play fault this branch exposed:** see DECISIONS.md §32, "A fix outside Courses". duo.spec's rematch test failed 4 of 4 here, and 1 of 2 on main, with the board refusing taps after Rematch.
   - The cause was traced in Chromium, logging every frame: once the result card had made the game inert, the next turn left the scene's squares unhittable and unfocusable from its first frame.
   - Any style change on the scene cleared it.

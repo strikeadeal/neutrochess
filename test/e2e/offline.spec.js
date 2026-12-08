@@ -216,7 +216,7 @@ test('puzzles work offline: the set, and the engine judging a move, come from th
   for (const u of p.moves) pos.make(pos.moveFromUci(u));
   const other = pos.legalMoves().map((m) => pos.uci(m)).find((u) => { if (u === p.line[1]) return false; const m = pos.moveFromUci(u); pos.make(m); const mate = pos.inCheck() && !pos.hasLegalMove(); pos.unmake(); return !mate; });
   await move(page, other.slice(0, 2), other.slice(2, 4));
-  if (other[4]) await page.click('#promo [data-pr="5"]');
+  if (other[4]) await page.click(`#promo [data-pr="${' pnbrqk'.indexOf(other[4])}"]`); // its own piece: a queen here could be the puzzle's move
   // Well before the 6 s watchdog: a real verdict.
   await expect(page.locator('#feedback')).toContainText(/Also good|Excellent|Inaccuracy|Mistake|Missed chance|Blunder/, { timeout: 4000 });
   await context.setOffline(false);
