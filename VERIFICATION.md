@@ -10,7 +10,7 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 
 - **REVIEW.md rank 3, as tests.** All twelve fail on main and pass with the change in both browsers.
   - **B1** (`plan.spec.js`), in Sage, Walnut and Slate, 2D: Plan, then d4 (dark) and e4 (light) are marked. On main, d4's drawn colour didn't change at all (Sage 90,138,87 before and after). Now both squares change.
-  - **B2** (`board3d.spec.js`), at 393 × 852, 3D: White and Black, each the right way up and flipped, promote on all eight files. Every choice is on screen and is what a tap at its centre hits. On main, the bishop ran to x = 394 on the f, g and h files. A tap on the h-file's bishop now makes a bishop.
+  - **B2** (`board3d.spec.js`), at 393 × 852, 3D: White and Black, each the right way up and flipped, promote on all eight files. Every choice is on screen and is what a tap at its centre hits. On main, the bishop ran to x = 394 on the files nearest the right-hand edge (from f for White the right way up). A tap on the h-file's bishop now makes a bishop.
   - **B6** (`board3d.spec.js`), 3D and 2D: after Plan on and off, Flip says "Board flipped. Black is at the bottom.", then "…White…" when flipped back, the second time cut short by a tap in 3D. Nothing else is said. On main the announcer still read "Plan mode off.".
   - **B7** (`game.spec.js`): the shared PGN of an ongoing game, a resigned two-player game (names `Ann "A" \B` and `{Cy}`) and a mate:
     - the seven-tag roster in order, with `Round "-"`;
