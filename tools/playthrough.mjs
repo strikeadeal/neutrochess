@@ -1,4 +1,4 @@
-// Plays complete games in a real browser (WebKit by default) through the UI only, across opponents, views,
+// Plays complete games in a real browser (WebKit by default) through the UI only, across opponents,
 // themes, input methods and motion settings. Dev-only; results are recorded in VERIFICATION.md.
 //   (serve a build on 4175)  node tools/playthrough.mjs [chromium] > review/after/playthrough.json
 // The player is a greedy mover (mate > biggest capture > check > random), so games end in reasonable time.

@@ -182,7 +182,7 @@ test('stalemate (Slate, reduced motion, VoiceOver path)', async ({ page }) => {
   await open(page, duoGame(), { theme: 'slate', reducedMotion: true });
   await play(page, STALEMATE, { how: 'vo' });
   await resultCard(page, 'Draw', 'By stalemate.');
-  // Reduced motion: no orbit; the board just changed sides with a short fade.
+  // With reduced motion the board changed sides with a short fade.
   expect(await page.evaluate(() => document.getElementById('board').classList.contains('spinning'))).toBe(false);
 });
 

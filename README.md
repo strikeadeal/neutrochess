@@ -181,7 +181,7 @@ src/            the app as deployed (plain ES modules, no framework)
   sound.js        move sounds: which plays when, and playback (Web Audio)
   sounds/         the sound files: Lichess's standard set (lichess-org/lila, public/sound/standard)
   sw.js           offline cache; version stamped by the build
-tools/          build, local server, screenshots, icon rendering, calibration, WebKit check
+tools/          build, local server, screenshots, calibration, WebKit check
 test/           unit tests (node --test) and e2e/ (Playwright)
 ```
 

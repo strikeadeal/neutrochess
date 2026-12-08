@@ -376,7 +376,7 @@ test('first tap after launch responds immediately', async ({ page, browserName }
 // Pass-and-play (DECISIONS §21): at every handover the board turns to the next player. The action keys must work at
 // once, a tap during the turn must finish it and be handled, the turn must keep to the frame budget, and it must add
 // no long tasks (Chromium's PerformanceObserver; WebKit has no long-task API, so there only the gaps are checked).
-test(`every handover: keys and the board answer at once, and the turn adds no long tasks (two players,, throttled CPU)`, async ({ page, browserName }) => {
+test(`every handover: keys and the board answer at once, and the turn adds no long tasks (two players, throttled CPU)`, async ({ page, browserName }) => {
   await page.addInitScript(probe);
   await page.addInitScript(() => {
     window.__long = []; window.__turns = []; window.__frames = [];
@@ -392,7 +392,7 @@ test(`every handover: keys and the board answer at once, and the turn adds no lo
     });
   });
   const g = { id: 'd-resp', mode: 'duo', players: { w: 'Alice', b: 'Bob' }, chose: 'w', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', moves: [], result: null, hints: 0, undos: 0, hintsBy: [0, 0], undosBy: [0, 0], startedAt: 0, endedAt: null };
-  await seed(page, g, { ...SOUND_OFF });
+  await seed(page, g, SOUND_OFF);
   await throttle(page, browserName);
   await page.goto('./');
   await waitState(page, 'player');
@@ -548,7 +548,7 @@ test('Start from a position reads a long game as it\'s typed, and Play here answ
 });
 
 // DECISIONS §27: See the board and Result, at the mate, while the game is being analysed.
-test('See the board and Result answer at once, during the mate\'s close-up and the analysis (throttled CPU)', async ({ page, browserName }) => {
+test('See the board and Result answer at once, during post-game analysis (throttled CPU)', async ({ page, browserName }) => {
   await page.addInitScript(probe);
   await seed(page, savedGame({ opp: 'ofori', moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6'] }), SOUND_OFF);
   await throttle(page, browserName);
