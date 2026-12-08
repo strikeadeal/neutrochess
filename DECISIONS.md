@@ -1596,3 +1596,87 @@ Medians: six runs each, four for the review and memory, in two rounds that alter
 - **Terminating the worker to stop a search** (the old way). It would mean fetching and compiling the wasm again each time.
 - **`UCI_Elo` / `Skill Level`:** above.
 - **Time-limited levels:** strength would depend on the phone.
+
+## 34. Home, reorganised: five ways to play, reached one way
+
+- **Asked for:** players say Home is "difficult to navigate and very disorganised". Reorganise Home and the navigation around it so every mode is easy to find and the screen reads in a clear order, on an iPhone 14 Pro installed from Safari (393×852 pt, 59/34 pt safe areas). Not a restyle: §23's warm charcoal, portraits, brass for the start button and what's chosen, and ivory focus stay. No feature lost, no common path slower than §23's table, saves and settings unchanged. Written after a diagnosis on the shipped build and before the code; the measured parts were filled in at the end.
+
+### Diagnosis (the shipped build, `0d4c460`, Chromium at 393×852 with 59/34 insets: `review/nav/before/`)
+
+The brief's four readings, checked against the build:
+
+1. **Five ways to play, reached three ways: confirmed.** Computer, Two players and Puzzles are tabs; Story is a 11.6 px icon button in the header beside Records and Settings; Courses is the third row inside the Puzzles tab. Nothing on Home says there are five, or that Story and Courses are peers of the other three.
+2. **Resume cards fill the first screen: confirmed, and worse with large text.** Measured with a game, a puzzle, a Story game and a course drill all in progress: the cards run from 119 to 448 px (39% of the screen), the tabs start at 464, and the second row of opponents ends at 743, under the start button's fade (718). At iOS's first accessibility text size the cards end at 822: the first screen is nothing but cards, and the tabs are off it.
+3. **Two start buttons compete: confirmed.** The first card has a brass round play button, the same brass as the start button at the foot, so the screen offers two primary actions. §23 kept brass for "the start button and whatever is chosen"; the card broke that rule.
+4. **Unclear labels: confirmed.** "Rated 1401" is the puzzle's rating, set as a title in the same serif as "1,350 Puzzle rating" (yours) in the Puzzles tab. "Line complete" appears when a finished course line is on the board, with a play button that goes back to a line that's over.
+5. **The nameplate behind the start button: confirmed with one card,** not with none. With one game in progress the plate is in view but Move feedback (724–777) is under the fade; with none, everything down to Move feedback is above it (feedback ends at 671).
+6. **Also found:** the header's three labels at 0.68 em are the smallest text on Home, though they lead to whole screens; with large text the header wraps onto two lines and the three tabs onto two rows (215 px).
+
+**The history.** §23 counted taps and kept three tabs over a hub. §24 and §32 then each needed a home for a new mode and, to avoid a fourth tab on an SE, put Story in the header and Courses inside Puzzles. That's how five peers ended up in three places. PR #20 (§24 as first numbered, reverted in `9cbdd18`) went the other way: a hub, a bottom tab bar, pushed set-up screens, a new display font (Nunito), redrawn portraits and a puzzle world, modelled on a commercial app's screenshots. It was reverted because it looked worse and felt machine-made. Its own notes record the costs: more art, a slower first tap, and one more tap for move feedback.
+
+### Benchmarks
+
+I couldn't install apps here, and both publishers' pages refused automated fetches, so this is from search-engine extracts of their own announcements and help pages.
+
+- **Chess.com (iOS/Android, v4 onwards):** a navigation bar always at the bottom, with **Play, Puzzles and Lessons** as separate entries; bot games are reached from **Play Bots** on Home or from **Play**, then a bot list with the colour chosen just above the start button ([v4 announcement](https://www.chess.com/news/view/chesscom-v4-ios-android), [Play bots help](https://support.chess.com/en/articles/8614091-how-can-i-play-against-the-chess-com-bots)). **Taken:** lessons (here, Courses) are a peer of puzzles, not inside them; colour sits by the start button (already §23). **Not taken:** the bottom bar, and two routes to the same mode.
+- **Lichess mobile:** its July 2025 changelog lists "New learn tab and revamp menus": learning material moved out of other menus into a section of its own; ongoing games are marked on Home, and the May 2026 changelog has "Make settings / inbox more discoverable" ([official release post](https://lichess.org/@/Lichess/blog/mobile-app-official-release/wiwu6goO), [changelog, May 2026](https://lichess.org/forum/lichess-feedback/lichess-changelog-may-2026)). A 2024 critique of its iOS app counted "twelve various ways to launch a game" on one screen ([Pratt IXD](https://ixd.prattsi.org/2024/09/design-critique-lichess-ios-app/), cited in §23). **Taken:** learning as its own section; what's in progress shown compactly at the top of Home; one entry per mode. **Not taken:** a customisable Home (a setting nobody asked for).
+- **Apple's Human Interface Guidelines** (as in §23): tabs switch between peer sections at the same level. All five modes are peers, so they're one set of tabs.
+
+Nothing is copied: no layout, artwork, wording or colour from either app.
+
+### Navigation model
+
+**One Home, read top to bottom: what's in progress, the five ways to play, the one you've chosen, and its start button.** Records and Settings stay as the two labelled tools in the header. Nothing else changes level.
+
+1. **In progress** (only when something is): one quiet grouped list, a row per thing you can go back to, each with its small board, who or what, and where you are. No brass and no play buttons: a chevron says the row goes somewhere; the brass start button at the foot is the only primary action on the screen. What's on the board comes first, then the rest in tab order.
+2. **The five ways to play, as five tabs in one row:** **Computer, Two players, Story** (games), then a wider gap, then **Puzzles, Courses** (practice). Each tab's panel holds what that mode needs before it starts, and the start button starts it:
+   - **Computer:** the line-up, the nameplate, You play, Move feedback (unchanged).
+   - **Two players:** the names, the head-to-head, who plays White, Turn the board (unchanged).
+   - **Story:** where you are ("6 rungs climbed. Ines is next."), the club rules in one line, and the **room you're climbing in**, as the ladder's own plates (beaten ones ticked, the next marked, those above dimmed). A plate opens its challenge, as on the ladder. **The Ladder** row opens the whole ladder, its own screen as before. Start: "Play Ines as White · Rung 7 of 10 · club rules", or "Continue against Ines".
+   - **Puzzles:** your puzzle rating ("Your puzzle rating"), Puzzle of the day, Theme, Difficulty, How your rating changes. Courses moves out.
+   - **Courses:** what's due, the four courses as the rows the Courses screen had (key position, side and moves, progress, "1 due"), and the explanation. A course row opens that course (its lines) on the Courses screen, as before. Start: what the Courses screen's button said: "Drill 1 due line · Italian Game", "Learn · Giuoco Piano: c3 and d4".
+3. **The start button,** fixed at the foot as in §23, naming what it starts.
+
+**Story's and Courses' cards don't play on a tab switch.** Selecting a tab (by tap, or by arrow keys, where selection follows focus) never opens an overlay. The prologue and a first win's words play when you press Story's start button or open the ladder, as they did when the ladder opened.
+
+**Launch:** unchanged (§22, §24, §32): something in progress opens on the board; otherwise Home on the tab you used last. With Courses last and no line in progress, Home opens on the Courses tab (it used to open the Courses screen over the Puzzles tab).
+
+**Why five tabs fit now, when §24 and §32 rejected a fourth.** Both rejections were about an iPhone SE: seats squeezed to about 80 px and Move feedback pushed under the start button. The target is now an iPhone 14 Pro, and the seats change shape: the art stays, the labels drop to 0.7 em, and "Two players" takes two lines. At 393 pt each seat is about 66 pt wide; on an SE about 62. Where the words don't fit (wider fonts, large text), the row breaks between the two groups (games, practice), never in the middle of one.
+
+### Mock-up (settled before building; `review/nav/after/` is the result)
+
+```
+Everything in progress (393×852)              Story tab                                 Courses tab
+┌─────────────────────────────────────┐      ┌─────────────────────────────────────┐   ┌─────────────────────────────────────┐
+│ ♞ NeutroChess       🏆Records ⚙Settings│      │ ♞ NeutroChess       🏆Records ⚙Settings│   │ ♞ NeutroChess       🏆Records ⚙Settings│
+│ ┌─────────────────────────────────┐ │      │ ┌☺ ┐┌♔♚┐┌ ╪ ┐  ┌♞★┐┌ 📖┐             │   │ ┌☺ ┐┌♔♚┐┌ ╪ ┐  ┌♞★┐┌ 📖┐             │
+│ │▦ You v Tomasz                  ›│ │      │ └Com┘└Two┘└Sto┘  └Puz┘└Cou┘           │   │ (Courses chosen)                    │
+│ │  Your game · Move 3 · Your move │ │      │       ▔▔▔ (Story chosen)            │   │ 1 line due for a drill.             │
+│ │▦ Mate in 3                     ›│ │      │ 6 rungs climbed. Ines is next.      │   │ OPENINGS                            │
+│ │  Puzzle · Rated 1401 · White..  │ │      │ Club rules: no takebacks, no hints. │   │ ┌▦ Italian Game   [1 due]──────────┐│
+│ │▦ You v Ines                    ›│ │      │ II. THE LONG TABLES                 │   │ │  White · 1.e4 e5 2.Nf3 Nc6 3.Bc4 ││
+│ │  Story · Rung 7 · Move 2 · …    │ │      │ ┌ 7 (☺) Ines   Rated 1750  [Next] ┐ │   │ ├▦ London System ──────────────────┤│
+│ │▦ Giuoco Piano: c3 and d4       ›│ │      │ ├ 6 (☺) Aiko   Rated 1500     ✓ ─┤ │   │ ├▦ Caro-Kann Defence ──────────────┤│
+│ │  Drill · Italian Game · Move 4… │ │      │ └ 5 (☺) Tomasz Rated 1100     ✓ ─┘ │   │ └▦ Nimzo-Indian Defence ───────────┘│
+│ └─────────────────────────────────┘ │      │ ┌ The Ladder                     › ┐ │   │ Learn a line move by move, then …   │
+│ ┌☺ ┐┌♔♚┐┌ ╪ ┐  ┌♞★┐┌ 📖┐             │      │ └ All ten rungs. Replay any you've … ┘ │   │                                     │
+│ (Pip)(Rosa)(Marco)(Priya)            │      │                                     │   │                                     │
+│ ((Tomasz))(Aiko)(Dr. Ofori)(Neutro)  │      │ [   Play Ines as White            ] │   │ [   Drill 1 due line              ] │
+│ [   Play Tomasz as White          ]  │      │ [   Rung 7 of 10 · club rules     ] │   │ [   Italian Game                  ] │
+└─────────────────────────────────────┘      └─────────────────────────────────────┘   └─────────────────────────────────────┘
+```
+
+### Wording
+
+- **In progress rows** name the thing, then what it is and where you are, in one quiet line: "You v Tomasz / Your game · Move 3 · Your move"; "Mate in 3 / Puzzle · Rated 1401 · White to play"; "You v Ines / Story · Rung 7 · Move 2 · Ines to move"; "Giuoco Piano: c3 and d4 / Drill · Italian Game · Move 4 of 11". "Rated 1401" now follows the word Puzzle in small type, and Home's rating reads **Your puzzle rating**, so the two numbers say whose they are.
+- **Finished things on the board** say so: "Last game · You lost · 20 moves" (as before), "Last puzzle · Solved", "Last drill · Italian Game · Finished". A chevron, not a play button: the row goes back to the board, it doesn't start anything.
+- **VoiceOver** labels keep their wording ("Continue your game against Tomasz. Move 3 · Your move.").
+- **Options:** Home's line under it becomes "Every way to play" (was "Games & puzzles", which left out Story and Courses).
+
+### What doesn't change
+
+Every id the tests and other screens use for these controls, the start button, the line-up, the nameplate, the colour control, the two-player names, Records, Settings, the ladder screen and its cards, the Courses screen's course view, the import sheet, the Options sheet, the result card, and launch. No new colours, fonts, images or components: the In progress list is the resume cards' parts in one tray; the Story panel is the ladder's plates; the Courses panel is the Courses screen's rows; the tabs are §23's seats. The one new drawing is a 24-unit open-book glyph for the Courses tab, in the header tools' stroke style; the Story tab uses the ladder glyph that was its header button.
+
+### Saved data
+
+Nothing new. `settings.mode` gains no values: it already held `'story'` and `'course'` (§24, §32), and now the Story and Courses tabs write them too, as the Puzzles tab writes `'puzzle'`. The release before this one reads `'story'` with no Story game as the Computer tab, and `'course'` as the Puzzles tab with the Courses screen, so a revert opens Home somewhere sensible and loads every save.
