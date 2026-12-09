@@ -1,6 +1,7 @@
 // Courses (DECISIONS §32): every line is legal and passes the app's own review; the repertoire never contradicts
 // itself; the schedule; and saves, including two tabs and older code.
 import { test } from 'node:test';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { Position, START_FEN } from '../src/chess.js';
 import { inBook, ANALYSE } from '../src/engine.js';
@@ -75,6 +76,7 @@ test('every course line is legal, has no game-ending position on the way, and it
         continue;
       }
       assert.deepEqual(findCourse(r.uci, 99), { course: c.id, line: l.id, ply: r.uci.length }, `${c.id}/${l.id} is found from a game`);
+      assert.deepEqual(findCourse(r.uci, 99, c.side), { course: c.id, line: l.id, ply: r.uci.length }, `${c.id}/${l.id} is found from your game`);
     }
     assert.ok(c.about.length <= 320, `${c.id}: introduction`);
   }
@@ -177,11 +179,46 @@ test('what to drill: due lines, most overdue first; with nothing due, every lear
   assert.deepEqual(nextStep(d, C, T0 + 10), { kind: 'learn', lines: ['n'] }, 'nothing due: the next new line');
   markLearnt(d, 'c/n', T0 + 10); markClean(d, 'c/n', T0 + 10);
   assert.deepEqual(nextStep(d, C, T0 + 20), { kind: 'drill', lines: ['a', 'n', 'b'], due: false }, 'all learnt, nothing due: weakest first');
-  assert.deepEqual(courseProgress(d, C, T0 + 20), { lines: 3, learnt: 3, due: 0, fresh: 0, complete: true, started: true });
+  assert.deepEqual(courseProgress(d, C, T0 + 20), { lines: 3, learnt: 3, due: 0, fresh: 0, complete: true, earlier: false, started: true });
   assert.deepEqual(drillQueue(d, C, T0 + DAY + 20), ['a', 'n']); // b is in box 2
   assert.equal(dueText(T0 + DAY, T0), 'tomorrow');
   assert.equal(dueText(T0 + 3 * DAY - 5, T0), 'in 3 days');
   assert.equal(dueText(T0, T0), 'today');
+});
+
+// ---------------------------------------------------------------- lines added to a course (§36)
+// The lines saved progress and drills in progress name (§32, §35): their ids, order and moves never change. A digest of
+// every one's moves, so an edit to any of them fails here. Notes and summaries may change; they aren't in the digest.
+const FIRST = 'italian/giuoco italian/d6 italian/two-knights london/e6 london/c5 london/bf5 london/kid scotch/c3 scotch/dxc3 scotch/nf6 caro/classical caro/advance caro/exchange caro/two-knights nimzo/e3 nimzo/qc2 nimzo/a3 nimzo/qgd kid/classical kid/samisch kid/four-pawns kid/fianchetto plans/rook plans/wing plans/tempo';
+test('the lines a course first had keep their ids, order and moves; added lines come after them', () => {
+  const first = COURSES.flatMap((c) => c.lines.filter((l) => !l.added).map((l) => ({ c, l })));
+  assert.equal(first.map(({ c, l }) => lineKey(c.id, l.id)).join(' '), FIRST);
+  const moves = first.map(({ c, l }) => `${lineKey(c.id, l.id)}:${readLine(c, l).uci.join(' ')}`).join('\n');
+  assert.equal(createHash('sha256').update(moves).digest('hex').slice(0, 16), '1de94efe01982779');
+  for (const c of COURSES) assert.ok(c.lines.findIndex((l) => l.added) === -1 || c.lines.slice(c.lines.findIndex((l) => l.added)).every((l) => l.added), `${c.id}: added lines come last, so the first lines keep their numbers`);
+});
+
+test('a course finished before lines were added keeps its check; the added lines are new, and Learn takes them next', () => {
+  const c = COURSES.find((x) => x.id === 'italian'), d = {};
+  for (const id of ['giuoco', 'd6', 'two-knights']) { markLearnt(d, `italian/${id}`, T0); markClean(d, `italian/${id}`, T0 + 1); }
+  markClean(d, 'italian/giuoco', T0 + 2 * DAY); // one line further up the boxes than the others
+  const before = JSON.stringify(d);
+  const p = courseProgress(d, c, T0 + 3 * DAY);
+  assert.deepEqual(p, { lines: 6, learnt: 3, due: 2, fresh: 3, complete: false, earlier: true, started: true });
+  assert.deepEqual(['giuoco', 'd6', 'two-knights', 'petrov', 'na5', 'bb6'].map((id) => lineState(d, `italian/${id}`, T0 + 3 * DAY).state), ['learnt', 'due', 'due', 'new', 'new', 'new']);
+  assert.deepEqual(nextStep(d, c, T0 + 3 * DAY), { kind: 'drill', lines: ['d6', 'two-knights'], due: true }, 'what was due before is still due first');
+  assert.deepEqual(nextStep(d, c, T0 + 1), { kind: 'learn', lines: ['petrov'] }, 'nothing due: the first added line');
+  assert.equal(JSON.stringify(d), before, 'reading progress never changes it');
+  // Learning the added lines: still earlier, until every line is learnt; then complete, as before.
+  for (const id of ['petrov', 'na5']) { markLearnt(d, `italian/${id}`, T0 + 5); markClean(d, `italian/${id}`, T0 + 6); }
+  assert.deepEqual(courseProgress(d, c, T0 + 7), { lines: 6, learnt: 5, due: 0, fresh: 1, complete: false, earlier: true, started: true });
+  markLearnt(d, 'italian/bb6', T0 + 8); markClean(d, 'italian/bb6', T0 + 9);
+  assert.deepEqual(courseProgress(d, c, T0 + 10), { lines: 6, learnt: 6, due: 0, fresh: 0, complete: true, earlier: false, started: true });
+  // Not finished before: no check. Two of three first lines learnt is just progress.
+  const e = {};
+  for (const id of ['giuoco', 'petrov']) { markLearnt(e, `italian/${id}`, T0); markClean(e, `italian/${id}`, T0); }
+  assert.equal(courseProgress(e, c, T0).earlier, false);
+  assert.equal(courseProgress({}, C, T0).earlier, false, 'a course with no added lines is never "earlier"');
 });
 
 // ---------------------------------------------------------------- from a game's review to a course
@@ -193,6 +230,14 @@ test('a game is linked to the deepest course position it reached, transpositions
   assert.equal(findCourse(ucis('1.e4 c5 2.Nf3 d6')), null, 'no course has the Sicilian');
   assert.equal(findCourse(ucis('1.e4 e5 2.Nf3 Nc6 3.Bb5 a6'), 30), null, 'the Ruy Lopez shares 1.e4 e5 2.Nf3 Nc6, not the course');
   assert.equal(findCourse(ucis('1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5'), 4), null, 'only the first plies count');
+  // The London (White) and the Nimzo-Indian's answer to 2.Bf4 (Black) share 15 plies (§36): your own side's course wins.
+  const london = ucis('1.d4 Nf6 2.Bf4 d5 3.e3 c5 4.c3 Nc6 5.Nd2 e6 6.Ngf3 Bd6 7.Bg3 O-O 8.Bd3 b6');
+  assert.deepEqual(findCourse(london, 30, 'w'), { course: 'london', line: 'e6', ply: 15 }, 'as White: the London, where it ends');
+  assert.deepEqual(findCourse(london, 30, 'b'), { course: 'nimzo', line: 'london', ply: 16 }, 'as Black: the Nimzo-Indian');
+  assert.deepEqual(findCourse(london.slice(0, 13), 30, 'b'), { course: 'nimzo', line: 'london', ply: 13 }, 'as Black, partway');
+  assert.deepEqual(findCourse(london.slice(0, 13)), { course: 'london', line: 'e6', ply: 13 }, 'no side (two players): the first course');
+  assert.equal(findCourse(ucis('1.d4 Nf6 2.Bf4 g6 3.e3 Bg7 4.Nf3 O-O'), 30, 'b').course, 'kid', 'the King\'s Indian against the London');
+  assert.equal(findCourse(ucis('1.e4 c6 2.Nf3 d5'), 30, 'w').course, 'caro', 'no course of yours: the other side\'s');
 });
 
 // ---------------------------------------------------------------- saves
@@ -242,7 +287,7 @@ test('the store as it shipped before Story ignores the course keys, and its save
 test('the course index knows every line, and each course\'s key moves lead into all its lines', () => {
   for (const c of COURSES) {
     const p = courseProgress({}, c, T0);
-    assert.deepEqual(p, { lines: c.lines.length, learnt: 0, due: 0, fresh: c.lines.length, complete: false, started: false });
+    assert.deepEqual(p, { lines: c.lines.length, learnt: 0, due: 0, fresh: c.lines.length, complete: false, earlier: false, started: false });
     assert.equal(new Set(c.lines.map((l) => l.id)).size, c.lines.length);
     for (const l of c.lines) assert.equal(lineKey(c.id, l.id), `${c.id}/${l.id}`);
   }
