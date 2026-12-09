@@ -27,7 +27,7 @@ Nce7 {Black guards the knight on d5 again.} 11.O-O {Castle: your king is safe an
         pgn: `1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 d6 {Black supports e5 with a pawn instead of developing the knight.} 5.d4 {Same plan: d4, and the centre is yours.}
 exd4 6.cxd4 Bb6 {The bishop steps back from the d4 pawn.} 7.h3 {First h3: now Black’s bishop can’t pin your knight from g4.}
 Nf6 8.O-O {Now castle.} O-O 9.Nc3 {Develop your last knight: it guards e4 and d5.}`,
-        end: 'The same plan as the main line: c3, d4, castle. When Black’s bishop drops back, play h3 first, then castle and bring out the last knight.',
+        end: 'Play c3 and d4. When Black’s bishop retreats, play h3, castle and develop your last knight.',
       },
       {
         id: 'two-knights', name: 'Two Knights: 4.d3',
@@ -245,7 +245,7 @@ Ne7 {The knight heads for the kingside.} 9.Ne1 {White’s knight is on its way t
 16.Ne4 {Attack the queen on f6 while moving the knight to a central square.} Qc6
 17.Bc4 {Clear d3 for the rook and point the bishop at f7.} Bg4
 18.Qxg4 {Take the bishop that attacks your queen. Black can take the knight, so count both captures.} Qxe4`,
-        end: 'Look for a move that improves a piece and makes a threat. Ne4 centralised the knight while forcing Black to deal with the attack on the queen.',
+        end: 'Gain time by making a threat. Ne4 brought the knight to the centre and attacked the queen.',
       },
     ],
   },
