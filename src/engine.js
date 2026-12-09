@@ -6,7 +6,8 @@
 // What's kept of the house engine: its material and piece-square tables, for "tunnel vision" (a level's 1-ply look
 // that sees what a move captures, not what it loses). Stockfish can't give that view: its shallowest search already
 // resolves captures, and its network is trained to see them coming.
-import { PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, moveTo, setPieceSquareTables, Position } from './chess.js';
+import { openingMove } from './repertoire.js';
+import { START_FEN, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, moveTo, setPieceSquareTables, Position } from './chess.js';
 
 export const MATE = 31000, MATE_BOUND = 30000; // a mate in n plies scores MATE - n (review.js reads the same scale)
 
@@ -204,6 +205,10 @@ export class Engine {
       return { move: l[0].move, score: l[0].s, second: l[1] ? l[1].s : null, book: await inBook(pos), depth: l[0].depth, nodes: l[0].nodes, ms: Date.now() - t0 };
     }
     if (opts.hint) { const l = await this.go(fen, moves, HINT); return { move: l[0].move, score: l[0].s, depth: l[0].depth, nodes: l[0].nodes, ms: Date.now() - t0 }; }
+    if (fen === START_FEN) {
+      const move = openingMove(game, moves, opts.level, rng);
+      if (move && pos.moveFromUci(move)) return { move, book: true, score: null, ms: Date.now() - t0 };
+    }
     return { ...await this.play(pos, fen, moves, levelOf(opts.level), opts.style), ms: Date.now() - t0 };
   }
 

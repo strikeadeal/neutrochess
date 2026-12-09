@@ -38,7 +38,7 @@ export const OPPONENTS = [
     lines: { hi: 'Every pawn matters.', win: 'The endgame rarely forgives.', lose: 'Excellent technique. Congratulations.', draw: 'A well-fought draw.' },
   },
   {
-    id: 'neutro', name: 'Neutro', level: 8, thinkMs: 300, rating: 2700, blurb: 'The house engine. Full strength, every move.',
+    id: 'neutro', name: 'Neutro', level: 8, thinkMs: 300, rating: 2700, blurb: 'Deep openings, then full-strength Stockfish.',
     look: { bg: '#2f3640', robot: true },
     lines: { hi: 'Engine online.', win: 'Calculation complete.', lose: 'Unexpected. Well played, human.', draw: 'Equilibrium reached.' },
   },
