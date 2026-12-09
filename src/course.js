@@ -74,6 +74,38 @@ c4 {Black attacks your queen with a pawn.} 6.Qxb6 {Take first. Black can only ta
     ],
   },
   {
+    id: 'scotch', kind: 'opening', side: 'w', name: 'Scotch Gambit', key: 'e4 e5 Nf3 Nc6 d4 exd4 Bc4',
+    about: 'Strike at once with 3.d4, and when Black takes, develop instead of taking back: 4.Bc4 aims at f7. You can win the pawn back later, or offer a second one with c3 for quick development and open lines. For when Black answers 1.e4 with 1…e5 2.Nf3 Nc6.',
+    lines: [
+      {
+        id: 'c3', name: 'Against 4…Bc5: 5.c3 and 6.e5',
+        pgn: `1.e4 {Take the centre, and open lines for your queen and bishop.} e5 2.Nf3 {Develop with a threat: the knight attacks e5.} Nc6 {Black defends the pawn.}
+3.d4 {Strike at e5 straight away.} exd4 4.Bc4 {The Scotch Gambit: develop first, aiming at f7. The pawn on d4 can wait.} Bc5 {Black’s bishop guards the pawn on d4.}
+5.c3 {Attack d4 again, offering a second pawn.} Nf6 {Black develops and hits e4.} 6.e5 {Kick the knight. Your Italian course takes on d4 in this same position.}
+d5 {Black hits back at your bishop.} 7.Bb5 {Pin the knight on c6 to Black’s king.} Ne4 {The knight jumps forward, out of the pawn’s reach.}
+8.cxd4 {Now take back: your pawn attacks the bishop on c5.} Bb6 9.Nc3 {Develop, and challenge the knight on e4.} O-O 10.Be3 {Develop, and guard d4.}
+Bg4 {Black pins your knight to your queen.} 11.Qc2 {Step out of the pin, and attack the knight on e4 a second time.}`,
+        end: 'Against 4…Bc5: c3, then e5 when the knight comes to f6. After …d5, pin with Bb5, take back on d4, and develop with Nc3 and Be3.',
+      },
+      {
+        id: 'dxc3', name: 'Against 5…dxc3: the f7 trick',
+        pgn: `1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Bc4 Bc5 5.c3 dxc3 {Black takes a second pawn.}
+6.Bxf7+ {The trick: give the bishop to drag Black’s king out.} Kxf7 7.Qd5+ {Check, and the queen attacks the bishop on c5 at the same time.}
+Kf8 {The king steps away.} 8.Qxc5+ {Win the bishop back, with check.} d6 {Black blocks the check.}
+9.Qxc3 {Take a pawn back too. Material is level, and Black’s king can no longer castle.}`,
+        end: 'Against 5…dxc3: Bxf7+ and Qd5+ win the bishop on c5 back with check. Then take on c3: level material, and Black can’t castle.',
+      },
+      {
+        id: 'nf6', name: 'Against 4…Nf6: 5.e5',
+        pgn: `1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Bc4 Nf6 {Black develops and attacks e4.} 5.e5 {Push past the attack: the knight must move.}
+d5 {Black hits your bishop, as in the main line.} 6.Bb5 {Pin the knight on c6, as before.} Ne4 7.Nxd4 {Now win your pawn back.}
+Bd7 {Black blocks the pin.} 8.Bxc6 {Trade, and Black is left with doubled c-pawns.} bxc6 9.O-O {Castle.} Be7
+10.f3 {Kick the knight on e4.} Nc5 11.f4 {Gain space on the kingside, and guard e5.}`,
+        end: 'Against 4…Nf6: e5, then Bb5 after …d5, Nxd4 to win the pawn back, and trade on c6. Then f3 and f4 drive the knight back.',
+      },
+    ],
+  },
+  {
     id: 'caro', kind: 'opening', side: 'b', name: 'Caro-Kann Defence', key: 'e4 c6',
     about: 'Answer 1.e4 with 1…c6, so that after …d5 you can take back on d5 with a pawn and keep one in the centre. Bring your light-squared bishop out before …e6 shuts it in. Solid, with simple plans.',
     lines: [
@@ -139,6 +171,40 @@ c5 {Hit d4.} 6.e3 Nc6 {More pressure on d4.} 7.Bd3 O-O 8.Ne2 b6 {Next …Ba6, ag
         pgn: `1.d4 Nf6 2.c4 e6 3.Nf3 {White avoids the pin.} d5 {Then a Queen’s Gambit Declined: a solid pawn on d5.} 4.Nc3 Be7 {Develop modestly, ready to castle.}
 5.Bg5 {The bishop puts pressure on your f6 knight.} O-O 6.e3 h6 {Ask the bishop: take or retreat.} 7.Bh4 b6 {Your light-squared bishop will come to b7.}`,
         end: 'If White plays 3.Nf3: …d5, …Be7, castle, then …h6 and …b6 with the bishop on b7.',
+      },
+    ],
+  },
+  {
+    id: 'kid', kind: 'opening', side: 'b', name: 'King’s Indian Defence', key: 'd4 Nf6 c4 g6',
+    about: 'Let White build a big centre, then attack it. Put your bishop on g7, castle, and strike with …e5 or …c5. When White closes the centre with d5, your play is on the kingside with …f5. For when White plays 1.d4 and 2.c4.',
+    lines: [
+      {
+        id: 'classical', name: 'Classical: 5.Nf3 and 6.Be2',
+        pgn: `1.d4 Nf6 {Develop, and stop e4 for now.} 2.c4 g6 {Prepare a home for your bishop on g7.} 3.Nc3 Bg7 {The bishop aims along the long diagonal at the centre.}
+4.e4 {White builds a big centre.} d6 {Let it come: d6 guards e5 and prepares your own …e5.} 5.Nf3 O-O {Castle early, behind the bishop.}
+6.Be2 e5 {Now strike at the centre.} 7.O-O Nc6 {More pressure on d4.} 8.d5 {White closes the centre and kicks your knight.}
+Ne7 {The knight heads for the kingside.} 9.Ne1 {White’s knight is on its way to d3.} Nd7 {Clear the way for the f-pawn.}
+10.Nd3 f5 {The King’s Indian break: attack e4 and start play on the kingside.} 11.Bd2 Nf6 {Back to f6, adding pressure on e4.}`,
+        end: 'Castle, then …e5 and …Nc6. When White closes the centre with d5: …Ne7, …Nd7 and …f5, with your play on the kingside.',
+      },
+      {
+        id: 'samisch', name: 'Sämisch: 5.f3',
+        pgn: `1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.f3 {The Sämisch: f3 guards e4 and makes room for Be3.} O-O 6.Be3 e5 {Strike at d4, as in the Classical.}
+7.d5 {White closes the centre.} Nh5 {Clear the way for …f5. The knight also eyes f4.} 8.Qd2 f5 {Hit e4 at once.}
+9.O-O-O {White castles on the other side.} Nd7 {Bring out your last knight, ready for f6.}`,
+        end: 'Against the Sämisch: castle, then …e5. When White closes the centre, …Nh5 clears the f-pawn, and …f5 hits e4 at once.',
+      },
+      {
+        id: 'four-pawns', name: 'Four Pawns: 5.f4',
+        pgn: `1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.f4 {The Four Pawns: White takes all the centre it can.} O-O 6.Nf3 c5 {Strike at d4 with the c-pawn.}
+7.d5 e6 {Undermine the pawn on d5.} 8.Be2 exd5 9.cxd5 Re8 {Your rook hits e4, and so does your knight: White must look after it.}`,
+        end: 'Against the Four Pawns: castle, then …c5 and …e6 to open the centre. After the trades on d5, …Re8 puts pressure on e4.',
+      },
+      {
+        id: 'fianchetto', name: 'Fianchetto: 3.Nf3 and 4.g3',
+        pgn: `1.d4 Nf6 2.c4 g6 3.Nf3 Bg7 4.g3 {White puts a bishop on the long diagonal too.} O-O 5.Bg2 d6 6.O-O Nbd7 {The knight backs up …e5.}
+7.Nc3 e5 {The break against d4.} 8.e4 c6 {Control d5, and open the way for your queen to b6.} 9.h3 Qb6 {The queen eyes d4 and b2.}`,
+        end: 'Against the fianchetto: castle, …d6 and …Nbd7, then …e5. After e4, …c6 and …Qb6 put pressure on d4 and b2.',
       },
     ],
   },

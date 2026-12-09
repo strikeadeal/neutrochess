@@ -1,6 +1,6 @@
 # NeutroChess
 
-A chess game for iPhone that you install from Safari. Play eight computer opponents, from a beginner who still hangs pieces to Stockfish at full strength, climb the club ladder to a boss battle against it, play a friend on the same phone, solve puzzles, or learn four openings move by move and drill them from memory, on a flat board with vector pieces. Everything runs on the phone and works offline after the first launch.
+A chess game for iPhone that you install from Safari. Play eight computer opponents, from a beginner who still hangs pieces to Stockfish at full strength, climb the club ladder to a boss battle against it, play a friend on the same phone, solve puzzles, or learn six openings move by move and drill them from memory, on a flat board with vector pieces. Everything runs on the phone and works offline after the first launch.
 
 <p>
 <img src="docs/home.jpg" width="180" alt="Home: the game in progress, the five ways to play, and the opponents">
@@ -49,7 +49,7 @@ A chess game for iPhone that you install from Safari. Play eight computer oppone
   - **Themes:** practise one theme (mate in 1, 2 or 3, fork, pin, skewer, discovered attack, hanging piece, sacrifice, back-rank mate, promotion, endgame or opening).
   - **Puzzle of the day:** the same one for everyone each day, with a tick when done and your days in a row.
   - A puzzle in progress is kept when you leave it, and a game in progress is kept while you solve puzzles: both have a card at the top of Home, one tap back. The 3,000 puzzles come from the Lichess puzzle database and work offline. DECISIONS.md §22 has the rules and why.
-- **Opening courses:** on Home, choose **Courses**. It says what's due ("1 line due for a drill"), and the button at the bottom starts it; tap a course to see its lines. Four courses, each with three or four lines: the **Italian Game** and the **London System** for White, the **Caro-Kann** and the **Nimzo-Indian** for Black. Every move has been checked by the app's own engine.
+- **Opening courses:** on Home, choose **Courses**. It says what's due ("1 line due for a drill"), and the button at the bottom starts it; tap a course to see its lines. Six courses, each with three or four lines: the **Italian Game**, the **London System** and the **Scotch Gambit** for White; the **Caro-Kann**, the **Nimzo-Indian** and the **King's Indian** for Black. Every move has been checked by the app's own engine.
   - **Learn** plays a line on the board. The opponent's moves play by themselves; before each of your moves, the move is drawn and a note under the top panel says why. A different move is taken back without a penalty.
   - **Drill** plays it from memory, with no arrows and no notes before your move. A wrong move is taken back. The first miss lights the piece to move, the second draws the move, and you play it yourself to go on. **Hint** gives the same two steps. A line you miss comes back at the end of the drill.
   - A line is **learnt** once you've played it in Learn and then drilled it once without a mistake. After that it comes back for a drill after 1, 3, 7, 14 and 30 days, and a miss starts it again from 1 day. Home's Courses tab and each course show what's due.
@@ -150,7 +150,7 @@ Layout tests depend on font widths. If a layout test passes locally and fails in
 - **`tools/playthrough.mjs`:** plays complete games through the UI only, across opponents, themes, touch or VoiceOver-style input, and reduced motion.
 - **`tools/webkit-check.mjs`:** repeats the responsiveness and offline checks in real WebKit (WebKitGTK), pinned to one CPU core shared with a busy loop.
 - **`tools/story-shots.mjs`:** Story screenshots (Home's Story button, the ladder, an introduction, a challenge, a game, a loss, a win, the boss's arrival and game, the finale, the completed ladder, Records) at SE, 393×852 and Pro Max, into `review/story/`.
-- **`tools/course-shots.mjs`:** Courses screenshots at 393×852 with the iPhone 14 Pro's insets (Home's card, the course list, a course, a learn screen, a drill, a mistake and its help, a completed line, the progress), into `review/courses/`. `COURSE_REPORT=1 node --test test/courses.test.mjs` prints the review's category for every move of every line.
+- **`tools/course-shots.mjs`:** Courses screenshots at 393×852 with the iPhone 14 Pro's insets (Home's card, the course list, a course, a learn screen, a drill, a mistake and its help, a completed line, the progress, and the Scotch Gambit and King's Indian courses with a moment of Learn in each), into `review/courses/`. `COURSE_REPORT=1 node --test test/courses.test.mjs` prints the review's category for every move of every line.
 - **`tools/story-run.mjs`:** the whole story by touch on the built app, offline, against Stockfish for your side (`STOCKFISH=/usr/games/stockfish`): Pip, Rosa and the boss game played out through the UI, the middle rungs settled with the test hook, plus a loss and retry, a draw, a relaunch mid-game, the finale and a replay.
 - **`tools/calibrate.mjs`:** level matches in Node, new engine against new or against the house engine rebuilt from git (`pair new:3 old:3 40`, `ladder 20 1 7`); tactical awareness (`tactics new:1`); the review's categories on fixed games, old against new against a deep referee (`labels`); and the puzzle rule's measurement (`puzzles`). DECISIONS.md §33.
 - **`tools/perf.mjs`:** the engine's costs in Playwright WebKit pinned to two cores: launch to first tap, the first computer move, a hint, a full-game review and memory with both engines searching. `DIST=` measures another build, so before and after compare like for like.
@@ -188,7 +188,7 @@ src/            the app as deployed (plain ES modules, no framework)
   puzzle.js       puzzles: the set's format, checking, choosing, rating, hints, the solving rule (no DOM, no engine)
   puzzles.txt     generated: the 3,000 puzzles (tools/make-puzzles.mjs)
   story.js        Story mode: the ladder, moving up, colours, the story's words (no DOM, no engine)
-  course.js       courses: the four opening courses (moves and notes), parsing, the drill schedule, progress (no DOM)
+  course.js       courses: the six opening courses (moves and notes), parsing, the drill schedule, progress (no DOM)
   opponents.js    characters, avatars (SVG), lines (the eight, and the Story's Ines and Emil)
   sound.js        move sounds: which plays when, and playback (Web Audio)
   sounds/         the sound files: Lichess's standard set (lichess-org/lila, public/sound/standard)

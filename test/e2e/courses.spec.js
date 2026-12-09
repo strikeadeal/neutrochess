@@ -35,8 +35,8 @@ test('open a course, learn a line, drill it, get corrected, finish, and see the 
   await expect(page.locator('#home')).toHaveClass(/open/);
   await expect(page.locator('#tab-puzzle')).toHaveAttribute('aria-selected', 'true');
   await page.click('#tab-courses'); // Courses is its own tab (§34)
-  await expect(page.locator('#course-status')).toHaveText('4 opening courses. Learn a line, then drill it.');
-  await expect(page.locator('#course-list .course-row')).toHaveCount(4);
+  await expect(page.locator('#course-status')).toHaveText('6 opening courses. Learn a line, then drill it.');
+  await expect(page.locator('#course-list .rung-name')).toHaveText(['Italian Game', 'London System', 'Scotch Gambit', 'Caro-Kann Defence', 'Nimzo-Indian Defence', 'King’s Indian Defence']);
   await page.click('[data-course="italian"]');
   await expect(page.locator('#courses')).toHaveClass(/open/);
   await expect(page.locator('#courses-title')).toHaveText('Italian Game');
@@ -104,6 +104,35 @@ test('open a course, learn a line, drill it, get corrected, finish, and see the 
 
   // Games, puzzles, Story and records: byte for byte as they were.
   expect(await raw(page)).toEqual(before);
+});
+
+// The two courses added after the first four (§35): a line of each learnt on the board to its summary, White's and Black's.
+test('the Scotch Gambit and the King\'s Indian: a line of each learnt on the board, to its summary', async ({ page }) => {
+  await seed(page, null, settings({ mode: 'puzzle' }));
+  await page.goto('./');
+  await page.click('#tab-courses');
+  await page.click('[data-course="scotch"]');
+  await expect(page.locator('#courses-title')).toHaveText('Scotch Gambit');
+  await expect(page.locator('#courses-body .line-item')).toHaveCount(3);
+  await page.click('#courses [data-line="dxc3"]'); // the f7 trick: a sacrifice, two checks, and the bishop won back
+  await expect(page.locator('#opp-name')).toHaveText('Scotch Gambit');
+  expect((await cs(page)).flipped).toBe(false); // White at the bottom
+  await playLine(page);
+  await expect(page.locator('#course-note')).toContainText('Remember Against 5…dxc3');
+  expect((await progress(page)).lines['scotch/dxc3']).toMatchObject({ box: 0, done: 0 });
+
+  await page.click('#btn-options'); await page.click('#opt-home');
+  await page.click('#tab-courses');
+  await page.click('[data-course="kid"]');
+  await expect(page.locator('#courses-title')).toHaveText('King’s Indian Defence');
+  await expect(page.locator('#courses-body .line-item')).toHaveCount(4);
+  await page.click('#courses [data-line="four-pawns"]');
+  await expect(page.locator('#opp-name')).toHaveText('King’s Indian Defence');
+  await expect.poll(async () => (await cs(page)).moves.length).toBe(1); // as Black: White's 1.d4 plays itself
+  expect((await cs(page)).flipped).toBe(true);
+  await playLine(page);
+  await expect(page.locator('#course-note')).toContainText('Remember Against the Four Pawns');
+  expect((await progress(page)).lines['kid/four-pawns']).toMatchObject({ box: 0, done: 0 });
 });
 
 test('leave partway, launch again: the line comes back exactly where it was', async ({ page }) => {
@@ -198,7 +227,7 @@ for (const [name, w, h] of [['SE', 375, 667], ['393x852', 393, 852]]) for (const
       const sc = page.locator(`#${id} .screen-scroll`);
       for (const where of [0, 1e5]) { await sc.evaluate((e, y) => { e.scrollTop = y; }, where); await noClipping(page, `#${id}`); await reachable(page, `#${id}`); }
     };
-    await expect(page.locator('#course-list .course-row')).toHaveCount(4);
+    await expect(page.locator('#course-list .course-row')).toHaveCount(6);
     await expect(page.locator('#play-label')).toHaveText('Drill 1 due line'); // the most overdue course's
     await expect(page.locator('#play-sub')).toHaveText('Italian Game');
     await check('home');
