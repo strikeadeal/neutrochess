@@ -52,7 +52,7 @@ Everything here was produced by the tools in `tools/`; nothing in this folder sh
 
 `tools/course-shots.mjs`: Chromium stills at 393×852 (iPhone 14 Pro), device scale 2, with its insets (`?debugsafe=59,34`). Progress is seeded in storage (two Italian lines and one Caro-Kann line learnt); every line is played through the UI.
 
-01 Home's Puzzles tab with the Opening courses card, 02 the course list, 03 a course (the Italian, one line due), 04 Learn (Caro-Kann, Classical, after three of your moves), 05 a drill (the Italian's …d6 line), 06 a mistake (d3, not the line's d4), 07 the help after a second miss (the move drawn, its note), 08 a completed line (Clean), 09 the progress it made (Next, back to the course).
+01 Home's Puzzles tab with the Opening courses card, 02 the course list, 03 a course (the Italian, one line due), 04 Learn (Caro-Kann, Classical, after three of your moves), 05 a drill (the Italian's …d6 line), 06 a mistake (d3, not the line's d4), 07 the help after a second miss (the move drawn, its note), 08 a completed line (Clean), 09 the progress it made (Next, back to the course). 10 the Scotch Gambit, 11 Learn before 6.Bxf7+ (the f7 trick), 12 the King's Indian (from Black's side), 13 Learn before 10…f5. 02 and 10–13 were regenerated for DECISIONS §35, so 02 shows six courses on Home's Courses tab; 01 and 03–09 are from §32's build.
 
 ## Getting around Home (`nav/`)
 

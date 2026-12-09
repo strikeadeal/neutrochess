@@ -52,6 +52,11 @@ const SHOTS = [
     await tap(p, 'd2'); await tap(p, 'd3'); await wait(p, 1500); await tap(p, 'b1'); await tap(p, 'a3'); await wait(p, 1500); // a second miss: the move is drawn
   }],
   ['08-complete', async (p) => { await toCourse(p, 'italian'); await p.click('#courses-play'); await wait(p, 600); await playRight(p); await wait(p, 900); }],
+  // The two courses added later (§35): each course, and a moment of Learn.
+  ['10-scotch', async (p) => { await toCourse(p, 'scotch'); }],
+  ['11-scotch-learn', async (p) => { await toCourse(p, 'scotch'); await p.click('#courses [data-line="dxc3"]'); await wait(p, 900); await playRight(p, 5); await wait(p, 900); }], // before 6.Bxf7+
+  ['12-kid', async (p) => { await toCourse(p, 'kid'); }],
+  ['13-kid-learn', async (p) => { await toCourse(p, 'kid'); await p.click('#courses [data-line="classical"]'); await wait(p, 900); await playRight(p, 9); await wait(p, 900); }], // before 10…f5
   ['09-progress', async (p) => { await toCourse(p, 'italian'); await p.click('#courses-play'); await wait(p, 600); await playRight(p); await wait(p, 700); await p.click('#btn-next'); await wait(p, 900); }],
 ];
 

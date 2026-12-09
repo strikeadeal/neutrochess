@@ -1749,3 +1749,37 @@ With four things in progress the page scrolls: the nameplate starts above the fa
 **Tests:** `nav.spec.js` walks every path in the table above and counts the taps (8 tests). `home.spec.js`: the five tabs by name, the header's two tools, arrow keys across both groups and wrapping, and a new test for the tab row at SE, 393×852 and large text (one row, or two split between games and practice; every tab at least 44 pt with its label whole); the large-text and SE layout tests now cover all five tabs. `story.spec.js` and `courses.spec.js` reach Story and Courses through their tabs, and check the Story tab's status, room and start button, and the Courses tab's status, rows and start button. `responsive.spec.js`'s dead-button checks now include the Story and Courses tabs, Home's room plates and the Courses tab's rows.
 
 **Sizes:** `app.js` +21 lines net (the Story and Courses panels, mostly moved from the ladder and Courses screens), `styles.css` +5, `index.html` +17. No new assets apart from the 24-unit glyph.
+
+## 35. Two more opening courses: the Scotch Gambit and the King's Indian
+
+- **Asked for:** add the Scotch Gambit (for White) and the King's Indian Defence (for Black) to the courses.
+- **Content only.** §32's courses are generic: Home's Courses tab, each course's screen, Learn, Drill, the schedule, the saves and the game report's link all read `COURSES` in `src/course.js`. So this adds two entries there and changes no code. The list now runs White's courses, then Black's: Italian, London, Scotch Gambit, Caro-Kann, Nimzo-Indian, King's Indian. Existing progress is keyed by course and line ids, which are unchanged.
+
+  | Course | Side | Lines |
+  |---|---|---|
+  | **Scotch Gambit** (1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Bc4) | White | 4…Bc5 5.c3 Nf6 6.e5; 5…dxc3 and the f7 trick; 4…Nf6 5.e5 |
+  | **King's Indian Defence** (1.d4 Nf6 2.c4 g6) | Black | Classical (5.Nf3 and 6.Be2); Sämisch (5.f3); Four Pawns (5.f4); Fianchetto (3.Nf3 and 4.g3) |
+
+- **Why these lines.**
+  - **Scotch Gambit:** 4…Bc5 and 4…Nf6 are Black's two main replies.
+    - After 4…Bc5 5.c3, the line teaches both answers: 5…Nf6, met by 6.e5, and the pawn grab 5…dxc3.
+    - Against 5…dxc3, White plays 6.Bxf7+ Kxf7 7.Qd5+ and wins the bishop on c5 back with check. The review rates Bxf7+ Brilliant and Qd5+ Great. After 9.Qxc3, material is level and Black can't castle.
+  - **King's Indian:** the four set-ups a club player meets most. The Classical teaches the closed-centre plan: …Ne7, …Nd7 and …f5.
+- **Checked by the engine, as §32 requires, now Stockfish (§33):** the unit test's check at the review's 50,000 nodes passes for all 7 lines (135 plies).
+  - **Scotch Gambit, White's 31 moves:** 18 Book, 8 Best, 3 Excellent, 1 Great and 1 Brilliant. Black's 28 are 17 Book, 8 Best, 2 Excellent and 1 Good.
+  - **King's Indian, Black's 38 moves:** 31 Book, 3 Best, 3 Excellent and 1 Good. White's 38 are 32 Book, 3 Best, 2 Excellent and 1 Good.
+  - Neither course has an Inaccuracy by either side.
+- **Rejected by the engine, not by taste:**
+  - **The gambit accepted the classical way** (5…dxc3 6.Nxc3 d6 7.Qb3 Qd7 8.Ng5): the review calls 8.Ng5 an Inaccuracy. With 8.Nd5 instead, White's natural 9.O-O is one too. The f7 trick replaced it.
+  - **4…Bb4+ 5.c3 dxc3:** the review calls 6.bxc3 and then 7.e5 Inaccuracies. It wants 6.O-O, which leads to sharp lines with pieces hanging on both sides, too sharp for a club course.
+  - **7…Ke8 in the f7 trick:** the review then wants 8.Qh5+, not 8.Qxc5. The course teaches 7…Kf8, the move the engine plays.
+- **Not covered, and why:**
+  - In the Scotch Gambit: 4…Bb4+ (above), and 4…Be7 (quiet; 5.Nxd4 wins the pawn back).
+  - In the King's Indian: the Averbakh (5.Be2 and 6.Bg5). It was checked and is clean, but was left out to keep four lines like the other Black courses. Also anything deeper in the Classical: the Bayonet (9.b4) and the Petrosian (7.d5).
+- **A transposition between two courses, kept on purpose.** After 1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Bc4 Bc5 5.c3 Nf6, the position is the same as the Italian's Giuoco Piano after 5…exd4.
+  - The Italian takes back (6.cxd4); the Scotch Gambit pushes (6.e5). The review marks both as Book.
+  - §32's rule that a course never asks for two moves in one position is per course, and each course teaches its own repertoire, so both stay. The note at 6.e5 says so ("Your Italian course takes on d4 in this same position").
+  - The game report's link follows the game: 6.cxd4 leads to the Italian, 6.e5 to the Scotch Gambit.
+- **The notes**: the longest pair shown together (the opponent's note, then yours) is 111 characters, against 127 for the longest that already fitted three lines at 375 pt in GitHub's fonts (§32). The e2e note test measures every note of every line. Concrete claims were checked on the board, for example: Bb5 pins the c6 knight to the king (d7 is empty after …d5); Qc2 attacks e4 a second time; after …exd5 and cxd5, the rook on e8 and the knight on f6 both hit e4, which only the c3 knight guards.
+- **Tests:** the unit tests cover the new lines unchanged (legal, engine-checked, consistent, found from a game). The e2e Courses tests count six courses and name them in order. A new e2e test learns a line of each through the UI to its summary: the Scotch Gambit's f7 trick as White, the King's Indian's Four Pawns as Black. Screenshots: `review/courses/393-02` (the list), `-10` to `-13` (each course, and Learn before 6.Bxf7+ and before 10…f5).
+- **Size:** only `course.js` grows, from 18,007 to 23,678 B (6,500 to 8,057 B gzip). The precache is the same 27 files, now 2,699,790 B (+5,671) or 1,519,596 B gzip (+1,552).

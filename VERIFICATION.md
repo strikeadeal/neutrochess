@@ -2,6 +2,40 @@
 
 What was checked, where, and what still needs a real iPhone. No iOS Simulator was available: the work was done in a Linux container, and the Simulator needs macOS and Xcode. So **nothing here was run on iOS itself.** The closest stand-ins were real WebKit on Linux (Playwright's WebKit 26.6, and WebKitGTK) and Chromium with iPhone emulation.
 
+## Two more courses: the Scotch Gambit and the King's Indian (DECISIONS.md §35)
+
+**Nothing here was run on an iPhone.** It was checked in Node (Stockfish's WASM build, as the app ships it) and in Playwright's Chromium with iPhone emulation, using `tools/runner-fonts.conf` so text is as wide as on GitHub's runner. WebKit is the pull request's GitHub Actions run.
+
+### Checked here
+
+- **Every move, by the app's own review** (`test/courses.test.mjs`, 13 of 13): 7 new lines, 135 plies, all legal, none ending the game on the way. Stockfish at the review's 50,000 nodes, from an empty hash.
+  - **Scotch Gambit, White's 31 moves:** 18 Book, 8 Best, 3 Excellent, 1 Great (7.Qd5+) and 1 Brilliant (6.Bxf7+).
+  - **King's Indian, Black's 38 moves:** 31 Book, 3 Best, 3 Excellent and 1 Good.
+  - No Inaccuracy or worse by either side, in either course.
+  - Also passed: the repertoire is consistent within each course, and a game that reaches the end of each line links back to it.
+- **On the board** (`courses.spec.js`, a new test): the Scotch Gambit's f7 trick learnt as White, and the King's Indian's Four Pawns as Black, from the first move to the summary, through Home's Courses tab and each course's screen. White's 1.d4 plays itself, the board is turned for Black, and the progress is saved.
+- **The notes fit:** every note of every line, the new ones included, fits its three-line box at 393×852 and 375×667 in GitHub's fonts. The longest new pair is 111 characters.
+- **Layout with six courses:** Home's Courses tab and the course screens at SE and 393×852, with and without large text (AX1): nothing clipped, every control reachable and at least 44 px.
+- **Specs run before the full suite** (courses, home, nav and the previous release over course saves): 43 of 43.
+- **Full suites:** @SUITES@
+- **Size:** only `course.js` changes, +5,671 B (+1,552 B gzip). Same 27 precache files.
+- **Screenshots** at 393×852 with the 14 Pro's insets, in `review/courses/`: `393-02` (the list, six courses), `-10` the Scotch Gambit, `-11` Learn before 6.Bxf7+, `-12` the King's Indian, `-13` Learn before 10…f5.
+
+### What I couldn't verify
+
+- **Whether the notes teach well.** As in §32, I wrote them from standard opening theory, and no coach or club player has read them.
+  - Checked: every move is legal and engine-approved.
+  - Checked on the board: the concrete claims, for example that Bb5 pins the c6 knight to the king, that Qc2 hits e4 a second time, that Re8 and Nf6 both attack e4 with only the c3 knight guarding it, and that material is level after 9.Qxc3 in the f7 trick.
+  - Not checked: whether the plans are explained well for a beginner, or whether a coach would call an idea essential that the notes leave out.
+- **The lines are short on purpose (17 to 22 plies),** and both courses leave out sidelines (DECISIONS.md §35). A real opponent will leave the course sooner than in a full repertoire book.
+- **"Engine-checked" means Stockfish at the review's 50,000 nodes,** which is what the brief's rule asks for. A deeper search could rank some moves differently.
+
+### On your iPhone 14 Pro (about 5 minutes)
+
+- [ ] **Home → Courses.** The six courses scroll, and the King's Indian row (the last) reaches above the start button.
+- [ ] **Scotch Gambit → Against 5…dxc3.** Learn it. The two notes before 6.Bxf7+ fit the box at your text size, and VoiceOver reads "bishop takes f7, check".
+- [ ] **King's Indian → any line.** The board is from Black's side, White's first move plays by itself, and Drill after Learn works as in the other courses.
+
 ## Home, reorganised (DECISIONS.md §34)
 
 **Nothing here was run on an iPhone.** It was checked in Playwright's Chromium (iPhone emulation, 393×852 with the 14 Pro's 59/34 insets faked by `?debugsafe=59,34`) in a Linux container, and in Playwright's WebKit on GitHub Actions. The phone checks are at the end of this section.
