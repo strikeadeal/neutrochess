@@ -17,7 +17,7 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 - **The review's course link** prefers the player's side where a White and a Black course share a position (unit test); the existing e2e link test passes.
 - **Notes fit** their three-line box at 393 and 375 pt in GitHub's fonts (the e2e note test, every note of every line). Four summaries were shortened to pass.
 - **Note claims on the board:** a script checked what each note says attacks, pins or guards what; one false claim was found and fixed (DECISIONS §36).
-- **Full suites** (`CI=1`, runner fonts): unit 118 of 118. Chromium e2e 177 passed and 1 flaky: the two-player handover frame check (`responsive.spec.js`), a known flake on main in this container (noted further down this file), which passed on retry. That run was before the review-link fix; after it, the course specs (`courses.spec.js`, `course-old.spec.js`, `course-lines-old.spec.js`) passed 20 of 20 and the unit suite 118 of 118. WebKit: {WEBKIT}
+- **Full suites** (`CI=1`, runner fonts): unit 118 of 118. Chromium e2e 177 passed and 1 flaky: the two-player handover frame check (`responsive.spec.js`), a known flake on main in this container (noted further down this file), which passed on retry. That run was before the review-link fix; after it, the course specs (`courses.spec.js`, `course-old.spec.js`, `course-lines-old.spec.js`) passed 20 of 20 and the unit suite 118 of 118. On GitHub (PR #41, commit `b30599a`): unit 118 of 118, Chromium 178 of 178, and WebKit 175 passed with 3 skipped (the offline reloads Playwright's WebKit can't do), with nothing flaky. The commit after `b30599a` only adds this line.
 - **Screenshots** at 393×852 with the 14 Pro's insets, in `review/courses/`: `393-14-longest` and `-15-longest-end` (the Nimzo-Indian, the longest course screen, at the top and scrolled to the end: nothing under the start button), `-16-finished-list` and `-17-finished-course` (the Italian finished before its new lines: the tick, "3 lines learnt · 3 new", and the new lines marked New). `-01`, `-02`, `-03`, `-10` and `-12` were retaken for the new counts.
 
 ### What I couldn't verify
@@ -25,7 +25,7 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 - **Whether the notes teach well.** I wrote them from standard opening theory. The moves are engine-checked and the concrete claims are board-checked; the plans and advice are my judgement, and no coach or club player has read them.
 - **How real people play against these courses.** The coverage numbers are for NeutroChess's computer opponents; a human opponent will leave a course elsewhere.
 - **The Caro-Kann's 6.g4** is an Inaccuracy by White by the review: the line teaches the answer to a move the opponents choose about 1 time in 10 there. 6.h4 is a little more common (DECISIONS §36).
-- **WebKit** isn't installed here; it runs on GitHub Actions.
+- **WebKit** isn't installed here: its results are GitHub Actions' (above).
 
 ### On your iPhone 14 Pro (about 5 minutes)
 
