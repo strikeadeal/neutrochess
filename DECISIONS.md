@@ -1783,3 +1783,137 @@ With four things in progress the page scrolls: the nameplate starts above the fa
 - **The notes**: the longest pair shown together (the opponent's note, then yours) is 111 characters, against 127 for the longest that already fitted three lines at 375 pt in GitHub's fonts (§32). The e2e note test measures every note of every line. Concrete claims were checked on the board, for example: Bb5 pins the c6 knight to the king (d7 is empty after …d5); Qc2 attacks e4 a second time; after …exd5 and cxd5, the rook on e8 and the knight on f6 both hit e4, which only the c3 knight guards.
 - **Tests:** the unit tests cover the new lines unchanged (legal, engine-checked, consistent, found from a game). The e2e Courses tests count six courses and name them in order. A new e2e test learns a line of each through the UI to its summary: the Scotch Gambit's f7 trick as White, the King's Indian's Four Pawns as Black. Screenshots: `review/courses/393-02` (the list), `-10` to `-13` (each course, and Learn before 6.Bxf7+ and before 10…f5).
 - **Size:** only `course.js` grows, from 18,007 to 23,678 B (6,500 to 8,057 B gzip). The precache is the same 27 files, now 2,699,790 B (+5,671) or 1,519,596 B gzip (+1,552).
+
+## 36. More lines in each opening course
+
+- **Asked for:** more lines in each of the six opening courses, so a player meets fewer positions the course didn't prepare. How many, and which, was mine to decide.
+- **Decided:** two or three lines more per course, six lines each (22 → 36 opening lines, 249 new plies). Each answers the reply NeutroChess's own opponents play most often that the course didn't cover. Added lines come after the first ones, so ids, line numbers, moves and progress are unchanged. A course finished before keeps its tick, and its new lines show as new.
+
+### How coverage was measured
+
+`tools/course-coverage.mjs` (new, dev-only) asks: of what the ten computer opponents play against a course (the eight, plus Story's captain and champion, weighted equally), how much does the course prepare you for? You play the course's move wherever a line has one, transpositions included.
+
+- **Repertoire:** the opponents' opening book (`repertoire.js`), walked exactly at each opponent's deepest preparation. Covered = the course has your move until the book or a line ends.
+- **Played:** 200 games per opponent per course through the engine, as in the app: book, then Stockfish at the opponent's level. Two measures: the share of games that reach the end of a line, and the mean number of your moves the course had before the opponent left it.
+- Only games whose first reply the course answers count (1…e5 for the Italian, 1.e4 for the Caro-Kann). The rest are other openings.
+
+| Course | Side | Lines | Repertoire covered | Played: reached a line's end | Played: your moves prepared (mean) |
+|---|---|---|---|---|---|
+| Italian Game | White | 3 → 6 | 82% → 100% | 23% → 32% (of 850) | 5.6 → 6.4 |
+| London System | White | 4 → 6 | 92% → 100% | 52% → 52% (of 1,947) | 5.6 → 5.8 |
+| Scotch Gambit | White | 3 → 6 | 82% → 100% | 23% → 24% (of 866) | 5.6 → 6.0 |
+| Caro-Kann | Black | 4 → 6 | 60% → 100% | 27% → 29% (of 1,329) | 4.0 → 5.5 |
+| Nimzo-Indian | Black | 4 → 6 | 66% → 96% | 38% → 38% (of 531) | 4.6 → 5.1 |
+| King's Indian | Black | 4 → 6 | 69% → 100% | 29% → 29% (of 531) | 5.4 → 6.6 |
+
+- **Reading it:** the book is now covered everywhere except the Nimzo-Indian's Catalan (3.Nf3 d5 4.g3, 4% of its book). The played numbers move less. Once the book runs out, Stockfish at club levels scatters over many moves, so most games still leave the course before a line ends, but later: the moves-prepared column shows it. The Caro-Kann gained most (2.Nf3 was 40% of its book and left the course at move 2). The London gained least. Its new 1…Nf6 line follows the book's 5…g6, but in play most opponents are past their preparation by then (it's cut off per game), and Stockfish often picks 5…Qb6 (32 games), 5…Bf5 (25) or 5…Bd7 (15) instead.
+- The numbers are for NeutroChess's opponents, not for people. They're what a player of this app meets.
+
+### Lines added, and why
+
+| Course | Line (name in the app) | Where it leaves the course's other lines, and its moves | Measured before |
+|---|---|---|---|
+| Italian | Petrov: 2…Nf6 | 2…Nf6 3.Nxe5 d6 4.Nf3 Nxe4 5.d4 d5 6.Bd3 Nc6 7.O-O Be7 8.Re1 | 18% of the book; 153 of 850 games left at move 2 |
+| Italian | Giuoco Piano: 10…Na5 | the Giuoco to 10.Qb3, then 10…Na5 11.Qa4+ c6 12.Bxd5 Qxd5 | the most common exit from the Giuoco line (14 games) |
+| Italian | Two Knights: 6…Bb6 | 3…Nf6 4.d3 Bc5 5.O-O d6 6.c3 Bb6 7.a4 a6 8.Bb3 O-O 9.Nbd2 | 13 games |
+| London | Against 1…Nf6 and 3…c5 | 1…Nf6 2.Bf4 d5 3.e3 c5 4.c3 Nc6 5.Nd2 g6 6.Ngf3 Bg7 7.dxc5 O-O 8.Nb3 | 8% of the book; 154 games |
+| London | Against …Qb6 after …Nc6 | the main line to 6.Ngf3, then 6…Qb6 7.Qb3 c4 8.Qc2 Bd7 9.e4 | 21 games |
+| Scotch Gambit | Petrov: 2…Nf6 3.d4 | 2…Nf6 3.d4 Nxe4 4.Bd3 d5 5.Nxe5 Nd7 6.Nxd7 Bxd7 7.O-O Bd6 8.c4 c6 9.cxd5 cxd5 10.Nc3 Nxc3 11.bxc3 O-O 12.Qh5 | 18% of the book; 159 games left at move 2 |
+| Scotch Gambit | Petrov: 3…exd4 | 2…Nf6 3.d4 exd4 4.e5 Ne4 5.Qxd4 d5 6.exd6 Nxd6 7.Bd3 Nc6 8.Qf4 g6 9.O-O Bg7 10.Re1+ | Black's other reply to 3.d4 |
+| Scotch Gambit | Against 4…Nf6 5.e5 Ne4 | 4…Nf6 5.e5 Ne4 6.O-O d5 7.exd6 Nxd6 8.Bb3 | 18 games |
+| Caro-Kann | 2.Nf3, and 6.g4 | 2.Nf3 d5 3.Nc3 Bg4 4.h3 Bxf3 5.Qxf3 e6 6.g4 d4 7.Ne2 c5 8.Bg2 Nc6 | 40% of the book; 488 of 1,329 games left at move 2 |
+| Caro-Kann | Advance: 8.Nxd4 | the Advance to 7…cxd4, then 8.Nxd4 Nxd4 9.cxd4 Ne7 10.Nc3 Nc6 | 16 games |
+| Nimzo-Indian | 2.Nf3, then 4.e3 | 2.Nf3 e6 3.c4 d5 4.e3 Be7 5.Nc3 O-O 6.Bd3 dxc4 7.Bxc4 c5 8.O-O a6 | 26% of the book; 123 of 531 games |
+| Nimzo-Indian | London: 2.Bf4 | 2.Bf4 d5 3.e3 c5 4.c3 Nc6 5.Nd2 e6 6.Ngf3 Bd6 7.Bg3 O-O 8.Bd3 b6 | 5% of the book; 28 games |
+| King's Indian | 2.Nf3, then 7.d5 | 2.Nf3 g6 3.c4 Bg7 4.Nc3 O-O 5.e4 d6 6.Be2 e5 7.d5 a5 8.Bg5 h6 9.Bh4 Na6 10.Nd2 Qe8 | 26% of the book; 134 games |
+| King's Indian | London: 2.Bf4 | 2.Bf4 g6 3.e3 Bg7 4.Nf3 O-O 5.Be2 d6 6.O-O c5 7.c3 Nc6 8.h3 Qb6 | 5% of the book; 19 games |
+
+- **Move orders are most of the gain.** 2.Nf3 in the Caro-Kann, Nimzo-Indian and King's Indian, and 2…Nf6 against the Italian and the Scotch Gambit, took players out of the course at move 2. Each new move-order line joins the course's own ideas where it can:
+  - The Caro-Kann's 2.Nf3 d5 3.Nc3 is the Two Knights line's position (its note says so). After 5…e6, 6.d4 is that line again, so the new line teaches the other plan, 6.g4 (see below).
+  - Against 2.Nf3 the Nimzo-Indian can't pin a knight that isn't on c3, so it plays …d5 (a Queen's Gambit Declined, like its line 4). The course's description says so.
+- **The Petrov is answered differently in the two 1.e4 e5 courses, on purpose.** The Italian takes the pawn (3.Nxe5), the main line. The Scotch Gambit is a d4 course, so it plays 3.d4. That measured lower (after 3.d4 the opponents scatter: 3…Nc6, 3…d6, then 5…Bd6 or 5…Bb4+), but teaching 3.Nxe5 there would repeat the Italian's line word for word. As in §35, each course teaches its own repertoire.
+- **Descriptions** were extended so a course still says what it's for: the Italian and Scotch Gambit "…then 2…Nc6 or 2…Nf6"; the King's Indian "1.d4, then 2.c4, 2.Nf3 or the London's 2.Bf4"; the Nimzo-Indian adds Nf3 and the London.
+
+### Checked by the engine (the rule in §32)
+
+- **The unit test passes for all 39 lines** at the review's 50,000 nodes. The 14 new lines, 249 plies, by course (your moves | the opponent's):
+
+  | Course | Your moves | The opponent's |
+  |---|---|---|
+  | Italian (3 lines) | 21 Book, 5 Best, 3 Excellent | 19 Book, 4 Best, 3 Excellent, 1 Inaccuracy |
+  | London (2) | 6 Best, 5 Book, 5 Excellent, 1 Good | 6 Best, 6 Excellent, 2 Book, 1 Good |
+  | Scotch Gambit (3) | 15 Book, 11 Best, 4 Excellent | 12 Book, 11 Best, 3 Excellent, 1 Good |
+  | Caro-Kann (2) | 7 Book, 7 Best, 4 Excellent | 8 Book, 6 Best, 2 Excellent, 1 Good, 1 Inaccuracy |
+  | Nimzo-Indian (2) | 6 Book, 6 Best, 4 Excellent | 8 Book, 7 Best, 1 Excellent |
+  | King's Indian (2) | 9 Book, 7 Excellent, 2 Best | 9 Book, 6 Excellent, 2 Best, 1 Good |
+
+- **The two Inaccuracies are the opponent's,** which the rule allows: 11…c6 in the 10…Na5 line (after it the review has White about +0.6), and 6.g4 in the Caro-Kann's 2.Nf3 line.
+- **6.g4 is a judgement call.** Probed 30 times per opponent after 5…e6, the opponents play 6.d4 41% (the Two Knights line, already taught), 6.h4 14%, 6.g4 10% and 6.g3 8%. 6.h4 is a little more common; I kept 6.g4 because it's a kingside pawn push a beginner needs a concrete answer to (…d4, then …c5 and …Nc6), and it's an Inaccuracy the course shows how to meet. 6.h4 is the first line to add next.
+
+### The brief's leads, checked against the measure
+
+- **Italian, 3…Bc5 4.c3 Nf6 beyond the Giuoco:** the measured exits were 10…Na5 (14 games), 9…Qe7+ (11), 9…Ne7 (11) and 10…Nce7 (10). 10…Na5 is added; 9…Qe7+ is rejected by the engine (below).
+- **2…d6 (Philidor):** 1 of 850 Italian games and 5 of 866 Scotch Gambit games, all Pip's. Not added.
+- **Giuoco 7…Nxe4:** 2 of 850. Not added.
+- **Caro-Kann 3.f3:** 1 of 1,329, and 4 more by 2.Nc3 d5 3.f3. Not added.
+- **King's Indian Averbakh (5.Be2 and 6.Bg5):** 1 of 531. Still clean (§35), still not added.
+- **One path per line:** kept. Every new line is a single path, and no position asks you for two different moves within a course (the unit test).
+- **The review's "Open the course" link** reads every line, the new ones included; the unit test that a game reaching each line's end links to that line passes for all of them.
+  - **Changed:** the new answers to the London (the Nimzo-Indian's and King's Indian's 2.Bf4 lines) share up to 15 plies with the London's own lines, so courses for both sides now hold the same positions. The link took the first course on a tie, so a Black player following the Nimzo-Indian's line was sent to the London ("it teaches White's side") until the last move. `findCourse` now takes the player's side and prefers a course for it; with two players, or where only the other side's course has the position, it's as before. Unit-tested both ways.
+
+### Rejected
+
+- **By the engine:**
+  - **Giuoco 9…Qe7+ 10.Qe2 Qxe2+ 11.Kxe2 Nxd5 12.Rhe1:** the review calls 11…Nxd5 a Blunder and the natural 12.Rhe1 another (it wants 12.Bxd5). Too sharp to teach as an answer.
+  - **Scotch Gambit 4…Qf6 5.O-O Bc5 6.c3:** 5…Bc5 is a Mistake and 6.c3 a Blunder by White. 4…Qf6 (15 games) stays uncovered.
+  - **London, 1…Nf6 with …g6, then 7.Bd3:** an Inaccuracy by White. The line takes 7.dxc5 instead, then guards the pawn with Nb3.
+  - **London, 5…Qb6 6.Qb3 c4 7.Qxb6:** an Inaccuracy by White (it wants 7.Qc2). The 1…Nf6 line follows the book's 5…g6 instead, and the course already had six lines.
+  - **London, …e6 and …Qb6, 7.Qb3 c4 8.Qxb6 axb6 9.e4:** 9.e4 is an Inaccuracy there. With 8.Qc2 Bd7, 9.e4 is Excellent; that's the line.
+  - **London, …Qb6 met by 7.Rb1:** after 7…Bd6 the review marks four moves in a row as Blunders or a Missed chance.
+  - **The 10…Na5 line to 13.O-O:** 25 plies, over the unit test's limit of 10 to 24; it ends at 12…Qxd5.
+- **By choice** (six lines per course: the Nimzo-Indian's screen, the longest, already scrolls about a third of a screen past the button):
+  - London 6…Nh5 (19 games), the Italian's 6…a6 (12) and 5…h6 (10) in the Two Knights, and 9…Ne7 (11) in the Giuoco: all engine-clean.
+  - King's Indian 7.dxe5 after 2.Nf3 (11 games): clean at 24 plies.
+  - Caro-Kann Advance 6.Be3 and 5.Be3: clean, fewer games than 8.Nxd4.
+  - Nimzo-Indian Catalan 4.g3 (13 games, 4% of the book), 2.Nf3 e6 3.e3 and 3.Bf4: clean. 3.c4 is the book's move, so it won.
+
+### Still not covered
+
+The biggest exits after this change, in games out of 200 per opponent:
+
+- **Italian:** Two Knights 6…a6 (12), Giuoco 9…Qe7+ (11) and 9…Ne7 (11), 5…h6 (10).
+- **London:** after 1…Nf6 …c5 …Nc6 5.Nd2: 5…Qb6 (32), 5…Bf5 (25), 5…Bd7 (15). After 1…d5 …e6 4.Nd2: 4…Bd7 (20), 5…Bd7 (20), 6…Nh5 (19), 5…a6 (18).
+- **Scotch Gambit:** 2…Nf6 3.d4 Nc6 (16), 4…Qf6 (15), 3…d5 (14), 4…Na5 (13).
+- **Caro-Kann:** after 2.Nf3 (or 2.Nc3) … 5…e6: 6.h4 (62) and 6.g3 (35); and the Two Knights' 7th moves other than 7.Bd3: 7.exd5 (47), 7.Bg5 (44), 7.e5 (26).
+- **Nimzo-Indian:** 2.Nf3 e6 3.e3 (32), 3.Bf4 (18), 3.Bg5 (13), and the Catalan (13).
+- **King's Indian:** 7.Be3 (21) and 7.dxe5 (11) in the 2.Nf3 order, the Bayonet 9.b4 (13).
+- **The weakest opponents** (Pip, Rosa) leave their small books early with moves no course would list (3…Nge7, 4…Rb8, 2.h3).
+- **The opponents' book was not regenerated.** `make-repertoire.mjs` reads the courses into the book, but it needs the Lichess archive, and a rebuild would also change what the opponents play. So `repertoire-data.js` is unchanged, and the opponents play exactly as before.
+
+### A finished course mustn't look failed
+
+- Added lines carry `added: true`. They come after the course's first lines, so line 1 is still line 1, and no line is renamed or reordered. The unit test pins the first lines' ids and order, and a digest of their moves.
+- `courseProgress` gains `earlier`: every line the course had before is learnt, and an added one isn't. Then:
+  - Home's Courses tab keeps the course's tick and reads "3 lines learnt · 3 new".
+  - The course screen reads "The first 3 lines are learnt. 3 new lines to learn." Each new line reads "New", with its count of moves ("New · 8 moves to learn" for the Petrov).
+  - The start button offers the first new line: "Learn · Petrov: 2…Nf6", "Italian Game · line 4 of 6". Lines due for a drill still come first.
+  - Learning every new line makes the course "Complete" again.
+- No dates: the state comes from the lines, not from when this shipped. Someone who learns the first three lines from now on sees the same thing. That's accepted: it's true, and it reads as progress.
+- Home's count "3 of 39 lines learnt" counts the new lines. That's a fact, not a failure.
+
+### Saves
+
+- **No format change.** Progress on a new line is a `course/line` entry like any other. A drill of a new line in progress is saved as before, with its moves.
+- **The release before this one** (`de67eaa`, built from git) loads saves written by this one (`course-lines-old.spec.js`): progress on the new lines, and a drill of one in progress. It resumes that drill from its saved moves, finishes it, records it, and leaves every other entry alone. It shows the Italian as Complete (it knows three lines).
+- **One limit, on rollback only:** if Next or Retry in the old release would start a new line (one queued by a drill), its `startLine` ignores line ids it doesn't know, so the button does nothing. The player can choose another line. Nothing is lost.
+
+### The notes
+
+- Every note was written for this change, in plain Australian English, for beginner to club level.
+- **Fit:** the e2e note test measures every note of every line in GitHub's fonts (`tools/runner-fonts.conf`). Four line summaries didn't fit at first and were shortened. The longest new pair shown together is 123 characters (10…Na5); the longest new summary 124.
+- **Claims checked on the board** with a script: what attacks, pins and guards what. It caught one false claim, now fixed: the London note at 6…Bg7 said the bishop "has left f8" so c5 was loose, but the f8 bishop never guarded c5 behind the e7 pawn. It now says "Nothing guards the pawn on c5."
+- **Not checked by anyone but me:** whether the plans are the best advice for a club player, for example "bring the queen to h5" in the Scotch Gambit's Petrov, or "…a5, …h6, …Na6 and …Qe8" against 7.d5. They're standard theory as I know it. No coach or strong player has read them.
+
+### Size
+
+`course.js` grows from 26,499 to 35,737 B (9,040 to 11,345 B gzip); `app.js` by 316 B (138 B gzip). The precache is the same 28 files, now 2,749,629 B (+9,554), or 1,525,128 B gzip (+2,443).

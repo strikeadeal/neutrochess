@@ -2,6 +2,38 @@
 
 What was checked, where, and what still needs a real iPhone. No iOS Simulator was available: the work was done in a Linux container, and the Simulator needs macOS and Xcode. So **nothing here was run on iOS itself.** The closest stand-ins were real WebKit on Linux (Playwright's WebKit 26.6, and WebKitGTK) and Chromium with iPhone emulation.
 
+## More lines in each opening course (DECISIONS.md §36)
+
+**Nothing here was run on an iPhone.** It was checked in Node (Stockfish's WASM build, as the app ships it) and in Playwright's Chromium with iPhone emulation at 393×852 with the 14 Pro's insets (`?debugsafe=59,34`), using `tools/runner-fonts.conf` so text is as wide as on GitHub's runner. WebKit is the pull request's GitHub Actions run.
+
+### Checked here (Node and Chromium)
+
+- **Coverage, before and after** (`tools/course-coverage.mjs`, 200 games per opponent per course): the table in DECISIONS §36. The "before" run used `main`'s `course.js`.
+- **Every move, by the app's own review** (`test/courses.test.mjs`): all 39 lines pass at the review's 50,000 nodes, the 14 new ones (249 plies) included. Your 128 new moves are Book, Best, Excellent or Good; the opponent's side has 2 Inaccuracies (11…c6 and 6.g4), which the rule allows. The per-course counts are in DECISIONS §36.
+- **The first lines are untouched:** a unit test pins each course's first line ids and order, and a digest of every first line's moves (the same digest as on `main`).
+- **A finished course isn't failed** (unit and e2e): with the Italian's first three lines learnt, its row keeps the tick and reads "3 lines learnt · 3 new"; the course reads "The first 3 lines are learnt. 3 new lines to learn."; each new line is "New"; the start button offers line 4. Learning all six makes it Complete.
+- **Existing progress kept** (`courses.spec.js`, new test): saves from before this change (a finished Italian, two other lines learnt, and a Caro-Kann drill five moves in with another line queued). Nothing is rewritten at launch; the drill resumes where it was, finishes clean, and changes only its own line; Next goes to the queued line; every other entry is byte for byte the same.
+- **The release before reads these saves** (`course-lines-old.spec.js`, new): `de67eaa` built from git, over saves with progress on new lines and a drill of a new line 18 plies in. It resumes and finishes that drill, records it, keeps every other entry, and shows the Italian as Complete.
+- **The review's course link** prefers the player's side where a White and a Black course share a position (unit test); the existing e2e link test passes.
+- **Notes fit** their three-line box at 393 and 375 pt in GitHub's fonts (the e2e note test, every note of every line). Four summaries were shortened to pass.
+- **Note claims on the board:** a script checked what each note says attacks, pins or guards what; one false claim was found and fixed (DECISIONS §36).
+- **Full suites** (`CI=1`, runner fonts): unit 118 of 118. Chromium e2e 177 passed and 1 flaky: the two-player handover frame check (`responsive.spec.js`), a known flake on main in this container (noted further down this file), which passed on retry. That run was before the review-link fix; after it, the course specs (`courses.spec.js`, `course-old.spec.js`, `course-lines-old.spec.js`) passed 20 of 20 and the unit suite 118 of 118. On GitHub (PR #41, commit `b30599a`): unit 118 of 118, Chromium 178 of 178, and WebKit 175 passed with 3 skipped (the offline reloads Playwright's WebKit can't do), with nothing flaky. The commit after `b30599a` only adds this line.
+- **Screenshots** at 393×852 with the 14 Pro's insets, in `review/courses/`: `393-14-longest` and `-15-longest-end` (the Nimzo-Indian, the longest course screen, at the top and scrolled to the end: nothing under the start button), `-16-finished-list` and `-17-finished-course` (the Italian finished before its new lines: the tick, "3 lines learnt · 3 new", and the new lines marked New). `-01`, `-02`, `-03`, `-10` and `-12` were retaken for the new counts.
+
+### What I couldn't verify
+
+- **Whether the notes teach well.** I wrote them from standard opening theory. The moves are engine-checked and the concrete claims are board-checked; the plans and advice are my judgement, and no coach or club player has read them.
+- **How real people play against these courses.** The coverage numbers are for NeutroChess's computer opponents; a human opponent will leave a course elsewhere.
+- **The Caro-Kann's 6.g4** is an Inaccuracy by White by the review: the line teaches the answer to a move the opponents choose about 1 time in 10 there. 6.h4 is a little more common (DECISIONS §36).
+- **WebKit** isn't installed here: its results are GitHub Actions' (above).
+
+### On your iPhone 14 Pro (about 5 minutes)
+
+- [ ] **Home → Courses.** If you'd finished a course before, its row keeps the tick and reads "3 lines learnt · 3 new" (or 2 new). Nothing you'd learnt shows as not learnt.
+- [ ] **Open the Nimzo-Indian** (the longest course). Scroll to the end: line 6 clears the start button, and the description reads whole at your text size.
+- [ ] **Learn one new line,** for example the Caro-Kann's "2.Nf3, and 6.g4". The notes fit the box, the board doesn't move, and Drill after Learn works as before.
+- [ ] **If you had a drill in progress** when you updated, it continues where it was.
+
 ## Two more courses: the Scotch Gambit and the King's Indian (DECISIONS.md §35)
 
 **Nothing here was run on an iPhone.** It was checked in Node (Stockfish's WASM build, as the app ships it) and in Playwright's Chromium with iPhone emulation, using `tools/runner-fonts.conf` so text is as wide as on GitHub's runner. WebKit is the pull request's GitHub Actions run.

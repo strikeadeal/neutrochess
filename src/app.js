@@ -381,7 +381,7 @@ function fillReport() {
   $('report-rows').innerHTML = `<tr class="acc"><th scope="row">Accuracy</th><td>${done ? pct(acc[me]).replace('%', '') : '…'}</td><td>${done ? pct(acc[me ^ 1]).replace('%', '') : '…'}</td></tr>`
     + CATEGORIES.map((k) => `<tr><th scope="row">${kicon(k)}${KIND[k][0]}</th><td>${count(k, me)}</td><td>${count(k, me ^ 1)}</td></tr>`).join('');
   // The game's opening, when a course has it (§32): the deepest position of the first 30 plies that's on a course line.
-  const f = game.fen === START_FEN ? findCourse(game.moves) : null, c = f && courseById(f.course), rc = $('report-course');
+  const f = game.fen === START_FEN ? findCourse(game.moves, 30, duo() ? null : game.color) : null, c = f && courseById(f.course), rc = $('report-course');
   rc.hidden = !c;
   if (!c) return;
   const sub = !duo() && game.color === c.side ? 'Open the course' : `Open the course (it teaches ${sideName(c)}’s side)`;
@@ -1220,11 +1220,12 @@ function renderCourseHome() {
   $('course-status').textContent = sum('due') ? `${plural(sum('due'), 'line')} due for a drill.` : sum('learnt') ? `${sum('learnt')} of ${sum('lines')} lines learnt. Nothing due today.` : `${COURSES.length} courses. Learn a line, then drill it.`;
   const rowsFor = (kind) => COURSES.filter((x) => x.kind === kind).map((x) => {
     const p = ps[COURSES.indexOf(x)], moves = courseDescription(x);
-    const prog = p.complete ? `Complete${p.due ? ` · ${p.due} due` : ''}` : p.started ? `${p.learnt} of ${p.lines} lines learnt${p.due ? ` · ${p.due} due` : ''}` : `${p.lines} lines · not started`;
-    return `<li><button class="rung course-row${p.complete ? ' climbed' : ''}" data-course="${x.id}" aria-label="${x.name}, for ${sideName(x)}: ${moves}. ${prog}.">`
+    const due = p.due ? ` · ${p.due} due` : '', won = p.complete || p.earlier; // a course finished before lines were added keeps its check (§36)
+    const prog = p.complete ? `Complete${due}` : p.earlier ? `${p.learnt} lines learnt${p.fresh ? ` · ${p.fresh} new` : ''}${due}` : p.started ? `${p.learnt} of ${p.lines} lines learnt${due}` : `${p.lines} lines · not started`;
+    return `<li><button class="rung course-row${won ? ' climbed' : ''}" data-course="${x.id}" aria-label="${x.name}, for ${sideName(x)}: ${moves}. ${prog}.">`
       + `<span class="thumb" aria-hidden="true">${thumb(keyPosition(x).board, x.side === 'b')}</span>`
       + `<span class="rung-text"><span class="rung-name">${x.name}</span><small>${sideName(x)} · ${moves}</small><small class="cr-prog">${prog}</small></span>`
-      + (p.complete ? '<i class="rung-won" aria-hidden="true"></i>' : p.due ? `<b class="rung-next" aria-hidden="true">${p.due} due</b>` : '') + '</button></li>';
+      + (won ? '<i class="rung-won" aria-hidden="true"></i>' : p.due ? `<b class="rung-next" aria-hidden="true">${p.due} due</b>` : '') + '</button></li>';
   }).join('');
   $('course-list').innerHTML = rowsFor('opening');
   $('middlegame-list').innerHTML = rowsFor('middlegame');
@@ -1235,8 +1236,10 @@ function renderCourses() {
   back.setAttribute('aria-label', `Back to ${coursesFrom.toLowerCase()}`);
   $('courses-title').textContent = c.name;
   const p = courseProgress(data, c, now), moves = courseDescription(c);
-  const status = p.complete ? `Complete: all ${p.lines} lines learnt.${p.due ? ` ${plural(p.due, 'line')} due for a drill.` : ''}`
-    : p.started ? `${p.learnt} of ${p.lines} lines learnt.${p.due ? ` ${plural(p.due, 'line')} due for a drill.` : ''}` : `${p.lines} lines. Learn one, then drill it from memory.`;
+  const due = p.due ? ` ${plural(p.due, 'line')} due for a drill.` : '';
+  const status = p.complete ? `Complete: all ${p.lines} lines learnt.${due}`
+    : p.earlier ? `The first ${c.lines.filter((l) => !l.added).length} lines are learnt.${p.fresh ? ` ${plural(p.fresh, 'new line')} to learn.` : ''}${due}`
+    : p.started ? `${p.learnt} of ${p.lines} lines learnt.${due}` : `${p.lines} lines. Learn one, then drill it from memory.`;
   const rows = c.lines.map((l, i) => {
     const st = lineState(data, lineKey(c.id, l.id), now), r = readLine(c, l), mine = courseCount({ fen: r.fen, color: c.side, cs: { uci: r.uci } }, 0)[1];
     const small = st.state === 'new' ? `New · ${plural(mine, 'move')} to learn` : !st.done ? 'Played through · drill it to learn it'
