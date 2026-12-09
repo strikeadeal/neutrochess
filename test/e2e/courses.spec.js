@@ -35,7 +35,7 @@ test('open a course, learn a line, drill it, get corrected, finish, and see the 
   await expect(page.locator('#home')).toHaveClass(/open/);
   await expect(page.locator('#tab-puzzle')).toHaveAttribute('aria-selected', 'true');
   await page.click('#tab-courses'); // Courses is its own tab (§34)
-  await expect(page.locator('#course-status')).toHaveText('6 opening courses. Learn a line, then drill it.');
+  await expect(page.locator('#course-status')).toHaveText('7 courses. Learn a line, then drill it.');
   await expect(page.locator('#course-list .rung-name')).toHaveText(['Italian Game', 'London System', 'Scotch Gambit', 'Caro-Kann Defence', 'Nimzo-Indian Defence', 'King’s Indian Defence']);
   await page.click('[data-course="italian"]');
   await expect(page.locator('#courses')).toHaveClass(/open/);
@@ -303,3 +303,42 @@ test('reduced motion, and the keys a line doesn\'t have: no Undo, Resign or engi
   await expect(page.locator('#opt-report')).toBeDisabled();
   expect(await page.evaluate(() => localStorage.getItem('neutrochess:v1:game'))).toBeNull();
 });
+
+test('Middlegame Plans starts from a set board, resumes, drills and continues into a game', async ({ page }) => {
+  await seed(page, null, settings({ mode: 'course', opp: 'rosa' }));
+  await page.goto('./');
+  await page.click('[data-course="plans"]');
+  await expect(page.locator('#courses-title')).toHaveText('Middlegame Plans');
+  await expect(page.locator('#courses-body .line-item')).toHaveCount(3);
+  await page.click('[data-line="rook"]');
+  const start = await cs(page);
+  expect(start.fen).toContain(' w - - 4 12');
+  await expect(page.locator('#course-note')).toContainText('Rfe1');
+  await playRight(page);
+  await expect.poll(async () => (await cs(page)).moves.length).toBe(2);
+  await page.reload();
+  await expect.poll(async () => (await cs(page))?.moves).toEqual(['f1e1', 'd5b6']);
+  await playLine(page);
+  await page.click('#btn-next');
+  await expect(page.locator('#opp-rating')).toHaveText('Drill');
+  expect((await cs(page)).fen).toBe(start.fen);
+  await playLine(page);
+  expect((await progress(page)).lines['plans/rook'].done).toBeGreaterThan(0);
+  await page.click('#btn-here');
+  await expect(page.locator('#opp-name')).toHaveText('Rosa');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('neutrochess:v1:game')).data);
+  expect(saved).toMatchObject({ fen: start.fen, from: { by: 'course', ply: 13 } });
+});
+
+for (const [line, first, count] of [['wing', 'a1c1', 11], ['tempo', 'f2f4', 14]]) {
+  test(`Middlegame Plans: play through ${line} from its own position`, async ({ page }) => {
+    await seed(page, null, settings({ mode: 'course' }));
+    await page.goto('./');
+    await page.click('[data-course="plans"]');
+    await page.click(`[data-line="${line}"]`);
+    expect((await cs(page)).uci[0]).toBe(first);
+    await playLine(page);
+    expect((await cs(page)).moves).toHaveLength(count);
+    await expect(page.locator('#course-note')).toContainText('Remember');
+  });
+}
