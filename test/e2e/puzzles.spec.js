@@ -281,7 +281,11 @@ test('help: the nudge, the piece, the move and the solution, each announced and 
 });
 
 test('quitting and resuming mid-puzzle: a reload, a reply that was due, Home and back, and the game in progress is kept', async ({ page }) => {
+  // WebKit reports an interrupted Stockfish WASM download as a CORS error. Wait for
+  // the UCI handshake before each move, so the reload still interrupts the reply or verdict.
+  const ready = () => page.waitForFunction(() => window.__nc.engineReady());
   await open(page, BACKRANK3, { game: savedGame({ opp: 'pip', moves: ['d2d4'] }) });
+  await ready();
   await input(page, 'c1c8', 'click');
   await yourMove(page);
   await page.reload(); // killed mid-puzzle: it comes back exactly where it was
@@ -290,11 +294,13 @@ test('quitting and resuming mid-puzzle: a reload, a reply that was due, Home and
   await expect(page.locator('#feedback')).toContainText('Rc8+');
   await heard(page, /^Puzzle, rated 451\. White to play: mate in 3\. Your move\.$/);
   // Killed with the opponent's reply still to come: it plays after the reload.
+  await ready();
   await input(page, 'c8d8', 'click');
   await page.reload();
   await yourMove(page);
   expect((await puz(page)).moves).toEqual(BACKRANK3.line.slice(0, 5));
   // A wrong move (waiting for its verdict, or judged and about to be taken back) is gone after a reload.
+  await ready();
   await input(page, 'd8d7', 'click');
   await page.reload();
   await yourMove(page);

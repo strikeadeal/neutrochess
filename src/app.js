@@ -2875,6 +2875,7 @@ function exposeForTests() {
       });
     },
     facing: () => (game && !spinning && !turnTimer ? 'wb'[bottomSide()] : null), // the colour at the bottom, once settled
+    engineReady: () => engine.engine?.chain.then(() => true) ?? false,
     failEngine: () => engine.fail('timeout'), // the watchdog firing
     puzzle: () => (puzzled() ? { ...game.pz, fen: game.fen, moves: [...game.moves], judging: !!judging, flipped: flipped() } : null),
     // Story (§24): the game on screen, progress, the card showing; and ending the Story game on screen with a given result.
