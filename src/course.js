@@ -1,4 +1,4 @@
-// Courses (DECISIONS §32): the opening courses, reading their lines, and the drill schedule. No DOM and no engine:
+// Courses (DECISIONS §32): the courses, reading their lines, and the drill schedule. No DOM and no engine:
 // unit-tested in Node (test/courses.test.mjs also checks every move with the review's engine and categories).
 //
 // A course is a few lines for one side. A line is move text with notes in braces, each note about the move just before
@@ -208,6 +208,47 @@ Ne7 {The knight heads for the kingside.} 9.Ne1 {White’s knight is on its way t
       },
     ],
   },
+  {
+    id: 'plans', kind: 'middlegame', side: 'w', name: 'Middlegame Plans', topic: 'Piece activity and pawn breaks',
+    about: 'Find a plan after the Italian Game, the King’s Indian and the London System.',
+    lines: [
+      {
+        id: 'rook', name: 'Activate a rook',
+        fen: 'r1bq1rk1/ppp1nppp/8/3n4/2BP4/1Q3N2/PP1N1PPP/R4RK1 w - - 4 12',
+        pgn: `12.Rfe1 {The e-file is open. Use the f-rook so the other rook can still come to c1 or d1.} Nb6
+13.Bf1 {Save the bishop from the knight on b6. From f1 it guards g2.} Be6
+14.Qc2 {Step out of the bishop’s attack and aim along the diagonal towards h7.} Nc6
+15.Ne4 {Bring the d2-knight to the centre. The rook on e1 guards it.} Bd5
+16.Re3 {Lift the rook behind the knight. If the bishop takes on e4, the rook can recapture.} Nb4
+17.Qd2 {The knight attacks your queen. Move it to d2 and attack the knight in return.} Bxe4
+18.Rxe4 {Take back. From e4 your rook now defends the isolated pawn on d4.}`,
+        end: 'An open file is a route into the game. The rook went from f1 to e1, then up to e3 to support the knight and finally to e4.',
+      },
+      {
+        id: 'wing', name: 'Break on the queenside',
+        fen: 'r1bq1rk1/pp2n1bp/2pp1np1/3Ppp2/2P1P3/2NN1P2/PP1BB1PP/R2Q1RK1 w - - 0 13',
+        pgn: `13.Rc1 {The centre is blocked. Put a rook behind the c-pawn before opening the queenside.} f4
+14.Be1 {From e1 the bishop can reach f2 to help defend your king.} g5
+15.a4 {Prepare a5. Black is advancing towards your king, so make threats on the other wing.} b6
+16.b4 {Control c5 and prepare to open a file with a pawn exchange.} c5
+17.a5 {Black closed the c-file. Attack the base of the pawn chain on b6 instead.} Ng6
+18.Nb5 {Attack d6. Black’s c-pawn has moved past the square where it could chase your knight.}`,
+        end: 'In a closed centre, look to the wings. When Black blocked one route with …c5, a5 attacked b6 and the knight gained b5.',
+      },
+      {
+        id: 'tempo', name: 'Develop with tempo',
+        fen: 'r1bq1rk1/pp3p1p/5np1/2ppb3/7B/2PBP3/PP1N1PPP/R2QK2R w KQ - 0 12',
+        pgn: `12.f4 {Attack the bishop on e5. Next, bring your queen to f3 to support the pawn.} Bb8
+13.Qf3 {Develop the queen behind the f-pawn. The bishop on h4 pins the knight to Black’s queen.} Qb6
+14.Bxf6 {The knight is free to move. Take it now to draw the queen to f6.} Qxf6
+15.O-O-O {Castle long. Your king leaves the centre and your rook comes to d1 in one move.} d4
+16.Ne4 {Attack the queen on f6 while moving the knight to a central square.} Qc6
+17.Bc4 {Clear d3 for the rook and point the bishop at f7.} Bg4
+18.Qxg4 {Take the bishop that attacks your queen. Black can take the knight, so count both captures.} Qxe4`,
+        end: 'Look for a move that improves a piece and makes a threat. Ne4 centralised the knight while forcing Black to deal with the attack on the queen.',
+      },
+    ],
+  },
 ];
 
 export const courseById = (id) => COURSES.find((c) => c.id === id) || null;
@@ -308,6 +349,7 @@ export function findCourse(ucis, plies = 30) {
   if (!index) {
     index = new Map();
     for (const c of COURSES) for (const l of c.lines) {
+      if (c.kind !== 'opening') continue;
       // A game is in the course once it reaches the course's key moves (1.e4 e5 2.Nf3 Nc6 3.Bc4, not just 1.e4), or for
       // a line that leaves them early (the Nimzo course's 3.Nf3), one move after it leaves.
       const r = readLine(c, l), p = new Position(r.fen), k = c.key.split(' '), d = k.findIndex((s, i) => r.sans[i] !== s);

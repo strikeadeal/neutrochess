@@ -56,7 +56,7 @@ async function faults(uci, side, fen = START_FEN) {
 test('every course line is legal, has no game-ending position on the way, and its notes belong to moves', () => {
   let lines = 0, notes = 0;
   for (const c of COURSES) {
-    assert.ok(['w', 'b'].includes(c.side) && c.kind === 'opening' && c.lines.length >= 3, c.id);
+    assert.ok(['w', 'b'].includes(c.side) && ['opening', 'middlegame'].includes(c.kind) && c.lines.length >= 3, c.id);
     for (const l of c.lines) {
       const r = parseLine(l.pgn, l.fen); // throws on an illegal move or a note with no move before it
       lines++;
@@ -69,6 +69,11 @@ test('every course line is legal, has no game-ending position on the way, and it
       assert.ok(l.end && l.end.length <= 160, `${c.id}/${l.id}: summary`);
       assert.ok(r.notes.some(Boolean), `${c.id}/${l.id} has notes`);
       // A game that reaches the end of the line is linked back to it from the review.
+      if (c.kind === 'middlegame') {
+        assert.ok(l.fen && l.fen !== START_FEN);
+        assert.ok(r.notes.every((note, i) => i % 2 || note), 'explain each White move');
+        continue;
+      }
       assert.deepEqual(findCourse(r.uci, 99), { course: c.id, line: l.id, ply: r.uci.length }, `${c.id}/${l.id} is found from a game`);
     }
     assert.ok(c.about.length <= 320, `${c.id}: introduction`);

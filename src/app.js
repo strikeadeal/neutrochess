@@ -1191,7 +1191,13 @@ function openCourses(id = null) {
   coursesFrom = homeOpen ? 'Home' : 'Game';
   openSub('courses');
 }
-const keyPosition = (c) => { const p = new Position(); for (const t of c.key.split(' ')) p.make(p.moveFromSan(t)); return p; };
+function keyPosition(c) {
+  if (c.kind === 'middlegame') return new Position(c.lines[0].fen);
+  const p = new Position();
+  for (const t of c.key.split(' ')) p.make(p.moveFromSan(t));
+  return p;
+}
+const courseDescription = (c) => c.topic || moveText(c.key.split(' '));
 const sideName = (c) => (c.side === 'w' ? 'White' : 'Black');
 function stepOf(c, data, now) { // what the course's button starts: [label, sub, go]
   const cur = (() => { const s = coursed() ? game : store.loadGame('course').game; return s && s.cs && !s.cs.done && s.cs.course === c.id ? s : null; })();
@@ -1211,22 +1217,24 @@ function courseFoot() { const [label, sub, go] = stepOf(courseTarget(), courseDa
 // Home's Courses tab: what's due, and the courses, each opening its lines on the Courses screen.
 function renderCourseHome() {
   const data = courseData(), now = Date.now(), ps = COURSES.map((c) => courseProgress(data, c, now)), sum = (k) => ps.reduce((a, p) => a + p[k], 0);
-  $('course-status').textContent = sum('due') ? `${plural(sum('due'), 'line')} due for a drill.` : sum('learnt') ? `${sum('learnt')} of ${sum('lines')} lines learnt. Nothing due today.` : `${COURSES.length} opening courses. Learn a line, then drill it.`;
-  $('course-list').innerHTML = COURSES.filter((x) => x.kind === 'opening').map((x) => {
-    const p = ps[COURSES.indexOf(x)], moves = moveText(x.key.split(' '));
+  $('course-status').textContent = sum('due') ? `${plural(sum('due'), 'line')} due for a drill.` : sum('learnt') ? `${sum('learnt')} of ${sum('lines')} lines learnt. Nothing due today.` : `${COURSES.length} courses. Learn a line, then drill it.`;
+  const rowsFor = (kind) => COURSES.filter((x) => x.kind === kind).map((x) => {
+    const p = ps[COURSES.indexOf(x)], moves = courseDescription(x);
     const prog = p.complete ? `Complete${p.due ? ` · ${p.due} due` : ''}` : p.started ? `${p.learnt} of ${p.lines} lines learnt${p.due ? ` · ${p.due} due` : ''}` : `${p.lines} lines · not started`;
     return `<li><button class="rung course-row${p.complete ? ' climbed' : ''}" data-course="${x.id}" aria-label="${x.name}, for ${sideName(x)}: ${moves}. ${prog}.">`
       + `<span class="thumb" aria-hidden="true">${thumb(keyPosition(x).board, x.side === 'b')}</span>`
       + `<span class="rung-text"><span class="rung-name">${x.name}</span><small>${sideName(x)} · ${moves}</small><small class="cr-prog">${prog}</small></span>`
       + (p.complete ? '<i class="rung-won" aria-hidden="true"></i>' : p.due ? `<b class="rung-next" aria-hidden="true">${p.due} due</b>` : '') + '</button></li>';
   }).join('');
+  $('course-list').innerHTML = rowsFor('opening');
+  $('middlegame-list').innerHTML = rowsFor('middlegame');
 }
 function renderCourses() {
   const data = courseData(), now = Date.now(), c = courseById(cview) || courseTarget(data, now), back = $('courses').querySelector('[data-back]');
   back.querySelector('span').textContent = coursesFrom;
   back.setAttribute('aria-label', `Back to ${coursesFrom.toLowerCase()}`);
   $('courses-title').textContent = c.name;
-  const p = courseProgress(data, c, now), moves = moveText(c.key.split(' '));
+  const p = courseProgress(data, c, now), moves = courseDescription(c);
   const status = p.complete ? `Complete: all ${p.lines} lines learnt.${p.due ? ` ${plural(p.due, 'line')} due for a drill.` : ''}`
     : p.started ? `${p.learnt} of ${p.lines} lines learnt.${p.due ? ` ${plural(p.due, 'line')} due for a drill.` : ''}` : `${p.lines} lines. Learn one, then drill it from memory.`;
   const rows = c.lines.map((l, i) => {
@@ -2680,7 +2688,7 @@ function wire() {
   $('go-settings').addEventListener('click', () => openSub('settings'));
   for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', () => closeSub());
   // Courses (§32): Home's Courses tab lists them (§34); a course opens its lines on the Courses screen.
-  $('course-list').addEventListener('click', (e) => { const b = e.target.closest('button[data-course]'); if (b) openCourses(b.dataset.course); });
+  $('course-setup').addEventListener('click', (e) => { const b = e.target.closest('button[data-course]'); if (b) openCourses(b.dataset.course); });
   $('continue-course').addEventListener('click', resumeCourse);
   $('courses-play').addEventListener('click', () => { const go = coursesGo; if (go) fromCourses(go); });
   $('courses-body').addEventListener('click', (e) => {
