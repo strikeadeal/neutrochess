@@ -53,7 +53,7 @@ test('judge: each move\'s score for the mover, side by side (a mate is MATE - 1,
 });
 
 test('stop: the search in progress is dropped, and the next request is answered', async () => {
-  const slow = ask(START_FEN, { level: 8 });
+  const slow = ask(START_FEN, { level: 8 }, ['a2a3']); // outside the repertoire
   setTimeout(() => e.stop(), 50);
   const t0 = Date.now();
   await assert.rejects(slow, (x) => x === 'cancelled');
@@ -62,7 +62,7 @@ test('stop: the search in progress is dropped, and the next request is answered'
 });
 
 test('the same request gives the same move on any machine: searches are limited by nodes and depth, not time', async () => {
-  const other = nodeEngine(), moves = ['e2e4', 'c7c5', 'g1f3', 'd7d6'];
+  const other = nodeEngine(), moves = ['e2e4', 'c7c5', 'g1f3', 'a7a6'];
   for (const level of [6, 7]) { // limited by depth, and by nodes, with time caps far away
     seedRandom(5); const a = await e.request({ game: 'same', fen: START_FEN, moves, opts: { level } });
     seedRandom(5); const b = await other.request({ game: 'same', fen: START_FEN, moves, opts: { level } });

@@ -64,6 +64,9 @@ A chess game for iPhone that you install from Safari. Play eight computer oppone
 
 ### Opponents
 
+In casual and Story games, each opponent has a weighted opening repertoire. Pip knows 1–2 full moves and Neutro knows up to 16, depending on the line. Stockfish takes over as soon as the game leaves the repertoire or the opponent reaches their preparation limit. Hints, puzzle judging and reviews use Stockfish independently.
+
+
 | | Opponent | Rating* | Style |
 |---|---|---|---|
 | 1 | Pip | ~200 | Just learned the moves; hangs pieces, often misses mate-in-1 |
@@ -73,7 +76,7 @@ A chess game for iPhone that you install from Safari. Play eight computer oppone
 | 5 | Tomasz | ~1100 | Patient, positional |
 | 6 | Aiko | ~1500 | Sharp tactician |
 | 7 | Dr. Ofori | ~2000 | Converts small edges |
-| 8 | Neutro | ~2700 | Stockfish at full strength |
+| 8 | Neutro | ~2700 | Deep preparation, then full-strength Stockfish |
 
 Story mode adds two players between them, only on the ladder: **Ines** (~1750, the club captain: solid in defence, quick on the counter) between Aiko and Dr. Ofori, and **Emil** (~2250, the club champion: plays the whole board) between Dr. Ofori and Neutro. [DECISIONS.md §24](DECISIONS.md#24-story-mode-the-club-ladder) has their calibration.
 
@@ -146,6 +149,7 @@ Layout tests depend on font widths. If a layout test passes locally and fails in
 - **`tools/home-shots.mjs`:** Home screenshots (first launch, each tab, Records, Settings, a game and a puzzle in progress, Home over each, Options) at SE, 393×852 and Pro Max, with normal and large text, in Playwright's WebKit, into `review/home/after/`; `--before` for the build before the redesign.
 - **`tools/duo-shots.mjs`:** pass-and-play screenshots (start, each player to move, a handover mid-turn, check, mate, result card, review) at SE and Pro Max sizes, into `review/duo/`.
 - **`tools/review.mjs`:** every screen and moment from the redesign brief, at iPhone SE, 393×852 and Pro Max sizes, plus short recordings. `--frames` takes WebKit stills from its compositor (see VERIFICATION.md for why); `--moments=20,21,22,23` picks moments (those are the post-game review and move feedback, in `review/key-moments/`).
+- **`tools/make-repertoire.mjs`** builds the offline playing book from curated lines, the app’s opening courses and the [January 2013 Lichess rated archive](https://database.lichess.org/standard/lichess_db_standard_rated_2013-01.pgn.zst) (CC0). Run `zstdcat lichess_db_standard_rated_2013-01.pgn.zst | node tools/make-repertoire.mjs`. Forks use counts by the moving player’s rating (under 1400, 1400–1899, 1900+), smoothed with pooled counts. Replies to 1.e4 and Dr. Ofori’s Petrov preference use hand-tuned weights. The ratings predate this change.
 - **`tools/make-book.mjs`:** rebuilds `src/book.js`, the review's opening book, from a clone of lichess-org/chess-openings (CC0).
 - **`tools/playthrough.mjs`:** plays complete games through the UI only, across opponents, themes, touch or VoiceOver-style input, and reduced motion.
 - **`tools/webkit-check.mjs`:** repeats the responsiveness and offline checks in real WebKit (WebKitGTK), pinned to one CPU core shared with a busy loop.
