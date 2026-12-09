@@ -17,7 +17,11 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 - **The notes fit:** every note of every line, the new ones included, fits its three-line box at 393×852 and 375×667 in GitHub's fonts. The longest new pair is 111 characters.
 - **Layout with six courses:** Home's Courses tab and the course screens at SE and 393×852, with and without large text (AX1): nothing clipped, every control reachable and at least 44 px.
 - **Specs run before the full suite** (courses, home, nav and the previous release over course saves): 43 of 43.
-- **Full suites:** @SUITES@
+- **Full suites:** all pass.
+  - Here (`CI=1`, runner fonts): unit 112 of 112, Chromium 173 of 173.
+  - On GitHub (PR #38, commit f960432): unit 112 of 112, Chromium 173 of 173, and WebKit 169 passed with 3 skipped (offline reloads Playwright's WebKit can't do).
+  - WebKit also had 1 flaky test: board.spec's SE hit test (black), the first test in the run. It failed only on a console error (WebKit refused `stockfish-19-lite-single.js` "due to access control checks"), then passed on retry.
+  - That error isn't in the previous 11 CI runs. This change doesn't touch the board, the engine or how it loads, but I couldn't find the cause: WebKit isn't installed here.
 - **Size:** only `course.js` changes, +5,671 B (+1,552 B gzip). Same 27 precache files.
 - **Screenshots** at 393×852 with the 14 Pro's insets, in `review/courses/`: `393-02` (the list, six courses), `-10` the Scotch Gambit, `-11` Learn before 6.Bxf7+, `-12` the King's Indian, `-13` Learn before 10…f5.
 
