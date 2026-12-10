@@ -2045,3 +2045,49 @@ Counted as in §23 and §34: "from Home" starts on Home (the hub, after this cha
 - **Making the ten portraits in Story's strip buttons.** Ten 44 pt targets don't fit in 361 pt. The room's plates and the ladder are the buttons.
 - **Bar labels that grow with large text.** They wouldn't fit six across; iOS's tab bars don't grow either.
 - **Remembering the chosen module across launches.** It would need a new value in `settings.mode` or a new key, and launch now opens Home anyway.
+
+### As built (measured at the end)
+
+**Where it differs from the plan above, and why:**
+
+- **Story's strip marks the climbed rungs with a brass ring, not a tick.** At 28 pt a tick badge overlapped the next portrait; a ring reads at that size. The next rung is drawn larger (38 pt) with a thicker ring, the rungs ahead are greyed, the boss ahead has a steel ring, and each room's door is a gap.
+- **The puzzle row in Up next** shows Puzzle of the day until today's is solved, even while another puzzle is in Continue: today's is a different puzzle, and it's the row most worth a tap. Once it's solved the row reads "Start a puzzle" (the button's own words, not the planned "Next puzzle"), and only then does a puzzle in progress hide it.
+- **The Story row also goes once the story is complete:** there's no next rung, and the replays are in Story.
+- **The chosen bar item's brass mark is on its top edge,** not under its label as the mock-up drew it: at the foot it sat beside the home indicator and read as part of it.
+- **"Update ready" also shows on the bar's Home** while you're in a module. Settings, which carries the dot, is only on Home's hub now; `offline.spec.js` found the dot out of sight.
+- **VoiceOver names the Computer item "Computer",** not "Computer, Aiko" as planned. A tab's name shouldn't change with a set-up choice; the opponent is read by the line-up and by the button.
+- **Home's hub is built in the background** 1.2 s after a launch that opens on a game. Measured first: the first open of Home after launch ran 105–127 ms of script at 4× CPU in Chromium (main: about 50 ms), most of it drawing the hub's portrait and boards for the first time. Built in advance, that open takes 25–37 ms, less than main's; later opens are 20–30 ms either way.
+- **The header's fit check** (a forced layout, about 25 ms at 4×) runs on resize, and on returning to the hub after a resize, instead of on every hub redraw.
+- **A module resets its scroll position before it's redrawn,** not after. After the redraw, setting it forced a full layout inside the tap. Squeezed WebKit (below) showed the switch at 56–122 ms against main's 1–53; done first, it's 1–33 ms.
+- **Every redraw of an open hub keeps your place.** When another tab saves, or the puzzle set arrives for Puzzle of the day's board, the redraw goes through the same code as the Continue rows (§25), which holds what you're reading still. The first version redrew Up next directly, and the page jumped 24 pt in WebKit. Chromium's scroll anchoring had hidden that, so Home now turns scroll anchoring off and both engines behave the same.
+- **After an update installs from the result card's New opponent,** the app reloads onto Home, not Computer: one extra tap, once per update. Accepted (carrying the module across the reload would need a saved value, which this change avoids).
+
+**Tap counts:** every "after" number in the table above was walked by tap in `nav.spec.js` and came out as planned. That's 11 tests: the four resume rows and back from a puzzle; the last computer set-up from Home whatever was last, and a rematch; a different opponent at launch, from a game and from the result card; two players, a puzzle, and colour and feedback at launch; today's puzzle from a game and in Puzzles; a puzzle once today's is solved; a setting and Records; Story's next rung, the climb strip and replays; Courses from a game and a chosen line; Courses at launch; Start from a position in each module that has it. The "before" column is §34's, whose `nav.spec.js` passed on `main` before this change.
+
+**Layout at 393×852 with the 14 Pro's insets** (`home.spec.js` checks these at SE, 393×852 and with large text):
+
+- The bar's six items are 65.5 pt wide by 68 pt tall ("Two players" takes two lines). They end at 818 pt, so the 34 pt home indicator below them is clear.
+- The pinned button is 686–739 pt, 10 pt above the bar. Home's scroll view ends at the button's top edge, so nothing scrolls behind the button or the bar.
+- The button and the bar take 166 pt together, 19.5% of the screen. With large text (AX1) the button grows to 75 pt and the bar stays the same.
+
+**The first tap after opening Home or switching modules** (`responsive.spec.js`, new test). Home is opened from a game. Then, for each of the six bar items in turn: switch to it, and at once make a tap inside it. The taps are an opponent, a colour, The Ladder, a difficulty, a course, and Settings. Each answer is timed from the click to the attribute or screen it changes.
+
+- **Chromium at 4× CPU** (the gate in CI):
+  - Answers in 5–63 ms: opening Home 29–63, Records from Home 16–50, a module switch 6–30, the first tap in the module 5–23.
+  - Worst input delay 17 ms; longest main-thread gap 134 ms.
+  - Budgets: 100 ms for an answer, 250 ms for a gap.
+  - The test also logs the next frame after each tap: 14–128 ms. The ones over 100 are full screens sliding in (a course, Records). Main's tests never timed frames, so it's logged, not gated.
+- **WebKit, squeezed:** Playwright's WebKit and its test runner on one core shared with a busy loop (`taskset`), budgets strict. This build and `main` were run alternately, twice each; `main` ran the same test without the Home item. Answer, then next frame, in ms:
+
+  | | This build | `main` |
+  |---|---|---|
+  | Open Home from a game | 53–66 / 189–205 | 106–160 / 201–291 |
+  | Records, first tap on Home | 19–26 / 162–166 | 76–113 / 305–408 |
+  | Switch to Computer, Two players | 1–9 / 90–102 | 13–20 / 88–127 |
+  | Switch to Story, Puzzles | 3–16 / 116–251 | 6–25 / 148–561 |
+  | Switch to Courses | 25–33 / 108–137 | 46–51 / 140–159 |
+  | First tap in a module (opponent, colour, difficulty) | 1–14 / 21–74 | 1–67 / 18–221 |
+  | Opening The Ladder, or a course, from its module | 17–288 / 186–500 | 14–391 / 482–650 |
+
+  Neither build meets 100 ms everywhere under this squeeze, which roughly emulates a much slower device than an A16 (VERIFICATION.md, "Checked in real WebKit"); how much slower isn't measured. This build is as fast as `main` or faster at every step. The slow cases are the same in both: a full screen sliding in, and one stall of 0.3–0.6 s per run, at a different step each time, which VERIFICATION has recorded before for squeezed WebKit. On GitHub, WebKit runs unsqueezed with a 1 s dead-button limit, as for every timing test in `responsive.spec.js`.
+- **Idle Home** requests no animation frame and runs no animation over a second.

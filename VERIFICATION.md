@@ -2,6 +2,74 @@
 
 What was checked, where, and what still needs a real iPhone. No iOS Simulator was available: the work was done in a Linux container, and the Simulator needs macOS and Xcode. So **nothing here was run on iOS itself.** The closest stand-ins were real WebKit on Linux (Playwright's WebKit 26.6, and WebKitGTK) and Chromium with iPhone emulation.
 
+## Home as five modules (DECISIONS.md §37)
+
+**Nothing here was run on an iPhone.** It was checked in Playwright's Chromium (iPhone 13 emulation, 4× CPU in the timing tests) and Playwright's WebKit, at 393×852 with the 14 Pro's insets (`?debugsafe=59,34`) and with `tools/runner-fonts.conf` (so text is as wide as on GitHub's runner). WebKit was also run squeezed, on one core shared with a busy loop.
+
+### Checked here (browsers)
+
+- **Before the change:** `main` (`174aa31`) here, full suites in `CI=1` mode, run in a separate checkout. Chromium and WebKit: 352 passed and 3 skipped (offline reloads Playwright's WebKit can't do). 1 was flaky: Chromium's "Start from a position … (throttled CPU)", which passed on retry. That run shared the machine with my own runs, so its timing tests had competition.
+- **Tap counts:** `nav.spec.js` walks every path in DECISIONS §37's table by tap, counting taps, in 11 tests. Each test seeds its saves and launches the app fresh, so every path starts from a cold launch. All pass in Chromium and WebKit.
+- **The bar** (`home.spec.js`): checked at SE, 393×852, and 393×852 with large text (AX1, 28 px). Six items in one row, each at least 44 pt, labels fitting at a fixed 11 px. The bar's items end 34 pt above the screen's foot (818 pt at 393×852), the start button sits above the bar, the scroll view ends at the button, and nothing is clipped. Measured at 393×852: items 65.5 × 68 pt, button 686–739 pt.
+- **No feature lost:** each feature is covered by an existing spec that was updated to reach it through the bar, and all of them pass:
+  - resume rows for the game, puzzle, Story game and course line;
+  - the line-up with ticks, records and nameplates; colour, move feedback and Start from a position;
+  - two-player names, head-to-head and Turn the board;
+  - the ladder and club rules; puzzle rating, puzzle of the day, theme and difficulty;
+  - every course and what's due; Records and Settings.
+- **Saves and settings:** no key, field or value was added; `store.js` is unchanged. Choosing a module no longer writes `settings.mode`.
+  - `home.spec.js`: settings saved by the previous release load and are written back byte for byte the same.
+  - Four specs build older releases from git and run them over this release's saves: `story-old`, `course-old`, `course-lines-old` and `from-old`. They pass.
+- **Offline and updates** (`offline.spec.js`): an update still waits through Home, the modules, a story card and a Story game, and installs only as a new game starts. While you're in a module, the update dot shows on the bar's Home.
+- **Accessibility** (`home.spec.js`):
+  - The bar is one tablist named "Home and the ways to play", and each module is a tab panel named by its tab.
+  - Arrow keys move through the six and wrap; each module has a heading.
+  - Focus lands on the first row of Home, or on the module's own tab.
+  - Large text (AX1) at SE and 393×852 has nothing clipped and every control at least 44 px.
+  - Reduced motion: Home, Records and Settings appear without sliding.
+- **Idle:** Home requests no animation frame and runs no animation over a second (`responsive.spec.js`, new).
+- **Speed:** the first tap after opening Home and after each module switch, in Chromium at 4× and in squeezed WebKit against `main`. The numbers are in DECISIONS §37 ("As built"). In short:
+  - Chromium answers in 5–63 ms, within the 100 ms budget.
+  - Squeezed WebKit is as fast as `main` or faster at every step.
+  - Neither build meets 100 ms everywhere under that squeeze.
+- **Bugs the suites found, fixed before merging:**
+  - A focused Up next row lost focus when Home redrew.
+  - The update dot was out of sight in a module.
+  - Up next redraws made the page jump in WebKit (Chromium's scroll anchoring hid it).
+  - Resetting the scroll after a module's redraw forced a layout inside the tap.
+  - Opening Home for the first time after launch took twice main's script time, so the hub is now built in advance.
+- **Full suites** here, on the final code (`CI=1`, runner fonts, retries allowed but none needed):
+  - unit: 118 of 118;
+  - Chromium: 182 of 182;
+  - WebKit: 179 passed and 3 skipped (the offline reloads).
+- **Screenshots** at 393×852 with the 14 Pro's insets, normal and large text: `review/modules/before/` (`main`) and `review/modules/after/`, 22 each. The set: first launch, Home with everything in progress (and its end), Home after some play with nothing in progress, each of the five modules, and Computer's and Courses' ends. `docs/home.jpg` is the new Home with everything in progress.
+- **Two of my local runs were wrong, and were rerun:**
+  - Port clashes: `course-lines-old.spec.js` serves an old release on 4176 and `from-old.spec.js` on 4175. My own servers were on those ports, so one run failed and others silently tested the new build in place of the old one. The final runs used port 4178, and GitHub uses 4173.
+  - One Chromium run measured Records over the game at 101 ms, against a 100 ms budget. It measured 22–37 ms in three reruns, and 26 ms on `main`'s run here.
+
+### What I couldn't verify
+
+- **Anything on iOS:** the safe areas, the home indicator, Safari's rendering of the bar, VoiceOver's real speech, and Dynamic Type beyond AX1.
+- **Speed on the A16.** The squeezed WebKit run approximates a slow device; it isn't an iPhone, and Safari's own scheduling isn't measured.
+- **Safari's scroll anchoring.** I rely on Playwright's WebKit having none. Home now keeps its place itself, so either way it should hold, but that's inferred.
+- **Whether it reads as well as Chess.com's app to you.** The structure is taken from it; the look is NeutroChess's own. That's a judgement for you.
+
+### On your iPhone 14 Pro (about 10 minutes)
+
+- [ ] **The update.** Open the app and let the new version install (it waits until you're between games). Anything you had in progress (a game, puzzle, Story game or course line) comes back exactly where it was, and your settings are as you left them.
+- [ ] **Home.** The bar sits above the home indicator, and the brass button above the bar. Scroll to the end of Home: the last row clears the button.
+- [ ] **The bar.** Tap each of the six. Each answers at once, its name and glyph turn brass, and the module opens at its top.
+- [ ] **One tap from Home:**
+  - Home's button plays your last computer set-up.
+  - Puzzle of the day opens today's puzzle (its board appears on the row after a moment).
+  - Story's row plays the next rung.
+  - Courses' row starts the next step.
+- [ ] **Story.** The strip of ten portraits: beaten ones ringed in brass, the next one larger.
+- [ ] **VoiceOver.** Swipe through the bar: it reads "Home, tab, 1 of 6" and so on. In each module, the title is read as a heading.
+- [ ] **Larger Text** at AX1 or above: rows grow and wrap, and the bar's labels stay the same size and fit.
+- [ ] **Reduce Motion** on: Home, Records and Settings appear without sliding.
+- [ ] **Offline** (Aeroplane Mode, then relaunch): Home opens, and Puzzle of the day still shows its board.
+
 ## More lines in each opening course (DECISIONS.md §36)
 
 **Nothing here was run on an iPhone.** It was checked in Node (Stockfish's WASM build, as the app ships it) and in Playwright's Chromium with iPhone emulation at 393×852 with the 14 Pro's insets (`?debugsafe=59,34`), using `tools/runner-fonts.conf` so text is as wide as on GitHub's runner. WebKit is the pull request's GitHub Actions run.

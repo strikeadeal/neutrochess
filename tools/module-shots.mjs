@@ -3,6 +3,7 @@
 // Chromium stills at device scale 2. Dev-only; output goes to review/modules/ (never shipped: the build copies only src/).
 //   node tools/build.mjs && node tools/serve.mjs 4175 &
 //   node tools/module-shots.mjs [--before] [--out=review/modules/after] [--only=name] [--scale=2] [--normal]
+// README's docs/home.jpg: --only=02-home-everything-in-progress --normal --scale=3 --out=<dir>, then moved there.
 // --before: the build from before §37 (serve it with DIST=... on BASE_URL). Both builds are driven by the same ids.
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
