@@ -46,7 +46,7 @@ The app code, pieces, portraits and icons are MIT. The named opening lines and p
 
 **Femi, Margit and Joon: three opponents between Tomasz and Aiko.** Femi (~1200, gambits), Margit (~1300, solid) and Joon (~1400, booked up) join the Computer line-up and the long tables of the ladder. They are levels `'5a'`, `'5b'` and `'5c'` in `MID_LEVELS`, named rather than numbered so levels 1–8 keep their numbers: saves, the repertoire's profiles and the tests key on them. `levelOf` resolves both. Every existing opponent keeps its id, settings, label, repertoire and portrait; a unit test pins them against the previous release.
 
-**Why all three in one gap.** Tomasz to Aiko was the wall in 1000–2000: Aiko scores **93.4% ±1.7** against Tomasz (768 games, ≈ +460 bot Elo). The other steps there were already modest: Aiko → Ines 68.4% ±4.4 and Ines → Dr. Ofori 65.2% ±4.5 (384 games each). A rung inside either would leave two steps of roughly 59% (estimated by halving the measured step), too close for a player to feel or for a few hundred games to separate reliably. Below 1000 is outside the brief. So 1100 → 1500 becomes four steps of 61–67%, the same size as the steps above it.
+**Why all three in one gap.** Tomasz to Aiko was the wall in 1000–2000: Aiko scores **93.4% ±1.7** against Tomasz (768 games, ≈ +460 bot Elo). The other steps there were already modest: Aiko → Ines 68.4% ±4.4 and Ines → Dr. Ofori 65.2% ±4.5 (384 games each). A rung inside either would leave two steps of roughly 59% (estimated by halving the measured step), too close for a player to feel or for a few hundred games to separate reliably. Priya → Tomasz is as steep bot against bot (95.3% ±2.9, 192 games), but a rung there could only be labelled 1000, the floor of the range, beside a label step of 300 rather than 400; and §24 kept the low steps because bot matches overstate them for a person, while the tactical ramp (mate in one, free queen) climbs smoothly up to Tomasz. So 1100 → 1500 becomes four steps of 61–67%, the same size as the steps above it.
 
 **Settings: each knob moves from Tomasz's toward Aiko's, at depth 3.** Depth, top-K, temperature, tunnel vision and margin only: device-independent, and no `UCI_Elo` or `Skill Level`. Femi is Tomasz with tunnel vision cut from 6% to 1.5%; he keeps Tomasz's recapture look, so §39's queen-for-a-minor fix still holds. Margit turns tunnel vision off and adds Aiko's 150 cp margin. Joon also narrows to Aiko's choice (top 3, temperature 70) but stays at depth 3. Their styles are leans within the eligible moves, as for the others: Femi aggression 1.4 with open games, the Sicilian and the Scandinavian against 1.e4 (preparation 5–8 full moves); Margit 0.7 with the French and the Caro-Kann (6–8); Joon no lean, main lines from the 1400–1899 book (6–9). Every match below plays each level with its character's style, as the app does (`calibrate.mjs` gained this; before, its matches had none).
 
@@ -74,11 +74,27 @@ Every new rung beats the rung below it and loses to the rung above, each with th
 
 **Material blunders (§39's measure).** BLUNDERS_PLACEHOLDER
 
-**The existing levels, re-checked.** Their settings are unchanged (pinned by unit test), so a rerun can only show noise; it does. Each against itself as the previous release built it (`cur:`, `33979fd`), with style: CURBAND_PLACEHOLDER
+**The existing levels, re-checked.** Their settings are unchanged (pinned by unit test), so a rerun can only show noise, and it does: each scores within its 95% interval of 50% against itself as the previous release built it (`cur:`, `33979fd`, 96 games each, with style). Pip 52.6% ±7.6, Rosa 54.2% ±8.6, Marco 41.7% ±9.2, Priya 50.5% ±9.6, Tomasz 49.0% ±9.6, Aiko 53.1% ±9.7, Ines 46.9% ±9.6, Dr. Ofori 42.7% ±9.4, Emil 57.8% ±8.8; Neutro drew all 8 against its old self (the same moves: it plays Stockfish's best move). Their steps on the ladder (below) keep the order and sizes §33 and §39 measured, so their labels stand.
 
 **The ladder, step by step** (the higher rung's score against the one below; this build, with styles):
 
-LADDER_PLACEHOLDER
+| Step | Before (10 rungs) | After (13 rungs) | Games |
+|---|---|---|---:|
+| Rosa v Pip | 89.8% ±3.3 | the same | 192 |
+| Marco v Rosa | 82.6% ±4.9 | the same | 192 |
+| Priya v Marco | 78.1% ±5.7 | the same | 192 |
+| Tomasz v Priya | 95.3% ±2.9 | the same | 192 |
+| Aiko v Tomasz | **93.4% ±1.7** | – | 768 |
+| Femi v Tomasz | – | 64.0% ±3.3 | 768 |
+| Margit v Femi | – | 66.2% ±3.3 | 768 |
+| Joon v Margit | – | 61.4% ±3.3 | 768 |
+| Aiko v Joon | – | 67.1% ±3.2 | 768 |
+| Ines v Aiko | 68.4% ±4.4 | the same | 384 |
+| Dr. Ofori v Ines | 65.2% ±4.5 | the same | 384 |
+| Emil v Dr. Ofori | 86.8% ±3.1 | the same | 384 |
+| Neutro v Emil | 100% (24–0) | the same | 24 |
+
+"Before" and "after" are the same games where the rungs are the same: the existing levels play identically in both builds. Every step on both ladders is a clear win for the higher rung. §33's 20-game table, on settings §39 later refined, had the same order.
 
 <a id="home"></a>
 

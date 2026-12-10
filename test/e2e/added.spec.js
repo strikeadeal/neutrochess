@@ -155,20 +155,20 @@ test('Story, climbed past before they came: the next opponent is unchanged, the 
   await expect(page.locator('#story-room .rung')).toHaveCount(3); // the three plates around yours: Ines, Aiko (next), Joon
   await expect(page.locator('#story-room [data-rung="aiko"]')).toHaveClass(/next/);
   await expect(page.locator('#story-room [data-rung="joon"]')).toHaveClass(/passed/);
+  // The news, once, wherever the ladder is opened first (here, The Ladder), then the next challenge, unchanged.
   await page.click('#go-ladder');
+  await expect(page.locator('#beat-title')).toHaveText('Three new plates');
+  await expect(page.locator('#beat-text')).toContainText('Your plate stays where it is');
+  await page.click('#beat-next');
+  await expect(page.locator('#beat-kick')).toHaveText('Rung 9 of 13');
+  await expect(page.locator('#beat-title')).toHaveText('Aiko');
+  await page.click('#beat-skip'); // Not now: the ladder
   for (const [id, n, r] of [['femi', 6, 1200], ['margit', 7, 1300], ['joon', 8, 1400]]) {
     const plate = page.locator(`#story-body [data-rung="${id}"]`);
     await expect(plate).toHaveClass(/passed/);
     await expect(plate.locator('.rung-new')).toHaveText('New');
     await expect(plate).toHaveAttribute('aria-label', `Rung ${n}, ${id[0].toUpperCase() + id.slice(1)}, rated about ${r}: new since you climbed past, open to play.`);
   }
-  // The news, once, before the next challenge.
-  await page.click('#play');
-  await expect(page.locator('#beat-title')).toHaveText('Three new plates');
-  await expect(page.locator('#beat-text')).toContainText('Your plate stays where it is');
-  await page.click('#beat-next');
-  await expect(page.locator('#beat-kick')).toHaveText('Rung 9 of 13');
-  await expect(page.locator('#beat-title')).toHaveText('Aiko');
   // Femi's plate, after a relaunch: a game that fills it and moves nothing.
   await page.reload();
   await page.click('#tab-story');
