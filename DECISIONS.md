@@ -2154,3 +2154,5 @@ No path got longer. `design-review.spec.js` walks the changed ones.
 - **Today's puzzle done, another unfinished, change difficulty and resume:** the button's description stays "Rated 1418 · White to play" through a difficulty and theme change, and the puzzle that opens is the saved one.
 - **Scan one edge for every course with work due:** the counts' right edges are equal to the pixel for every row with lines due, and no row with work due has a check.
 - **The last course row clears the footer at normal and enlarged text:** scrolled to the end, the last row's bottom is above the pinned button's top, and a tap at its centre opens it, at 16 and 28 px root text.
+
+Screenshots: `review/design-review/` (after) beside §37's `review/modules/after/` (before), the same 22 views.
