@@ -20,6 +20,13 @@ What was checked, where, and what still needs a real iPhone. No iOS Simulator wa
 - **Full suites** here, on the final code (`CI=1`, runner fonts, port 4178; retries allowed, none needed):
   - unit: 118 of 118;
   - Chromium and WebKit together: 383 passed and 3 skipped (WebKit's offline reloads, as before), nothing flaky. That includes the 11 new tests in each browser.
+- **GitHub Actions on `dc8561d`:** unit 118 of 118; Chromium 193 passed; WebKit 189 passed, 3 skipped (its offline reloads) and 1 flaky, which passed on retry.
+  - The flaky test was "buttons work immediately after every Courses screen change". Every timed tap answered in 2–10 ms, but one tap waited behind a 2.3 s main-thread stall (the retry's worst was 314 ms; WebKit's CI limit is 1000 ms).
+  - **Not caused by this change.** The test and the Courses screen's code are unchanged.
+    - Run 15 times here, `main` stalled over 100 ms in 4 runs (115–131 ms) and this branch in 3 (134–144 ms).
+    - `main`'s own CI runs show the same in this test (429 ms on `174aa31`).
+    - The workflow notes 0.6–1 s stalls from GitHub's shared runners in the WebKit step.
+  - In 20 more runs here, the one stall over 100 ms delayed the tap on a course in the Courses module. I didn't find what runs then.
 - **Speed:** the first tap after opening Home and after each module switch (`responsive.spec.js`) stays within budget. Chromium at 4× CPU: worst answer 38.9 ms. WebKit: Home 14 ms, each module switch 2–7 ms.
 - **Screenshots** at 393×852 with the 14 Pro's insets, normal and large text: `review/design-review/` (22, the same set as §37's). §37's `review/modules/after/` is the before. `docs/home.jpg` retaken.
 
