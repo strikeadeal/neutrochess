@@ -162,17 +162,17 @@ export class Engine {
   }
   line(s) {
     if (this.lines && s.startsWith('info ') && s.includes(' pv ')) {
-      const t = s.split(' '), at = (k) => t.indexOf(k), sc = at('score');
-      const slot = +t[at('multipv') + 1] || 1, depth = +t[at('depth') + 1];
-      if (slot === 1) {
-        this.frame = [];
-        this.principal = { move: t[at('pv') + 1], s: toScore(t[sc + 1], +t[sc + 2]), depth, nodes: +t[at('nodes') + 1] };
-        this.bound = t.includes('upperbound') ? 'upper' : t.includes('lowerbound') ? 'lower' : null;
-      }
-      if (sc >= 0 && !t.includes('lowerbound') && !t.includes('upperbound') &&
-          slot === this.frame.length + 1 && (slot === 1 || this.frame[0].depth === depth)) {
-        this.frame.push({ move: t[at('pv') + 1], s: toScore(t[sc + 1], +t[sc + 2]), depth, nodes: +t[at('nodes') + 1] });
-        if (slot === this.multipv) this.lines.splice(0, this.lines.length, ...this.frame);
+      const t = s.split(' '), at = k => t.indexOf(k), sc = at('score');
+      const slot = +t[at('multipv') + 1] || 1;
+      const bound = t.includes('upperbound') ? 'upper' : t.includes('lowerbound') ? 'lower' : null;
+      if (slot === 1) this.frame = [];
+      if (sc >= 0 && (t[sc + 1] === 'cp' || t[sc + 1] === 'mate')) {
+        const line = { move: t[at('pv') + 1], s: toScore(t[sc + 1], +t[sc + 2]), depth: +t[at('depth') + 1], nodes: +t[at('nodes') + 1] };
+        if (slot === 1) { this.principal = line; this.bound = bound; }
+        if (!bound && slot === this.frame.length + 1 && (slot === 1 || this.frame[0].depth === line.depth)) {
+          this.frame.push(line);
+          if (slot === this.multipv) this.lines.splice(0, this.lines.length, ...this.frame);
+        }
       }
     }
     if (this.wait && s.startsWith(this.wait.word)) { const w = this.wait; this.wait = null; w.resolve(s); }
@@ -243,15 +243,13 @@ export class Engine {
   async play(pos, fen, moves, L, style) {
     const roots = pos.legalMoves();
     if (roots.length === 1) return { move: pos.uci(roots[0]), score: 0 };
-    let temp = L.temp;
-    const variety = temp > 0 && temp < 12 && pos.full <= 5; // opening variety for the strongest levels
-    if (variety) temp = 12;
+    const temp = L.temp;
     if (L.blunder && rng() < L.blunder) {
       const scored = roots.map((m) => { pos.make(m); const s = -staticEval(pos); pos.unmake(); return { m, s }; });
       const pick = softmaxPick(scored, Math.max(temp, 60));
       return { move: pos.uci(pick.m), score: pick.s, blunder: true };
     }
-    const l = await this.go(fen, moves, { multipv: Math.min(roots.length, variety ? Math.max(3, L.top) : L.top), depth: L.depth, nodes: L.nodes, maxMs: L.maxMs, bestMoveOnly: temp === 0 });
+    const l = await this.go(fen, moves, { multipv: Math.min(roots.length, L.top), depth: L.depth, nodes: L.nodes, maxMs: L.maxMs, bestMoveOnly: temp === 0 });
     if (!temp) return { move: l[0].move, score: l[0].s, depth: l[0].depth, nodes: l[0].nodes };
     const margin = L.margin ?? (temp >= 25 ? Infinity : temp * 4);
     const pool = l.filter((x) => x.s >= l[0].s - margin).map((x) => ({ ...x, m: pos.moveFromUci(x.move) }));

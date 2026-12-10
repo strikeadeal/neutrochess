@@ -44,7 +44,12 @@ async function player(spec) {
   if (kind === 'new' || kind === 'baseline') {
     // BASELINE is a clean worktree of the Stockfish release being compared.
     const base = process.env.BASELINE;
-    if (kind === 'baseline') (await import(join(base, 'src/engine.js'))).seedRandom(SEED + 1);
+    if (kind === 'baseline') {
+      const prior = await import(join(base, 'src/engine.js'));
+      prior.seedRandom(SEED + 1);
+      prior.levelOf(8).maxMs = 1e9;
+    }
+    levelOf(8).maxMs = 1e9;
     const e = kind === 'new' ? nodeEngine() : (await import(join(base, 'tools/sf-node.mjs'))).nodeEngine();
     return async (fen, moves, game) => (await e.request({ game, fen, moves, opts: { level: lv(level) } })).move;
   }
@@ -159,9 +164,18 @@ else if (mode === 'ladder') {
     console.log(`${args[0]} ${kind === 'mate' ? 'plays a mate in one' : 'takes a free queen'}: ${(100 * hit / n).toFixed(0)}% (${hit}/${n}, ${T[kind].length} positions)`);
   }
 } else if (mode === 'labels') {
-  const O = await oldEngine(), e = nodeEngine();
-  ANALYSE.maxMs = O.ANALYSE.maxMs = 1e9; // nodes decide, as on the phone
-  const oldScore = async (fen, moves) => { const p = new O.Position(fen); for (const u of moves) p.make(p.moveFromUci(u)); const r = O.think(p, O.ANALYSE); return { score: r.score, move: r.move ? p.uci(r.move) : null, second: r.second }; };
+  const base = process.env.BASELINE, O = base ? null : await oldEngine(), e = nodeEngine();
+  ANALYSE.maxMs = 1e9;
+  let oldScore;
+  if (base) {
+    const prior = await import(join(base, 'src/engine.js'));
+    prior.ANALYSE.maxMs = 1e9;
+    const previous = (await import(join(base,'tools/sf-node.mjs'))).nodeEngine();
+    oldScore = (fen,moves) => previous.request({game:'labels',fen,moves,opts:{analyse:true}});
+  } else {
+    O.ANALYSE.maxMs = 1e9;
+    oldScore = async (fen, moves) => { const p = new O.Position(fen); for (const u of moves) p.make(p.moveFromUci(u)); const r = O.think(p, O.ANALYSE); return { score: r.score, move: r.move ? p.uci(r.move) : null, second: r.second }; };
+  }
   const newScore = (fen, moves) => e.request({ game: 'labels', fen, moves, opts: { analyse: true } });
   // The referee: the same Stockfish at 40x the review's budget (REF nodes), with no time cap.
   const REF = +process.env.REF || 2000000, budget = { ...ANALYSE };
@@ -169,7 +183,7 @@ else if (mode === 'ladder') {
   let same = 0, all = 0, oldRight = 0, newRight = 0;
   for (const [name, [pgn, end]] of Object.entries(REVIEW_GAMES)) {
     const sans = pgn.replace(/\d+\.\s*/g, '').trim().split(/\s+/);
-    O.clearMemory();
+    O?.clearMemory();
     const a = await labels(sans, end, oldScore), b = await labels(sans, end, newScore), r = await labels(sans, end, refScore);
     console.log(`\n${name}: accuracy old ${a.acc.map((x) => x?.toFixed(1)).join('/')}, new ${b.acc.map((x) => x?.toFixed(1)).join('/')}, referee ${r.acc.map((x) => x?.toFixed(1)).join('/')}`);
     sans.forEach((s, k) => {

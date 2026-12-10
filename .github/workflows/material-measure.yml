@@ -1,0 +1,47 @@
+# Temporary jobs for the material audit. Results are recorded in DECISIONS.
+name: Material measurements
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [neutro, games, ladder]
+        part: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Play and adjudicate
+        env:
+          TASK: ${{ matrix.task }}
+          PART: ${{ matrix.part }}
+        run: |
+          export BASELINE="$RUNNER_TEMP/baseline"
+          git worktree add --detach "$BASELINE" c0c7023
+          mkdir results
+          export SEED=$((7 + PART)) FROM=$((1 + PART*4))
+          end=$((FROM + 3))
+          if [[ "$TASK" == games ]]; then
+            cp tools/material-games.mjs "$BASELINE/tools/"
+            for build in before after; do
+              dir="$PWD"
+              [[ "$build" == before ]] && dir="$BASELINE"
+              node "$dir/tools/material-games.mjs" champion 8 "$end" > "results/$build.jsonl"
+              node tools/material-audit.mjs <"results/$build.jsonl" > "results/$build.audit"
+            done
+          else
+            opp=new:champion
+            [[ "$TASK" == neutro ]] && opp=baseline:8
+            node tools/calibrate.mjs pair new:8 "$opp" "$end" > results/match.txt
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: material-${{ matrix.task }}-${{ matrix.part }}
+          path: results
