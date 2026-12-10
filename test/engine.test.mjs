@@ -176,7 +176,8 @@ test('from Tomasz up, no level takes a defended bishop with its queen', { timeou
 
 // ---------- The example games (test/fixtures/blunders/, DECISIONS §39) ----------
 // Games from the blunder runs before §39, each with the move a level lost a minor piece or more on and why (its PGN's
-// Ply, Blunder and Cause tags). Where the cause was tunnel vision, the level as it is now never plays that move there.
+// Ply, Blunder and Cause tags). Where the cause was tunnel vision, the level as it is now never plays that move there,
+// even with its tunnel vision, if it has any left, firing on every try.
 // The other causes depend on the search that game's hash table led to, which a fresh engine doesn't repeat: the tests
 // above cover them with scripted batches.
 const FIXTURES = new URL('./fixtures/blunders/', import.meta.url);
@@ -190,10 +191,14 @@ for (const name of readdirSync(FIXTURES).filter((f) => f.endsWith('.pgn'))) {
       const m = pos.moveFromSan(san); moves.push(pos.uci(m)); pos.make(m);
     }
     seedRandom(+tag('Ply'));
-    for (let i = 0; i < 200; i++) {
-      const r = await e.request({ game: `${name}${i % 3}`, fen: START_FEN, moves, opts: { level, style: o.style } });
-      assert.notEqual(r.move, tag('Blunder'), `try ${i + 1}`);
-    }
+    const L = levelOf(level), chance = L.blunder;
+    if (chance) L.blunder = 1; // a level that still has tunnel vision gets it on every try
+    try {
+      for (let i = 0; i < 200; i++) {
+        const r = await e.request({ game: `${name}${i % 3}`, fen: START_FEN, moves, opts: { level, style: o.style } });
+        assert.notEqual(r.move, tag('Blunder'), `try ${i + 1}`);
+      }
+    } finally { L.blunder = chance; }
   });
 }
 
