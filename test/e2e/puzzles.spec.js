@@ -101,11 +101,12 @@ async function solve(page, p, how, from = 1) {
   }
 }
 
-test('from Home: the Puzzles tab, Start, the opponent\'s move first, a solve is rated, and Next is one tap (Sage, touch)', async ({ page }) => {
+test('from Home: the Puzzles module, Start, the opponent\'s move first, a solve is rated, and Next is one tap (Sage, touch)', async ({ page }) => {
   await seed(page, savedGame({ opp: 'rosa', moves: ['e2e4', 'e7e5'] }), { 'neutrochess:v1:settings': env({ sound: false, mode: 'puzzle' }) });
   await page.goto('./');
-  await expect(page.locator('#home')).toHaveClass(/open/); // launched with puzzles chosen: Home on the Puzzles tab
-  await expect(page.locator('#mode-pick [data-mode="puzzle"]')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#home')).toHaveClass(/open/); // launched with puzzles last and none in progress: Home (§37)
+  await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true');
+  await page.click('#tab-puzzle');
   await expect(page.locator('#puzzle-setup')).toBeVisible();
   await expect(page.locator('#pz-rating')).toHaveText('1,200?');
   await expect(page.locator('#diff-pick [data-diff="normal"]')).toHaveAttribute('aria-checked', 'true');
@@ -305,17 +306,18 @@ test('quitting and resuming mid-puzzle: a reload, a reply that was due, Home and
   await page.reload();
   await yourMove(page);
   expect((await puz(page)).moves).toEqual(BACKRANK3.line.slice(0, 5));
-  // Home: the Computer tab goes back to the game in progress, and the Puzzles tab back to the puzzle.
+  // Home: Continue goes back to the game in progress or the puzzle; the Puzzles module's button continues the puzzle.
   await page.click('#btn-options');
   await page.click('#opt-home');
-  await expect(page.locator('#mode-pick [data-mode="puzzle"]')).toHaveAttribute('aria-selected', 'true');
-  // Both are in progress: the puzzle on screen comes first, the game second, on every tab.
+  await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true');
+  // Both are in progress: the puzzle on screen comes first, the game second.
   await expect(page.locator('#resume .resume-card:not([hidden])')).toHaveCount(2);
   await expect(page.locator('#resume .resume-card:not([hidden])').first()).toHaveAttribute('id', 'continue-puzzle');
   await expect(page.locator('#continue-puzzle')).toHaveAttribute('aria-label', /^Continue your puzzle, rated \d+\. Mate in 3/);
   await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', /^Continue your game against Pip\./);
+  await page.click('#tab-puzzle');
   await expect(page.locator('#play-label')).toHaveText('Continue the puzzle');
-  await page.click('#mode-pick [data-mode="solo"]');
+  await page.click('#tab-home');
   await expect(page.locator('#continue-game')).toBeVisible();
   await page.click('#continue-game');
   await expect(page.locator('#opp-name')).toHaveText('Pip');
@@ -334,6 +336,7 @@ test('quitting and resuming mid-puzzle: a reload, a reply that was due, Home and
 test('the puzzle of the day, theme practice and difficulty', async ({ page }) => {
   await seed(page, null, { 'neutrochess:v1:settings': env({ sound: false, mode: 'puzzle' }) });
   await page.goto('./');
+  await page.click('#tab-puzzle');
   await expect(page.locator('#pz-daily')).toContainText('A new one every day');
   await page.click('#pz-daily');
   await yourMove(page);
@@ -344,6 +347,8 @@ test('the puzzle of the day, theme practice and difficulty', async ({ page }) =>
   await expect(page.locator('#feedback')).toContainText('Solution', { timeout: 10000 });
   await page.click('#btn-options');
   await page.click('#opt-home');
+  await expect(page.locator('#next-puzzle .rc-title')).toHaveText('Start a puzzle'); // Home's row: today's is done
+  await page.click('#tab-puzzle');
   await expect(page.locator('#pz-daily')).toHaveClass(/done/);
   await expect(page.locator('#pz-daily')).toContainText('Done today');
   // Theme practice and difficulty, remembered.
@@ -394,6 +399,7 @@ test('two tabs: both tabs\' results are kept', async ({ page, context }) => {
   expect(Object.keys(d.att).sort()).toEqual(['T2MAT', 'TMAT2']);
   await page.click('#btn-options');
   await page.click('#opt-home');
+  await page.click('#tab-puzzle');
   await expect(page.locator('#pz-solved')).toHaveText('2');
   await expect(page.locator('#pz-streak')).toHaveText('2');
   await other.close();

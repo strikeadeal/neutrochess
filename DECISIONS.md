@@ -1917,3 +1917,177 @@ The biggest exits after this change, in games out of 200 per opponent:
 ### Size
 
 `course.js` grows from 26,499 to 35,737 B (9,040 to 11,345 B gzip); `app.js` by 316 B (138 B gzip). The precache is the same 28 files, now 2,749,629 B (+9,554), or 1,525,128 B gzip (+2,443).
+
+## 37. Home as five modules, with a bottom bar
+
+- **Asked for:** redesign Home so each of the five ways to play (Computer, Two players, Story, Puzzles, Courses) is its own module, with its own place, its own screen and one clear main action, using four Chess.com screenshots as the reference for structure and feel. Fixed: the iPhone 14 Pro installed from Safari (393×852 pt, 59/34 pt safe areas); NeutroChess's look (warm charcoal, brass for the main action and what's chosen, ivory focus, its own portraits and pieces); no feature lost; resuming anything and replaying the last computer setup one tap from Home; saves and settings unchanged; offline, updates never mid-game; VoiceOver, large text, reduced motion. Written before the code, with the mock-ups; the measured parts were filled in at the end.
+
+### This reverses two earlier calls, on purpose
+
+§23 and §34 both rejected a bottom tab bar: §23 because the bar and the start button together take about a fifth of the screen, §34 because PR #20 (a hub with a bottom bar) was reverted. This brief asks for the bar, so it supersedes those two rejections. What PR #20 got wrong was the look, not the structure: it brought a new display font, redrawn portraits, a new colour and illustrated worlds, and players said it looked worse and machine-made. So the rule here is **change the structure, keep the look**: no new font, colour, portrait or illustration. Every surface below is made from parts that already ship (§23's seats, the resume rows, the ladder's plates, the Courses rows, the game's action bar, the real board). The one new drawing is a 24-unit house glyph, which already exists in the Options sheet.
+
+The cost §23 counted is real and accepted: the bar (56 pt plus the 34 pt home indicator) and the pinned button take about 170 pt, a fifth of the screen. The layout tests check that nothing scrolls hidden behind them.
+
+### What's taken from Chess.com, and what isn't
+
+**Taken (structure and feel):**
+
+- **A persistent bottom bar** to move between places, always in the same place, with the chosen one marked.
+- **Each area is a module:** a title, a hero, and one big action pinned above the bar.
+- **Home is entry rows and stats,** not a settings form: what you can continue, what's next in each module, and how far you've got.
+- **Set-up lives in the module:** the line-up, colour and feedback move to Computer; theme and difficulty stay in Puzzles.
+- **Big, readable rows** with a picture on the left (a portrait or a real board) and a chevron.
+- **One full-width main button above the bar,** naming what it starts.
+
+**Not taken:** any artwork, character, logo, colour, font or name. No coach and no "Coach"; no green; no illustrated path, world or mascot (Story's hero is the real portraits, Puzzles' is the real board); no carousel; no Watch, Friends, Tournaments or More; no streaks, levels or rewards; no "View all" or game history list (Records already is one); no dropdowns for set-up. Chess.com's labels ("Play Bots", "Solve!", "Learn", "Lessons", "Next Lesson") aren't used: the modules keep NeutroChess's own names.
+
+### Navigation model
+
+**A bar of six at the foot of Home: Home, Computer, Two players, Story, Puzzles, Courses.** It's one tablist: tap, or arrow keys with selection following focus, as §34's tabs did. Each item is its picture and its name: a house; the chosen opponent's portrait (it shows who you'll play, as §23's seat did); two kings; the ladder; a knight with a star; the book. The chosen item's name and glyph are brass, and its portrait ringed in brass, like the game's action bar marks a pressed button.
+
+- **Six, not five.** Home has to be a place you can go back to, and the five modes are peers; merging Computer and Two players into one "Play" item would make one of the five a sub-choice again (the §34 problem). Six items at 393 pt are 65 pt each; "Two players" takes two lines.
+- **Records and Settings stay in Home's header,** labelled as now (and in Options during a game). They're not ways to play, and a seventh or eighth item would shrink every item below a comfortable width.
+- **The bar's text doesn't grow with large text,** like iOS's own tab bars and the game's action bar (§23): six items can't hold 28 pt labels. Everything above it grows. VoiceOver reads each item's full name ("Computer, Aiko", "Story", "Home") and its position ("tab, 2 of 6").
+- **One pinned main button for every module,** above the bar, as §23's start button. Below the button sits the bar, and below the bar the home indicator's 34 pt.
+
+**Launch:** something in progress opens on the board, as now (§22, §24, §32). Otherwise **Home**, not the last module: Home is now where "your usual" is one tap. Tapping a module no longer writes `settings.mode`; it keeps meaning what you last started, so boot still knows which kind of thing to resume.
+
+**Where Home goes from elsewhere:** Options' Home opens Home. The result card's "New opponent" opens Computer (two players: "New game" opens Two players; Story: "The ladder" as now). Records, Settings, the ladder and a course open over Home as before, and their back button names where it goes back to.
+
+### What each screen holds
+
+| Screen | Hero | Below it | Main action (pinned) |
+|---|---|---|---|
+| **Home** | Continue: the resume rows (game, puzzle, Story game, course line), as §34 | **Up next**, a row per module with something to start: today's puzzle (or the next puzzle once it's solved), the next Story rung (portrait), the next course step (its key position). A module's row hides while that module has something in Continue. **Your progress:** puzzle rating, Story rungs climbed, opponents beaten, course lines learnt | Your last computer set-up: "Play Aiko as Black · Move feedback on" |
+| **Computer** | The eight portraits, ticks and records (the line-up) | The nameplate, You play, Move feedback, Start from a position | "Play Aiko as Black" |
+| **Two players** | The two names and the head-to-head | Who plays White, Turn the board, the note, Start from a position | "Play Steve v Bob" |
+| **Story** | "6 rungs climbed. Ines is next." over **the ladder as ten portraits** in one strip: climbed ones with a brass tick, the next ringed in brass, the rest greyed, a gap between rooms | The club rules, the room you're climbing in (its plates), The Ladder | "Play Ines as White · Rung 7 of 10 · club rules" |
+| **Puzzles** | Your puzzle rating, streak, best, solved | Puzzle of the day, now with **today's puzzle on a real board**; Theme; Difficulty; How your rating changes | "Start a puzzle" / "Continue the puzzle" |
+| **Courses** | What's due ("9 lines due for a drill.") | Middlegame and Openings, each course with its key position and what's due | "Drill 3 due lines" |
+
+Every module opens with its name as a heading in the serif. Home keeps the knight, the name and the two tools.
+
+### Mock-ups (settled before building; `review/modules/after/` is the result)
+
+```
+Home, everything in progress (393×852)          Story module
+┌───────────────── 59 pt ─────────────────┐     ┌───────────────── 59 pt ─────────────────┐
+│ ♞ NeutroChess         🏆Records ⚙Settings│     │ Story                                   │
+│ ┌─────────────────────────────────────┐ │     │ 6 rungs climbed. Ines is next.          │
+│ │▦ You v Aiko                        ›│ │     │  ✓ ✓ ✓ ✓   ✓ ✓ ◉   ○ ○ ◇                │
+│ │  Your game · Move 21 · Your move    │ │     │ (Pip…Priya)(Tomasz Aiko Ines)(…Neutro)  │
+│ │▦ Find the win                      ›│ │     │ Club rules: no takebacks, no hints,     │
+│ │  Puzzle · Rated 1418 · White to play│ │     │ no move feedback.                       │
+│ │▦ You v Ines                        ›│ │     │ The long tables                         │
+│ │  Story · Rung 7 · Move 2            │ │     │ ┌ 7 (☺) Ines    Rated 1750    [Next] ┐ │
+│ │▦ Giuoco Piano: c3 and d4           ›│ │     │ ├ 6 (☺) Aiko    Rated 1500        ✓ ─┤ │
+│ │  Drill · Italian Game · Move 4 of 11│ │     │ └ 5 (☺) Tomasz  Rated 1100        ✓ ─┘ │
+│ └─────────────────────────────────────┘ │     │ ┌ The Ladder                         › ┐ │
+│ Up next                                 │     │ └ All ten rungs. Replay any you've … ─┘ │
+│ ┌▦ Puzzle of the day                  ›┐│     │                                         │
+│ └  Mate in 2 · White to play          ─┘│     │                                         │
+│ Your progress                           │     │                                         │
+│  1418      6 of 10    3 of 8    12 of 39│     │                                         │
+│  puzzle    Story      opponents lines   │     │                                         │
+│  rating    rungs      beaten    learnt  │     │                                         │
+│ ░░░░░░░░░░░░░░░ fade ░░░░░░░░░░░░░░░░░░ │     │ ░░░░░░░░░░░░░░░ fade ░░░░░░░░░░░░░░░░░░ │
+│ [        Play Aiko as Black           ] │     │ [        Continue against Ines        ] │
+│ [         Move feedback on            ] │     │ [     Rung 7 of 10 · club rules       ] │
+│  ⌂     (☺)     ♔♚     ╪     ♞★    📖    │     │  ⌂     (☺)     ♔♚     ╪     ♞★    📖    │
+│ Home Computer  Two   Story Puzzles Cour.│     │ Home Computer  Two   Story Puzzles Cour.│
+│ ▔▔▔▔ (brass)  players                   │     │                      ▔▔▔▔▔ (brass)      │
+└──────────── home indicator 34 pt ───────┘     └──────────── home indicator 34 pt ───────┘
+```
+
+With nothing in progress, Home's first screen is Up next (three rows: Puzzle of the day, "Play Pip · Rung 1 of 10 · The prologue", "Learn · Italian Game: line 1") and Your progress, with "Play Pip as White" pinned.
+
+### Saved data
+
+**Nothing new: no key, no field, no value.** `settings.mode` is written only when something starts (as before §34), not when a module is chosen; "home" is never stored. The release before this one reads every save and setting this one writes. Rolling back opens Home on whichever tab `settings.mode` names, as it always did.
+
+### Tap counts, before and after
+
+Counted as in §23 and §34: "from Home" starts on Home (the hub, after this change), "from a game" on the board, "at launch" where the app opens with nothing in progress. Before is §34's build (launch opens Home on the tab you used last). `nav.spec.js` will walk every "after" path by tap and count the taps.
+
+| Path | Before (§34) | After (planned) |
+|---|---|---|
+| Resume a game, a puzzle, a Story game or a course line, from Home | 1 | 1 (its row) |
+| Back to a game, from a puzzle | 3 (Options, Home, the game's row) | 3 |
+| **Replay your last computer set-up** | 1 at launch on the Computer tab; 2 from another tab | **1** from Home, whatever you did last |
+| Rematch | 1 from the result card; 1 at launch | 1; 1 |
+| **Today's puzzle** | 2 at launch (Puzzles, Puzzle of the day), 1 on the Puzzles tab; 4 from a game | **1** from Home (its Up next row); **3** from a game |
+| A puzzle (not today's) | 1 at launch when Puzzles was last, 2 otherwise | 1 from Home once today's is solved (the row becomes "Next puzzle"); 2 otherwise (Puzzles, Start) |
+| **Story: the next rung** | 2 at launch, 1 when Story was last; 4 from a game | **1** from Home; **3** from a game |
+| Story: replay a beaten rung | 3 in your room; 4 in an earlier room | 3; 4 |
+| **Courses: the next step** | 2 at launch, 1 when Courses was last; 4 from a game | **1** from Home; **3** from a game |
+| Courses: a chosen line | 3 (Courses, the course, the line) | 3 |
+| New game against a different opponent | 2 at launch; 5 from a game in progress; 3 from the result card | **3** (Computer, the opponent, Play); **6**; 3 |
+| Change colour or feedback, then play | +1 each, on the Computer tab | +1 each, on Computer (3 from Home for one change) |
+| Two-player game | 1 at launch when Two players was last; 2 otherwise | **2** (Two players, Play) |
+| Start from a position | 2 and the paste, from the Computer or Two players tab | 2 and the paste from those modules; 3 from Home |
+| A setting | 2 at launch; 2 from a game | 2; 2 |
+| Records | 1 from Home; 2 from a game | 1; 2 |
+
+**Faster:** today's puzzle, the next Story rung and the next course step are one tap from Home (they were two, or one only if that tab was last), and a tap shorter from a game. Your last computer set-up is one tap from Home whatever you did last.
+
+**A tap longer, accepted:** choosing a *different* opponent, a different colour or feedback, starting from a position from Home, and a two-player game for someone whose last tab was Two players. All of these were short because launch landed on the last tab; now launch lands on Home, where the usual thing (resume, replay, the next step of each module) is one tap. Set-up is one tap away, in the module that owns it, which is what the brief asks for ("Setup lives on the module's screen, not on Home").
+
+### Alternatives rejected
+
+- **Five items, merging Computer and Two players into "Play"** (Chess.com's Play screen). It fits the bar more easily, but makes one of the five modes a choice inside another, the problem §34 removed.
+- **No Home item; the bar is the five modules and Home is behind the knight.** Home would stop being a place you can see you're in, and reaching it would be a hidden tap.
+- **Records and Settings in the bar, or a More item.** Eight items don't fit; More hides them a level deeper than the header does now.
+- **Pushed module screens without a bar** (Home as a list of five big rows, each opening a screen with a back arrow). It's one more tap to leave every module, and the brief asks for persistent navigation.
+- **Launching on the module you used last** (§34's rule). It shortens the path for that module but hides Continue and Up next behind a tap; Home now holds the one-tap paths for every module.
+- **A carousel of feature cards on Home.** One card in view, the rest behind a swipe VoiceOver users find by accident (§34). Up next is a vertical list.
+- **Illustrated heroes** (a path for Puzzles, a scene for Story, a picture for Courses). The brief warns against images that would look cheap beside Chess.com's, and PR #20's illustrations are why it was reverted. The heroes are type, the real board and the portraits.
+- **A large portrait of the next Story opponent as the hero.** The portraits are drawn for 40–70 pt; at full width they'd be the "cheap next to Chess.com" image. The strip shows the whole climb at their size.
+- **Making the ten portraits in Story's strip buttons.** Ten 44 pt targets don't fit in 361 pt. The room's plates and the ladder are the buttons.
+- **Bar labels that grow with large text.** They wouldn't fit six across; iOS's tab bars don't grow either.
+- **Remembering the chosen module across launches.** It would need a new value in `settings.mode` or a new key, and launch now opens Home anyway.
+
+### As built (measured at the end)
+
+**Where it differs from the plan above, and why:**
+
+- **Story's strip marks the climbed rungs with a brass ring, not a tick.** At 28 pt a tick badge overlapped the next portrait; a ring reads at that size. The next rung is drawn larger (38 pt) with a thicker ring, the rungs ahead are greyed, the boss ahead has a steel ring, and each room's door is a gap.
+- **The puzzle row in Up next** shows Puzzle of the day until today's is solved, even while another puzzle is in Continue: today's is a different puzzle, and it's the row most worth a tap. Once it's solved the row reads "Start a puzzle" (the button's own words, not the planned "Next puzzle"), and only then does a puzzle in progress hide it.
+- **The Story row also goes once the story is complete:** there's no next rung, and the replays are in Story.
+- **The chosen bar item's brass mark is on its top edge,** not under its label as the mock-up drew it: at the foot it sat beside the home indicator and read as part of it.
+- **"Update ready" also shows on the bar's Home** while you're in a module. Settings, which carries the dot, is only on Home's hub now; `offline.spec.js` found the dot out of sight.
+- **VoiceOver names the Computer item "Computer",** not "Computer, Aiko" as planned. A tab's name shouldn't change with a set-up choice; the opponent is read by the line-up and by the button.
+- **Home's hub is built in the background** 1.2 s after a launch that opens on a game. Measured first: the first open of Home after launch ran 105–127 ms of script at 4× CPU in Chromium (main: about 50 ms), most of it drawing the hub's portrait and boards for the first time. Built in advance, that open takes 25–37 ms, less than main's; later opens are 20–30 ms either way.
+- **The header's fit check** (a forced layout, about 25 ms at 4×) runs on resize, and on returning to the hub after a resize, instead of on every hub redraw.
+- **A module resets its scroll position before it's redrawn,** not after. After the redraw, setting it forced a full layout inside the tap. Squeezed WebKit (below) showed the switch at 56–122 ms against main's 1–53; done first, it's 1–33 ms.
+- **Every redraw of an open hub keeps your place.** When another tab saves, or the puzzle set arrives for Puzzle of the day's board, the redraw goes through the same code as the Continue rows (§25), which holds what you're reading still. The first version redrew Up next directly, and the page jumped 24 pt in WebKit. Chromium's scroll anchoring had hidden that, so Home now turns scroll anchoring off and both engines behave the same.
+- **After an update installs from the result card's New opponent,** the app reloads onto Home, not Computer: one extra tap, once per update. Accepted (carrying the module across the reload would need a saved value, which this change avoids).
+
+**Tap counts:** every "after" number in the table above was walked by tap in `nav.spec.js` and came out as planned. That's 11 tests: the four resume rows and back from a puzzle; the last computer set-up from Home whatever was last, and a rematch; a different opponent at launch, from a game and from the result card; two players, a puzzle, and colour and feedback at launch; today's puzzle from a game and in Puzzles; a puzzle once today's is solved; a setting and Records; Story's next rung, the climb strip and replays; Courses from a game and a chosen line; Courses at launch; Start from a position in each module that has it. The "before" column is §34's, whose `nav.spec.js` passed on `main` before this change.
+
+**Layout at 393×852 with the 14 Pro's insets** (`home.spec.js` checks these at SE, 393×852 and with large text):
+
+- The bar's six items are 65.5 pt wide by 68 pt tall ("Two players" takes two lines). They end at 818 pt, so the 34 pt home indicator below them is clear.
+- The pinned button is 686–739 pt, 10 pt above the bar. Home's scroll view ends at the button's top edge, so nothing scrolls behind the button or the bar.
+- The button and the bar take 166 pt together, 19.5% of the screen. With large text (AX1) the button grows to 75 pt and the bar stays the same.
+
+**The first tap after opening Home or switching modules** (`responsive.spec.js`, new test). Home is opened from a game. Then, for each of the six bar items in turn: switch to it, and at once make a tap inside it. The taps are an opponent, a colour, The Ladder, a difficulty, a course, and Settings. Each answer is timed from the click to the attribute or screen it changes.
+
+- **Chromium at 4× CPU** (the gate in CI):
+  - Answers in 5–63 ms: opening Home 29–63, Records from Home 16–50, a module switch 6–30, the first tap in the module 5–23.
+  - Worst input delay 17 ms; longest main-thread gap 134 ms.
+  - Budgets: 100 ms for an answer, 250 ms for a gap.
+  - The test also logs the next frame after each tap: 14–128 ms. The ones over 100 are full screens sliding in (a course, Records). Main's tests never timed frames, so it's logged, not gated.
+- **WebKit, squeezed:** Playwright's WebKit and its test runner on one core shared with a busy loop (`taskset`), budgets strict. This build and `main` were run alternately, twice each; `main` ran the same test without the Home item. Answer, then next frame, in ms:
+
+  | | This build | `main` |
+  |---|---|---|
+  | Open Home from a game | 53–66 / 189–205 | 106–160 / 201–291 |
+  | Records, first tap on Home | 19–26 / 162–166 | 76–113 / 305–408 |
+  | Switch to Computer, Two players | 1–9 / 90–102 | 13–20 / 88–127 |
+  | Switch to Story, Puzzles | 3–16 / 116–251 | 6–25 / 148–561 |
+  | Switch to Courses | 25–33 / 108–137 | 46–51 / 140–159 |
+  | First tap in a module (opponent, colour, difficulty) | 1–14 / 21–74 | 1–67 / 18–221 |
+  | Opening The Ladder, or a course, from its module | 17–288 / 186–500 | 14–391 / 482–650 |
+
+  Neither build meets 100 ms everywhere under this squeeze, which roughly emulates a much slower device than an A16 (VERIFICATION.md, "Checked in real WebKit"); how much slower isn't measured. This build is as fast as `main` or faster at every step. The slow cases are the same in both: a full screen sliding in, and one stall of 0.3–0.6 s per run, at a different step each time, which VERIFICATION has recorded before for squeezed WebKit. On GitHub, WebKit runs unsqueezed with a 1 s dead-button limit, as for every timing test in `responsive.spec.js`.
+- **Idle Home** requests no animation frame and runs no animation over a second.

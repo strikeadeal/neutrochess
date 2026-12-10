@@ -29,7 +29,7 @@ const records = (page) => page.evaluate(() => Object.values((JSON.parse(localSto
 // and the review's analysis.
 function watchWorkers() { window.__asks = []; }
 const posts = (page) => page.evaluate(() => window.__asks);
-// The whole ladder, from Home (§34): the Story tab, then The Ladder.
+// The whole ladder, from Home (§34, §37): the Story module, then The Ladder.
 async function ladder(page) { await page.click('#tab-story'); await page.click('#go-ladder'); }
 
 async function clubRules(page) {
@@ -54,7 +54,9 @@ test('Story from Home: the prologue at your own pace, the first challenge, then 
   await seed(page, null, SETTINGS({ feedback: true })); // move feedback on elsewhere: Story ignores it
   await page.goto('./');
   await expect(page.locator('#home')).toHaveClass(/open/);
-  await page.click('#tab-story'); // Home's Story tab: where you are, your room, and the start button (§34)
+  // Home's Story row (§37) names the first rung; the Story module: where you are, the climb, your room, the start button.
+  await expect(page.locator('#next-story .rc-title')).toHaveText('Play Pip as White');
+  await page.click('#tab-story');
   await expect(page.locator('#story-status')).toHaveText('Ten rungs. Beat the player above you to climb.');
   await expect(page.locator('#story-room-title')).toHaveText('I. The front room');
   await expect(page.locator('#story-room button[data-rung]')).toHaveCount(1); // only Pip can be played
@@ -232,7 +234,9 @@ test('leaving mid-game: a Story game resumes on relaunch, from Home and from the
   // Replaying Pip while Rosa's game is in progress asks first.
   await page.click('#btn-options');
   await page.click('#opt-home');
-  await expect(page.locator('#tab-story')).toHaveAttribute('aria-selected', 'true'); // the Story game on the board
+  await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true'); // Options' Home is Home (§37)
+  await expect(page.locator('#next-story')).toBeHidden(); // the Story game is in Continue
+  await page.click('#tab-story');
   await page.click('#story-room [data-rung="pip"]');
   await page.click('#beat-next');
   await expect(page.locator('#sheet-abandon')).toHaveClass(/open/);
@@ -244,6 +248,7 @@ test('leaving mid-game: a Story game resumes on relaunch, from Home and from the
   // And the whole ladder's foot does the same.
   await page.click('#btn-options');
   await page.click('#opt-home');
+  await page.click('#tab-story');
   await page.click('#go-ladder');
   await expect(page.locator('#story-play')).toContainText('Continue against Rosa');
   await page.click('#story-play');
@@ -342,6 +347,7 @@ test('the boss is Neutro at full strength: the arrival plays once, every search 
   expect((await posts(page)).filter((p) => 'level' in p.opts).every((p) => p.opts.level === 8)).toBe(true);
   await page.click('#btn-options');
   await page.click('#opt-home');
+  await page.click('#tab-story');
   await expect(page.locator('#story-room-title')).toHaveText('III. The back room');
   await expect(page.locator('#play-label')).toHaveText('Continue against Neutro');
   await page.click('#play'); // continue
@@ -363,8 +369,12 @@ test('the boss is Neutro at full strength: the arrival plays once, every search 
   expect((await hook(page)).progress.done).toBeTruthy();
   await page.reload();
   await expect(page.locator('#home')).toHaveClass(/open/); // the Story game is over: launch opens Home
-  await expect(page.locator('#tab-story')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#next-story')).toBeHidden(); // nothing left to climb: no Story row in Up next
+  await expect(page.locator('#stats li').nth(1)).toHaveText('10 of 10Rungs climbed');
+  await page.click('#tab-story');
   await expect(page.locator('#story-status')).toHaveText('Every rung beaten. The top plate is yours.');
+  await expect(page.locator('#story-climb li.done')).toHaveCount(10);
   await page.click('#go-ladder');
   await expect(page.locator('#story')).toHaveClass(/open/);
   await expect(page.locator('#story-scene')).not.toHaveClass(/open/); // the finale is shown once

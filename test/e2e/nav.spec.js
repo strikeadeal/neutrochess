@@ -1,5 +1,6 @@
-// The ways around Home (DECISIONS §34): every path in the tap-count table, walked by tap with the taps counted. "From Home"
-// starts on Home; "from a game" starts on the board; "at launch" starts where the app opens with nothing in progress.
+// The ways around Home (DECISIONS §34, §37): every path in the tap-count table, walked by tap with the taps counted. "From
+// Home" starts on Home (the hub); "from a game" starts on the board; "at launch" starts where the app opens with nothing
+// in progress, which is Home.
 import { test, expect } from '@playwright/test';
 import { seed, savedGame, move, waitState, START } from './helpers.js';
 import { RUNGS } from '../../src/story.js';
@@ -30,20 +31,28 @@ function counter(page) {
   return t;
 }
 const onBoard = (page) => expect(page.locator('#home')).not.toHaveClass(/open/);
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const DAILY_DONE = () => ({ 'neutrochess:v1:puzzles': env({ att: { x1: [1, 1, 1200] }, daily: { [today()]: 1 } }) });
 const homeQuietly = async (page) => { await page.click('#btn-options'); await page.click('#opt-home'); await expect(page.locator('#home')).toHaveClass(/open/); };
+const onHub = (page) => expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true');
 
 test('resuming, everything in progress at once: each row is 1 tap from Home; back to the game from a puzzle is 3', async ({ page }) => {
   await seed(page, savedGame({ opp: 'tomasz', moves: ['e2e4', 'e7e5'] }), { ...SET(), ...PUZZLE, ...ladder(6), ...STORY_GAME, ...COURSE_LINE });
   await page.goto('./');
   await waitState(page, 'player'); // a game in progress opens on the board
   await homeQuietly(page);
-  // One list, the game on the board first, then the rest in the tabs' order; no brass on any of it.
+  await onHub(page);
+  // One list, the game on the board first, then the rest in the bar's order; no brass on any of it.
   await expect(page.locator('#resume .resume-card:not([hidden])')).toHaveCount(4);
   const ids = await page.locator('#resume .resume-card:not([hidden])').evaluateAll((els) => els.map((e) => e.id));
   expect(ids).toEqual(['continue-game', 'continue-story', 'continue-puzzle', 'continue-course']);
   await expect(page.locator('#continue-puzzle .rc-kick')).toHaveText('Puzzle'); // the puzzle's rating follows the word Puzzle
   await expect(page.locator('#continue-puzzle .rc-meta')).toHaveText('Rated 451 · White to play');
   expect(await page.locator('#resume').evaluate((el) => [...el.querySelectorAll('*')].some((e) => getComputedStyle(e).backgroundImage.includes('rgb(247, 201, 108)')))).toBe(false);
+  // Up next leaves out what's in Continue: no Story rung, no course step; today's puzzle is still there (another puzzle).
+  await expect(page.locator('#next-story')).toBeHidden();
+  await expect(page.locator('#next-course')).toBeHidden();
+  await expect(page.locator('#next-puzzle .rc-title')).toHaveText('Puzzle of the day');
   const t = counter(page);
   for (const [row, check] of [
     ['#continue-story', async () => expect(page.locator('#opp-rating')).toHaveText('Rung 7 of 10 · 1750')],
@@ -65,33 +74,64 @@ test('resuming, everything in progress at once: each row is 1 tap from Home; bac
   expect(t.n).toBe(3);
 });
 
-test('a new game against a chosen opponent: 2 at launch, 5 from a game in progress, 3 from the result card; a rematch is 1', async ({ page }) => {
-  await seed(page, null, SET());
+test('your last computer set-up is 1 tap from Home, whatever you did last; a rematch is 1', async ({ page }) => {
+  await seed(page, null, { ...SET({ opp: 'aiko', color: 'b', feedback: true, mode: 'puzzle' }), ...DAILY_DONE() });
   await page.goto('./');
+  await expect(page.locator('#home')).toHaveClass(/open/);
+  await onHub(page); // the last thing started was a puzzle: launch still opens Home
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Aiko as Black. Move feedback on.');
   const t = counter(page);
-  await t('.opp-card[data-opp="rosa"]'); await t('#play');
-  await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Rosa');
-  expect(t.n).toBe(2);
-  await waitState(page, 'player'); await move(page, 'e2', 'e4'); await waitState(page, 'player');
-  t.from();
-  await t('#btn-options'); await t('#opt-home'); await t('.opp-card[data-opp="marco"]'); await t('#play'); await t('#abandon-confirm');
-  await expect(page.locator('#opp-name')).toHaveText('Marco');
-  expect(t.n).toBe(5);
-  await waitState(page, 'player');
-  await page.click('#btn-resign'); await page.click('#resign-confirm');
-  t.from();
-  await t('#over-rematch');
-  await expect(page.locator('#opp-name')).toHaveText('Marco');
+  await t('#play');
+  await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Aiko');
   expect(t.n).toBe(1);
+  expect((await page.evaluate(() => JSON.parse(localStorage.getItem('neutrochess:v1:game')))).data).toMatchObject({ opp: 'aiko', chose: 'b', feedback: true });
+  // After a puzzle, Home's button is still the computer game.
+  await homeQuietly(page);
+  await page.click('#next-puzzle'); // today's is done: the row starts the next puzzle
+  await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Puzzle');
+  await homeQuietly(page);
+  await expect(page.locator('#play-label')).toHaveText('Play Aiko as Black');
+  // Finished: the result card's Rematch, and at launch Home's button.
+  await page.click('#continue-game'); await onBoard(page);
   await waitState(page, ['player', 'thinking', 'waiting']);
   await page.click('#btn-resign'); await page.click('#resign-confirm');
   t.from();
-  await t('#over-new'); await t('.opp-card[data-opp="aiko"]'); await t('#play');
+  await t('#over-rematch');
+  await expect(page.locator('#opp-name')).toHaveText('Aiko');
+  expect(t.n).toBe(1);
+  await waitState(page, ['player', 'thinking', 'waiting']);
+  await page.click('#btn-resign'); await page.click('#resign-confirm');
+  await page.reload();
+  await onHub(page);
+  t.from();
+  await t('#play');
+  await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Aiko');
+  expect(t.n).toBe(1);
+});
+
+test('a different opponent: 3 at launch, 6 from a game in progress, 3 from the result card', async ({ page }) => {
+  await seed(page, null, SET());
+  await page.goto('./');
+  const t = counter(page);
+  await t('#tab-solo'); await t('.opp-card[data-opp="rosa"]'); await t('#play');
+  await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Rosa');
+  expect(t.n).toBe(3);
+  await waitState(page, 'player'); await move(page, 'e2', 'e4'); await waitState(page, 'player');
+  t.from();
+  await t('#btn-options'); await t('#opt-home'); await t('#tab-solo'); await t('.opp-card[data-opp="marco"]'); await t('#play'); await t('#abandon-confirm');
+  await expect(page.locator('#opp-name')).toHaveText('Marco');
+  expect(t.n).toBe(6);
+  await waitState(page, 'player');
+  await page.click('#btn-resign'); await page.click('#resign-confirm');
+  t.from();
+  await t('#over-new'); // New opponent: the Computer module
+  await expect(page.locator('#tab-solo')).toHaveAttribute('aria-selected', 'true');
+  await t('.opp-card[data-opp="aiko"]'); await t('#play');
   await expect(page.locator('#opp-name')).toHaveText('Aiko');
   expect(t.n).toBe(3);
 });
 
-test('at launch: two players, a puzzle or a changed colour and feedback are 2 to 4 taps from the Computer tab', async ({ page }) => {
+test('at launch: two players and a puzzle are 2 taps; a changed colour and feedback 1 more each, on Computer', async ({ page }) => {
   await seed(page, null, SET());
   await page.goto('./');
   const t = counter(page);
@@ -99,32 +139,45 @@ test('at launch: two players, a puzzle or a changed colour and feedback are 2 to
   await onBoard(page);
   expect((await page.evaluate(() => JSON.parse(localStorage.getItem('neutrochess:v1:game')))).data.mode).toBe('duo');
   expect(t.n).toBe(2);
-  await page.click('#btn-options'); await page.click('#opt-home'); await page.click('#tab-solo');
+  await homeQuietly(page);
   t.from();
   await t('#tab-puzzle'); await t('#play');
   await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Puzzle');
   expect(t.n).toBe(2);
-  await homeQuietly(page); await page.click('#tab-solo');
+  await homeQuietly(page);
   t.from();
-  await t('#color-pick [data-color="b"]'); await t('#home-fb-row'); await t('#play'); // + 1 each (the two-player game had no moves: nothing to confirm)
+  await t('#tab-solo'); await t('#color-pick [data-color="b"]'); await t('#home-fb-row'); await t('#play'); // + 1 each (the two-player game had no moves: nothing to confirm)
   await onBoard(page);
-  expect(t.n).toBe(3);
+  expect(t.n).toBe(4);
   expect((await page.evaluate(() => JSON.parse(localStorage.getItem('neutrochess:v1:game')))).data).toMatchObject({ chose: 'b', feedback: true });
 });
 
-test('today\'s puzzle: 2 at launch, 1 on the Puzzles tab, 4 from a game', async ({ page }) => {
+test('today\'s puzzle: 1 from Home, 3 from a game, 1 in Puzzles; once it\'s solved, the next puzzle is 1 from Home', async ({ page }) => {
   await seed(page, savedGame({ moves: ['e2e4', 'e7e5'] }), SET());
   await page.goto('./');
   await waitState(page, 'player');
   const t = counter(page);
-  await t('#btn-options'); await t('#opt-home'); await t('#tab-puzzle'); await t('#pz-daily');
+  await t('#btn-options'); await t('#opt-home'); await t('#next-puzzle');
   await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Puzzle of the day');
-  expect(t.n).toBe(4);
+  expect(t.n).toBe(3);
   await homeQuietly(page);
-  await expect(page.locator('#tab-puzzle')).toHaveAttribute('aria-selected', 'true');
+  await page.click('#tab-puzzle');
+  await expect(page.locator('#pz-daily-board')).toBeVisible(); // today's puzzle, on the board
   t.from();
   await t('#pz-daily');
-  await onBoard(page);
+  await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Puzzle of the day');
+  expect(t.n).toBe(1);
+});
+
+test('once today\'s puzzle is solved, Home\'s row starts the next one: 1 tap at launch', async ({ page }) => {
+  await seed(page, null, { ...SET(), ...DAILY_DONE() });
+  await page.goto('./');
+  await onHub(page);
+  await expect(page.locator('#next-puzzle .rc-title')).toHaveText('Start a puzzle');
+  const t = counter(page);
+  await t('#next-puzzle');
+  await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Puzzle');
+  expect(await page.evaluate(() => window.__nc.puzzle().daily)).toBe(null);
   expect(t.n).toBe(1);
 });
 
@@ -152,95 +205,112 @@ test('Settings and Records: a setting is 2 taps at launch and from a game; Recor
   expect(t.n).toBe(2);
 });
 
-test('Story: the next rung is 2 taps at launch and 4 from a game; a beaten rung is 3 in your room, 4 in another', async ({ page }) => {
+test('Story: the next rung is 1 tap from Home and 3 from a game; a beaten rung is 3 in your room, 4 in another', async ({ page }) => {
   await seed(page, savedGame({ opp: 'pip', moves: ['e2e4', 'e7e5'] }), { ...SET(), ...ladder(6) });
   await page.goto('./');
   await waitState(page, 'player');
   const t = counter(page);
-  // From a game: Options, Home, Story, Play.
-  await t('#btn-options'); await t('#opt-home'); await t('#tab-story');
-  await expect(page.locator('#story-status')).toHaveText('6 rungs climbed. Ines is next.');
-  await expect(page.locator('#story-room-title')).toHaveText('II. The long tables');
-  await expect(page.locator('#play-label')).toHaveText('Play Ines as White');
-  await t('#play');
+  // From a game: Options, Home, the Story row.
+  await t('#btn-options'); await t('#opt-home');
+  await expect(page.locator('#next-story .rc-title')).toHaveText('Play Ines as White');
+  await expect(page.locator('#next-story .rc-sub')).toHaveText('Story · Rung 7 of 10');
+  await t('#next-story');
   await onBoard(page); await expect(page.locator('#opp-rating')).toHaveText('Rung 7 of 10 · 1750');
-  expect(t.n).toBe(4);
-  // A beaten rung in the room you're climbing in: Story, the plate, Play on its card.
-  await homeQuietly(page); await page.click('#tab-solo');
+  expect(t.n).toBe(3);
+  // The Story module: where you are, your room, the same start.
+  await homeQuietly(page);
+  await expect(page.locator('#next-story')).toBeHidden(); // Ines's game is in Continue now
+  await page.click('#tab-story');
+  await expect(page.locator('#story-status')).toHaveText('6 rungs climbed. Ines is next.');
+  await expect(page.locator('#story-climb li')).toHaveCount(10);
+  await expect(page.locator('#story-climb li.done')).toHaveCount(6);
+  await expect(page.locator('#story-room-title')).toHaveText('II. The long tables');
+  await expect(page.locator('#play-label')).toHaveText('Continue against Ines');
+  // A beaten rung in the room you're climbing in: Story, the plate, Play on its card (replacing Ines's game asks first).
+  await page.click('#tab-home');
   t.from();
   await t('#tab-story'); await t('#story-room [data-rung="aiko"]');
   await expect(page.locator('#beat-kick')).toHaveText('Rung 6 of 10 · beaten');
   await t('#beat-next');
+  if (await page.locator('#sheet-abandon').evaluate((el) => el.classList.contains('open'))) await page.click('#abandon-confirm'); // not counted: the game in progress
   await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Aiko');
   expect(t.n).toBe(3);
-  // One in another room: Story, The Ladder, the plate, Play. (Aiko's game is given up first: replacing a Story game
-  // that has moves asks, which is a tap more.)
+  // One in another room: Story, The Ladder, the plate, Play.
   await waitState(page, ['player', 'thinking', 'waiting']);
   await page.click('#btn-resign'); await page.click('#resign-confirm'); await page.click('#over-board');
-  await homeQuietly(page); await page.click('#tab-solo');
+  await homeQuietly(page);
   t.from();
-  await t('#tab-story'); await t('#go-ladder'); await t('#story-body [data-rung="pip"]'); await t('#beat-next');
+  await t('#tab-story'); await t('#go-ladder');
+  await expect(page.locator('#story [data-back]')).toHaveAttribute('aria-label', 'Back to story'); // back where it came from
+  await t('#story-body [data-rung="pip"]'); await t('#beat-next');
   await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Pip');
   expect(t.n).toBe(4);
-  // At launch, with nothing in progress: the Story tab is remembered (1 tap); from the Computer tab it's 2.
+  // At launch, with nothing in progress: Home, and the Story row (1 tap).
   await page.click('#btn-resign'); await page.click('#resign-confirm');
   await page.reload();
   await expect(page.locator('#home')).toHaveClass(/open/);
-  await expect(page.locator('#tab-story')).toHaveAttribute('aria-selected', 'true');
-  await page.click('#tab-solo');
+  await onHub(page);
   t.from();
-  await t('#tab-story'); await t('#play');
+  await t('#next-story');
   await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Ines');
-  expect(t.n).toBe(2);
+  expect(t.n).toBe(1);
 });
 
-test('Courses: the next drill is 2 taps at launch and 4 from a game; a chosen line is 3; the Courses tab says what\'s due', async ({ page }) => {
+test('Courses: the next step is 1 tap from Home and 3 from a game; a chosen line is 3; the Courses module says what\'s due', async ({ page }) => {
   await seed(page, savedGame({ moves: ['e2e4', 'e7e5'] }), { ...SET(), ...DUE });
   await page.goto('./');
   await waitState(page, 'player');
   const t = counter(page);
-  await t('#btn-options'); await t('#opt-home'); await t('#tab-courses');
-  await expect(page.locator('#course-status')).toHaveText('1 line due for a drill.');
-  await expect(page.locator('[data-course="italian"] .rung-next')).toHaveText('1 due');
-  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Drill 1 due line. Italian Game.');
-  await t('#play');
+  await t('#btn-options'); await t('#opt-home');
+  await expect(page.locator('#next-course')).toHaveAttribute('aria-label', 'Drill 1 due line. Courses · Italian Game.');
+  await t('#next-course');
   await onBoard(page); await expect(page.locator('#opp-rating')).toHaveText('Drill');
   expect(await page.evaluate(() => window.__nc.course())).toMatchObject({ course: 'italian', line: 'giuoco', kind: 'drill' });
-  expect(t.n).toBe(4);
-  // A chosen line, from the Computer tab: Courses, the course, the line.
-  await homeQuietly(page); await page.click('#tab-solo');
+  expect(t.n).toBe(3);
+  // The Courses module: what's due, the course rows, the same start.
+  await homeQuietly(page);
+  await page.click('#continue-game'); await onBoard(page); // the drill stays saved; the game goes back on the board
+  await homeQuietly(page);
+  await page.click('#tab-courses');
+  await expect(page.locator('#course-status')).toHaveText('1 line due for a drill.');
+  await expect(page.locator('[data-course="italian"] .rung-next')).toHaveText('1 due');
+  // A chosen line: Courses, the course, the line.
+  await page.click('#tab-home');
   t.from();
   await t('#tab-courses'); await t('[data-course="caro"]');
   await expect(page.locator('#courses-title')).toHaveText('Caro-Kann Defence');
-  await expect(page.locator('#courses [data-back]')).toHaveAttribute('aria-label', 'Back to home');
+  await expect(page.locator('#courses [data-back]')).toHaveAttribute('aria-label', 'Back to courses');
   await t('#courses [data-line="advance"]');
   await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Caro-Kann Defence');
   expect(t.n).toBe(3);
-  // With the drill on Home's Courses tab, launch with nothing in progress: Courses, Start.
-  await page.evaluate(() => { localStorage.removeItem('neutrochess:v1:course'); localStorage.removeItem('neutrochess:v1:game'); const s = JSON.parse(localStorage.getItem('neutrochess:v1:settings')); s.data.mode = 'solo'; localStorage.setItem('neutrochess:v1:settings', JSON.stringify(s)); });
-  await page.reload();
-  await expect(page.locator('#tab-solo')).toHaveAttribute('aria-selected', 'true');
-  t.from();
-  await t('#tab-courses'); await t('#play');
-  await onBoard(page); await expect(page.locator('#opp-rating')).toHaveText('Drill');
-  expect(t.n).toBe(2);
 });
 
-test('Start from a position: 2 taps and the paste, from the Computer tab and the Two players tab; not offered elsewhere', async ({ page }) => {
+test('Courses at launch, nothing in progress: the next step is Home\'s Courses row, 1 tap', async ({ page }) => {
+  await seed(page, null, { ...SET(), ...DUE });
+  await page.goto('./');
+  await onHub(page);
+  const t = counter(page);
+  await t('#next-course');
+  await onBoard(page); await expect(page.locator('#opp-rating')).toHaveText('Drill');
+  expect(await page.evaluate(() => window.__nc.course())).toMatchObject({ course: 'italian', line: 'giuoco', kind: 'drill' });
+  expect(t.n).toBe(1);
+});
+
+test('Start from a position: 2 taps and the paste in Computer and Two players (3 from Home); not offered elsewhere', async ({ page }) => {
   await seed(page, null, SET());
   await page.goto('./');
   const fen = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
   const t = counter(page);
   for (const tab of ['solo', 'duo']) {
-    await page.click(`#tab-${tab}`);
+    await onHub(page);
     t.from();
-    await t('#go-import');
+    await t(`#tab-${tab}`); await t('#go-import');
     await page.fill('#import-text', fen);
     await t('#import-play');
     await onBoard(page);
-    expect(t.n, tab).toBe(2);
+    expect(t.n, tab).toBe(3);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('neutrochess:v1:game')).data.fen)).toBe(fen);
     await homeQuietly(page);
   }
-  for (const tab of ['story', 'puzzle', 'courses']) { await page.click(`#tab-${tab}`); await expect(page.locator('#go-import')).toBeHidden(); }
+  for (const tab of ['home', 'story', 'puzzle', 'courses']) { await page.click(`#tab-${tab}`); await expect(page.locator('#go-import')).toBeHidden(); }
 });

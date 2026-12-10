@@ -168,12 +168,14 @@ test('buttons work immediately after every screen change', async ({ page, browse
     times.push(await responseTime(page, 'btn-options', 'sheet-options', true));
     await hitTestActions(page);
   }
-  // Options -> Home (screen change) -> pick an opponent at once -> back to game -> Hint at once
+  // Options -> Home (screen change) -> Computer and an opponent at once -> Home -> back to game -> Hint at once
   await page.click('#btn-options');
   await page.click('#opt-home');
   times.push(await responseTime(page, 'opt-home', 'home', true));
+  await page.click('#tab-solo', { timeout: 5000 });
   await page.locator('.opp-card', { hasText: 'Aiko' }).click({ timeout: 5000 });
   await expect(page.locator('.opp-card', { hasText: 'Aiko' })).toHaveAttribute('aria-checked', 'true', { timeout: 3000 });
+  await page.click('#tab-home', { timeout: 5000 });
   await page.click('#continue-game', { timeout: 5000 });
   times.push(await responseTime(page, 'continue-game', 'home', false));
   await page.click('#btn-hint', { timeout: 5000 });
@@ -199,7 +201,9 @@ async function hitTest(page, root) {
   const misses = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} button, ${sel} [role="tab"]`)].filter((b) => {
     const r = b.getBoundingClientRect();
     if (!r.width || b.closest('[hidden]') || r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) return false; // on screen now (a screen may still be sliding in)
-    const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const y = r.top + r.height / 2, view = b.closest('.screen-scroll') && b.closest('.screen-scroll').getBoundingClientRect();
+    if (view && (y < view.top || y > view.bottom)) return false; // scrolled out of its view (under the bars)
+    const el = document.elementFromPoint(r.left + r.width / 2, y);
     const foot = document.querySelector(`${sel} .home-foot .primary`) || document.querySelector('.home-foot .primary');
     return !b.contains(el) && !(foot && foot !== b && foot.contains(el)); // scrolled under the start button is fine
   }).map((b) => b.id || b.textContent.trim()), root);
@@ -223,13 +227,14 @@ test('buttons work immediately after every Home screen change', async ({ page, b
   await page.click('#btn-options');
   await open('opt-home', 'home');
   await hitTest(page, '#home');
-  for (const tab of ['tab-duo', 'tab-story', 'tab-puzzle', 'tab-courses', 'tab-solo']) { // a tab change, then a tap in the new panel at once
+  for (const tab of ['tab-duo', 'tab-story', 'tab-puzzle', 'tab-courses', 'tab-home', 'tab-solo']) { // a module change, then a tap in it at once
     await page.click(`#${tab}`, { timeout: 5000 });
     await expect(page.locator(`#${tab}`)).toHaveAttribute('aria-selected', 'true', { timeout: 3000 });
     await hitTest(page, '#home');
   }
   await page.locator('.opp-card', { hasText: 'Aiko' }).click({ timeout: 5000 });
   await expect(page.locator('#play-label')).toHaveText('Play Aiko as White', { timeout: 3000 });
+  await page.click('#tab-home', { timeout: 5000 });
   await open('go-records', 'records');
   await hitTest(page, '#records');
   await page.click('#records [data-back]', { timeout: 5000 });
@@ -284,19 +289,22 @@ test('buttons work immediately after every Story screen change', async ({ page, 
     if (/^[\w-]+$/.test(id)) { times.push(await responseTime(page, id, target, isOpen)); steps.push(`${id} ${times.at(-1).toFixed(0)}`); }
   };
   await page.click('#btn-options');
-  await open('opt-home', 'home'); // on the Story tab (§34): the Story game is on the board
+  await open('opt-home', 'home'); // Home (§37), then the Story module at once
+  await hitTest(page, '#home');
+  await page.click('#tab-story', { timeout: 5000 });
   await hitTest(page, '#home');
   await open('#story-room [data-rung="rosa"]', 'story-scene'); // her introduction, a card at a time
   await hitTest(page, '#story-scene');
   await page.click('#beat-next', { timeout: 5000 }); // straight on: the challenge
   await expect(page.locator('#beat-next')).toHaveText('Play as White', { timeout: 3000 });
   await hitTest(page, '#story-scene');
-  await open('beat-skip', 'story-scene', false); // Not now: Home's Story tab again
+  await open('beat-skip', 'story-scene', false); // Not now: the Story module again
   await hitTest(page, '#home');
   await open('go-ladder', 'story');
   await hitTest(page, '#story');
   await page.click('#story [data-back]', { timeout: 5000 });
   await hitTest(page, '#home');
+  await page.click('#tab-home', { timeout: 5000 });
   await open('continue-story', 'home', false);
   await hitTestActions(page);
   // The result card: The ladder, then its foot starts the next Story game, then the game's keys answer at once.
@@ -345,7 +353,7 @@ test('buttons work immediately after every Courses screen change', async ({ page
   await expect(page.locator('#courses')).toHaveClass(/open/, { timeout: 3000 });
   await expect(page.locator('#courses-title')).toHaveText('Italian Game', { timeout: 3000 });
   await hitTest(page, '#courses');
-  await page.click('#courses [data-back]', { timeout: 5000 }); // Home, on the Courses tab
+  await page.click('#courses [data-back]', { timeout: 5000 }); // Home, on the Courses module
   await expect(page.locator('#courses')).not.toHaveClass(/open/, { timeout: 3000 });
   await hitTest(page, '#home');
   await page.click('#course-list [data-course="caro"]', { timeout: 5000 });
@@ -369,6 +377,82 @@ test('buttons work immediately after every Courses screen change', async ({ page
   expect(worstDelay).toBeLessThan(BUDGET);
   expect(Math.max(...times)).toBeLessThan(BUDGET);
   expect(m.maxGap).toBeLessThan(GAP_BUDGET);
+});
+
+// Modules (DECISIONS §37): Home opened from a game, then each of the six bar items in turn. After each switch the
+// first tap is made at once, inside the module just opened, and both the switch and that tap must answer within the
+// budget. "Answer" is the attribute or class the tap changes (a selected tab, a checked radio, a screen opening).
+// Nothing runs while Home sits idle: no animation or frame loop.
+function probeAttrs() {
+  window.__a = []; window.__c = [];
+  // The next frame after a click: a rAF's task runs after that frame's style, layout and paint.
+  document.addEventListener('click', (e) => { const c = { el: e.target, at: e.timeStamp }; window.__c.push(c); requestAnimationFrame(() => setTimeout(() => { c.frame = performance.now(); })); }, true);
+  addEventListener('DOMContentLoaded', () => {
+    new MutationObserver((list) => {
+      for (const r of list) window.__a.push({ el: r.target, attr: r.attributeName, at: performance.now() });
+    }).observe(document.body, { attributes: true, attributeFilter: ['aria-selected', 'aria-checked', 'class'], subtree: true });
+  });
+}
+test('the first tap after opening Home or switching modules answers at once, and Home idles (throttled CPU)', async ({ page, browserName }) => {
+  await page.addInitScript(probe);
+  await page.addInitScript(probeAttrs);
+  const env = (data) => JSON.stringify({ schema: 1, rev: 1, tab: 'seed', at: 0, data });
+  await seed(page, savedGame({ opp: 'pip', moves: ['e2e4', 'e7e5'] }), { ...SOUND_OFF, 'neutrochess:v1:story': env({ beaten: {}, seen: { prologue: 1, 'ch:0': 1 } }) }); // the ladder opens without its story card
+  await throttle(page, browserName);
+  await page.goto('./');
+  await waitState(page, 'player');
+  await settled(page);
+  await resetGap(page);
+  const steps = [], answers = [], frames = [];
+  // ms from the click on `sel` to the first change of `attr` on `target` after it, and to the frame that shows it.
+  const tap = async (label, sel, target, attr) => {
+    await page.click(sel, { timeout: 5000 });
+    const { ms, frame } = await (await page.waitForFunction(([sel, target, attr]) => {
+      const b = document.querySelector(sel), t = document.querySelector(target);
+      const click = [...window.__c].reverse().find((c) => b.contains(c.el));
+      const change = click && window.__a.find((c) => c.el === t && c.attr === attr && c.at >= click.at);
+      return change && click.frame && { ms: change.at - click.at, frame: click.frame - click.at };
+    }, [sel, target, attr], { timeout: 3000 })).jsonValue();
+    answers.push(ms); frames.push(frame); steps.push(`${label} ${ms.toFixed(0)}/${frame.toFixed(0)}`);
+  };
+  await page.click('#btn-options');
+  await tap('Home', '#opt-home', '#home', 'class');
+  await tap('Records (first tap on Home)', '#go-records', '#records', 'class');
+  await page.click('#records [data-back]', { timeout: 5000 });
+  await expect(page.locator('#records')).not.toHaveClass(/open/, { timeout: 3000 });
+  const firsts = {
+    solo: ['an opponent', '.opp-card[data-opp="aiko"]', '.opp-card[data-opp="aiko"]', 'aria-checked'],
+    duo: ['a colour', '#color-pick [data-color="b"]', '#color-pick [data-color="b"]', 'aria-checked'],
+    story: ['The Ladder', '#go-ladder', '#story', 'class'],
+    puzzle: ['a difficulty', '#diff-pick [data-diff="harder"]', '#diff-pick [data-diff="harder"]', 'aria-checked'],
+    course: ['a course', '#course-list [data-course="italian"]', '#courses', 'class'],
+    home: ['Settings', '#go-settings', '#settings', 'class'],
+  };
+  for (const mode of ['solo', 'duo', 'story', 'puzzle', 'course', 'home']) {
+    const id = mode === 'course' ? 'tab-courses' : `tab-${mode}`;
+    await tap(id, `#${id}`, `#${id}`, 'aria-selected');
+    const [label, sel, target, attr] = firsts[mode];
+    await tap(`then ${label}`, sel, target, attr);
+    const back = { story: '#story [data-back]', course: '#courses [data-back]', home: '#settings [data-back]' }[mode];
+    if (back) { await page.click(back, { timeout: 5000 }); await expect(page.locator(target)).not.toHaveClass(/open/, { timeout: 3000 }); }
+    await hitTest(page, '#home');
+  }
+  const m = await metrics(page);
+  const worstDelay = Math.max(...m.input.map((i) => i.delay));
+  console.log(`[${browserName}] module switches (ms, answered/next frame): ${steps.join(', ')}`);
+  console.log(`[${browserName}] module switches: worst input delay ${worstDelay.toFixed(1)}ms, worst answer ${Math.max(...answers).toFixed(1)}ms, worst next frame ${Math.max(...frames).toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
+  expect(worstDelay).toBeLessThan(BUDGET);
+  expect(Math.max(...answers)).toBeLessThan(BUDGET);
+  expect(m.maxGap).toBeLessThan(GAP_BUDGET);
+  // Idle Home: after a second with no input, nothing is animating and no frame is requested.
+  await page.click('#tab-home');
+  await page.waitForTimeout(1000);
+  const idle = await page.evaluate(() => new Promise((done) => {
+    const raf = window.requestAnimationFrame; let frames = 0;
+    window.requestAnimationFrame = (f) => { frames++; return raf(f); };
+    setTimeout(() => { window.requestAnimationFrame = raf; done({ frames, running: document.getAnimations().filter((a) => a.playState === 'running').length }); }, 1000);
+  }));
+  expect(idle).toEqual({ frames: 0, running: 0 });
 });
 
 test('an open Home following another tab\'s Story game never blocks its taps (throttled CPU)', async ({ page, context, browserName }) => {
@@ -396,7 +480,7 @@ test('an open Home following another tab\'s Story game never blocks its taps (th
     const { fen } = (await page.evaluate(() => window.__nc.story())).game, pos = new Position(fen);
     const u = prefer.find((x) => pos.moveFromUci(x));
     await move(page, u.slice(0, 2), u.slice(2));
-    await b.locator('.opp-card').nth(i % 8).click({ timeout: 5000 }); // a tap on the Home as the save arrives
+    await b.click(i % 2 ? '#tab-home' : '#tab-solo', { timeout: 5000 }); // a tap on the Home as the save arrives; Home last
   }
   await waitState(page, 'player');
   await expect(b.locator('#continue-story .rc-meta')).toHaveText('Move 5 · Your move');
@@ -576,6 +660,7 @@ test('Start from a position reads a long game as it\'s typed, and Play here answ
   await page.goto('./');
   await settled(page);
   await resetGap(page);
+  await page.click('#tab-solo');
   await page.click('#go-import');
   await page.fill('#import-text', text + '*');
   await expect(page.locator('#import-note')).toHaveText(/ to move, move 61\. The game's 120 moves come with it\.$/);
@@ -585,6 +670,7 @@ test('Start from a position reads a long game as it\'s typed, and Play here answ
   await page.locator('#import-text').pressSequentially('8/8/8/4k3/8/8/4P3/4K3 w - - 0 1', { delay: 10 });
   await expect(page.locator('#import-note')).toHaveText('White to move, move 1.');
   await page.keyboard.press('Escape');
+  await page.click('#tab-home'); // Continue is on Home (§37)
   await page.click('#continue-game');
   await expect(page.locator('#home')).not.toHaveClass(/open/);
   await page.click('#btn-here');

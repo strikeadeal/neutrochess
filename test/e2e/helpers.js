@@ -40,6 +40,7 @@ export const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getI
 
 export async function startGame(page, opp = 'Pip', color = 'White') {
   await expect(page.locator('#home')).toHaveClass(/open/);
+  await page.click('#tab-solo'); // the Computer module (§37)
   await page.locator('.opp-card', { hasText: opp }).click();
   await page.locator('#color-pick button', { hasText: color }).click();
   await page.click('#play');

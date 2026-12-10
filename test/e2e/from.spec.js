@@ -134,6 +134,7 @@ test('Play here from a Story game: a casual game against the same opponent, afte
 test('Start from a position: a FEN is checked as it\'s typed, and Play starts what Home names, from there', async ({ page }) => {
   await seed(page, null, SOUND_OFF);
   await page.goto('./');
+  await page.click('#tab-solo');
   await page.locator('.opp-card', { hasText: 'Marco' }).click();
   await page.locator('#color-pick button', { hasText: 'Black' }).click();
   await page.click('#tab-puzzle');
@@ -169,6 +170,7 @@ test('Start from a position: a PGN game comes with its moves, a mistake is named
   await waitState(page, 'player');
   await page.click('#btn-options');
   await page.click('#opt-home');
+  await page.click('#tab-solo');
   await page.locator('.opp-card', { hasText: 'Pip' }).click();
   await page.locator('#color-pick button', { hasText: 'White' }).click();
   await page.click('#go-import');

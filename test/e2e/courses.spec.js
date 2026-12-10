@@ -33,8 +33,8 @@ test('open a course, learn a line, drill it, get corrected, finish, and see the 
   await page.goto('./');
   const before = await raw(page);
   await expect(page.locator('#home')).toHaveClass(/open/);
-  await expect(page.locator('#tab-puzzle')).toHaveAttribute('aria-selected', 'true');
-  await page.click('#tab-courses'); // Courses is its own tab (§34)
+  await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true'); // launch opens Home (§37)
+  await page.click('#tab-courses'); // Courses is its own module (§34, §37)
   await expect(page.locator('#course-status')).toHaveText('7 courses. Learn a line, then drill it.');
   await expect(page.locator('#course-list .rung-name')).toHaveText(['Italian Game', 'London System', 'Scotch Gambit', 'Caro-Kann Defence', 'Nimzo-Indian Defence', 'King’s Indian Defence']);
   await page.click('[data-course="italian"]');
@@ -98,8 +98,10 @@ test('open a course, learn a line, drill it, get corrected, finish, and see the 
   await expect(page.locator('#courses [data-back]')).toHaveAttribute('aria-label', 'Back to game');
   await page.click('#courses [data-back]'); // to the game screen it was opened over
   await expect(page.locator('#courses')).not.toHaveClass(/open/);
-  await page.click('#btn-options'); await page.click('#opt-home'); // Home, on the Courses tab, as the line on the board is a course's
-  await expect(page.locator('#tab-courses')).toHaveAttribute('aria-selected', 'true');
+  await page.click('#btn-options'); await page.click('#opt-home'); // Home (§37), with the finished line in Continue
+  await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#continue-course .rc-kick')).toHaveText(/^Last (learn|drill) · Italian Game$/);
+  await page.click('#tab-courses');
   await expect(page.locator('[data-course="italian"] .cr-prog')).toHaveText('1 of 6 lines learnt');
 
   // Games, puzzles, Story and records: byte for byte as they were.
@@ -219,13 +221,16 @@ test('leave partway, launch again: the line comes back exactly where it was', as
   expect((await cs(page)).hint).toMatchObject({ to: -1 }); // the piece is still lit
   expect((await progress(page)).lines['caro/classical'].misses).toBe(1);
 
-  // With no line in progress, launch opens Home on its Courses tab (§34), and the course you had open is a tap away.
+  // With no line in progress, launch opens Home (§37), and the course you had open is two taps away.
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('neutrochess:v1:course')); s.data.cs.done = true; s.rev++; s.tab = 'edit'; localStorage.setItem('neutrochess:v1:course', JSON.stringify(s)); });
   await page.reload();
   await expect(page.locator('#home')).toHaveClass(/open/);
   await expect(page.locator('#courses')).not.toHaveClass(/open/);
-  await expect(page.locator('#tab-courses')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('[data-course="caro"] .cr-prog')).toHaveText('0 of 6 lines learnt · 1 due'); // played through: due for its first drill
+  await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#next-course')).toHaveAttribute('aria-label', 'Drill 1 due line. Courses · Caro-Kann Defence.'); // played through: due for its first drill
+  await page.click('#tab-courses');
+  await expect(page.locator('[data-course="caro"] .cr-prog')).toHaveText('0 of 6 lines learnt · 1 due');
+  await page.click('#tab-home');
   await expect(page.locator('#continue-game')).toBeVisible(); // the game in progress is still there
   await page.click('#continue-game');
   await expect(page.locator('#opp-name')).toHaveText('Tomasz');
@@ -240,7 +245,8 @@ test('Home shows the line in progress, and Continue goes back to it', async ({ p
   await page.click('#courses-play');
   await playRight(page); await expect.poll(async () => (await cs(page)).moves.length).toBe(2);
   await page.click('#btn-options'); await page.click('#opt-home');
-  await expect(page.locator('#tab-courses')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#next-course')).toBeHidden(); // the line is in Continue, not Up next
   await expect(page.locator('#continue-course .rc-kick')).toHaveText('Learn · London System');
   await expect(page.locator('#continue-course .rc-title')).toHaveText('Against …d5 and …e6');
   await expect(page.locator('#continue-course .rc-meta')).toHaveText('Move 2 of 8');
@@ -267,7 +273,7 @@ test('every note fits its box (iPhone 14 Pro and iPhone SE), and the board never
   }
 });
 
-// Home's Courses tab and the Courses screen at both sizes, at the default text size and at iOS's first accessibility size (AX1, as home.spec.js).
+// The Courses module and the Courses screen at both sizes, at the default text size and at iOS's first accessibility size (AX1, as home.spec.js).
 for (const [name, w, h] of [['SE', 375, 667], ['393x852', 393, 852]]) for (const big of [false, true]) {
   test(`Courses lays out (${name}${big ? ', large text' : ''}): no clipping, controls at least 44 px`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
@@ -295,7 +301,8 @@ for (const [name, w, h] of [['SE', 375, 667], ['393x852', 393, 852]]) for (const
 test('Play here from the end of a line: a game against Home\'s opponent, not recorded; it asks before replacing a game', async ({ page }) => {
   await seed(page, savedGame({ opp: 'aiko', moves: ['e2e4', 'c7c5'] }), settings({ mode: 'course', opp: 'rosa' }));
   await page.goto('./');
-  await expect(page.locator('#tab-courses')).toHaveAttribute('aria-selected', 'true'); // nothing in progress: Home's Courses tab
+  await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true'); // no line in progress: Home, over the game
+  await page.click('#tab-courses');
   await page.click('[data-course="nimzo"]');
   await page.click('#courses [data-line="qgd"]');
   await playLine(page);
@@ -360,6 +367,7 @@ test('reduced motion, and the keys a line doesn\'t have: no Undo, Resign or engi
 test('Middlegame Plans starts from a set board, resumes, drills and continues into a game', async ({ page }) => {
   await seed(page, null, settings({ mode: 'course', opp: 'rosa' }));
   await page.goto('./');
+  await page.click('#tab-courses');
   await page.click('[data-course="plans"]');
   await expect(page.locator('#courses-title')).toHaveText('Middlegame Plans');
   await expect(page.locator('#courses-body .line-item')).toHaveCount(3);
@@ -387,6 +395,7 @@ for (const [line, first, count] of [['wing', 'a1c1', 11], ['tempo', 'f2f4', 14]]
   test(`Middlegame Plans: play through ${line} from its own position`, async ({ page }) => {
     await seed(page, null, settings({ mode: 'course' }));
     await page.goto('./');
+    await page.click('#tab-courses');
     await page.click('[data-course="plans"]');
     await page.click(`[data-line="${line}"]`);
     expect((await cs(page)).uci[0]).toBe(first);

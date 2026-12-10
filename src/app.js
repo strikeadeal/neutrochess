@@ -42,8 +42,11 @@ function fitViewport() {
 }
 // Home's header is one line at 375 px with the iPhone's fonts, Story's button included (§24). Where the fonts are wider
 // (or the text is larger) and it would wrap, the knight beside the name gives way first; if that isn't enough, it wraps.
+let headStale = false; // resized while another module hid the header: fit it when Home's hub shows again
 function fitHead() {
   const head = document.querySelector('.home-head'), top = (sel) => head.querySelector(sel).getBoundingClientRect().top;
+  headStale = !!head.closest('[hidden]');
+  if (headStale) return;
   const wraps = () => top('.tools') > top('.brand') + 8;
   head.classList.remove('tight');
   if (wraps()) { head.classList.add('tight'); if (wraps()) head.classList.remove('tight'); }
@@ -57,7 +60,8 @@ if (safe) {
 
 // ---------------------------------------------------------------- state
 const store = createStore();
-// mode: the Home tab ('solo' or 'duo'); names: two-player names (Player 1, Player 2); turn: the board turns to the player to move.
+// mode: what was started last ('solo', 'duo', 'puzzle', 'story' or 'course'): launch resumes it (§22, §24, §32). Choosing a
+// module on Home doesn't change it (§37). names: two-player names (Player 1, Player 2); turn: the board turns to the player to move.
 // Puzzles (§22): mode 'puzzle' is that Home tab (and what to resume at launch); pdiff and ptheme choose the next puzzle.
 // Courses (§32): mode 'course' resumes the line in progress at launch (Home's Puzzles tab has Courses); course: the last one opened.
 const settings = { sound: true, legal: true, theme: 'sage', flip: false, opp: 'pip', color: 'w', feedback: false, mode: 'solo', names: ['', ''], turn: true, pdiff: 'normal', ptheme: 'any', ...store.loadSettings() };
@@ -966,12 +970,13 @@ function renderPuzzleHome() {
   $('pz-daily-sub').textContent = pr.dailyDone ? `Done today${pr.dailyRun > 1 ? ` · ${pr.dailyRun} days in a row` : ''}`
     : pr.dailyRun ? `${pr.dailyRun} day${pr.dailyRun === 1 ? '' : 's'} in a row so far` : 'A new one every day';
   $('pz-daily').classList.toggle('done', pr.dailyDone);
+  $('pz-daily-board').hidden = !dailyKey; // today's puzzle on the board, once the set is here
   $('pz-daily').setAttribute('aria-label', `Puzzle of the day. ${$('pz-daily-sub').textContent}.`);
   const sel = $('pz-theme');
   if (!sel.options.length) sel.innerHTML = '<option value="any">Any theme</option>' + Object.entries(PRACTICE).map(([k, [name]]) => `<option value="${k}">${name}</option>`).join('');
   sel.value = PRACTICE[settings.ptheme] ? settings.ptheme : 'any';
   for (const b of $('diff-pick').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.diff === settings.pdiff));
-  setTimeout(loadPuzzles, 300); // in the background, so Start has it
+  setTimeout(() => loadPuzzles().then(() => { dailyBoards(); if (homeOpen && homeMode === 'puzzle') $('pz-daily-board').hidden = !dailyKey; }), 300); // in the background, so Start has it
 }
 
 // ---------------------------------------------------------------- courses (DECISIONS §32)
@@ -1188,7 +1193,7 @@ function coursePlayHere() {
 function openCourses(id = null) {
   cview = courseById(id) ? id : courseTarget().id;
   if (settings.course !== cview) { settings.course = cview; persistSettings(); }
-  coursesFrom = homeOpen ? 'Home' : 'Game';
+  coursesFrom = homeOpen ? MODULE[homeMode] : 'Game';
   openSub('courses');
 }
 function keyPosition(c) {
@@ -1985,9 +1990,10 @@ function closeSheet(restore = true) {
 }
 function closeAllSheets() { closeSheet(false); }
 
-// ---- Home (DECISIONS §23): what's in progress, the three ways to play (tabs), and a start button that names what it
-// starts. Records and Settings are screens of their own, over Home or, from Options, straight over the game.
-// tab: which Home tab to show; by default the one for what's on the game screen.
+// ---- Home (DECISIONS §23, §34, §37): a bar of six at the foot (Home and the five modules), the chosen one above it, and a
+// start button that names what it starts. Home itself: what's in progress, what's next in each module, and how far you've
+// got. Records and Settings are screens of their own, over Home or, from Options, straight over the game.
+// tab: which of the six to show; Home by default.
 function openHome(focus = true, tab = null) {
   closeSheet(false);
   closeScene(false);
@@ -1996,12 +2002,12 @@ function openHome(focus = true, tab = null) {
   clearTimeout(ptimer); ptimer = 0; // a puzzle's next step waits too
   settleTurn();
   homeOpen = true;
-  homeMode = tab || (game ? (duo() ? 'duo' : puzzled() ? 'puzzle' : coursed() ? 'course' : story() ? 'story' : 'solo') : homeMode);
+  homeMode = tab || 'home';
+  $('home').querySelector('.screen-scroll').scrollTop = 0; // before the redraw, so it forces no layout
   renderHome();
   $('home').classList.add('open');
-  $('home').querySelector('.screen-scroll').scrollTop = 0;
   updateInert();
-  if (focus) ($('home').querySelector('.resume-card:not([hidden])') || $('mode-pick').querySelector('[aria-selected="true"]')).focus({ preventScroll: true });
+  if (focus) homeFocus().focus({ preventScroll: true });
   applyUpdateIfWaiting();
 }
 
@@ -2028,8 +2034,11 @@ function resumeStory() { // from Home or the ladder: back to the Story game, on 
   if (homeOpen) closeHome(go); else { go(); closeHome(); }
 }
 
-const MODES = ['solo', 'duo', 'story', 'puzzle', 'course']; // Home's five tabs (§34), in their order
-let homeOpp = settings.opp, homeColor = settings.color, homeMode = MODES.includes(settings.mode) ? settings.mode : 'solo';
+// The bar's six (§37), as the back buttons name them. homeMode is never saved: launch opens Home.
+const MODULE = { home: 'Home', solo: 'Computer', duo: 'Two players', story: 'Story', puzzle: 'Puzzles', course: 'Courses' };
+let homeOpp = settings.opp, homeColor = settings.color, homeMode = 'home';
+// Where focus goes on Home: the first row you can continue or start; in a module, its item in the bar.
+const homeFocus = () => (homeMode === 'home' && $('home-hub').querySelector('.resume-card:not([hidden]), .next-card:not([hidden])')) || $('mode-pick').querySelector('[aria-selected="true"]');
 // Two-player records group named opponents in either colour. Records keeps the first
 // spelling and order seen for each pair. Home displays the names as entered.
 function pairKey(a, b) {
@@ -2076,13 +2085,14 @@ const wdl = (opp, recs = Object.values(store.loadRecords())) => {
 };
 const recText = (r) => (r.n ? `${plural(r.w, 'win')}, ${plural(r.d, 'draw')}, ${plural(r.l, 'loss', 'losses')}` : 'Not played yet'); // for VoiceOver
 
-// The start button says what it starts, and under that the choices it starts it with.
+const puzzleChoice = () => `${{ easier: 'Easier', normal: 'Normal', harder: 'Harder' }[settings.pdiff] || 'Normal'} · ${PRACTICE[settings.ptheme] ? PRACTICE[settings.ptheme][0] : 'any theme'}`;
+// The start button says what it starts, and under that the choices it starts it with. On Home: your last computer set-up.
 function renderStart() {
   const [a, b] = settings.names.map(cleanName), o = opponentById(homeOpp), p1 = a || 'Player 1';
   const colour = { w: 'White', b: 'Black', r: 'a random colour' }[homeColor];
   const [label, sub] = homeMode === 'story' ? storyFoot() : homeMode === 'course' ? courseFoot()
     : homeMode === 'puzzle'
-    ? [puzzleInProgress() ? 'Continue the puzzle' : 'Start a puzzle', `${{ easier: 'Easier', normal: 'Normal', harder: 'Harder' }[settings.pdiff] || 'Normal'} · ${PRACTICE[settings.ptheme] ? PRACTICE[settings.ptheme][0] : 'any theme'}`]
+    ? [puzzleInProgress() ? 'Continue the puzzle' : 'Start a puzzle', puzzleChoice()]
     : homeMode === 'duo' ? [`Play ${p1} v ${b || 'Player 2'}`, `${p1} plays ${colour} · the board ${settings.turn ? 'turns' : 'stays put'}`]
       : [`Play ${o.name} ${homeColor === 'r' ? 'with a random colour' : `as ${colour}`}`, `Move feedback ${settings.feedback ? 'on' : 'off'}`];
   $('play-label').textContent = label; $('play-sub').textContent = sub;
@@ -2123,16 +2133,16 @@ function renderHome() {
     const on = b.dataset.mode === homeMode;
     b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
   }
-  const panels = { solo: 'solo-setup', duo: 'duo-setup', story: 'story-setup', puzzle: 'puzzle-setup', course: 'course-setup' };
+  const panels = { home: 'home-hub', solo: 'solo-setup', duo: 'duo-setup', story: 'story-setup', puzzle: 'puzzle-setup', course: 'course-setup' };
   for (const [m, id] of Object.entries(panels)) $(id).hidden = m !== homeMode;
   $('go-import').hidden = homeMode !== 'solo' && !isDuo; // a game against the computer or between two players
+  if (homeMode === 'home') { renderResume(); renderHub(); if (headStale) fitHead(); } // a forced layout, so only when needed
   if (homeMode === 'story') renderStoryHome();
   if (homeMode === 'course') renderCourseHome();
   // One colour control, one remembered choice: it sits in whichever panel needs it (move feedback is off in two-player games).
   const cf = $('color-field');
   if (isDuo && cf.parentNode !== $('duo-setup')) $('duo-setup').insertBefore(cf, $('duo-setup').querySelector('.toggle'));
   else if (!isDuo && cf.parentNode !== $('solo-setup')) $('solo-setup').insertBefore(cf, $('home-fb-row'));
-  renderResume();
   if (isPz) renderPuzzleHome();
   $('name-1').value = settings.names[0]; $('name-2').value = settings.names[1];
   $('home-turn').checked = settings.turn;
@@ -2233,21 +2243,82 @@ function renderResume() {
   shown.forEach((el, i) => el.classList.toggle('rest', i > 0)); // a line between rows, not above the first
   $('resume').hidden = !shown.length;
 }
-// An open Home after another tab saved, or on return to the app (DECISIONS §25): only the cards are redrawn, so the
-// opponent, colour and tab being chosen stay. Scrolled down, what you're reading stays put while a card comes or goes
-// above it; a focused card that goes away hands focus on to where opening Home puts it.
+// An open Home after another tab saved, or on return to the app (DECISIONS §25): only Home's rows are redrawn, so the
+// opponent, colour and module being chosen stay (a module redraws when it's chosen). Scrolled down, what you're reading
+// stays put while a row comes or goes above it; a focused row that goes away hands focus on to where opening Home puts it.
+// Every redraw of an open hub comes through here: Safari has no scroll anchoring to do it for us.
 function refreshResume() {
+  if (homeMode !== 'home') return;
   const sc = $('home').querySelector('.screen-scroll'), f = document.activeElement;
-  const top = sc.scrollTop > 0 ? $('mode-pick').getBoundingClientRect().top : null;
-  renderResume();
-  if (top !== null) sc.scrollTop += $('mode-pick').getBoundingClientRect().top - top;
-  if (f && f.classList.contains('resume-card') && f.hidden) ($('home').querySelector('.resume-card:not([hidden])') || $('mode-pick').querySelector('[aria-selected="true"]')).focus({ preventScroll: true });
+  const top = sc.scrollTop > 0 ? $('stats').getBoundingClientRect().top : null;
+  renderResume(); renderHub();
+  if (top !== null) sc.scrollTop += $('stats').getBoundingClientRect().top - top;
+  if (f && f.matches('.resume-card, .next-card') && f.hidden) homeFocus().focus({ preventScroll: true });
+}
+
+// Home's Up next (§37): a row per module with something to start, unless that module has something in Continue. Story's
+// next rung (its portrait), today's puzzle (on the real board, once the set is here) or the next one, and the next step
+// of a course (its key position). Under it, how far you've got.
+const courseInProgress = () => { const s = coursed() ? game : store.loadGame('course').game; return !!(s && s.cs && !s.cs.done); };
+function hubCourse(data = courseData(), now = Date.now()) { // [course, label, sub, go], or null when nothing is due or new
+  let c = courseTarget(data, now);
+  const st = nextStep(data, c, now);
+  if (st.kind === 'drill' && !st.due) c = COURSES.find((x) => nextStep(data, x, now).kind === 'learn');
+  return c ? [c, ...stepOf(c, data, now)] : null;
+}
+let dailyKey = '';
+function dailyBoards() { // today's puzzle as you'll see it (after the opponent's move): Home's row and Puzzles' Puzzle of the day
+  const p = puzzleSet && dailyPuzzle(puzzleSet);
+  if (!p || p.id === dailyKey) return;
+  const pos = new Position(p.fen);
+  pos.make(pos.moveFromUci(p.line[0]));
+  $('pz-daily-board').innerHTML = $('next-puzzle').querySelector('.thumb').innerHTML = thumb(pos.board, solverColour(p) === 'Black');
+  dailyKey = p.id;
+}
+function fillNext(el, title, sub) {
+  el.querySelector('.rc-title').textContent = title; el.querySelector('.rc-sub').textContent = sub;
+  el.setAttribute('aria-label', `${title}. ${sub}.`);
+}
+function renderHub() {
+  const now = Date.now(), sp = storyData(), next = nextRung(sp), pr = puzzleProgress(puzzleData()), cd = courseData();
+  const ns = $('next-story'), np = $('next-puzzle'), nc = $('next-course');
+  // Each row's hidden is set once: hiding a focused row, even for a moment, drops its focus.
+  ns.hidden = storyInProgress() || complete(sp);
+  if (!ns.hidden) {
+    const o = opponentById(RUNGS[next].id), face = ns.querySelector('.nc-face');
+    if (face.dataset.k !== o.id) { face.innerHTML = `<span class="avatar">${avatarSvg(o)}</span>`; face.dataset.k = o.id; }
+    fillNext(ns, storyFoot(sp, null)[0], `Story · ${rungOf(o.id)}`);
+  }
+  np.hidden = pr.dailyDone && puzzleInProgress();
+  if (!np.hidden) {
+    const daily = !pr.dailyDone && puzzleSet && dailyPuzzle(puzzleSet);
+    if (daily) dailyBoards();
+    np.querySelector('.thumb').hidden = !daily; np.querySelector('.nc-face').hidden = !!daily;
+    fillNext(np, pr.dailyDone ? 'Start a puzzle' : 'Puzzle of the day', pr.dailyDone ? `Puzzles · ${puzzleChoice()}` : daily ? `Puzzles · ${goalOf(daily)} · ${solverColour(daily)} to play` : 'Puzzles · A new one every day');
+    if (!puzzleSet && homeOpen) setTimeout(() => loadPuzzles().then(() => { if (homeOpen && puzzleSet) refreshResume(); }), 300); // in the background
+  }
+  const hc = !courseInProgress() && hubCourse(cd, now);
+  nc.hidden = !hc;
+  if (hc) {
+    const [c, label, sub] = hc, th = nc.querySelector('.thumb');
+    if (th.dataset.k !== c.id) { th.innerHTML = thumb(keyPosition(c).board, c.side === 'b'); th.dataset.k = c.id; }
+    fillNext(nc, label, `Courses · ${sub}`);
+  }
+  $('up-next').hidden = ns.hidden && np.hidden && nc.hidden;
+  const recs = Object.values(store.loadRecords()), ps = COURSES.map((c) => courseProgress(cd, c, now)), sum = (k) => ps.reduce((a, p) => a + p[k], 0);
+  const stats = [
+    [pr.rating.toLocaleString('en') + (pr.provisional ? '?' : ''), 'Puzzle rating'],
+    [`${complete(sp) ? RUNGS.length : next} of ${RUNGS.length}`, 'Rungs climbed'],
+    [`${OPPONENTS.filter((o) => wdl(o.id, recs).w).length} of ${OPPONENTS.length}`, 'Opponents beaten'],
+    [`${sum('learnt')} of ${sum('lines')}`, 'Lines learnt'],
+  ].map(([v, l]) => `<li><b>${v}</b><span>${l}</span></li>`).join('');
+  if ($('stats').innerHTML !== stats) $('stats').innerHTML = stats;
 }
 
 // ---- Records and Settings: a screen over Home (back to Home) or over the game (from Options: back to the game)
 let subOpen = null, subFocus = null;
 function openSub(id) {
-  const from = homeOpen ? 'Home' : 'Game';
+  const from = homeOpen ? MODULE[homeMode] : 'Game'; // back to the module it was opened from (§37)
   closeSheet(false);
   settleTurn();
   if (subOpen) closeSub(false);
@@ -2364,6 +2435,9 @@ function renderStoryHome() {
   const key = `${next} ${sg ? sg.opp : ''} ${Object.keys(p.beaten || {}).join()}`;
   if (key === storyRoomKey) return;
   storyRoomKey = key;
+  // The hero (§37): the whole climb as ten portraits, a gap at each room's door. Decorative: the plates say it in words.
+  $('story-climb').innerHTML = RUNGS.map((r, i) => `<li class="${isBeaten(p, r.id) ? 'done' : i === next ? 'next' : 'ahead'}${r.boss ? ' boss' : ''}${i && RUNGS[i - 1].ch !== r.ch ? ' door' : ''}">`
+    + `<span class="avatar">${avatarSvg(opponentById(r.id))}</span></li>`).join('');
   $('story-room-title').textContent = `${CHAPTERS[ch].n}. ${CHAPTERS[ch].title}`;
   $('story-room').innerHTML = RUNGS.map((r, i) => [r, i]).filter(([r]) => r.ch === ch).reverse().map(([r, i]) => rungPlate(p, r, i, next, sg)).join('');
 }
@@ -2575,7 +2649,7 @@ async function registerSW() {
   const onWaiting = () => {
     if (!swReg.waiting || !navigator.serviceWorker.controller) return;
     updateWaiting = true;
-    $('update-dot').hidden = false; $('settings-dot').hidden = false;
+    $('update-dot').hidden = false; $('settings-dot').hidden = false; $('home-dot').hidden = false;
     if (sheetOpen === 'sheet-options') fillOptions();
     applyUpdateIfWaiting();
   };
@@ -2730,7 +2804,7 @@ function wire() {
     closeSheet(false);
     if (duo()) newDuo({ w: game.players.b, b: game.players.w }, game.chose, startOf(game)); else newGame(game.opp, game.chose || game.color, startOf(game));
   });
-  $('over-new').addEventListener('click', () => (story() ? openLadder() : openHome()));
+  $('over-new').addEventListener('click', () => (story() ? openLadder() : openHome(true, duo() ? 'duo' : 'solo'))); // New opponent: Computer
   $('over-share').addEventListener('click', shareGame);
 
   $('moves').addEventListener('click', (e) => { const b = e.target.closest('.san'); if (b) setView(+b.dataset.ply); });
@@ -2760,7 +2834,7 @@ function wire() {
     if (homeMode === 'puzzle') { fromHome(); return; }
     if (homeMode === 'story') { storyGo(); return; } // a Story game is kept apart from the game in progress (§24)
     if (homeMode === 'course') { courseFoot(); fromCourses(homeCourseGo); return; } // so is a course's line (§32)
-    starting = homeMode;
+    starting = homeMode === 'duo' ? 'duo' : 'solo'; // Home's button is your last computer set-up
     const g = aside() ? store.loadGame().game : game; // while a puzzle or Story game is on screen, the game in progress is in storage
     abandoned = () => closeHome(() => startFromHome(starting));
     if (g && !g.result && g.moves.length) { openSheet('sheet-abandon'); return; }
@@ -2786,13 +2860,18 @@ function wire() {
     if (!b) return;
     settings.pdiff = b.dataset.diff; persistSettings(); renderPuzzleHome(); renderStart();
   });
+  // The bar (§37): a module opens at its top (tapping the one you're in goes back to its top, as on iOS). Choosing one
+  // saves nothing: launch opens Home, and settings.mode keeps what you started last.
   $('mode-pick').addEventListener('click', (e) => {
     const b = e.target.closest('[role="tab"]');
-    if (!b || b.dataset.mode === homeMode) return;
-    homeMode = settings.mode = b.dataset.mode; persistSettings();
-    renderHome();
-    if (homeMode === 'puzzle') loadPuzzles(); // in the background, so Start has it
+    if (!b) return;
+    $('home').querySelector('.screen-scroll').scrollTop = 0; // first, while layout is clean: after the redraw it would force one
+    if (b.dataset.mode !== homeMode) { homeMode = b.dataset.mode; renderHome(); }
   });
+  // Home's Up next rows: what each would start is worked out again on the tap.
+  $('next-story').addEventListener('click', storyGo);
+  $('next-puzzle').addEventListener('click', () => fromHome(puzzleProgress(puzzleData()).dailyDone ? null : 'daily'));
+  $('next-course').addEventListener('click', () => { const hc = hubCourse(); if (hc) fromCourses(hc[3]); });
   // Arrow keys move through a radio group or the tabs, and choose as they go (selection follows focus).
   document.addEventListener('keydown', (e) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
@@ -2837,7 +2916,7 @@ function wire() {
   addEventListener('pageshow', (e) => { if (e.persisted) onVisible(); });
   addEventListener('storage', (e) => {
     if (e.key === store.key(saveKey()) && !drag && !promoPending) resync();
-    if (homeOpen && ['game', 'puzzle', 'story-game', 'course'].some((k) => e.key === store.key(k))) refreshResume(); // N3: the keys the cards read
+    if (homeOpen && ['game', 'puzzle', 'story-game', 'course', 'puzzles', 'story', 'courses', 'records'].some((k) => e.key === store.key(k))) refreshResume(); // N3: the keys Home's rows and progress read (§37)
     if (e.key === store.key('courses') || e.key === store.key('course')) { // another tab's progress, or its line
       if (subOpen === 'courses') renderCourses();
       if (homeOpen && homeMode === 'course') { renderCourseHome(); renderStart(); }
@@ -2927,8 +3006,8 @@ function boot() {
   else if (csSaved && csSaved.cs && !csSaved.cs.done) { adopt(csSaved); announce(courseIntro()); }
   else {
     if (saved) adopt(saved);
-    const tab = ['puzzle', 'course', 'story'].includes(settings.mode) ? settings.mode : null;
-    if (!saved || saved.result || tab) openHome(false, tab);
+    // Nothing of a puzzle, Story or course to resume: Home (§37), over the game if one is in progress.
+    if (!saved || saved.result || ['puzzle', 'course', 'story'].includes(settings.mode)) openHome(false);
     else if (!saved.moves.length && !duo()) say(opp().lines.hi);
   }
   // Everything heavy-ish (engine worker, a pending computer move, service worker) starts only after
@@ -2943,6 +3022,7 @@ function boot() {
       // WebKit routes worker loads through the page's main thread, so the offline install is kept
       // well clear of launch (measured: ~0.8 s of main-thread work on a starved single core).
       setTimeout(registerSW, 2500);
+      setTimeout(() => { if (!homeOpen) renderHome(); }, 1200); // Home's hub, built while nothing happens, so its first open is quick (§37)
     }, 250);
   }));
   navigator.storage?.persist?.().catch(() => {});
