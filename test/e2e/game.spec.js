@@ -148,6 +148,7 @@ test('checkmate ends the game, shows the result and records it', async ({ page }
   await page.click('#over-new');
   await expect(page.locator('.opp-card', { hasText: 'Pip' })).toHaveAttribute('aria-label', /Your record: 1 win, 0 draws, 0 losses\./);
   await expect(page.locator('#plate-rec')).toHaveText('1 win'); // Pip is chosen: his plate has the record
+  await page.click('#tab-home'); // Records is on Home (§37)
   await page.click('#go-records');
   await expect(page.locator('#records tbody tr', { hasText: 'Pip' }).locator('td')).toHaveText(['1', '0', '0']);
 });
@@ -232,6 +233,7 @@ test('resign asks first, then records a loss', async ({ page }) => {
   await page.locator('.opp-card', { hasText: 'Marco' }).click(); // the remembered choice is still Pip: this game was seeded
   await expect(page.locator('#plate-rec')).toHaveText('1 loss');
   await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Marco as White. Move feedback off.');
+  await page.click('#tab-home');
   await page.click('#go-records');
   await expect(page.locator('#records tbody tr', { hasText: 'Marco' }).locator('td')).toHaveText(['0', '0', '1']);
 });

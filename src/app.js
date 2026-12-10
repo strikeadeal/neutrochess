@@ -42,8 +42,11 @@ function fitViewport() {
 }
 // Home's header is one line at 375 px with the iPhone's fonts, Story's button included (§24). Where the fonts are wider
 // (or the text is larger) and it would wrap, the knight beside the name gives way first; if that isn't enough, it wraps.
+let headStale = false; // resized while another module hid the header: fit it when Home's hub shows again
 function fitHead() {
   const head = document.querySelector('.home-head'), top = (sel) => head.querySelector(sel).getBoundingClientRect().top;
+  headStale = !!head.closest('[hidden]');
+  if (headStale) return;
   const wraps = () => top('.tools') > top('.brand') + 8;
   head.classList.remove('tight');
   if (wraps()) { head.classList.add('tight'); if (wraps()) head.classList.remove('tight'); }
@@ -2133,7 +2136,7 @@ function renderHome() {
   const panels = { home: 'home-hub', solo: 'solo-setup', duo: 'duo-setup', story: 'story-setup', puzzle: 'puzzle-setup', course: 'course-setup' };
   for (const [m, id] of Object.entries(panels)) $(id).hidden = m !== homeMode;
   $('go-import').hidden = homeMode !== 'solo' && !isDuo; // a game against the computer or between two players
-  if (homeMode === 'home') { renderResume(); renderHub(); fitHead(); }
+  if (homeMode === 'home') { renderResume(); renderHub(); if (headStale) fitHead(); } // a forced layout, so only when needed
   if (homeMode === 'story') renderStoryHome();
   if (homeMode === 'course') renderCourseHome();
   // One colour control, one remembered choice: it sits in whichever panel needs it (move feedback is off in two-player games).
@@ -2274,28 +2277,30 @@ function dailyBoards() { // today's puzzle as you'll see it (after the opponent'
 function fillNext(el, title, sub) {
   el.querySelector('.rc-title').textContent = title; el.querySelector('.rc-sub').textContent = sub;
   el.setAttribute('aria-label', `${title}. ${sub}.`);
-  el.hidden = false;
 }
 function renderHub() {
   const now = Date.now(), sp = storyData(), next = nextRung(sp), pr = puzzleProgress(puzzleData()), cd = courseData();
   const ns = $('next-story'), np = $('next-puzzle'), nc = $('next-course');
-  ns.hidden = np.hidden = nc.hidden = true;
-  if (!storyInProgress() && !complete(sp)) {
+  // Each row's hidden is set once: hiding a focused row, even for a moment, drops its focus.
+  ns.hidden = storyInProgress() || complete(sp);
+  if (!ns.hidden) {
     const o = opponentById(RUNGS[next].id), face = ns.querySelector('.nc-face');
-    if (face.dataset.opp !== o.id) { face.innerHTML = `<span class="avatar">${avatarSvg(o)}</span>`; face.dataset.opp = o.id; }
+    if (face.dataset.k !== o.id) { face.innerHTML = `<span class="avatar">${avatarSvg(o)}</span>`; face.dataset.k = o.id; }
     fillNext(ns, storyFoot(sp, null)[0], `Story · ${rungOf(o.id)}`);
   }
-  if (!(pr.dailyDone && puzzleInProgress())) {
+  np.hidden = pr.dailyDone && puzzleInProgress();
+  if (!np.hidden) {
     const daily = !pr.dailyDone && puzzleSet && dailyPuzzle(puzzleSet);
     if (daily) dailyBoards();
     np.querySelector('.thumb').hidden = !daily; np.querySelector('.nc-face').hidden = !!daily;
     fillNext(np, pr.dailyDone ? 'Start a puzzle' : 'Puzzle of the day', pr.dailyDone ? `Puzzles · ${puzzleChoice()}` : daily ? `Puzzles · ${goalOf(daily)} · ${solverColour(daily)} to play` : 'Puzzles · A new one every day');
-    if (!puzzleSet) setTimeout(() => loadPuzzles().then(() => { if (homeOpen && homeMode === 'home' && puzzleSet) renderHub(); }), 300); // in the background
+    if (!puzzleSet && homeOpen) setTimeout(() => loadPuzzles().then(() => { if (homeOpen && homeMode === 'home' && puzzleSet) renderHub(); }), 300); // in the background
   }
   const hc = !courseInProgress() && hubCourse(cd, now);
+  nc.hidden = !hc;
   if (hc) {
     const [c, label, sub] = hc, th = nc.querySelector('.thumb');
-    if (th.dataset.course !== c.id) { th.innerHTML = thumb(keyPosition(c).board, c.side === 'b'); th.dataset.course = c.id; }
+    if (th.dataset.k !== c.id) { th.innerHTML = thumb(keyPosition(c).board, c.side === 'b'); th.dataset.k = c.id; }
     fillNext(nc, label, `Courses · ${sub}`);
   }
   $('up-next').hidden = ns.hidden && np.hidden && nc.hidden;
@@ -2643,7 +2648,7 @@ async function registerSW() {
   const onWaiting = () => {
     if (!swReg.waiting || !navigator.serviceWorker.controller) return;
     updateWaiting = true;
-    $('update-dot').hidden = false; $('settings-dot').hidden = false;
+    $('update-dot').hidden = false; $('settings-dot').hidden = false; $('home-dot').hidden = false;
     if (sheetOpen === 'sheet-options') fillOptions();
     applyUpdateIfWaiting();
   };
@@ -3018,6 +3023,7 @@ function boot() {
       // WebKit routes worker loads through the page's main thread, so the offline install is kept
       // well clear of launch (measured: ~0.8 s of main-thread work on a starved single core).
       setTimeout(registerSW, 2500);
+      setTimeout(() => { if (!homeOpen) renderHome(); }, 1200); // Home's hub, built while nothing happens, so its first open is quick (§37)
     }, 250);
   }));
   navigator.storage?.persist?.().catch(() => {});

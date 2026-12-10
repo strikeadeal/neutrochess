@@ -411,6 +411,8 @@ svg { display: block; }
 .tool svg, .go svg, .back svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .tool:active { color: var(--text); background: rgba(255, 255, 255, 0.06); }
 .tool .badge { top: 4px; left: calc(50% + 7px); }
+#mode-pick .badge { top: 6px; left: calc(50% + 9px); } /* Update ready, for Settings on Home's hub (§37); not shown on the hub itself, whose Settings has it */
+#tab-home[aria-selected="true"] .badge { display: none; }
 
 /* In progress (§34): one quiet list, a row per thing you can go back to. Its small board says it's a game; a chevron says
    the row goes somewhere. No brass here: the start button at the foot is the only primary action on Home. */

@@ -81,6 +81,7 @@ test('without move feedback nothing is rated during play', async ({ page }) => {
 test('the Move feedback switch on Home applies to new games and is remembered', async ({ page }) => {
   await seed(page, null, SOUND_OFF);
   await page.goto('./');
+  await page.click('#tab-solo');
   await expect(page.locator('#home-feedback')).not.toBeChecked();
   await page.locator('#home-feedback').check();
   await startGame(page, 'Pip', 'White');

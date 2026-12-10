@@ -187,6 +187,7 @@ test(`the player panels follow the board's orientation`, async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.classList.contains('swap'))).toBe(true);
   await page.click('#btn-options');
   await page.click('#opt-home');
+  await page.click('#tab-solo');
   await page.locator('.opp-card', { hasText: 'Pip' }).click();
   await page.locator('#color-pick button', { hasText: 'White' }).click();
   await page.click('#play');

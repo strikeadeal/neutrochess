@@ -60,6 +60,7 @@ test('after first launch it works fully offline, including the computer', async 
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator('#home')).toHaveClass(/open/);
+  await page.click('#tab-solo');
   await page.locator('.opp-card', { hasText: 'Aiko' }).click();
   await page.click('#play');
   await move(page, 'e2', 'e4');
@@ -138,11 +139,11 @@ test('an update never interrupts a two-player game either; it installs between g
   await page.click('#end-resign-b');
   await page.click('#over-new');
   await page.waitForFunction(() => document.getElementById('about-version').textContent === 'v2test0001', null, { timeout: 15000 });
-  // The finished game, its record and the Home tab survived the update.
+  // The finished game and its record survived the update; the app reloads onto Home (§37).
   const g = await page.evaluate(() => JSON.parse(localStorage.getItem('neutrochess:v1:game')));
   expect(g.schema).toBe(2);
   expect(g.data.result).toEqual({ result: '1-0', reason: 'resign' });
-  await expect(page.locator('#mode-pick [data-mode="duo"]')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true');
   expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('neutrochess:v1:duo-records')).data.games))).toEqual([g.data.id]);
 });
 
@@ -159,7 +160,7 @@ test('an update never interrupts a Story game or a story card; it installs as th
   await page.click('#play'); // the prologue
   await expect(page.locator('#beat-title')).toHaveText('The Ladder');
   await stageRelease(v1, 'v2test0002');
-  await expect(page.locator('#settings-dot')).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('#home-dot')).toBeVisible({ timeout: 15000 }); // on the bar's Home, since Settings is on Home's hub (§37)
   await page.waitForTimeout(1500);
   expect(await version(page)).toBe(v1);
   await expect(page.locator('#beat-title')).toHaveText('The Ladder');
@@ -179,8 +180,8 @@ test('an update never interrupts a Story game or a story card; it installs as th
   await expect(page.locator('#update-dot')).toBeVisible({ timeout: 15000 });
   await page.waitForTimeout(1000);
   await page.click('#btn-options');
-  await page.click('#opt-home'); // on the Story tab
-  await page.click('#play'); // Continue against Pip
+  await page.click('#opt-home'); // Home (§37)
+  await page.click('#continue-story'); // Continue against Pip
   await page.waitForTimeout(800);
   expect(await version(page)).toBe('v2test0002');
   expect((await story()).game.moves).toBe(2);
@@ -207,7 +208,8 @@ test('puzzles work offline: the set, and the engine judging a move, come from th
   await page.waitForTimeout(500);
   await context.setOffline(true);
   await page.reload();
-  await expect(page.locator('#puzzle-setup')).toBeVisible();
+  await expect(page.locator('#home-hub')).toBeVisible(); // launch opens Home (§37)
+  await page.click('#tab-puzzle');
   await page.click('#play'); // Start
   await waitState(page, 'player');
   const p = await page.evaluate(() => window.__nc.puzzle());
