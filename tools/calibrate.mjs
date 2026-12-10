@@ -219,10 +219,10 @@ async function judge(ref, moves, plies) {
   await ref.newGame();
   const E = {}, flagged = [];
   for (const i of [...new Set(plies.flatMap((i) => [i, i + 1]))].sort((a, b) => a - b)) E[i] = await ref.search(moves.slice(0, i), SCREEN);
-  let live = 0;
+  const live = [];
   for (const i of plies) {
     if (E[i].cp < -300) continue;
-    live++;
+    live.push(i);
     const at = moves.slice(0, i);
     if (E[i].cp + E[i + 1].cp < 150 || lineMaterial(at, E[i].pv) - lineMaterial(at, [moves[i], ...E[i + 1].pv]) < 2) continue;
     const a = await ref.search(at, DEEP), b = await ref.search(moves.slice(0, i + 1), DEEP);
@@ -281,9 +281,11 @@ else if (mode === 'ladder') {
     console.log(`${args[0]} ${kind === 'mate' ? 'plays a mate in one' : 'takes a free queen'}: ${(100 * hit / n).toFixed(0)}% (${hit}/${n}, ${T[kind].length} positions)`);
   }
 } else if (mode === 'labels') {
-  const O = await oldEngine(), e = nodeEngine();
+  // VS=cur: "old" is the Stockfish review as it was before §39 (CUR_REV), not the house engine.
+  const vsCur = process.env.VS === 'cur', O = vsCur ? { ...await curEngine(), clearMemory() {} } : await oldEngine(), e = nodeEngine(), c = vsCur && nodeEngine(O.Engine);
   ANALYSE.maxMs = O.ANALYSE.maxMs = 1e9; // nodes decide, as on the phone
-  const oldScore = async (fen, moves) => { const p = new O.Position(fen); for (const u of moves) p.make(p.moveFromUci(u)); const r = O.think(p, O.ANALYSE); return { score: r.score, move: r.move ? p.uci(r.move) : null, second: r.second }; };
+  const oldScore = vsCur ? (fen, moves) => c.request({ game: 'labels', fen, moves, opts: { analyse: true } })
+    : async (fen, moves) => { const p = new O.Position(fen); for (const u of moves) p.make(p.moveFromUci(u)); const r = O.think(p, O.ANALYSE); return { score: r.score, move: r.move ? p.uci(r.move) : null, second: r.second }; };
   const newScore = (fen, moves) => e.request({ game: 'labels', fen, moves, opts: { analyse: true } });
   // The referee: the same Stockfish at 40x the review's budget (REF nodes), with no time cap.
   const REF = +process.env.REF || 2000000, budget = { ...ANALYSE };
@@ -345,24 +347,26 @@ else if (mode === 'ladder') {
     const r = await playGame(meWhite ? me : them, meWhite ? them : me, line, 10);
     const first = openingPosition(line).moves.length, mine = r.moves.map((_, i) => i).filter((i) => i >= first && (i % 2 === 0) === meWhite);
     const j = await judge(ref, r.moves, mine), how = Object.fromEntries(mine.map((i) => [i, r.meta[i]]));
-    console.log(JSON.stringify({ level, opp, g: g + 1, line, white: meWhite, result: r.result, reason: r.reason, moves: r.moves, mine: mine.length, live: j.live, flagged: j.flagged, how }));
+    console.log(JSON.stringify({ level, opp, g: g + 1, line, white: meWhite, result: r.result, reason: r.reason, moves: r.moves, mine: mine.length, live: j.live.length, flagged: j.flagged, how }));
   }
   ref.quit();
 } else if (mode === 'humans') {
-  // Lichess games (a PGN file) at rapid or slower (10 minutes or more each), both players rated lo to hi; every move judged.
+  // Lichess games (a PGN file) at rapid or slower (10 minutes or more each), both players rated lo to hi; every move
+  // judged, with the clock the mover had left after it (clk, seconds), so the report can leave out time trouble.
   const [file, lo, hi, n] = [args[0], +args[1], +args[2], +args[3] || 100], ref = referee();
   let done = 0;
   for (const text of readFileSync(file, 'utf8').split(/\n\n(?=\[Event )/)) {
     if (done >= n) break;
     const tag = (k) => (text.match(new RegExp(`\\[${k} "([^"]*)"\\]`)) || [])[1], we = +tag('WhiteElo'), be = +tag('BlackElo');
     if (+(tag('TimeControl') || '0').split('+')[0] < 600 || !(we >= lo && we < hi && be >= lo && be < hi) || tag('Termination') !== 'Normal' && tag('Termination') !== 'Time forfeit') continue;
+    const clk = [...text.matchAll(/%clk (\d+):(\d+):(\d+)/g)].map((c) => 3600 * c[1] + 60 * c[2] + +c[3]);
     const sans = text.slice(text.indexOf('\n\n')).replace(/\{[^}]*\}/g, ' ').replace(/\d+\.(\.\.)?/g, ' ').trim().split(/\s+/).filter((t) => t && !/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t));
     const pos = new Position(), moves = [];
     for (const san of sans) { const m = pos.moveFromSan(san); if (!m) break; moves.push(pos.uci(m)); pos.make(m); }
     if (moves.length < 20) continue;
     done++;
     const j = await judge(ref, moves, moves.map((_, i) => i));
-    console.log(JSON.stringify({ band: `${lo}-${hi}`, site: tag('Site'), elo: [we, be], tc: tag('TimeControl'), moves, mine: moves.length, live: j.live, flagged: j.flagged }));
+    console.log(JSON.stringify({ band: `${lo}-${hi}`, site: tag('Site'), elo: [we, be], tc: tag('TimeControl'), moves, clk, mine: moves.length, live: j.live, flagged: j.flagged }));
   }
   ref.quit();
 } else if (mode === 'lines') {
@@ -399,9 +403,13 @@ else if (mode === 'ladder') {
   // pattern. A search move's cause: parser (it was picked from a line Stockfish marked as a bound, from an older
   // iteration than the batch's, or, node-limited, scored 1.5 pawns lower in the last complete iteration), softmax (the
   // level's own scores put it 1.5 pawns below its best), or horizon (they didn't: its search didn't see the loss).
-  const rows = {}, examples = [];
-  for (const f of args) for (const l of readFileSync(f, 'utf8').split('\n').filter(Boolean)) {
-    const g = JSON.parse(l), key = g.level ?? g.band, r = rows[key] ||= { games: 0, players: 0, live: 0, moves: 0, n: 0, withOne: 0, qxm: 0, cause: {}, lean: 0, searches: 0, boundFinal: 0, mixedFinal: 0, tunnelMoves: 0 };
+  const rows = {}, examples = [], CALM = +process.env.CALM || 120;
+  const lines = args.flatMap((f) => readFileSync(f, 'utf8').split('\n').filter(Boolean)).map((l) => JSON.parse(l));
+  // A human game counts twice: every move, and only the moves made with CALM seconds or more left (no time trouble).
+  for (const h of lines.filter((g) => g.band)) lines.push({ ...h, band: `${h.band}, ${CALM / 60}+ min left`, live: h.live.filter((p) => h.clk[p] >= CALM), flagged: h.flagged.filter((f) => h.clk[f.ply] >= CALM) });
+  for (const g of lines) {
+    if (Array.isArray(g.live)) g.live = g.live.length;
+    const key = g.level ?? g.band, r = rows[key] ||= { games: 0, players: 0, live: 0, moves: 0, n: 0, withOne: 0, qxm: 0, cause: {}, lean: 0, searches: 0, boundFinal: 0, mixedFinal: 0, tunnelMoves: 0 };
     const L = g.level != null && levelOf(lv(g.level)), nodeLimited = L && !L.depth;
     r.games++; r.players += g.level != null ? 1 : 2; r.live += g.live; r.moves += g.mine;
     for (const h of Object.values(g.how || {})) {
