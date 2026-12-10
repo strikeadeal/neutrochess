@@ -41,8 +41,11 @@ const lv = (x) => (/^\d+$/.test(x) ? +x : x);
 // A player: async (startFen, moves, gameId) => uci.
 async function player(spec) {
   const [kind, level] = spec.split(':');
-  if (kind === 'new') {
-    const e = nodeEngine();
+  if (kind === 'new' || kind === 'baseline') {
+    // BASELINE is a clean worktree of the Stockfish release being compared.
+    const base = process.env.BASELINE;
+    if (kind === 'baseline') (await import(join(base, 'src/engine.js'))).seedRandom(SEED + 1);
+    const e = kind === 'new' ? nodeEngine() : (await import(join(base, 'tools/sf-node.mjs'))).nodeEngine();
     return async (fen, moves, game) => (await e.request({ game, fen, moves, opts: { level: lv(level) } })).move;
   }
   const O = await oldEngine();

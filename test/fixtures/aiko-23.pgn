@@ -1,0 +1,6 @@
+[Event "Seeded material audit, audit-22"]
+[White "Aiko"]
+[Black "Dr. Ofori"]
+[Result "0-1"]
+
+1. e4 c5 2. Nc3 Nc6 3. g3 g6 4. Bg2 Bg7 5. d3 d6 6. a4 Nf6 7. Nf3 Rb8 8. O-O a6 9. Re1 Bg4 10. Nd5 Nd7 11. c3 Nde5 12. Bf4 e6 13. Ne3 Bxf3 14. Qxf3 {Tunnel vision. 14.Qxf3 Nxf3+ loses the queen. At 600k nodes Stockfish scores Qxf3 at -715 cp and Bxf3 at -422 cp.} Nxf3+ 15. Bxf3 O-O 16. h4 e5 17. Nd5 exf4 18. Bd1 fxg3 19. fxg3 Be5 20. Rf1 Bxg3 21. Nf6+ Kg7 22. Kh1 Be5 23. Ng4 Qxh4+ 24. Kg2 Qg3+ 25. Kh1 h5 26. Nxe5 Qh3+ 27. Kg1 Nxe5 28. Rf2 Qxd3 29. Bb3 Qg3+ 30. Kh1 Qxf2 31. Ba2 Qf3+ 32. Kg1 Qg3+ 33. Kh1 Qh4+ 34. Kg1 Qxe4 35. Bd5 Qf3 36. Bxf3 Nxf3+ 37. Kf2 Nh2 38. Rg1 Rbe8 39. b4 Re6 40. Rg2 Rf6+ 41. Kg1 Nf3+ 42. Kh1 Rf5 43. Rg3 Re8 44. Rxf3 Rxf3 45. bxc5 Rd3 46. cxd6 Re2 47. d7 Rxd7 48. a5 Rd1# 0-1

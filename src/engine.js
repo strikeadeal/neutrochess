@@ -86,14 +86,14 @@ export const LEVELS = [
   { depth: 2, top: 7, temp: 160, blunder: 0.18 },
   { depth: 2, top: 5, temp: 120, blunder: 0.13 },
   { depth: 3, top: 4, temp: 75, blunder: 0.06 },
-  { depth: 6, top: 3, temp: 70, blunder: 0.03 },
-  { nodes: 3500, top: 3, temp: 34, blunder: 0.015 },
+  { depth: 4, top: 3, temp: 75, margin: 170, blunder: 0 },
+  { nodes: 3500, top: 3, temp: 48, margin: 120, blunder: 0 },
   { nodes: 600000, top: 1, temp: 0, blunder: 0, maxMs: 6000 },
 ];
 // Story-only rungs (§24): between levels 6 and 7 (the captain) and 7 and 8 (the champion).
 export const STORY_LEVELS = {
-  captain: { nodes: 2500, top: 3, temp: 42, blunder: 0.02 },
-  champion: { nodes: 8000, top: 3, temp: 26, blunder: 0.012 },
+  captain: { nodes: 2500, top: 3, temp: 60, margin: 150, blunder: 0 },
+  champion: { nodes: 8000, top: 3, temp: 36, margin: 100, blunder: 0 },
 };
 export const levelOf = (level) => (typeof level === 'string' ? STORY_LEVELS[level] : LEVELS[level - 1]);
 export const HINT = { nodes: 300000, maxMs: 2000 };
@@ -163,7 +163,17 @@ export class Engine {
   line(s) {
     if (this.lines && s.startsWith('info ') && s.includes(' pv ')) {
       const t = s.split(' '), at = (k) => t.indexOf(k), sc = at('score');
-      this.lines[(+t[at('multipv') + 1] || 1) - 1] = { move: t[at('pv') + 1], s: toScore(t[sc + 1], +t[sc + 2]), depth: +t[at('depth') + 1], nodes: +t[at('nodes') + 1] };
+      const slot = +t[at('multipv') + 1] || 1, depth = +t[at('depth') + 1];
+      if (slot === 1) {
+        this.frame = [];
+        this.principal = { move: t[at('pv') + 1], s: toScore(t[sc + 1], +t[sc + 2]), depth, nodes: +t[at('nodes') + 1] };
+        this.bound = t.includes('upperbound') ? 'upper' : t.includes('lowerbound') ? 'lower' : null;
+      }
+      if (sc >= 0 && !t.includes('lowerbound') && !t.includes('upperbound') &&
+          slot === this.frame.length + 1 && (slot === 1 || this.frame[0].depth === depth)) {
+        this.frame.push({ move: t[at('pv') + 1], s: toScore(t[sc + 1], +t[sc + 2]), depth, nodes: +t[at('nodes') + 1] });
+        if (slot === this.multipv) this.lines.splice(0, this.lines.length, ...this.frame);
+      }
     }
     if (this.wait && s.startsWith(this.wait.word)) { const w = this.wait; this.wait = null; w.resolve(s); }
   }
@@ -171,13 +181,29 @@ export class Engine {
   stop() { this.epoch++; if (this.lines) this.post('stop'); }
 
   // Search fen + moves. Resolves to its lines, best first: [{ move, s, depth, nodes }] (s for the side to move).
-  async go(fen, moves, { multipv = 1, depth, nodes, maxMs = MAX_MS, searchmoves }) {
+  async go(fen, moves, { multipv = 1, depth, nodes, maxMs = MAX_MS, searchmoves, bestMoveOnly = false, review = false }) {
     if (multipv !== this.multipv) { this.post(`setoption name MultiPV value ${multipv}`); this.multipv = multipv; }
     this.post(`position fen ${fen}${moves.length ? ' moves ' + moves.join(' ') : ''}`);
     const lines = this.lines = [];
-    await this.cmd(`go${depth ? ' depth ' + depth : ''}${nodes ? ' nodes ' + nodes : ''} movetime ${maxMs}${searchmoves ? ' searchmoves ' + searchmoves.join(' ') : ''}`, 'bestmove');
+    this.frame = [];
+    this.principal = null;
+    const best = await this.cmd(`go${depth ? ' depth ' + depth : ''}${nodes ? ' nodes ' + nodes : ''} movetime ${maxMs}${searchmoves ? ' searchmoves ' + searchmoves.join(' ') : ''}`, 'bestmove');
     this.lines = null;
-    return lines.filter(Boolean);
+    // Review needs a position estimate even when the final iteration only narrows it.
+    // Constrain the last complete estimate with the new bound. Suppress the runner-up
+    // when the scores cannot be compared. Stockfish itself chooses the principal move.
+    if (review && this.principal && this.principal.depth >= (lines[0]?.depth ?? 0) &&
+        (this.bound || this.principal.depth !== lines[0]?.depth)) {
+      const principal = this.principal, previous = lines[0]?.s ?? principal.s;
+      const score = this.bound === 'upper' ? Math.min(previous, principal.s) :
+        this.bound === 'lower' ? Math.max(previous, principal.s) : principal.s;
+      return [{ ...principal, move: best.split(' ')[1], s: score }];
+    }
+    if (bestMoveOnly && best.split(' ')[1] !== lines[0]?.move) {
+      // Stockfish may finish with a different principal move after an interrupted iteration.
+      lines[0] = { ...lines[0], move: best.split(' ')[1], s: null };
+    }
+    return lines;
   }
 
   // The app's requests ({ game, fen, moves, opts }, as engine-worker.js took them before §33):
@@ -201,7 +227,7 @@ export class Engine {
     const roots = pos.legalMoves();
     if (!roots.length) return { move: null, score: 0 };
     if (opts.analyse) {
-      const l = await this.go(fen, moves, { multipv: Math.min(2, roots.length), ...ANALYSE });
+      const l = await this.go(fen, moves, { multipv: Math.min(2, roots.length), ...ANALYSE, review: true });
       return { move: l[0].move, score: l[0].s, second: l[1] ? l[1].s : null, book: await inBook(pos), depth: l[0].depth, nodes: l[0].nodes, ms: Date.now() - t0 };
     }
     if (opts.hint) { const l = await this.go(fen, moves, HINT); return { move: l[0].move, score: l[0].s, depth: l[0].depth, nodes: l[0].nodes, ms: Date.now() - t0 }; }
@@ -218,19 +244,20 @@ export class Engine {
     const roots = pos.legalMoves();
     if (roots.length === 1) return { move: pos.uci(roots[0]), score: 0 };
     let temp = L.temp;
-    const variety = temp < 12 && pos.full <= 5; // opening variety for the strongest levels
+    const variety = temp > 0 && temp < 12 && pos.full <= 5; // opening variety for the strongest levels
     if (variety) temp = 12;
     if (L.blunder && rng() < L.blunder) {
       const scored = roots.map((m) => { pos.make(m); const s = -staticEval(pos); pos.unmake(); return { m, s }; });
       const pick = softmaxPick(scored, Math.max(temp, 60));
       return { move: pos.uci(pick.m), score: pick.s, blunder: true };
     }
-    const l = await this.go(fen, moves, { multipv: Math.min(roots.length, variety ? Math.max(3, L.top) : L.top), depth: L.depth, nodes: L.nodes, maxMs: L.maxMs });
-    const margin = temp >= 25 ? Infinity : temp * 4;
+    const l = await this.go(fen, moves, { multipv: Math.min(roots.length, variety ? Math.max(3, L.top) : L.top), depth: L.depth, nodes: L.nodes, maxMs: L.maxMs, bestMoveOnly: temp === 0 });
+    if (!temp) return { move: l[0].move, score: l[0].s, depth: l[0].depth, nodes: l[0].nodes };
+    const margin = L.margin ?? (temp >= 25 ? Infinity : temp * 4);
     const pool = l.filter((x) => x.s >= l[0].s - margin).map((x) => ({ ...x, m: pos.moveFromUci(x.move) }));
     const lean = style && style.aggression !== 1 ? (style.aggression - 1) * 40 : 0;
     if (lean) for (const x of pool) x.s += lean * pressure(pos, x.m);
-    const pick = temp > 0 ? softmaxPick(pool, temp) : pool[0];
+    const pick = softmaxPick(pool, temp);
     return { move: pick.move, score: l.find((x) => x.move === pick.move).s, depth: l[0].depth, nodes: l[0].nodes };
   }
 }
