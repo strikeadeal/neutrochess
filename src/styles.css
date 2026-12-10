@@ -415,12 +415,12 @@ svg { display: block; }
 /* In progress (§34): one quiet list, a row per thing you can go back to. Its small board says it's a game; a chevron says
    the row goes somewhere. No brass here: the start button at the foot is the only primary action on Home. */
 .resume { display: flex; flex-direction: column; margin: 2px 0 16px; padding: 4px; border-radius: 18px; background: var(--lacquer); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 6px 16px rgba(0, 0, 0, 0.25); }
-.resume-card { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 7px 8px 7px 8px; border-radius: 14px; text-align: left; }
-.resume-card:active { background: rgba(255, 255, 255, 0.05); }
-.resume-card:focus-visible { outline-offset: -3px; }
-.resume-card.rest::before { content: ""; position: absolute; top: 0; left: calc(2.6em + 20px); right: 10px; border-top: 1px solid var(--hair); } /* a hairline between rows, from the text */
+.resume-card, .next-card { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 7px 8px 7px 8px; border-radius: 14px; text-align: left; }
+.resume-card:active, .next-card:active { background: rgba(255, 255, 255, 0.05); }
+.resume-card:focus-visible, .next-card:focus-visible { outline-offset: -3px; }
+.resume-card.rest::before, .next-card:not([hidden]) ~ .next-card::before { content: ""; position: absolute; top: 0; left: calc(2.6em + 20px); right: 10px; border-top: 1px solid var(--hair); } /* a hairline between rows, from the text */
 .thumb { flex: none; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); width: 4em; height: 4em; max-width: 80px; max-height: 80px; border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 3px 8px rgba(0, 0, 0, 0.35); }
-.resume-card .thumb { width: 2.6em; height: 2.6em; max-width: 52px; max-height: 52px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 2px 5px rgba(0, 0, 0, 0.3); }
+.resume-card .thumb, .next-card .thumb, .nc-face { width: 2.6em; height: 2.6em; max-width: 52px; max-height: 52px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 2px 5px rgba(0, 0, 0, 0.3); }
 .thumb i { position: relative; background: var(--light); }
 .thumb i.d { background: var(--dark); }
 .thumb b { position: absolute; inset: -14% -14% -2%; background-position: 50% 30%; background-size: 165% auto; background-repeat: no-repeat; }
@@ -431,33 +431,61 @@ svg { display: block; }
 .rc-kick { font-weight: 650; color: var(--text); }
 .rc-kick:not(:empty) + .rc-meta:not(:empty)::before { content: " · "; }
 
-/* The five ways to play: seats at the table (tabs), games then practice. Where you are is a lit seat with a brass bar under it.
-   Equal seats on a phone; where the words don't fit (wide fonts, large text) the row breaks between the groups, not inside one. */
-.seats { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 14px; }
-.seat-group { flex: 3 1 0; display: flex; gap: 5px; }
-.seat-group + .seat-group { flex-grow: 2; }
-.seats [role="tab"] {
-  flex: 1 1 0; position: relative; min-height: 4.6em; padding: 8px 3px 14px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px;
-  border-radius: 14px; color: var(--text-dim); font-size: 0.7em; font-weight: 650; line-height: 1.15; text-align: center;
-  background: rgba(0, 0, 0, 0.2); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
-}
-.seats [aria-selected="true"] { color: var(--text); background: var(--lacquer); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 6px 14px rgba(0, 0, 0, 0.3); }
-.seats [aria-selected="true"]::after { content: ""; position: absolute; left: 28%; right: 28%; bottom: 5px; height: 3px; border-radius: 3px; background: var(--accent); }
-.seat-art { flex: none; display: flex; align-items: flex-end; justify-content: center; height: 34px; }
-.seat-art .avatar, #seat-opp svg { display: block; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; }
-.seats [aria-selected="false"] .seat-art { opacity: 0.75; }
+/* Home (§37): Continue, then Up next (the same rows: a picture, what it starts, and where), then how far you've got */
+.hub-sec { margin: 6px 0 16px; }
+.hub-head { margin: 0 4px 8px; font: 700 1.1em/1.2 var(--serif); }
+.hub-sec .resume { margin: 0; }
+.nc-face { flex: none; display: flex; align-items: center; justify-content: center; }
+.nc-face .avatar { --av: 100%; box-shadow: 0 0 0 2px #1b1a17, 0 0 0 3px rgba(255, 255, 255, 0.12); }
+.nc-art { border-radius: 10px; background: rgba(0, 0, 0, 0.25); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4); }
+.nc-art .kdot { width: 16px; height: 16px; margin: 14px 0 0 -10px; }
+.nc-art .kdot svg { width: 11px; height: 11px; }
+.stats { list-style: none; margin: 0; padding: 12px 6px; display: grid; grid-template-columns: repeat(auto-fit, minmax(max(4.4em, 64px), 1fr)); gap: 12px 4px; border-radius: 18px; background: var(--lacquer); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07); }
+.stats li { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.stats b { font: 700 1.3em/1.1 var(--serif); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.stats span { font-size: 0.74em; line-height: 1.2; color: var(--text-dim); }
+
+/* Each module opens with its name, as Records and Settings do */
+.mod-title { margin: 12px 4px 12px; font: 700 min(1.6em, 40px)/1.15 var(--serif); letter-spacing: -0.01em; }
+
+/* The bar (§37): Home and the five modules, on the game's own key bar. Its text is fixed, as iOS's tab bars and the game's
+   bar are: six names can't grow with large text and still fit; VoiceOver reads each in full. The chosen one is brass
+   (name, glyph, the portrait's ring) with a brass bar on its top edge: shape as well as colour. */
+.tabbar { flex: none; position: relative; padding: 0 var(--safe-r) var(--safe-b) var(--safe-l); background: var(--bar); border-top: 1px solid var(--hair); }
+#mode-pick { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+#mode-pick [role="tab"] { position: relative; min-width: 0; min-height: 56px; padding: 7px 1px 6px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; color: var(--text-dim); font-size: 11px; font-weight: 650; line-height: 1.1; text-align: center; }
+#mode-pick [role="tab"]:active { background: rgba(255, 255, 255, 0.05); }
+#mode-pick [role="tab"]:focus-visible { outline-offset: -3px; }
+#mode-pick [aria-selected="true"] { color: var(--accent); }
+#mode-pick [aria-selected="true"]::before { content: ""; position: absolute; top: -1px; left: 26%; right: 26%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
+#mode-pick [aria-selected="false"] .seat-art { opacity: 0.7; }
+.seat-art { flex: none; display: flex; align-items: center; justify-content: center; height: 28px; }
+#seat-opp svg { display: block; width: 26px; height: 26px; border-radius: 50%; overflow: hidden; }
+#tab-solo[aria-selected="true"] #seat-opp svg { outline: 2px solid var(--accent); outline-offset: 1px; }
+.seat-art .glyph { width: 26px; height: 26px; }
+.seat-art .pc-ico { width: 26px; height: 26px; }
+#mode-pick .kdot { width: 16px; height: 16px; margin: 0 0 0 -9px; align-self: flex-end; }
+#mode-pick .kdot svg { width: 11px; height: 11px; }
 .glyph { display: block; width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .pc-ico { display: block; width: 28px; height: 36px; background-position: 50% 30%; background-size: 150% auto; background-repeat: no-repeat; }
 .pc-ico + .pc-ico { margin-left: -8px; }
 .pc-ico[data-piece^="b"], .seg-piece[data-piece^="b"] { filter: drop-shadow(0 0 0.8px rgba(244, 241, 232, 0.9)); } /* dark on dark otherwise */
 .pc-ico { width: 28px; height: 28px; background-size: 100%; background-position: 0 0; }
-.seat-art .kdot { width: 18px; height: 18px; margin: 0 0 0 -8px; }
-.seat-art .kdot svg { width: 12px; height: 12px; }
 
 /* Story and Courses on Home (§34): where you are, then the plates or the courses, as on their own screens */
 #story-setup .room .rec-head { margin-top: 14px; }
 #course-setup .rec-head { margin: 14px 4px 6px; font-size: 0.82em; font-family: inherit; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-dim); }
 #go-ladder { margin-top: 10px; }
+/* Story's hero (§37): the climb as ten portraits, Pip to Neutro, a gap at each room's door. Beaten: a brass ring; next:
+   larger, in a heavier ring; still ahead: greyed (Neutro's ring is the back room's cool steel). */
+.climb { list-style: none; margin: 14px 0 8px; padding: 0 2px; display: flex; align-items: center; }
+.climb li { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; }
+.climb li.door { margin-left: 12px; }
+.climb .avatar { --av: 28px; box-shadow: 0 0 0 2px #1b1a17; }
+.climb .done .avatar { box-shadow: 0 0 0 1.5px #1b1a17, 0 0 0 3px var(--accent); }
+.climb .ahead .avatar { filter: grayscale(1) brightness(0.55); }
+.climb .ahead.boss .avatar { box-shadow: 0 0 0 1.5px #1b1a17, 0 0 0 3px #6d8197; }
+.climb .next .avatar { --av: 38px; box-shadow: 0 0 0 2px #1b1a17, 0 0 0 4.5px var(--accent), 0 4px 12px rgba(0, 0, 0, 0.5); }
 
 /* Computer: all eight opponents at a glance, in order of strength; the chosen one sits on a brass plate */
 .lineup { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(4.4em, 76px, 23%), 1fr)); gap: 4px; } /* four across (4 x 2); fewer with large text */
@@ -536,6 +564,9 @@ details.note p { margin: 0 0 4px; }
 .pz-stats p { align-items: center; }
 .pz-stats b { font-size: 1.2em; font-weight: 700; font-variant-numeric: tabular-nums; }
 .pz-daily { width: 100%; margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 3.6em; padding: 10px 16px; text-align: left; font-weight: 650; }
+#pz-daily { justify-content: flex-start; }
+#pz-daily .thumb { width: 3.4em; height: 3.4em; max-width: 64px; max-height: 64px; }
+.pz-daily-text { flex: 1; min-width: 0; }
 .pz-daily small { display: block; margin-top: 2px; font-size: 0.8em; font-weight: 500; color: var(--text-dim); }
 .pz-tick { flex: none; width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 2px #8c877c; }
 .pz-daily.done .pz-tick { background: #46a352; box-shadow: none; }
@@ -555,6 +586,7 @@ details.note p { margin: 0 0 4px; }
 /* The start button: always in reach, and it names what it starts. The fade above it shows the page goes on. */
 #home .screen-scroll, #story .screen-scroll { padding-bottom: 40px; }
 .home-foot { position: relative; margin-top: -36px; padding: 36px 16px calc(12px + var(--safe-b)); pointer-events: none; background: linear-gradient(180deg, rgba(24, 23, 21, 0), rgba(24, 23, 21, 0.85) 22px, #181715 36px); }
+#home .home-foot { padding-bottom: 10px; } /* the bar under it takes the home indicator's inset */
 .screen.open .home-foot .primary { pointer-events: auto; } /* only while its screen is open: not while it slides away over the game */
 .home-foot .primary, .screen .primary { height: auto; min-height: 52px; padding: 8px 16px; line-height: 1.2; font-size: 1em; }
 
@@ -649,8 +681,6 @@ button.rung:active { filter: brightness(1.12); }
 @media (max-height: 700px) { /* iPhone SE-class: tighter, so the start button and the choices share one screen */
   .home-head { min-height: 54px; }
   .brand h1 { font-size: min(1.22em, 30px); }
-  .seats { margin-bottom: 10px; }
-  .seats [role="tab"] { min-height: 4.3em; padding: 6px 3px 12px; }
   .opp-card { padding: 4px 2px 2px; gap: 3px; }
   .opp-card .avatar { --av: 2.85em; }
   .plate { margin: 6px 0 8px; padding: 10px 12px; }
