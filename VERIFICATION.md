@@ -2,6 +2,46 @@
 
 What was checked, where, and what still needs a real iPhone. No iOS Simulator was available: the work was done in a Linux container, and the Simulator needs macOS and Xcode. So **nothing here was run on iOS itself.** The closest stand-ins were real WebKit on Linux (Playwright's WebKit 26.6, and WebKitGTK) and Chromium with iPhone emulation.
 
+## The design review's fixes (DECISIONS.md §38)
+
+**Nothing here was run on an iPhone.** Checked in Playwright's Chromium (iPhone 13 emulation) and WebKit at 393×852 with the 14 Pro's insets, with `tools/runner-fonts.conf`.
+
+### Checked here (browsers)
+
+- **The review's four checks**, as tests in `design-review.spec.js` (all pass in Chromium and WebKit):
+  - With a game in progress, Home's button reads "Continue against Aiko · Move 2 · Your move" and reopens that same saved game; Up next's "New game against Aiko · Computer · as Black · Move feedback on" asks first, Cancel keeps the game, New game replaces it with your set-up. Once the game is over the button replays your set-up again and the row goes. A two-player game reads "Continue Ada v Ben".
+  - Today's puzzle done and another unfinished: Puzzles' button reads "Continue the puzzle · Rated 1418 · White to play" before and after changing Difficulty and Theme, and opens the saved puzzle, not a new one.
+  - Courses with work due show their count at the right edge, lined up to the pixel; the two courses finished before their new lines (the review's Italian and Scotch Gambit) show "3 due" there and "Complete · 3 lines added · 3 due" in their detail; a finished course with nothing due keeps its check. The headline counts across all courses; the button names the course it drills.
+  - Scrolled to the end, the last course row is above the pinned button and opens on a tap at its centre, at normal and 28 px root text.
+- **The other findings**, in the same spec: the beaten key on Computer (and none before anyone's beaten), "Your record:", no level meter; Story's heading "2 of 10 rungs climbed." and a strip with every portrait one size; who moves first under Two players' button and in the import sheet; "Import a position" with its chevron and FEN/PGN caption; the bar's glyphs all in the text's colour with one brass tab and every name on one line, at normal and large text.
+- **A bug the suites found, fixed:** my new Home helper was named `newGame`, which hid the app's own `newGame()` inside the same scope, so the result card's Rematch started your Home set-up instead of the rematch. Three existing specs (Play here, the review's new-game, the rematch path in `nav.spec.js`) failed on it; it's renamed and they pass.
+- **Existing specs updated** for the new words ("2 of 10 rungs climbed.", "due across all courses", "Drill 1 Italian Game line", "Your record: 1 win", "Bob moves first as White", "2 players"), and three that pressed Home's button to start a new game over one in progress now use the New game row.
+- **Saves and settings:** no key, field or value added; `store.js` unchanged.
+- **Full suites** here, on the final code (`CI=1`, runner fonts, port 4178; retries allowed, none needed):
+  - unit: 118 of 118;
+  - Chromium and WebKit together: 383 passed and 3 skipped (WebKit's offline reloads, as before), nothing flaky. That includes the 11 new tests in each browser.
+- **GitHub Actions on `dc8561d`:** unit 118 of 118; Chromium 193 passed; WebKit 189 passed, 3 skipped (its offline reloads) and 1 flaky, which passed on retry.
+  - The flaky test was "buttons work immediately after every Courses screen change". Every timed tap answered in 2–10 ms, but one tap waited behind a 2.3 s main-thread stall (the retry's worst was 314 ms; WebKit's CI limit is 1000 ms).
+  - **Not caused by this change.** The test and the Courses screen's code are unchanged.
+    - Run 15 times here, `main` stalled over 100 ms in 4 runs (115–131 ms) and this branch in 3 (134–144 ms).
+    - `main`'s own CI runs show the same in this test (429 ms on `174aa31`).
+    - The workflow notes 0.6–1 s stalls from GitHub's shared runners in the WebKit step.
+  - In 20 more runs here, the one stall over 100 ms delayed the tap on a course in the Courses module. I didn't find what runs then.
+- **Speed:** the first tap after opening Home and after each module switch (`responsive.spec.js`) stays within budget. Chromium at 4× CPU: worst answer 38.9 ms. WebKit: Home 14 ms, each module switch 2–7 ms.
+- **Screenshots** at 393×852 with the 14 Pro's insets, normal and large text: `review/design-review/` (22, the same set as §37's). §37's `review/modules/after/` is the before. `docs/home.jpg` retaken.
+
+### What I couldn't verify
+
+- **Anything on iOS**, as before: VoiceOver's real speech of the new labels, Dynamic Type beyond AX1, Safari's rendering of the new bar glyphs.
+- **Whether "2 players" reads well to you** beside the other five names. It fits; the call is yours.
+
+### On your iPhone 14 Pro (about 5 minutes)
+
+- [ ] **Home with a game in progress:** the brass button says "Continue against …" with the move under it and goes back to that game. Up next's first row says "New game against …"; it asks before replacing the game.
+- [ ] **Puzzles with a puzzle unfinished:** change Difficulty; the button still says "Continue the puzzle · Rated … · White/Black to play", and that puzzle opens.
+- [ ] **Courses:** every course with lines due has its count at the right edge. Scroll to the end at your normal text size and at a large one: the last course clears the button.
+- [ ] **The bar:** only the tab you're on is coloured; "2 players" sits on one line.
+
 ## Home as five modules (DECISIONS.md §37)
 
 **Nothing here was run on an iPhone.** It was checked in Playwright's Chromium (iPhone 13 emulation, 4× CPU in the timing tests) and Playwright's WebKit, at 393×852 with the 14 Pro's insets (`?debugsafe=59,34`) and with `tools/runner-fonts.conf` (so text is as wide as on GitHub's runner). WebKit was also run squeezed, on one core shared with a busy loop.

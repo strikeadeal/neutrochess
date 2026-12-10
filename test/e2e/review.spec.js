@@ -103,7 +103,7 @@ test('leaving the game pauses analysis; undo and a new game cancel it cleanly', 
   expect(await marks(page)).toBe(0);
   // A new game starts clean.
   await page.click('#btn-options'); await page.click('#opt-home');
-  await page.click('#play'); await page.click('#abandon-confirm');
+  await page.click('#next-game'); await page.click('#abandon-confirm'); // a game is in progress: Home's button would continue it (§38)
   await expect(page.locator('#moves .empty')).toBeVisible();
   await expect(page.locator('#next-mark')).toBeHidden();
 });

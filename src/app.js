@@ -734,11 +734,11 @@ function loadPuzzles() {
 }
 const puzzleData = () => store.load('puzzles');
 const puzzleOf = (g = game) => ({ ...g.pz, fen: g.fen }); // the puzzle itself, for Retry and the words
-function puzzleInProgress() {
-  if (puzzled()) return !game.pz.done;
-  const s = store.loadGame('puzzle').game;
-  return !!(s && s.pz && !s.pz.done);
+function puzzleSaved() { // the unfinished puzzle, on screen or saved; Continue opens it whatever the next puzzle's settings
+  const s = puzzled() ? game : store.loadGame('puzzle').game;
+  return s && s.pz && !s.pz.done ? s : null;
 }
+const puzzleInProgress = () => !!puzzleSaved();
 const puzzleIntro = () => `Puzzle, rated ${game.pz.rating}. ${goalSpoken(puzzleOf())}${isPlayerTurn() ? ' Your move.' : ''}`;
 
 // When a puzzle is adopted (launch, another tab, a new puzzle): a move that isn't the line's goes (it was wrong, or
@@ -1210,7 +1210,8 @@ function stepOf(c, data, now) { // what the course's button starts: [label, sub,
   const st = nextStep(data, c, now), first = st.lines[0], n = st.lines.length;
   if (st.kind === 'learn') { const l = lineById(c, first); return [`Learn · ${l.name}`, `${c.name} · line ${c.lines.indexOf(l) + 1} of ${c.lines.length}`, () => startLine(c.id, first, 'learn')]; }
   const go = () => startLine(c.id, first, 'drill', st.lines.slice(1));
-  return st.due ? [`Drill ${n} due line${n === 1 ? '' : 's'}`, c.name, go] : [n === 1 ? 'Drill the line again' : `Drill all ${n} lines`, `${c.name} · nothing due`, go];
+  // A drill names its course: Home's headline total is every course's.
+  return st.due ? [`Drill ${n} ${c.name} line${n === 1 ? '' : 's'}`, 'Due for a drill · most overdue first', go] : [n === 1 ? 'Drill the line again' : `Drill all ${n} lines`, `${c.name} · nothing due`, go];
 }
 // The course Home's Courses tab starts: the one with a line most overdue, else the last one opened, else the first.
 function courseTarget(data = courseData(), now = Date.now()) {
@@ -1222,15 +1223,17 @@ function courseFoot() { const [label, sub, go] = stepOf(courseTarget(), courseDa
 // Home's Courses tab: what's due, and the courses, each opening its lines on the Courses screen.
 function renderCourseHome() {
   const data = courseData(), now = Date.now(), ps = COURSES.map((c) => courseProgress(data, c, now)), sum = (k) => ps.reduce((a, p) => a + p[k], 0);
-  $('course-status').textContent = sum('due') ? `${plural(sum('due'), 'line')} due for a drill.` : sum('learnt') ? `${sum('learnt')} of ${sum('lines')} lines learnt. Nothing due today.` : `${COURSES.length} courses. Learn a line, then drill it.`;
+  $('course-status').textContent = sum('due') ? `${plural(sum('due'), 'line')} due across all courses.` : sum('learnt') ? `${sum('learnt')} of ${sum('lines')} lines learnt. Nothing due today.` : `${COURSES.length} courses. Learn a line, then drill it.`;
   const rowsFor = (kind) => COURSES.filter((x) => x.kind === kind).map((x) => {
     const p = ps[COURSES.indexOf(x)], moves = courseDescription(x);
-    const due = p.due ? ` · ${p.due} due` : '', won = p.complete || p.earlier; // a course finished before lines were added keeps its check (§36)
-    const prog = p.complete ? `Complete${due}` : p.earlier ? `${p.learnt} lines learnt${p.fresh ? ` · ${p.fresh} new` : ''}${due}` : p.started ? `${p.learnt} of ${p.lines} lines learnt${due}` : `${p.lines} lines · not started`;
+    // The right edge is what's due, on every row with work due; a course finished before (§36) says so in its detail
+    // and keeps its check and brass edge only while nothing is due.
+    const due = p.due ? ` · ${p.due} due` : '', won = (p.complete || p.earlier) && !p.due;
+    const prog = p.complete ? `Complete${due}` : p.earlier ? `Complete · ${plural(x.lines.filter((l) => l.added).length, 'line')} added${due}` : p.started ? `${p.learnt} of ${p.lines} lines learnt${due}` : `${p.lines} lines · not started`;
     return `<li><button class="rung course-row${won ? ' climbed' : ''}" data-course="${x.id}" aria-label="${x.name}, for ${sideName(x)}: ${moves}. ${prog}.">`
       + `<span class="thumb" aria-hidden="true">${thumb(keyPosition(x).board, x.side === 'b')}</span>`
       + `<span class="rung-text"><span class="rung-name">${x.name}</span><small>${sideName(x)} · ${moves}</small><small class="cr-prog">${prog}</small></span>`
-      + (won ? '<i class="rung-won" aria-hidden="true"></i>' : p.due ? `<b class="rung-next" aria-hidden="true">${p.due} due</b>` : '') + '</button></li>';
+      + (p.due ? `<b class="rung-next" aria-hidden="true">${p.due} due</b>` : won ? '<i class="rung-won" aria-hidden="true"></i>' : '') + '</button></li>';
   }).join('');
   $('course-list').innerHTML = rowsFor('opening');
   $('middlegame-list').innerHTML = rowsFor('middlegame');
@@ -2085,16 +2088,19 @@ const wdl = (opp, recs = Object.values(store.loadRecords())) => {
 };
 const recText = (r) => (r.n ? `${plural(r.w, 'win')}, ${plural(r.d, 'draw')}, ${plural(r.l, 'loss', 'losses')}` : 'Not played yet'); // for VoiceOver
 
+const setupSub = () => `Move feedback ${settings.feedback ? 'on' : 'off'}`;
 const puzzleChoice = () => `${{ easier: 'Easier', normal: 'Normal', harder: 'Harder' }[settings.pdiff] || 'Normal'} · ${PRACTICE[settings.ptheme] ? PRACTICE[settings.ptheme][0] : 'any theme'}`;
-// The start button says what it starts, and under that the choices it starts it with. On Home: your last computer set-up.
+// The start button says what it starts, and under that the choices it starts it with. On Home: the game in progress
+// (§38), else your last computer set-up.
 function renderStart() {
   const [a, b] = settings.names.map(cleanName), o = opponentById(homeOpp), p1 = a || 'Player 1';
-  const colour = { w: 'White', b: 'Black', r: 'a random colour' }[homeColor];
+  const colour = { w: 'White', b: 'Black', r: 'a random colour' }[homeColor], pz = homeMode === 'puzzle' && puzzleSaved();
   const [label, sub] = homeMode === 'story' ? storyFoot() : homeMode === 'course' ? courseFoot()
     : homeMode === 'puzzle'
-    ? [puzzleInProgress() ? 'Continue the puzzle' : 'Start a puzzle', puzzleChoice()]
-    : homeMode === 'duo' ? [`Play ${p1} v ${b || 'Player 2'}`, `${p1} plays ${colour} · the board ${settings.turn ? 'turns' : 'stays put'}`]
-      : [`Play ${o.name} ${homeColor === 'r' ? 'with a random colour' : `as ${colour}`}`, `Move feedback ${settings.feedback ? 'on' : 'off'}`];
+    ? (pz ? ['Continue the puzzle', `Rated ${pz.pz.rating} · ${COLOUR[pz.color === 'w' ? WHITE : BLACK]} to play`] : ['Start a puzzle', puzzleChoice()])
+    : homeMode === 'duo' ? [`Play ${p1} v ${b || 'Player 2'}`, homeColor === 'r' ? 'Colours drawn at random' : `${homeColor === 'w' ? p1 : b || 'Player 2'} moves first as White`]
+      : homeMode === 'home' && gameNow ? gameNow // the game in progress; a new one is its own row in Up next
+      : [`Play ${o.name} ${homeColor === 'r' ? 'with a random colour' : `as ${colour}`}`, setupSub()];
   $('play-label').textContent = label; $('play-sub').textContent = sub;
   $('play').setAttribute('aria-label', `${label}. ${sub}.`);
   // The colour control's label names who it's for.
@@ -2112,19 +2118,19 @@ function checkImport() {
   if (!imported) { note.textContent = text.trim() ? r.error : 'A FEN is one line, like the one under a position on most chess sites. A PGN game is its moves, with or without the tags in brackets.'; return; }
   const p = resumePosition(imported), n = imported.moves.length;
   th.innerHTML = thumb(p.board, homeMode !== 'duo' && homeColor === 'b'); // as you'll sit, if you know
-  note.textContent = `${COLOUR[p.side]} to move, move ${p.full}.${n ? ` The game's ${plural(n, 'move')} come with it.` : ''}`;
+  // Two players with colours chosen: who moves first is the player with the side to move.
+  const [a, b] = settings.names.map(cleanName), who = homeMode === 'duo' && homeColor !== 'r' && ((p.side === WHITE) === (homeColor === 'w') ? a || 'Player 1' : b || 'Player 2');
+  note.textContent = `${who ? `${who} moves first, as ${COLOUR[p.side]}, at move ${p.full}.` : `${COLOUR[p.side]} to move, move ${p.full}.`}${n ? ` The game's ${plural(n, 'move')} come with it.` : ''}`;
 }
 
 // The selected opponent's nameplate (the same plate the game shows across the board).
 function renderPlate() {
   const o = opponentById(homeOpp), r = wdl(o.id);
-  if ($('seat-opp').dataset.opp !== o.id) { $('seat-opp').dataset.opp = o.id; $('seat-opp').innerHTML = avatarSvg(o); } // only when it changes: Home opens at once
   $('plate-name').textContent = o.name;
   $('plate-level').textContent = `Level ${o.level} · ${o.rating}`;
   $('plate-blurb').textContent = o.blurb;
-  $('plate-pips').innerHTML = OPPONENTS.map((_, i) => `<i${i < o.level ? ' class="on"' : ''}></i>`).join('');
-  $('plate-rec').textContent = r.n ? [[r.w, 'win'], [r.d, 'draw'], [r.l, 'loss', 'losses']].filter(([n]) => n).map(([n, a, b]) => plural(n, a, b)).join(' · ') : 'Not played yet';
-  $('plate-rec').setAttribute('aria-label', r.n ? `Your record: ${recText(r)}.` : 'Not played yet.');
+  $('plate-rec').textContent = r.n ? `Your record: ${[[r.w, 'win'], [r.d, 'draw'], [r.l, 'loss', 'losses']].filter(([n]) => n).map(([n, a, b]) => plural(n, a, b)).join(' · ')}` : 'You haven’t played yet';
+  $('plate-rec').setAttribute('aria-label', r.n ? `Your record: ${recText(r)}.` : 'You haven’t played yet.');
 }
 
 function renderHome() {
@@ -2153,13 +2159,15 @@ function renderHome() {
     list.innerHTML = OPPONENTS.map((o) => `<li><button class="opp-card" role="radio" data-opp="${o.id}">
       <span class="face"><span class="avatar">${avatarSvg(o)}</span><i class="won" aria-hidden="true"></i></span><span class="nm">${o.name}</span></button></li>`).join('');
   }
-  const recs = Object.values(store.loadRecords());
+  const recs = Object.values(store.loadRecords()), beaten = OPPONENTS.filter((o) => wdl(o.id, recs).w).length;
+  $('lineup-key').hidden = !beaten; // the tick's key: it marks who you've beaten, never who's chosen (the ring)
+  $('lineup-key-text').textContent = `Beaten: ${beaten} of ${OPPONENTS.length}`;
   for (const b of list.querySelectorAll('.opp-card')) {
     const o = opponentById(b.dataset.opp), r = wdl(o.id, recs);
     b.setAttribute('aria-checked', String(o.id === homeOpp));
     b.tabIndex = o.id === homeOpp ? 0 : -1;
     b.classList.toggle('beaten', r.w > 0);
-    b.setAttribute('aria-label', `${o.name}, level ${o.level} of 8, rating about ${o.rating}. ${o.blurb}${r.n ? ` Your record: ${recText(r)}.` : ''}`);
+    b.setAttribute('aria-label', `${o.name}, level ${o.level} of 8, rating about ${o.rating}.${r.w ? ' Beaten.' : ''} ${o.blurb}${r.n ? ` Your record: ${recText(r)}.` : ''}`);
   }
   for (const b of $('color-pick').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.color === homeColor));
   renderPlate();
@@ -2197,10 +2205,12 @@ function fillResume(el, g, position, kick, title, meta, label) {
   el.setAttribute('aria-label', label);
   el.hidden = false;
 }
+let gameNow = null; // [label, sub] for Home's start button while a game (computer or two players) is unfinished
 function renderResume() {
   const cg = $('continue-game'), cp = $('continue-puzzle'), cs = $('continue-story'), cc = $('continue-course');
   cg.hidden = cp.hidden = cs.hidden = cc.hidden = true;
   const g = aside() ? store.loadGame().game : game;
+  gameNow = null;
   if (g) {
     const p = resumePosition(g), n = p.n;
     const no = Math.floor(n / 2) + 1, who = g.mode === 'duo' ? `${(g.players && g.players.w) || 'White'} v ${(g.players && g.players.b) || 'Black'}` : opponentById(g.opp).name;
@@ -2210,6 +2220,7 @@ function renderResume() {
     const kick = g.result ? 'Last game' : 'Your game', title = g.mode === 'duo' ? who : `against ${who}`;
     const meta = g.result ? `${res} · ${Math.ceil(n / 2)} moves` : n ? `Move ${no} · ${you}` : `Not started · ${you}`;
     fillResume(cg, g, p, kick, g.mode === 'duo' ? who : `You v ${who}`, meta, g.result ? `Back to your last game, ${title}. ${res}.` : `Continue ${g.mode === 'duo' ? '' : 'your game '}${title}. ${meta}.`);
+    if (!g.result) gameNow = [`Continue ${title}`, meta];
   }
   const pz = puzzled() ? game : (() => { const s = store.loadGame('puzzle').game; return s && s.pz && !s.pz.done ? s : null; })();
   if (pz) {
@@ -2251,7 +2262,7 @@ function refreshResume() {
   if (homeMode !== 'home') return;
   const sc = $('home').querySelector('.screen-scroll'), f = document.activeElement;
   const top = sc.scrollTop > 0 ? $('stats').getBoundingClientRect().top : null;
-  renderResume(); renderHub();
+  renderResume(); renderHub(); renderStart(); // the start button follows the game in progress
   if (top !== null) sc.scrollTop += $('stats').getBoundingClientRect().top - top;
   if (f && f.matches('.resume-card, .next-card') && f.hidden) homeFocus().focus({ preventScroll: true });
 }
@@ -2281,8 +2292,14 @@ function fillNext(el, title, sub) {
 }
 function renderHub() {
   const now = Date.now(), sp = storyData(), next = nextRung(sp), pr = puzzleProgress(puzzleData()), cd = courseData();
-  const ns = $('next-story'), np = $('next-puzzle'), nc = $('next-course');
+  const ns = $('next-story'), np = $('next-puzzle'), nc = $('next-course'), ng = $('next-game');
   // Each row's hidden is set once: hiding a focused row, even for a moment, drops its focus.
+  ng.hidden = !gameNow; // with a game in progress Home's button continues it; a new one, your last computer set-up, is here
+  if (gameNow) {
+    const o = opponentById(homeOpp), face = ng.querySelector('.nc-face');
+    if (face.dataset.k !== o.id) { face.innerHTML = `<span class="avatar">${avatarSvg(o)}</span>`; face.dataset.k = o.id; }
+    fillNext(ng, `New game against ${o.name}`, `Computer · ${homeColor === 'r' ? 'random colour' : `as ${{ w: 'White', b: 'Black' }[homeColor]}`} · ${setupSub()}`);
+  }
   ns.hidden = storyInProgress() || complete(sp);
   if (!ns.hidden) {
     const o = opponentById(RUNGS[next].id), face = ns.querySelector('.nc-face');
@@ -2304,7 +2321,7 @@ function renderHub() {
     if (th.dataset.k !== c.id) { th.innerHTML = thumb(keyPosition(c).board, c.side === 'b'); th.dataset.k = c.id; }
     fillNext(nc, label, `Courses · ${sub}`);
   }
-  $('up-next').hidden = ns.hidden && np.hidden && nc.hidden;
+  $('up-next').hidden = ng.hidden && ns.hidden && np.hidden && nc.hidden;
   const recs = Object.values(store.loadRecords()), ps = COURSES.map((c) => courseProgress(cd, c, now)), sum = (k) => ps.reduce((a, p) => a + p[k], 0);
   const stats = [
     [pr.rating.toLocaleString('en') + (pr.provisional ? '?' : ''), 'Puzzle rating'],
@@ -2399,7 +2416,7 @@ function rungPlate(p, r, i, next = nextRung(p), sg = storyInProgress()) {
     : `<li><div class="${cls} locked"><span class="sr-only">Rung ${i + 1}: </span>${inner}<span class="sr-only">, ${state}.</span></div></li>`;
 }
 const storyStatus = (p, next = nextRung(p)) => (complete(p) ? 'Every rung beaten. The top plate is yours.'
-  : next ? `${plural(next, 'rung')} climbed. ${opponentById(RUNGS[next].id).name} is next.` : 'Ten rungs. Beat the player above you to climb.');
+  : next ? `${next} of ${RUNGS.length} rungs climbed.` : 'Ten rungs. Beat the player above you to climb.'); // progress only: the next rung's plate and the button name who's next
 // What Story's start button starts: the Story game in progress, or the next rung (Neutro again, once the story is complete).
 function storyFoot(p = storyData(), sg = storyInProgress()) {
   const target = sg ? opponentById(sg.opp) : opponentById(RUNGS[complete(p) ? BOSS : nextRung(p)].id);
@@ -2435,8 +2452,9 @@ function renderStoryHome() {
   const key = `${next} ${sg ? sg.opp : ''} ${Object.keys(p.beaten || {}).join()}`;
   if (key === storyRoomKey) return;
   storyRoomKey = key;
-  // The hero (§37): the whole climb as ten portraits, a gap at each room's door. Decorative: the plates say it in words.
-  $('story-climb').innerHTML = RUNGS.map((r, i) => `<li class="${isBeaten(p, r.id) ? 'done' : i === next ? 'next' : 'ahead'}${r.boss ? ' boss' : ''}${i && RUNGS[i - 1].ch !== r.ch ? ' door' : ''}">`
+  // The hero (§37): the whole climb as ten portraits, a gap at each room's door, beaten ones ringed. Progress, so the
+  // next rung isn't singled out here (its plate and the button name it). Decorative: the plates say it in words.
+  $('story-climb').innerHTML = RUNGS.map((r, i) => `<li class="${isBeaten(p, r.id) ? 'done' : 'ahead'}${r.boss ? ' boss' : ''}${i && RUNGS[i - 1].ch !== r.ch ? ' door' : ''}">`
     + `<span class="avatar">${avatarSvg(opponentById(r.id))}</span></li>`).join('');
   $('story-room-title').textContent = `${CHAPTERS[ch].n}. ${CHAPTERS[ch].title}`;
   $('story-room').innerHTML = RUNGS.map((r, i) => [r, i]).filter(([r]) => r.ch === ch).reverse().map(([r, i]) => rungPlate(p, r, i, next, sg)).join('');
@@ -2830,16 +2848,21 @@ function wire() {
   });
   // Solo and two players start a game (replacing one in progress, after asking); puzzles leave the game saved.
   let starting = 'solo';
-  $('play').addEventListener('click', () => {
-    if (homeMode === 'puzzle') { fromHome(); return; }
-    if (homeMode === 'story') { storyGo(); return; } // a Story game is kept apart from the game in progress (§24)
-    if (homeMode === 'course') { courseFoot(); fromCourses(homeCourseGo); return; } // so is a course's line (§32)
-    starting = homeMode === 'duo' ? 'duo' : 'solo'; // Home's button is your last computer set-up
+  const startOver = (mode) => {
+    starting = mode;
     const g = aside() ? store.loadGame().game : game; // while a puzzle or Story game is on screen, the game in progress is in storage
     abandoned = () => closeHome(() => startFromHome(starting));
     if (g && !g.result && g.moves.length) { openSheet('sheet-abandon'); return; }
     abandoned();
+  };
+  $('play').addEventListener('click', () => {
+    if (homeMode === 'puzzle') { fromHome(); return; }
+    if (homeMode === 'story') { storyGo(); return; } // a Story game is kept apart from the game in progress (§24)
+    if (homeMode === 'course') { courseFoot(); fromCourses(homeCourseGo); return; } // so is a course's line (§32)
+    if (homeMode === 'home' && gameNow) { resumeGame(); return; } // Home's button: the game in progress, else your last computer set-up
+    startOver(homeMode === 'duo' ? 'duo' : 'solo');
   });
+  $('next-game').addEventListener('click', () => startOver('solo')); // your last computer set-up, over the game in progress
   $('abandon-confirm').addEventListener('click', () => { closeSheet(false); abandoned(); });
   // Start from a position (§26): the pasted FEN or PGN is checked as it's typed; Play starts what Home's start button names.
   $('go-import').addEventListener('click', () => { openSheet('sheet-import'); checkImport(); });

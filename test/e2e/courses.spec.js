@@ -170,7 +170,7 @@ test('existing progress is kept: a finished course shows its new lines, and a dr
   const it = page.locator('[data-course="italian"]');
   await expect(it).toHaveClass(/climbed/);
   await expect(it.locator('.rung-won')).toHaveCount(1);
-  await expect(it.locator('.cr-prog')).toHaveText('3 lines learnt · 3 new');
+  await expect(it.locator('.cr-prog')).toHaveText('Complete · 3 lines added');
   await expect(page.locator('[data-course="caro"] .cr-prog')).toHaveText('1 of 6 lines learnt');
   await expect(page.locator('[data-course="kid"] .cr-prog')).toHaveText('1 of 6 lines learnt');
   await it.click();
@@ -227,7 +227,7 @@ test('leave partway, launch again: the line comes back exactly where it was', as
   await expect(page.locator('#home')).toHaveClass(/open/);
   await expect(page.locator('#courses')).not.toHaveClass(/open/);
   await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#next-course')).toHaveAttribute('aria-label', 'Drill 1 due line. Courses · Caro-Kann Defence.'); // played through: due for its first drill
+  await expect(page.locator('#next-course')).toHaveAttribute('aria-label', 'Drill 1 Caro-Kann Defence line. Courses · Due for a drill · most overdue first.'); // played through: due for its first drill
   await page.click('#tab-courses');
   await expect(page.locator('[data-course="caro"] .cr-prog')).toHaveText('0 of 6 lines learnt · 1 due');
   await page.click('#tab-home');
@@ -281,14 +281,14 @@ for (const [name, w, h] of [['SE', 375, 667], ['393x852', 393, 852]]) for (const
     if (big) await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html{font-size:28px!important}'; document.head.append(s); }));
     await page.goto('./');
     await page.click('#tab-courses');
-    await expect(page.locator('#course-status')).toHaveText('1 line due for a drill.');
+    await expect(page.locator('#course-status')).toHaveText('1 line due across all courses.');
     const check = async (id) => {
       const sc = page.locator(`#${id} .screen-scroll`);
       for (const where of [0, 1e5]) { await sc.evaluate((e, y) => { e.scrollTop = y; }, where); await noClipping(page, `#${id}`); await reachable(page, `#${id}`); }
     };
     await expect(page.locator('#course-list .course-row')).toHaveCount(6);
-    await expect(page.locator('#play-label')).toHaveText('Drill 1 due line'); // the most overdue course's
-    await expect(page.locator('#play-sub')).toHaveText('Italian Game');
+    await expect(page.locator('#play-label')).toHaveText('Drill 1 Italian Game line'); // the most overdue course's, named
+    await expect(page.locator('#play-sub')).toHaveText('Due for a drill · most overdue first');
     await check('home');
     await page.click('[data-course="italian"]');
     await expect(page.locator('#courses')).toHaveCSS('transform', 'none');
