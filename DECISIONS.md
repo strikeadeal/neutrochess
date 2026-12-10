@@ -1469,7 +1469,7 @@ The plan above stands. Where building it changed a detail, this is what shipped 
 
 ### How each level is weakened
 
-*§39 changes this from Aiko up: no tunnel vision, a 150 cp margin, and Aiko at depth 4. Every level now chooses from Stockfish's last complete iteration.*
+*§39 changes this: Tomasz's tunnel vision now sees a recapture; from Aiko up there's no tunnel vision, a 150 cp margin, and Aiko searches to depth 4. The levels choose from Stockfish's last complete iteration.*
 
 The model is §4's, run on Stockfish's scores instead of the house search's:
 
@@ -2158,3 +2158,311 @@ No path got longer. `design-review.spec.js` walks the changed ones.
 - **The last course row clears the footer at normal and enlarged text:** scrolled to the end, the last row's bottom is above the pinned button's top, and a tap at its centre opens it, at 16 and 28 px root text.
 
 Screenshots: `review/design-review/` (after) beside §37's `review/modules/after/` (before), the same 22 views.
+
+## 39. Why the computer gave away pieces, and the fix
+
+- **Asked for:** players say the bots "make random blunders such as trading a queen for a bishop". Find the cause with evidence, fix it at the root, and prove it, without changing what a level is. Each level keeps its label and roughly its strength (30–70% against its current self, §33's method). Pip and Rosa keep their human mistakes. Strength stays device-independent (nodes or depth). No save change, no `Skill Level` or `UCI_Elo`, no new levels or settings.
+
+**Answer.** The queen for a bishop was **tunnel vision**: a small per-move chance (Tomasz 6%, Aiko 3%, the captain 2%, Dr. Ofori 1.5%, the champion 1.2%) that a level's move comes from a one-move look at material instead of from Stockfish. That look takes the biggest piece on offer and doesn't see it taken back.
+
+- From Aiko up, every queen-for-a-minor the referee confirmed came from tunnel vision, each played from a level position (6 of 6).
+- Counted over 120 games per level, Tomasz to the champion gave the queen for a minor 4.2–10.8 times per 100 games. Lichess rapid players at the same ratings do it 0.1–1.4 times: about 8 to 50 times less often.
+
+Two smaller faults added material blunders of their own:
+
+- **The `info` parser** let the node-limited levels choose from a half-searched batch of scores, in about half their searches. That caused 2 of the captain's 14 material blunders.
+- **No score margin:** §4 gives a level with a temperature of 25 or more (every level) no margin, and Aiko twice played a move its own search had scored 1.5 pawns down.
+
+**The fix:**
+
+- Every level chooses from Stockfish's last complete iteration.
+- From Aiko up there's no tunnel vision, and a 150 cp margin. Aiko searches to depth 4 instead of 6, to stay as strong.
+- Tomasz keeps his tunnel vision, but it now sees a piece taken back on the square it moved to.
+
+**After the fix:**
+
+- Over 120 games each, Tomasz, Aiko, Dr. Ofori and the champion gave the queen for a minor 0 times (referee-confirmed). The captain did once: 0.8 per 100 games, against 0.5 for humans at its rating.
+- Every changed level scores 44–59% against its current self, and the Story ladder keeps its order.
+- Pip, Rosa, Marco, Priya and Neutro play exactly the same moves as before.
+
+### How it was measured
+
+- **The runs** (`node tools/calibrate.mjs blunders <level> <opponent> <games>`, new here).
+  - Every level and Story rung played the rung above it and Stockfish at 50,000 nodes a move: 24 games against each from Aiko up, 12 for Tomasz, 6 below.
+  - Neutro played 8 games each against Stockfish at 1,000,000 nodes and against the champion.
+  - Each level is the shipped `src/engine.js` with its character's style, in Node, with the app's Stockfish 19 lite wasm. It records the lines it chose from and Stockfish's last two batches of `info` lines.
+  - "Before" is `c0c7023` (main before this section), "after" is this build.
+- **The referee** is a different engine, so the levels aren't judged by the Stockfish they use: native Stockfish 16 with its full network (`/usr/games/stockfish`), 64 MB hash.
+  - Every position is screened at 60,000 nodes.
+  - A move the screen says drops 1.5 pawns and 2 points of material is searched again at **1,500,000 nodes**, before and after the move.
+- **A material blunder** meets both of these:
+  - The line after the move ends **3 points of material or more** (a minor piece) behind the best move's line. Each line is 10 plies of the referee's PV, then captures played out.
+  - The score drops 2 pawns or more.
+  - Counted only while the mover wasn't already 3 pawns down ("live" moves).
+  - **Hung:** captures alone, starting with the reply, take the 3 points.
+- **Queen for a minor** (the complaint) is the queen capturing a pawn, knight or bishop and losing 5 points or more. It's counted two ways:
+  - (a) among the judged runs' material blunders;
+  - (b) over many more games (`node tools/calibrate.mjs patterns`): a quick scan finds every queen capture of a pawn or minor that loses 5 points to captures alone, played while no more than 2 points down, and the referee confirms each one. For the levels, that's 120 unjudged games each against a neighbouring rung (the one above; for Dr. Ofori and the champion, the one below), with the same scan and referee.
+- **Causes** are read from what the level saw:
+  - *tunnel vision:* the move came from it;
+  - *softmax:* the scores the level chose from put the move 1.5 pawns or more below their best;
+  - *parser:* they didn't, but the last complete iteration did, or didn't list the move;
+  - *horizon:* neither did, because the level's search didn't see the loss;
+  - *book* and *mate clamp*.
+- **The human reference** is Lichess's open database, October 2026: the first 245,488 games, of which 40,164 are rapid or slower (10 minutes or more). A band counts games where **both** players are in it.
+  - (1) The same judge, on 20 games per band (40 players), every move, with the mover's clock. Moves made with 2 minutes or more left are reported separately, so time trouble doesn't count against the humans.
+  - (2) Queen for a minor by method (b): up to 1,500 games (3,000 players) per band.
+  - Lichess's floor is 400, and only 494 of the 40,164 games have both players under 700. So the lowest band is 400–700, Marco's, and Pip and Rosa have none.
+  - **Ratings aren't the same scale.** The labels are §12's, anchored to Stockfish's engine-list Elo at the top; Lichess rapid runs above FIDE at club level. So a same-number band is probably a weaker pool than the label means. It makes more mistakes than the level's true peers would, which makes comparing with it the lenient choice.
+
+### Diagnosis, lead by lead
+
+**Before:** material blunders per game (the level's moves; Neutro's games are against Stockfish at 1,000,000 nodes and the champion), by cause.
+
+| Level | Games | Per game | Tunnel vision | Softmax | Parser | Horizon and other | Hung to captures | Queen for a minor |
+|---|---|---|---|---|---|---|---|---|
+| L1 Pip | 12 | 1.50 | 0.83 | 0.67 | – | – | 7 | 0 |
+| L2 Rosa | 12 | 0.67 | 0.25 | 0.42 | – | – | 2 | 1 |
+| L3 Marco | 12 | 0.92 | 0.50 | 0.08 | – | 0.33 | 3 | 0 |
+| L4 Priya | 12 | 0.75 | 0.42 | 0.17 | – | 0.17 | 4 | 0 |
+| L5 Tomasz | 24 | 0.38 | 0.17 | – | – | 0.21 | 4 | 2 |
+| L6 Aiko | 48 | 0.44 | 0.25 | 0.04 | – | 0.15 | 8 | 3 |
+| Captain | 48 | 0.29 | 0.08 | – | 0.04 | 0.17 | 4 | 0 |
+| L7 Dr. Ofori | 48 | 0.25 | 0.15 | – | – | 0.10 | 6 | 1 |
+| Champion | 48 | 0.17 | 0.06 | – | – | 0.10 | 2 | 2 |
+| L8 Neutro | 16 | 0 | – | – | – | – | 0 | 0 |
+
+**Humans** (the same judge, per player-game, moves with 2+ minutes left): 1000–1200 0.90, 1400–1600 1.07, 1650–1850 0.75, 1900–2100 0.65, 2150–2350 0.35. Per 40 live moves: 1.70, 1.59, 0.95, 0.92, 0.40.
+
+So from Tomasz up, where there are human bands to compare with, the levels dropped material less often than humans of their rating. They dropped it in the wrong way.
+
+**1. Tunnel vision: confirmed, and it's the queen for a bishop.**
+
+- Every queen-for-a-minor from Aiko up in the judged runs came from tunnel vision, all six from level positions (−0.93 to 0.00 for the mover): Aiko 3, Dr. Ofori 1, the champion 2.
+- Tomasz's two were one tunnel vision (10…Qxd3, from −0.36) and one horizon (a poisoned pawn, from −3.15, which still happens after the fix).
+- In a fixed position with a defended bishop to take (`QXB` in the tests), each level from Tomasz up played Qxg4 0.8–5.8% of the time over 1,000 tries. Whenever tunnel vision fired there, it took the bishop 74–100% of the time.
+- It's also the largest single cause of material blunders at Aiko (12 of 21) and Dr. Ofori (7 of 12).
+- Over 120 games per level (method b):
+
+| Level (label) | Queen for a minor per 100 games | Humans of that rating (band) | Ratio |
+|---|---|---|---|
+| L4 Priya (800) | 5.8 (7 of 120) | 2.8 (700–900; 68 of 2,466 players) | 2.1× |
+| L5 Tomasz (1100) | 10.8 (13) | 1.4 (1000–1200; 41 of 3,000) | 7.7× |
+| L6 Aiko (1500) | 5.8 (7) | 0.6 (1400–1600; 18 of 3,000) | 10× |
+| Captain (1750) | 4.2 (5) | 0.5 (1650–1850; 14 of 3,000) | 8× |
+| L7 Dr. Ofori (2000) | 7.5 (9) | 0.3 (1900–2100; 9 of 3,000) | 25× |
+| Champion (2250) | 5.0 (6) | 0.1 (2150–2350; 1 of 714) | ≈ 50×, on one human case |
+| L1 Pip (200), L2 Rosa (400) | 5.0, 9.2 | no data below 400 | – |
+| L3 Marco (600) | 10.0 (12) | 6.5 (400–700; 50 of 772 players) | 1.5× |
+
+**2. The parser: confirmed, a bug, a smaller share of the pieces.**
+
+How Stockfish prints scores:
+- One batch of `info` lines (one per MultiPV line) at the end of each iteration.
+- One more batch when a node limit stops it partway through the next iteration. That last batch isn't a set of scores:
+  - lines it has searched at the new depth sit beside lines from the depth before;
+  - the line it was searching carries `upperbound` or `lowerbound` (a fail-low prints the aspiration window's edge, kinder than the truth);
+  - lines below it can carry stale bounds printed as plain scores.
+- Past 3 s of search, it also prints a batch after each line it finishes.
+
+`Engine.line` kept the last line printed for each slot and ignored all of that. So the node-limited levels (the captain, Dr. Ofori, the champion) in effect always chose from the stop batch.
+
+- In the runs, **their final batch had a bound line in 45–50% of searches and mixed depths in 53–55%**.
+- The scores they chose from differed from the last complete iteration's in 85% of searches. The move at the top differed in 22–27%.
+- Against the referee (`node tools/calibrate.mjs lines`: 150 captain positions, every move in its last two batches searched alone by the referee), the share of lines 1.5 pawns or more too kind was:
+
+| Lines | Too kind |
+|---|---|
+| The last complete iteration | 6.8% |
+| The stop batch's bound lines | 15.9% |
+| The stop batch's older-depth lines | 9.6% |
+| The stop batch's current-depth lines | 9.0% |
+
+- **Blunders it caused: 2 of 14** (the captain's). The clearest is 13…f5 (`captain-parser-f5.pgn`). The stop batch had f5 at depth 4 beside depth-5 scores for the bishop's retreats, so f5, which leaves the bishop on g4 attacked, looked best. The complete depth-4 iteration had it 2.4 pawns down.
+- **Aiko and the levels below** search to a depth, which they always reach. Their last batch is a complete iteration, so the bug never touched them (0% bound, 0% mixed).
+- **Neutro** plays one line (MultiPV 1) and always played the line printed last, which was Stockfish's own `bestmove` in all 99 positions checked. Its moves were right; only its reported score came from the stop batch.
+
+**3. Softmax without a margin: confirmed at Aiko, a hole above it.** §4 gives a level with a temperature of 25 or more no margin, and every level's is: any of its top lines can be chosen.
+
+- Below Aiko that's the design. Pip, Rosa, Marco and Priya's softmax blunders (0.08–0.67 a game) are the loose moves they're meant to make.
+- At Aiko it played a move its own search scored 1.5 pawns down twice in 48 games: one Bxh3, `aiko-softmax-bxh3.pgn`, and one more.
+- The captain, Dr. Ofori and the champion had no such blunder in 144 games. Their temperatures (26–42) give a line 1.5 pawns down 0.3–3% of the best line's weight, so it was possible, just rare.
+
+**4. The smaller suspects: ruled out.**
+
+- *Style lean:* added up over the blunders (the share each move's chance owed to the lean), it accounts for 0.10 of Aiko's 21 and 0.10 of Marco's 11.
+- *Book and repertoire:* no material blunder came from a book move.
+- *Mate clamp:* one blunder had a mate score among its lines, at Pip, and it's in character.
+- *Stale result:* the app applies a computer move only if the request's token, game id and ply still match (`src/app.js:198`). The engine drops a stopped search's answer (§33's epochs).
+
+**5. Neutro: no material blunders** in 16 games (823 live moves), 8 against Stockfish at 1,000,000 nodes and 8 against the champion. Its moves are the same after the fix in 99 of 99 middlegame positions.
+
+### What counts as out of character
+
+My rule: **a kind of blunder at three times the rate of humans of the level's rating, or more**, measured as above.
+
+- That makes the queen for a minor out of character from Tomasz up (7.7–50×) and in character at Priya (2.1×).
+- Marco is in character too: 1.5× the rate of players rated 400–700.
+- Pip and Rosa have no human below them to compare with, and the brief keeps their mistakes.
+
+Material blunders in general weren't out of character: from Tomasz up, every level made fewer than humans of its rating. So the fix removes the queen for a minor and leaves the levels' own search to make their mistakes.
+
+### The fix
+
+- **The parser (`Engine.go`).** It keeps every batch and returns **the last complete iteration**: the last batch whose lines are all at one depth with no bound, leaving out the batch a limit's stop printed.
+  - A depth-limited search that reached its depth ends on a complete batch, so that batch counts.
+  - It also leaves out the batches Stockfish prints after each line once a search passes 3 s, so what a level chooses from doesn't depend on the device.
+  - The result also carries Stockfish's `bestmove` (`.best`), which **Neutro plays**, and the last batch (`.last`), which the review, hints, puzzle verdicts, Try again and Courses read, exactly as before (below).
+- **From Aiko up, no tunnel vision.** It was the source of every queen for a minor there. Their mistakes now come from their own shallow searches: horizon errors, a tactic two or three moves deep missed.
+- **From Aiko up, a 150 cp margin**, a new per-level setting (`margin`). A move the level's own search scores 1.5 pawns or more below its best isn't among its choices. It's applied before the style lean, so a lean can't bring one back. Below Aiko the rule is unchanged.
+- **Aiko searches to depth 4 instead of 6**, to stay as strong without its blunders.
+- **Tomasz's tunnel vision sees a recapture** (`recapture`, a new per-level flag). For each move, its one-move look also plays every reply that lands on the moved piece's square, and scores the move by the worst of those.
+  - It still doesn't see what a move leaves behind (a defender walked away, a pin, a fork), so Tomasz still hangs pieces: 1.39 per 40 moves to captures alone, 1.46 before (method b).
+  - What it no longer does is take a defended piece with the queen.
+- **Unchanged:**
+  - Pip, Rosa, Marco and Priya play exactly as before: the same move in 411 of 411 positions each, with the same random numbers. So their hanging pieces, missed mates and §33's tactics table stand.
+  - Neutro plays the same moves.
+  - Searches stay node- or depth-limited. No save, setting or label changes.
+
+### Settings
+
+| Level | Before (§33) | After |
+|---|---|---|
+| L1–L4 Pip, Rosa, Marco, Priya | §33's | unchanged |
+| L5 Tomasz | depth 3, temperature 75, top 4, tunnel vision 6% | the same; its tunnel vision sees a recapture |
+| L6 Aiko | depth 6, 70, top 3, 3% | **depth 4**, 70, top 3, **no tunnel vision, margin 150** |
+| Captain (Ines) | 2,500 nodes, 42, top 3, 2% | 2,500 nodes, 42, top 3, **none, margin 150** |
+| L7 Dr. Ofori | 3,500 nodes, 34, top 3, 1.5% | 3,500 nodes, 34, top 3, **none, margin 150** |
+| Champion (Emil) | 8,000 nodes, 26, top 3, 1.2% | 8,000 nodes, 26, top 3, **none, margin 150** |
+| L8 Neutro | 600,000 nodes, best move, 6 s cap | unchanged |
+
+### Before and after
+
+Material blunders per game, by cause. Pip to Priya and Neutro play the same moves, so their rows are the before table's.
+
+| Level | Games | Before: per game (tunnel, softmax, parser, other) | After: per game (tunnel, softmax, parser, other) | Queen for a minor per 100 games, before → after (method b, 120 games) | Humans |
+|---|---|---|---|---|---|
+| L5 Tomasz | 24 | 0.38 (0.17, 0, 0, 0.21) | 0.50 (0.04, 0, 0, 0.46) | 10.8 → **0** | 1.4 |
+| L6 Aiko | 48 | 0.44 (0.25, 0.04, 0, 0.15) | 0.23 (0, 0, 0, 0.23) | 5.8 → **0** | 0.6 |
+| Captain | 48 | 0.29 (0.08, 0, 0.04, 0.17) | 0.31 (0, 0, 0, 0.31) | 4.2 → **0.8** | 0.5 |
+| L7 Dr. Ofori | 48 | 0.25 (0.15, 0, 0, 0.10) | 0.25 (0, 0, 0, 0.25) | 7.5 → **0** | 0.3 |
+| Champion | 48 | 0.17 (0.06, 0, 0, 0.10) | 0.06 (0, 0, 0, 0.06) | 5.0 → **0** | 0.1 |
+
+- **What's left is horizon:** moves the level's own search didn't see lose. Three of those were a queen capture (Tomasz's Qxd5, and Dr. Ofori's Qxb7 and Qxg7), all pawn grabs from positions already 2.3–3.2 pawns down against Stockfish, where the queen was trapped several moves later. Method (b), which needs the loss to come from captures alone, doesn't count them, and humans make that mistake too.
+- **Tomasz** loses material a little more often in the judged runs (12 blunders in 24 games against 9). That's within the noise of so few events, and method (b) counts it hanging pieces about as often as before (1.39 against 1.46 per 40 moves). Its blunders moved from the queen-for-a-minor kind to the horizon kind.
+
+### Strength
+
+Against its current self, §33's method, 48 games each:
+
+| Level | Score | Games |
+|---|---|---|
+| L5 Tomasz | 59% | +28 =1 −19 |
+| L6 Aiko | 48% | +22 =2 −24 |
+| Captain | 44% | +20 =2 −26 |
+| L7 Dr. Ofori | 54% | +24 =4 −20 |
+| Champion | 50% | +19 =10 −19 |
+
+Pip to Priya and Neutro play the same moves, so their score against their current selves is 50% by construction.
+
+**The steps**, each rung against the one below. This is 72 games per pair, before and after played the same way (seeds 7 and 8), so the comparison is like for like. §33's own 20-game numbers are given for reference.
+
+| Pair | §33 | Before | After |
+|---|---|---|---|
+| L5 v L4 | 95% | 88% | 92% |
+| L6 v L5 | 93% | 94% | 95% |
+| Captain v L6 | 55% | 56% | 66% |
+| L7 v L6 | 73% | 67% | 81% |
+| L7 v captain | 65% | 64% | 72% |
+| Champion v L7 | 65% | 85% | 89% |
+| Neutro v champion | 100% (12–0) | – | 100% (24–0) |
+
+The order holds and the steps keep their shape. The new Aiko and captain are a little softer against the rung above: each scores about its old self's 50%, but loses more to stronger searches, as a shallower search would. Every step moved by 10 points or less except Dr. Ofori over Aiko (+14).
+
+### The review, hints, puzzles and Courses: unchanged, on the evidence
+
+They read the same `info` lines, so the parser bug touched them too. I first switched them to the last complete iteration as well, then ran §33's checks:
+
+| Check | Reading the last batch (as before, kept) | The last complete iteration (tried) |
+|---|---|---|
+| Review labels, the four fixed games (154 moves), with a referee of Stockfish 19 at 2,000,000 nodes | – | 30 labels change; the referee sides with the old label on 14, the new on 13 |
+| Courses: every line passes the review | passes | fails: the Italian's 8.O-O becomes an Inaccuracy, and the Caro-Kann control changes. The referee calls both moves fine |
+| Puzzle verdicts (§33's 300 puzzles, 2,091 wrong moves) | 0 accepted; sees the solution winning in 330 of 391 | 0 accepted; 321 of 391 |
+
+The 8.O-O case shows why. Before it, the complete depth-9 iteration had 8.Nc3 at +1.14 and 8.O-O at +0.56. The stop batch at depth 10 had O-O at +0.64 (an upper bound) and Nc3 at +0.63.
+
+So for scoring a position, which is all the review, a hint and a puzzle verdict ask for, Stockfish's latest numbers, bounds and all, are as good as the last complete iteration or better. A bound from one iteration deeper is usually nearer the truth than the exact score from the iteration before. What the bug breaks is a *choice between moves* by their scores, which only the levels make.
+
+**So only the levels read the complete iteration.** The review, hints, puzzle verdicts, Try again and Courses read the last batch exactly as before, and `review.test.mjs`, `puzzles.test.mjs` and `courses.test.mjs` pass unchanged.
+
+### The tests
+
+They fail if the cause returns. Each was run against the pre-fix engine, where it fails:
+
+- Scripted `info` batches (`engine.test.mjs`):
+  - a node-limited search answers with its last complete iteration;
+  - the per-line batches after 3 s are left out;
+  - a depth-limited search that reached its depth uses that iteration;
+  - the review still reads the last batch;
+  - Neutro plays `bestmove`;
+  - no level chooses a queen-for-a-bishop that a stop batch made look fine;
+  - from Aiko up, no level plays a move its own search scored 1.5 pawns down.
+- **From Tomasz up, no level takes a defended bishop with its queen** in `QXB`: 400 tries each.
+- **The example games** in `test/fixtures/blunders/`. Each PGN has the level, the ply, the move and its cause in its tags, and a comment with the referee's numbers:
+
+| File | Level | Move | Cause |
+|---|---|---|---|
+| `tomasz-tunnel-queen-for-bishop.pgn` | Tomasz | 10…Qxd3 | tunnel vision |
+| `aiko-tunnel-queen-for-bishop.pgn` | Aiko | 15.Qxg4 | tunnel vision |
+| `aiko-tunnel-qxd5.pgn` | Aiko | 7…Qxd5 | tunnel vision |
+| `aiko-tunnel-hangs.pgn` | Aiko | 15.Nf3 (hangs a piece) | tunnel vision |
+| `dr-ofori-tunnel-queen-for-bishop.pgn` | Dr. Ofori | 13…Qxc4 | tunnel vision |
+| `aiko-softmax-bxh3.pgn` | Aiko | 21…Bxh3 | softmax |
+| `captain-parser-f5.pgn` | Captain | 13…f5 | parser |
+| `captain-horizon-h6.pgn` | Captain | 13…h6 | horizon |
+
+  - For each tunnel-vision game, the level as it is now never plays that move there in 200 tries, with any tunnel vision it has left firing on every try.
+  - The other causes depend on the hash a game's earlier searches left, which a fresh engine doesn't repeat. The scripted tests cover them.
+- The level settings are pinned (`story.test.mjs`), and the ladder-order test still holds: every knob of each rung is at least as strong as the rung below.
+
+### Alternatives rejected
+
+- **A smaller tunnel-vision chance from Aiko up.** The queen for a bishop would be rarer, but still the same kind of blunder: when it fires in a position with a defended piece to take, it takes it 74–100% of the time.
+- **The recapture-aware look from Aiko up as well, instead of removing it.** It still plays moves no search has looked at. At 1500 and over the human reference makes the queen for a minor rare (0.1–0.6 per 100), and its other blunders are search-shaped: a missed tactic, which a shallow search produces by itself.
+- **Tomasz without tunnel vision.**
+  - Depth 2: 88% against his current self. Depth 3 at temperature 120: 75%. Both out of the band (24 games each).
+  - Depth 1 scored 50%, but that searches less than Priya's depth 2. It breaks the ladder's rule that every knob is at least as strong as the rung below's (`story.test.mjs`), and turns Tomasz into a different player.
+  - The recapture look changes only the move that was out of character, and he scores 59%.
+- **Aiko at depth 6 without tunnel vision:** 81% against its current self, out of the band. Depth 5 at temperature 100 scored 65%, at the band's edge. Depth 4 scores 48%.
+- **Smaller node budgets for the strong levels, to pay for strength they gained:** they didn't gain measurable strength (44–54%), so there was nothing to pay for.
+- **The review, hints and puzzles on the complete iteration too:** measured worse or no better (above).
+- **Using the stop batch's finished lines** (the ones above the line being searched, which are exact at the new depth). Telling them apart needs Stockfish's internal search order, which the output only implies. The last complete iteration is one rule, and it costs one iteration of depth on scores Stockfish's own move doesn't use.
+- **`Skill Level` / `UCI_Elo`:** rejected in §33 (random losing moves rather than human ones; `UCI_Elo` stops at 1320).
+- **Time limits:** strength would depend on the phone.
+
+### Speed and memory (WebKit, two cores)
+
+`tools/perf.mjs` (§33's setup), the build before (`c0c7023`) and this one, alternated, three runs each on cores 0 and 1 while the matches ran on the other two. Medians of 9 samples (review and memory: 6):
+
+| | Before | After |
+|---|---|---|
+| Options opens after the first tap at launch | 347 ms | 323 ms |
+| Worst input delay / response, 8 taps while the engine starts | 6 / 27 ms | 7 / 25 ms |
+| First computer move after launch: Tomasz / Neutro | 1.03 / 0.81 s | 1.13 / 0.77 s |
+| Hint, middlegame | 0.80 s | 0.81 s |
+| Neutro's reply, middlegame | 1.28 s | 1.32 s |
+| Full-game review, G3 (78 moves) | 8.5 s | 8.2 s |
+| Memory, the page's process: engine ready / both searching | 463 / 481 MB (497 at most) | 461 / 483 MB (501 at most) |
+
+- **The differences are noise:**
+  - Tomasz's first move is a book move, whose code is unchanged (only `src/engine.js` changed, and not its book path). Its samples overlap: 0.97–1.31 s before, 0.90–1.26 s after.
+  - Neutro's reply runs the same 600,000-node search as before. Its samples overlap too: 1.12–1.49 s before, 1.18–1.62 s after.
+  - Timed in Node instead, where nothing else varies, the same 12 middlegame searches took 12.8 s before and 12.0 s after for Neutro, and 5.9 s and 6.1 s for a hint.
+- **The levels that changed only get cheaper:** tunnel vision and the margin cost nothing, and Aiko's depth 4 searches less than depth 6. The parser keeps each search's batches, a few hundred small objects.
+- **One review stalled** in the first round, on this build: the review gave up after three failed searches, and the tool timed out at 300 s. Repeating the review step five times on each build, the build before stalled once in the same way (the game's last moves never labelled), so it isn't this change. I didn't find its cause.
+
+### Doubts
+
+- **The rating scales differ** (above). The ratios are big enough that a band either side wouldn't change the verdict, except at Priya: against 1000–1200 players (1.4) she'd be at 4×. I kept her as she was, since her label is 800 and the brief keeps the weak levels' mistakes.
+- **The human games are online rapid,** and the bots' opponents are bots, so neither like-for-like position nor like-for-like pressure. The comparison is per kind of mistake, not per position.
+- **Samples:** 24–48 judged games per level, 120 per level for the queen for a minor, and 20 human games per band for the judged rates. Rates are rounded to what those support.

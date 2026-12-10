@@ -82,7 +82,7 @@ function staticEval(pos) {
 // temp is the softmax temperature (cp) for that choice; margin (cp) leaves out moves its search scored that far below
 // its best; blunder is the per-move chance of tunnel vision; recapture makes that look see its piece taken back on the
 // square it moved to. Tomasz keeps tunnel vision but with recapture, and from Aiko up there's none and a 150 cp margin:
-// below that, tunnel vision gave the queen for a minor piece 4 to 8 times as often as players of the level's rating (§39).
+// before, tunnel vision gave the queen for a minor 8 or more times as often as humans of the level's rating (§39).
 export const LEVELS = [
   { depth: 1, top: 99, temp: 300, blunder: 0.4 },
   { depth: 1, top: 8, temp: 210, blunder: 0.28 },
