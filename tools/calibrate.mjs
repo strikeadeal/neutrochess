@@ -377,6 +377,48 @@ else if (mode === 'ladder') {
     console.log(JSON.stringify({ band: `${lo}-${hi}`, site: tag('Site'), elo: [we, be], tc: tag('TimeControl'), moves, clk, mine: moves.length, live: j.live, flagged: j.flagged }));
   }
   ref.quit();
+} else if (mode === 'patterns') {
+  // The one-move patterns alone, without the referee, so thousands of human games can be counted: a piece lost to
+  // captures alone (hung), and the queen taking a pawn or minor piece and lost for it to captures alone (5 points or
+  // more). Counted on moves made with the mover no more than 2 points down, and for humans with 2+ minutes left.
+  // args: blunder-run .jsonl files (the level's moves), and Lichess .pgn files read as BANDS (default the five of §39),
+  // up to N games (default 600) per band. A queen-for-a-minor found that way is then judged by the referee as the blunder
+  // runs are (a level's from its run's own verdicts): confirmed, it's the report's "queen for a minor".
+  const ref = referee(), rows = {}, N = +process.env.N || 600, bands = (process.env.BANDS || '1000-1200,1400-1600,1650-1850,1900-2100,2150-2350').split(',').map((b) => b.split('-').map(Number));
+  const count = async (key, moves, mine, ok = () => true, tunnel = () => false, verdict = async (i) => (await judge(ref, moves, [i])).flagged[0]) => {
+    const r = rows[key] ||= { games: 0, players: 0, moves: 0, hung: 0, qfm: 0, tunnel: 0, confirmed: 0 }, pos = new Position(), qfm = [];
+    r.games++; r.players += mine.length;
+    moves.forEach((u, i) => {
+      const m = pos.moveFromUci(u), before = (pos.side ? -1 : 1) * material(pos), piece = pos.board[moveFrom(m)] & 7, took = pos.board[moveTo(m)] & 7;
+      pos.make(m);
+      if (!mine.includes(i % 2) || before < -2 || !ok(i)) return;
+      const loss = before + settled(pos);
+      r.moves++; if (loss >= 3) r.hung++; if (loss >= 5 && piece === QUEEN && took && took <= BISHOP) { r.qfm++; qfm.push(i); }
+      if (loss >= 3 && tunnel(i)) r.tunnel++;
+    });
+    for (const i of qfm) { const f = await verdict(i); if (f && queenForMinor(f)) r.confirmed++; }
+  };
+  for (const f of args) {
+    if (f.endsWith('.jsonl')) for (const g of readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))) await count(g.level, g.moves, [g.white ? 0 : 1], undefined, (i) => g.how?.[i]?.tunnel, async (i) => g.flagged.find((f) => f.ply === i));
+    else {
+      const done = bands.map(() => 0);
+      for (const text of readFileSync(f, 'utf8').split(/\n\n(?=\[Event )/)) {
+        const tag = (k) => (text.match(new RegExp(`\\[${k} "([^"]*)"\\]`)) || [])[1], we = +tag('WhiteElo'), be = +tag('BlackElo');
+        const b = bands.findIndex(([lo, hi]) => we >= lo && we < hi && be >= lo && be < hi);
+        if (b < 0 || done[b] >= N || +(tag('TimeControl') || '0').split('+')[0] < 600 || tag('Termination') !== 'Normal' && tag('Termination') !== 'Time forfeit') continue;
+        const clk = [...text.matchAll(/%clk (\d+):(\d+):(\d+)/g)].map((c) => 3600 * c[1] + 60 * c[2] + +c[3]);
+        const sans = text.slice(text.indexOf('\n\n')).replace(/\{[^}]*\}/g, ' ').replace(/\d+\.(\.\.)?/g, ' ').trim().split(/\s+/).filter((t) => t && !/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t));
+        const pos = new Position(), moves = [];
+        for (const san of sans) { const m = pos.moveFromSan(san); if (!m) break; moves.push(pos.uci(m)); pos.make(m); }
+        if (moves.length < 20) continue;
+        done[b]++;
+        await count(bands[b].join('-'), moves, [0, 1], (i) => !(clk[i] < 120));
+      }
+    }
+  }
+  console.log('| Level / band | Games | Moves | Hung to captures, per 40 moves | of them tunnel vision | Queen for a minor or pawn, found | confirmed | per 100 games (players) |\n|---|---|---|---|---|---|---|---|');
+  for (const [k, r] of Object.entries(rows)) console.log(`| ${k} | ${r.games}${r.players !== r.games ? ` (${r.players} players)` : ''} | ${r.moves} | ${(40 * r.hung / r.moves).toFixed(2)} | ${r.tunnel ? `${(100 * r.tunnel / r.hung).toFixed(0)}%` : '–'} | ${r.qfm} | ${r.confirmed} | ${(100 * r.confirmed / r.players).toFixed(1)} |`);
+  ref.quit();
 } else if (mode === 'lines') {
   // Lead 2 of §39: the scores a node-limited level chooses from, against the referee's for the same moves. From the
   // blunder runs' output (args: files), up to SAMPLE positions per level; every move in Stockfish's last two batches is
@@ -408,9 +450,9 @@ else if (mode === 'ladder') {
   ref.quit();
 } else if (mode === 'report') {
   // Per level (or Lichess band): material blunders per game and per 40 live moves, by cause, and the queen-for-a-minor
-  // pattern. A search move's cause: parser (it was picked from a line Stockfish marked as a bound, from an older
-  // iteration than the batch's, or, node-limited, scored 1.5 pawns lower in the last complete iteration), softmax (the
-  // level's own scores put it 1.5 pawns below its best), or horizon (they didn't: its search didn't see the loss).
+  // pattern. A search move's cause: softmax (the scores the level chose from put it 1.5 pawns below their best), parser
+  // (they didn't, but the last complete iteration, which §39 chooses from, did or left it out), or horizon (neither
+  // did: its search didn't see the loss).
   const rows = {}, examples = [], CALM = +process.env.CALM || 120;
   const lines = args.flatMap((f) => readFileSync(f, 'utf8').split('\n').filter(Boolean)).map((l) => JSON.parse(l));
   // A human game counts twice: every move, and only the moves made with CALM seconds or more left (no time trouble).
@@ -434,10 +476,10 @@ else if (mode === 'ladder') {
       const h = g.how?.[f.ply];
       let cause = !h ? 'human' : h.book ? 'book' : h.tunnel ? 'tunnel' : !h.lines ? 'forced' : null;
       if (!cause) {
-        const fin = h.batches.at(-1), prev = h.batches.at(-2), top = Math.max(...fin.map((x) => x[2]));
-        const gap = (b) => { const x = b?.find((y) => y[0] === f.move); return x && typeof x[1] === 'number' && typeof b[0][1] === 'number' ? b[0][1] - x[1] : null; };
-        const mine = fin.find((x) => x[0] === f.move), used = h.lines[0][1] - h.lines.find((x) => x[0] === f.move)[1];
-        cause = mine && (mine[3] || mine[2] < top) || nodeLimited && used < 150 && gap(prev) >= 150 ? 'parser' : used >= 150 ? 'softmax' : 'horizon';
+        const sc = (v) => (typeof v === 'number' ? v : v.slice(1) > 0 ? 1500 : -1500);
+        const complete = (nodeLimited && h.batches.at(-2)) || h.batches.at(-1), x = complete.find((y) => y[0] === f.move);
+        const used = h.lines[0][1] - h.lines.find((y) => y[0] === f.move)[1];
+        cause = used >= 150 ? 'softmax' : !x || sc(complete[0][1]) - sc(x[1]) >= 150 ? 'parser' : 'horizon';
         if (h.lines.some((x) => Math.abs(x[1]) > 1500)) cause += '+mate';
         const o = [...OPPONENTS, ...STORY_CAST].find((x) => String(x.level) === String(g.level));
         if (o.style && o.style.aggression !== 1) { // how much the style's lean raised this move's chance (§4)
