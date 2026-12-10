@@ -438,6 +438,7 @@ svg { display: block; }
 .hub-head { margin: 0 4px 8px; font: 700 1.1em/1.2 var(--serif); }
 .hub-sec .resume { margin: 0; }
 .nc-face { flex: none; display: flex; align-items: center; justify-content: center; }
+.nc-face:not(.nc-art) { border-radius: 50%; box-shadow: none; } /* a portrait is its own circle: no board frame behind it */
 .nc-face .avatar { --av: 100%; box-shadow: 0 0 0 2px #1b1a17, 0 0 0 3px rgba(255, 255, 255, 0.12); }
 .nc-art { border-radius: 10px; background: rgba(0, 0, 0, 0.25); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4); }
 .nc-art .kdot { width: 16px; height: 16px; margin: 14px 0 0 -10px; }
