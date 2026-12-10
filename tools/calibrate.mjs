@@ -293,16 +293,18 @@ else if (mode === 'ladder') {
   // VS=cur: "old" is the Stockfish review as it was before §39 (CUR_REV), not the house engine.
   const vsCur = process.env.VS === 'cur', O = vsCur ? { ...await curEngine(), clearMemory() {} } : await oldEngine(), e = nodeEngine(), c = vsCur && nodeEngine(O.Engine);
   ANALYSE.maxMs = O.ANALYSE.maxMs = 1e9; // nodes decide, as on the phone
-  const oldScore = vsCur ? (fen, moves) => c.request({ game: 'labels', fen, moves, opts: { analyse: true } })
+  // Each game is a new game for every engine (a fresh hash), as each review is in the app (`${gid}:review`).
+  let g = '';
+  const oldScore = vsCur ? (fen, moves) => c.request({ game: `labels:${g}`, fen, moves, opts: { analyse: true } })
     : async (fen, moves) => { const p = new O.Position(fen); for (const u of moves) p.make(p.moveFromUci(u)); const r = O.think(p, O.ANALYSE); return { score: r.score, move: r.move ? p.uci(r.move) : null, second: r.second }; };
-  const newScore = (fen, moves) => e.request({ game: 'labels', fen, moves, opts: { analyse: true } });
+  const newScore = (fen, moves) => e.request({ game: `labels:${g}`, fen, moves, opts: { analyse: true } });
   // The referee: the same Stockfish at 40x the review's budget (REF nodes), with no time cap.
   const REF = +process.env.REF || 2000000, budget = { ...ANALYSE };
-  const refScore = async (fen, moves) => { Object.assign(ANALYSE, { nodes: REF, maxMs: 1e9 }); try { return await e.request({ game: 'ref', fen, moves, opts: { analyse: true } }); } finally { Object.assign(ANALYSE, budget); } };
+  const refScore = async (fen, moves) => { Object.assign(ANALYSE, { nodes: REF, maxMs: 1e9 }); try { return await e.request({ game: `ref:${g}`, fen, moves, opts: { analyse: true } }); } finally { Object.assign(ANALYSE, budget); } };
   let same = 0, all = 0, oldRight = 0, newRight = 0;
   for (const [name, [pgn, end]] of Object.entries(REVIEW_GAMES)) {
     const sans = pgn.replace(/\d+\.\s*/g, '').trim().split(/\s+/);
-    O.clearMemory();
+    O.clearMemory(); g = name;
     const a = await labels(sans, end, oldScore), b = await labels(sans, end, newScore), r = await labels(sans, end, refScore);
     console.log(`\n${name}: accuracy old ${a.acc.map((x) => x?.toFixed(1)).join('/')}, new ${b.acc.map((x) => x?.toFixed(1)).join('/')}, referee ${r.acc.map((x) => x?.toFixed(1)).join('/')}`);
     sans.forEach((s, k) => {

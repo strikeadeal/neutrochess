@@ -2381,13 +2381,16 @@ The order holds and the steps keep their shape. The new Aiko and captain are a l
 
 ### The review, hints, puzzles and Courses: unchanged, on the evidence
 
-They read the same `info` lines, so the parser bug touched them too. I first switched them to the last complete iteration as well, then ran §33's checks:
+They read the same `info` lines, so the parser bug touched them too. I tried switching them to the last complete iteration as well, and ran §33's checks on both:
 
-| Check | Reading the last batch (as before, kept) | The last complete iteration (tried) |
+| Check | Reading the last batch (as before; kept) | The last complete iteration (tried) |
 |---|---|---|
-| Review labels, the four fixed games (154 moves), with a referee of Stockfish 19 at 2,000,000 nodes | – | 30 labels change; the referee sides with the old label on 14, the new on 13 |
+| Review labels, the four fixed games (154 moves), against the review before this section; referee Stockfish 19 at 2,000,000 nodes | 154 of 154 keep their label | 20 change; the referee sides with the old label on 10, the new on 8 |
 | Courses: every line passes the review | passes | fails: the Italian's 8.O-O becomes an Inaccuracy, and the Caro-Kann control changes. The referee calls both moves fine |
-| Puzzle verdicts (§33's 300 puzzles, 2,091 wrong moves) | 0 accepted; sees the solution winning in 330 of 391 | 0 accepted; 321 of 391 |
+| Puzzle verdicts (§33's 300 puzzles, 2,091 wrong moves) | 0 accepted, 312 of 312 mates; sees the solution winning in 330 of 391, as in §33 | 0 accepted; 321 of 391 |
+
+- **My first label comparison was wrong:** the referee shared an engine with the new review, so the two reviews' hash tables saw different histories. That alone changed 32 labels with the code unchanged. `labels` now makes each game a new game for every engine, as each review is in the app, and the table is from that.
+- Run side by side from fresh engines, the kept review gives the same move, score, second score, depth and node count as before in all 154 positions.
 
 The 8.O-O case shows why. Before it, the complete depth-9 iteration had 8.Nc3 at +1.14 and 8.O-O at +0.56. The stop batch at depth 10 had O-O at +0.64 (an upper bound) and Nc3 at +0.63.
 
@@ -2397,14 +2400,14 @@ So for scoring a position, which is all the review, a hint and a puzzle verdict 
 
 ### The tests
 
-They fail if the cause returns. Each was run against the pre-fix engine, where it fails:
+They fail if the cause returns: run against the pre-fix engine, 11 of them fail. The three marked *(as before)* pin behaviour that was already right, so they pass there too.
 
 - Scripted `info` batches (`engine.test.mjs`):
   - a node-limited search answers with its last complete iteration;
   - the per-line batches after 3 s are left out;
-  - a depth-limited search that reached its depth uses that iteration;
-  - the review still reads the last batch;
-  - Neutro plays `bestmove`;
+  - a depth-limited search that reached its depth uses that iteration *(as before)*;
+  - the review still reads the last batch *(as before)*;
+  - Neutro plays `bestmove` *(as before)*;
   - no level chooses a queen-for-a-bishop that a stop batch made look fine;
   - from Aiko up, no level plays a move its own search scored 1.5 pawns down.
 - **From Tomasz up, no level takes a defended bishop with its queen** in `QXB`: 400 tries each.
