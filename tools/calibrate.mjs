@@ -356,7 +356,7 @@ else if (mode === 'ladder') {
     if (done >= n) break;
     const tag = (k) => (text.match(new RegExp(`\\[${k} "([^"]*)"\\]`)) || [])[1], we = +tag('WhiteElo'), be = +tag('BlackElo');
     if (+(tag('TimeControl') || '0').split('+')[0] < 600 || !(we >= lo && we < hi && be >= lo && be < hi) || tag('Termination') !== 'Normal' && tag('Termination') !== 'Time forfeit') continue;
-    const sans = text.slice(text.lastIndexOf(']') + 1).replace(/\{[^}]*\}/g, ' ').replace(/\d+\.(\.\.)?/g, ' ').trim().split(/\s+/).filter((t) => t && !/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t));
+    const sans = text.slice(text.indexOf('\n\n')).replace(/\{[^}]*\}/g, ' ').replace(/\d+\.(\.\.)?/g, ' ').trim().split(/\s+/).filter((t) => t && !/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t));
     const pos = new Position(), moves = [];
     for (const san of sans) { const m = pos.moveFromSan(san); if (!m) break; moves.push(pos.uci(m)); pos.make(m); }
     if (moves.length < 20) continue;
