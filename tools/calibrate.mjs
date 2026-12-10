@@ -235,6 +235,14 @@ async function judge(ref, moves, plies) {
   return { live, flagged };
 }
 const isBlunder = (f) => f.loss >= 3 && f.drop >= 200;
+// A one-move blunder: captures alone, starting with the opponent's reply, take 3 points more than the mover had before it.
+function hung(moves, ply) {
+  const pos = new Position();
+  for (const u of moves.slice(0, ply)) pos.make(pos.moveFromUci(u));
+  const before = (pos.side ? -1 : 1) * material(pos);
+  pos.make(pos.moveFromUci(moves[ply]));
+  return before + settled(pos) >= 3;
+}
 // The pattern players reported: the queen takes a minor piece or a pawn and is lost for it.
 const queenForMinor = (f) => isBlunder(f) && f.piece === QUEEN && f.took && f.took <= BISHOP && f.loss >= 5;
 
@@ -354,7 +362,7 @@ else if (mode === 'ladder') {
   // Lichess games (a PGN file) at rapid or slower (10 minutes or more each), both players rated lo to hi; every move
   // judged, with the clock the mover had left after it (clk, seconds), so the report can leave out time trouble.
   const [file, lo, hi, n] = [args[0], +args[1], +args[2], +args[3] || 100], ref = referee();
-  let done = 0;
+  let done = 0, skip = +(process.env.FROM || 1) - 1; // FROM=6: start at the 6th game that qualifies
   for (const text of readFileSync(file, 'utf8').split(/\n\n(?=\[Event )/)) {
     if (done >= n) break;
     const tag = (k) => (text.match(new RegExp(`\\[${k} "([^"]*)"\\]`)) || [])[1], we = +tag('WhiteElo'), be = +tag('BlackElo');
@@ -363,7 +371,7 @@ else if (mode === 'ladder') {
     const sans = text.slice(text.indexOf('\n\n')).replace(/\{[^}]*\}/g, ' ').replace(/\d+\.(\.\.)?/g, ' ').trim().split(/\s+/).filter((t) => t && !/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t));
     const pos = new Position(), moves = [];
     for (const san of sans) { const m = pos.moveFromSan(san); if (!m) break; moves.push(pos.uci(m)); pos.make(m); }
-    if (moves.length < 20) continue;
+    if (moves.length < 20 || skip-- > 0) continue;
     done++;
     const j = await judge(ref, moves, moves.map((_, i) => i));
     console.log(JSON.stringify({ band: `${lo}-${hi}`, site: tag('Site'), elo: [we, be], tc: tag('TimeControl'), moves, clk, mine: moves.length, live: j.live, flagged: j.flagged }));
@@ -409,7 +417,7 @@ else if (mode === 'ladder') {
   for (const h of lines.filter((g) => g.band)) lines.push({ ...h, band: `${h.band}, ${CALM / 60}+ min left`, live: h.live.filter((p) => h.clk[p] >= CALM), flagged: h.flagged.filter((f) => h.clk[f.ply] >= CALM) });
   for (const g of lines) {
     if (Array.isArray(g.live)) g.live = g.live.length;
-    const key = g.level ?? g.band, r = rows[key] ||= { games: 0, players: 0, live: 0, moves: 0, n: 0, withOne: 0, qxm: 0, cause: {}, lean: 0, searches: 0, boundFinal: 0, mixedFinal: 0, tunnelMoves: 0 };
+    const key = g.level ?? g.band, r = rows[key] ||= { games: 0, players: 0, live: 0, moves: 0, n: 0, withOne: 0, qxm: 0, hung: 0, cause: {}, lean: 0, searches: 0, boundFinal: 0, mixedFinal: 0, tunnelMoves: 0 };
     const L = g.level != null && levelOf(lv(g.level)), nodeLimited = L && !L.depth;
     r.games++; r.players += g.level != null ? 1 : 2; r.live += g.live; r.moves += g.mine;
     for (const h of Object.values(g.how || {})) {
@@ -442,11 +450,12 @@ else if (mode === 'ladder') {
       }
       r.cause[cause] = (r.cause[cause] || 0) + 1;
       if (queenForMinor(f)) r.qxm++;
+      if (hung(g.moves, f.ply)) r.hung++;
       examples.push({ key, cause, g: g.g, opp: g.opp, ply: f.ply, san: f.san, best: f.best, before: f.before, after: f.after, loss: f.loss, qxm: queenForMinor(f) });
     }
   }
-  console.log('| Level / band | Games | Live moves | Blunders | Per game | Per 40 live moves | Games with one | Queen for a minor | Causes |\n|---|---|---|---|---|---|---|---|---|');
-  for (const [k, r] of Object.entries(rows)) console.log(`| ${k} | ${r.games}${r.players !== r.games ? ` (${r.players} players)` : ''} | ${r.live} | ${r.n} | ${(r.n / r.players).toFixed(2)} | ${(40 * r.n / r.live).toFixed(2)} | ${(100 * r.withOne / r.games).toFixed(0)}% | ${r.qxm} | ${Object.entries(r.cause).map(([c, n]) => `${c} ${n}`).join(', ')}${r.lean ? `; lean's share ${r.lean.toFixed(2)}` : ''} |`);
+  console.log('| Level / band | Games | Live moves | Blunders | Per game | Per 40 live moves | Games with one | Hung to captures | Queen for a minor | Causes |\n|---|---|---|---|---|---|---|---|---|---|');
+  for (const [k, r] of Object.entries(rows)) console.log(`| ${k} | ${r.games}${r.players !== r.games ? ` (${r.players} players)` : ''} | ${r.live} | ${r.n} | ${(r.n / r.players).toFixed(2)} | ${(40 * r.n / r.live).toFixed(2)} | ${(100 * r.withOne / r.games).toFixed(0)}% | ${r.hung} | ${r.qxm} | ${Object.entries(r.cause).map(([c, n]) => `${c} ${n}`).join(', ')}${r.lean ? `; lean's share ${r.lean.toFixed(2)}` : ''} |`);
   console.log('\nSearches: final batch with a bound line / with mixed depths; tunnel-vision moves per game');
   for (const [k, r] of Object.entries(rows)) if (r.searches) console.log(`${k}: ${r.searches} searches, bound ${(100 * r.boundFinal / r.searches).toFixed(1)}%, mixed ${(100 * r.mixedFinal / r.searches).toFixed(1)}%; tunnel ${(r.tunnelMoves / r.games).toFixed(2)}/game`);
   if (process.env.EXAMPLES) for (const x of examples) console.log(JSON.stringify(x));
