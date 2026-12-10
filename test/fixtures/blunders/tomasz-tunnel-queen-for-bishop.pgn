@@ -1,0 +1,17 @@
+[Event "NeutroChess blunder fixture (DECISIONS §39)"]
+[Site "node tools/calibrate.mjs blunders 5 sf:50000, game 2"]
+[White "Stockfish 16, 50,000 nodes a move"]
+[Black "Tomasz (level 5)"]
+[Result "1-0"]
+[Level "5"]
+[Ply "19"]
+[Blunder "d6d3"]
+[Cause "tunnel"]
+
+1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Nf6 5. Nxc6 bxc6 6. e5 Nd5 7. c4 Ne7 8. Bd3 d6 9. exd6 Qxd6
+10. O-O 10... Qxd3 {Tunnel vision: the 1-ply look counts the bishop, not the queen that takes back.
+Referee (Stockfish 16, 1,500,000 nodes), for the mover: -0.36 before, -6.52 after; c8f5 was best; 6
+points of material lost.} 11. Qxd3 Bf5 12. Qd1 f6 13. Re1 Kf7 14. Nc3 Ng6 15. Qh5 Re8 16. Rxe8 Bc2
+17. Rc8 h6
+1-0
+

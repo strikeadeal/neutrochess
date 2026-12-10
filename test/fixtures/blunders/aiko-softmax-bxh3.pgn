@@ -1,0 +1,26 @@
+[Event "NeutroChess blunder fixture (DECISIONS §39)"]
+[Site "node tools/calibrate.mjs blunders 6 captain, game 2"]
+[White "Ines, the captain (Story)"]
+[Black "Aiko (level 6)"]
+[Result "1-0"]
+[Level "6"]
+[Ply "41"]
+[Blunder "c8h3"]
+[Cause "softmax"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. d3 Nf6 5. O-O d6 6. c3 O-O 7. Re1 a6 8. Bb3 h6 9. h3 Nh7 10. Nbd2
+Kh8 11. Nf1 Qf6 12. Ng3 Ng5 13. Bxg5 hxg5 14. d4 Bb6 15. Rc1 g4 16. Nh2 g6 17. Nxg4 Qg5 18. Rc2 Kg7
+19. dxe5 Nxe5 20. Qd2 Qh4 21. Nxe5 21... Bxh3 {Softmax with no margin: Aiko's own depth-6 search
+scored Bxh3 1.65 pawns below its best, and temperature 70 still picked it, about 1 time in 12. Since
+§39 Aiko searches to depth 4, which scores Bxh3 only 0.57 below its best, and plays it about 1 time
+in 10: a sacrifice it can't see the refutation of, not one it knows is bad. So no test replays this
+game; the margin test covers the cause. Referee (Stockfish 16, 1,500,000 nodes), for the mover: 0.27
+before, -2.97 after; d6e5 was best; 3 points of material lost.} 22. Nh1 Bxg2 23. Kxg2 Rh8 24. Ng3
+dxe5 25. Rh1 Qf4 26. Qxf4 exf4 27. Rxh8 Rxh8 28. Nf1 c5 29. Re2 Ba7 30. Bd1 f3+ 31. Kxf3 b5 32. Ke3
+a5 33. e5 Bb8 34. f4 Bc7 35. Rc2 Kf8 36. Rg2 f6 37. e6 c4 38. Bf3 a4 39. Ke2 f5 40. Bd5 b4 41. cxb4
+a3 42. bxa3 c3 43. Kd3 Ke7 44. Rxg6 Rh3+ 45. Kc2 Kd6 46. Bg2 Rh4 47. Kxc3 Bd8 48. Ne3 Rxf4 49. Nc4+
+Ke7 50. Ne5 Rf2 51. Nc6+ Kf8 52. Bd5 Be7 53. Nb8 Bd8 54. Na6 Rh2 55. Nc7 Bxc7 56. Rg2 Rxg2 57. Bxg2
+Ke7 58. Bd5 f4 59. Bc4 Kd6 60. a4 f3 61. Kd2 f2 62. Ke2 Bd8 63. a5 Ke5 64. Kxf2 Bh4+ 65. Kf3 Bg3 66.
+a3 Bf2 67. e7 Be1 68. e8=Q+ Kd6 69. a6 Bh4
+1-0
+

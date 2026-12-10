@@ -1469,6 +1469,8 @@ The plan above stands. Where building it changed a detail, this is what shipped 
 
 ### How each level is weakened
 
+*§39 changes this from Aiko up: no tunnel vision, a 150 cp margin, and Aiko at depth 4. Every level now chooses from Stockfish's last complete iteration.*
+
 The model is §4's, run on Stockfish's scores instead of the house search's:
 
 - **Stockfish's best `top` moves** (MultiPV), searched to the level's depth or node limit.

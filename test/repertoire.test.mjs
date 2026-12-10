@@ -50,7 +50,7 @@ test('preparation expires per game, including on a long main line', () => {
 
 test('computer play follows the French main line and hands deviations and set positions to Stockfish', async () => {
   const engine = nodeEngine();
-  seedRandom(123456789); // Exercise the search path, avoiding Aiko's occasional static blunder.
+  seedRandom(123456789);
   const ask = (moves, fen = START_FEN) => engine.request({ game: 'french', fen, moves, opts: { level: 6 } });
   const reply = await ask(['e2e4', 'e7e6', 'd2d4']);
   assert.equal(reply.book, true);

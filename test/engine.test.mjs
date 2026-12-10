@@ -1,6 +1,8 @@
 // The engine (DECISIONS §33): Stockfish over UCI, run here in Node from the same WASM build the app ships.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { OPPONENTS, STORY_CAST } from '../src/opponents.js';
 import { Position, START_FEN } from '../src/chess.js';
 import { Engine, LEVELS, HINT, ANALYSE, PUZZLE, seedRandom, levelOf, MATE, MATE_BOUND } from '../src/engine.js';
 import { nodeEngine } from '../tools/sf-node.mjs';
@@ -125,6 +127,18 @@ test('a node-limited search answers with its last complete iteration, not the ba
   }
 });
 
+test('after 3 s, the batches Stockfish prints after each line are left out too', async () => {
+  const partial = [info(8, 1, 'cp 32', 'g1f3'), info(7, 2, 'cp 25', 'd2d4'), info(7, 3, 'cp -640', 'd1g4')]; // after line 1 of depth 8
+  const l = await scripted([...complete7, ...partial, ...stopped.bound], 'g1f3').go(QXB, [], { multipv: 3, nodes: 6000 });
+  assert.deepEqual(l.map((x) => [x.move, x.s, x.depth]), [['g1f3', 30, 7], ['d2d4', 25, 7], ['d1g4', -640, 7]]);
+});
+
+test('the review reads Stockfish\'s last batch, as it always has (§39)', async () => {
+  const r = await scripted([...complete7.slice(0, 2), info(8, 1, 'cp 64', 'g1f3 b8c6', 'upperbound'), info(8, 2, 'cp 63', 'd2d4 e5d4')], 'g1f3')
+    .request({ game: 'r', fen: QXB, moves: [], opts: { analyse: true } });
+  assert.deepEqual([r.move, r.score, r.second, r.depth], ['g1f3', 64, 63, 8]);
+});
+
 test('a depth-limited search that reached its depth answers with that iteration', async () => {
   const done = [info(8, 1, 'cp 32', 'g1f3'), info(8, 2, 'cp 20', 'd2d4'), info(8, 3, 'cp -700', 'd1g4')];
   const l = await scripted([...complete7, ...done], 'g1f3').go(QXB, [], { multipv: 3, depth: 8 });
@@ -146,4 +160,50 @@ test('levels choose from scores that are scores: never the queen for a bishop a 
 test('Neutro plays Stockfish\'s best move, from the iteration the limit cut short', async () => {
   const l = await scripted([info(7, 1, 'cp 30', 'g1f3 b8c6'), info(8, 1, 'cp 45', 'd2d4 e5d4')], 'd2d4').request({ game: 'n', fen: QXB, moves: [], opts: { level: 8 } });
   assert.equal(l.move, 'd2d4');
+});
+
+// ---------- The queen for a bishop (DECISIONS §39) ----------
+// The pattern players reported. Tunnel vision's 1-ply look took a defended bishop with the queen 74-100% of the times
+// it fired at these levels. From Aiko up, no setting may give the queen for it, over many tries.
+test('from Tomasz up, no level takes a defended bishop with its queen', { timeout: 600000 }, async () => {
+  seedRandom(39);
+  for (const level of [5, 6, 'captain', 7, 'champion']) {
+    let qxb = 0;
+    for (let i = 0; i < 400; i++) if ((await ask(QXB, { level })).move === 'd1g4') qxb++;
+    assert.equal(qxb, 0, `level ${level} played Qxg4 ${qxb} times in 400`);
+  }
+});
+
+// ---------- The example games (test/fixtures/blunders/, DECISIONS §39) ----------
+// Games from the blunder runs before §39, each with the move a level lost a minor piece or more on and why (its PGN's
+// Ply, Blunder and Cause tags). Where the cause was tunnel vision, the level as it is now never plays that move there.
+// The other causes depend on the search that game's hash table led to, which a fresh engine doesn't repeat: the tests
+// above cover them with scripted batches.
+const FIXTURES = new URL('./fixtures/blunders/', import.meta.url);
+for (const name of readdirSync(FIXTURES).filter((f) => f.endsWith('.pgn'))) {
+  const text = readFileSync(new URL(name, FIXTURES), 'utf8'), tag = (k) => text.match(new RegExp(`\\[${k} "([^"]*)"\\]`))[1];
+  if (tag('Cause') !== 'tunnel') continue;
+  test(`${name}: ${tag('Cause')}, never again`, async () => {
+    const level = /^\d+$/.test(tag('Level')) ? +tag('Level') : tag('Level'), o = [...OPPONENTS, ...STORY_CAST].find((x) => x.level === level);
+    const pos = new Position(), moves = [];
+    for (const san of text.slice(text.indexOf('\n\n')).replace(/\{[^}]*\}/g, ' ').replace(/\d+\.(\.\.)?/g, ' ').trim().split(/\s+/).slice(0, +tag('Ply'))) {
+      const m = pos.moveFromSan(san); moves.push(pos.uci(m)); pos.make(m);
+    }
+    seedRandom(+tag('Ply'));
+    for (let i = 0; i < 200; i++) {
+      const r = await e.request({ game: `${name}${i % 3}`, fen: START_FEN, moves, opts: { level, style: o.style } });
+      assert.notEqual(r.move, tag('Blunder'), `try ${i + 1}`);
+    }
+  });
+}
+
+test('from Aiko up, a level never plays a move its own search scored 1.5 pawns below its best', async () => {
+  for (const level of [6, 'captain', 7, 'champion']) {
+    const L = levelOf(level), d = L.depth || 7, batch = [info(d, 1, 'cp 30', 'g1f3 b8c6'), info(d, 2, 'cp 25', 'd2d4 e5d4'), info(d, 3, 'cp -130', 'd1g4 h5g4')];
+    const e = scripted(L.depth ? batch : [...batch, info(d + 1, 1, 'cp 31', 'g1f3 b8c6')], 'g1f3');
+    seedRandom(4);
+    let picks = 0;
+    for (let i = 0; i < 300; i++) if ((await e.request({ game: 'm', fen: QXB, moves: [], opts: { level } })).move === 'd1g4') picks++;
+    assert.equal(picks, 0, `level ${level}`);
+  }
 });

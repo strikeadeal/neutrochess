@@ -1,0 +1,18 @@
+[Event "NeutroChess blunder fixture (DECISIONS §39)"]
+[Site "node tools/calibrate.mjs blunders 6 sf:50000, game 13"]
+[White "Aiko (level 6)"]
+[Black "Stockfish 16, 50,000 nodes a move"]
+[Result "0-1"]
+[Level "6"]
+[Ply "28"]
+[Blunder "d1g4"]
+[Cause "tunnel"]
+
+1. c4 e5 2. Nc3 Nc6 3. g3 g6 4. d3 Bg7 5. Bg2 a5 6. h4 h6 7. b3 Nf6 8. e3 O-O 9. Bb2 Nb4 10. a3 Na6
+11. Nf3 d6 12. O-O c6 13. d4 e4 14. Nd2 Bg4 15. Qxg4 {Tunnel vision (3% of Aiko's moves before §39):
+the 1-ply look sees the bishop on g4, not the knight on f6 that takes back. The queen for a bishop.
+Referee (Stockfish 16, 1,500,000 nodes), for the mover: -0.56 before, -5.65 after; d1e1 was best; 5
+points of material lost.} Nxg4 16. Ndxe4 a4 17. Nxd6 Qxd6 18. Bh3 Nxe3 19. Nb5 cxb5 20. fxe3 Qxg3+
+21. Bg2 Qxe3+ 22. Kh1 Qxb3 23. Rab1
+0-1
+

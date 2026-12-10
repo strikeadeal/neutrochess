@@ -24,15 +24,15 @@ test('the ladder: the eight in order of strength, the captain and the champion b
   for (let i = 1; i < ratings.length; i++) assert.ok(ratings[i] > ratings[i - 1], `${RUNGS[i].id} is rated above ${RUNGS[i - 1].id}`);
 });
 
-test('normal play\'s eight levels are exactly as calibrated (§33)', () => {
+test('normal play\'s eight levels are exactly as calibrated (§33, §39)', () => {
   assert.deepEqual(LEVELS, [
     { depth: 1, top: 99, temp: 300, blunder: 0.4 },
     { depth: 1, top: 8, temp: 210, blunder: 0.28 },
     { depth: 2, top: 7, temp: 160, blunder: 0.18 },
     { depth: 2, top: 5, temp: 120, blunder: 0.13 },
-    { depth: 3, top: 4, temp: 75, blunder: 0.06 },
-    { depth: 6, top: 3, temp: 70, blunder: 0.03 },
-    { nodes: 3500, top: 3, temp: 34, blunder: 0.015 },
+    { depth: 3, top: 4, temp: 75, blunder: 0.06, recapture: true },
+    { depth: 4, top: 3, temp: 70, margin: 150, blunder: 0 },
+    { nodes: 3500, top: 3, temp: 34, margin: 150, blunder: 0 },
     { nodes: 600000, top: 1, temp: 0, blunder: 0, maxMs: 6000 },
   ]);
   assert.deepEqual(OPPONENTS.map((o) => o.level), [1, 2, 3, 4, 5, 6, 7, 8]);
