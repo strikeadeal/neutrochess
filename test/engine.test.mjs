@@ -1,8 +1,10 @@
 // The engine (DECISIONS §33): Stockfish over UCI, run here in Node from the same WASM build the app ships.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { OPPONENTS, STORY_CAST } from '../src/opponents.js';
 import { Position, START_FEN } from '../src/chess.js';
-import { LEVELS, HINT, ANALYSE, PUZZLE, seedRandom, MATE, MATE_BOUND } from '../src/engine.js';
+import { Engine, LEVELS, HINT, ANALYSE, PUZZLE, seedRandom, levelOf, MATE, MATE_BOUND } from '../src/engine.js';
 import { nodeEngine } from '../tools/sf-node.mjs';
 
 // Node limits decide, so a busy test machine gets the same answers; the time caps are for a slow phone.
@@ -95,3 +97,118 @@ for (let lvl = 1; lvl <= 8; lvl++) {
     if (lvl >= 3) assert.equal(st.result, '1-0', `level ${lvl} beats a random mover (${st.reason})`);
   });
 }
+
+// ---------- Reading Stockfish's lines (DECISIONS §39) ----------
+// Stockfish prints a batch of info lines (one per MultiPV slot) at the end of each iteration, and one more when a node
+// limit stops it mid-iteration. That last batch mixes depths, and the line it was searching can carry a bound
+// (a fail-low prints the window's edge, not the move's score), or, below that slot, a stale bound printed as exact.
+// A scripted Stockfish: answers uci/isready, and every `go` with these info lines and bestmove.
+function scripted(info, best) {
+  const e = new Engine((c) => queueMicrotask(() => {
+    if (c === 'uci') e.line('uciok');
+    else if (c === 'isready') e.line('readyok');
+    else if (c.startsWith('go')) { for (const l of info) e.line(l); e.line(`bestmove ${best}`); }
+  }));
+  return e;
+}
+// White to move; Qxg4 takes a bishop the h5 pawn defends, and loses the queen for it.
+const QXB = 'rn1qkbnr/ppp2pp1/3p4/4p2p/4P1b1/2N5/PPPP1PPP/R1BQKBNR w KQkq - 0 12';
+const info = (d, k, s, pv, bound = '') => `info depth ${d} seldepth ${d + 3} multipv ${k} score ${s}${bound ? ' ' + bound : ''} nodes ${d * 400} nps 300000 time ${d} pv ${pv}`;
+const complete7 = [info(7, 1, 'cp 30', 'g1f3 b8c6'), info(7, 2, 'cp 25', 'd2d4 e5d4'), info(7, 3, 'cp -640', 'd1g4 h5g4')];
+const stopped = { // the batch printed when the node limit stops depth 8
+  bound: [info(8, 1, 'cp 32', 'g1f3 b8c6'), info(8, 2, 'cp 15', 'd1g4 h5g4', 'upperbound'), info(7, 3, 'cp 25', 'd2d4 e5d4')],
+  hidden: [info(8, 1, 'cp 32', 'g1f3 b8c6'), info(8, 2, 'cp 28', 'd2d4 e5d4'), info(8, 3, 'cp 15', 'd1g4 h5g4')],
+};
+
+test('a node-limited search answers with its last complete iteration, not the batch a stop printed', async () => {
+  for (const [kind, last] of Object.entries(stopped)) {
+    const l = await scripted([...complete7, ...last], 'g1f3').go(QXB, [], { multipv: 3, nodes: 3500 });
+    assert.deepEqual(l.map((x) => [x.move, x.s, x.depth]), [['g1f3', 30, 7], ['d2d4', 25, 7], ['d1g4', -640, 7]], kind);
+  }
+});
+
+test('after 3 s, the batches Stockfish prints after each line are left out too', async () => {
+  const partial = [info(8, 1, 'cp 32', 'g1f3'), info(7, 2, 'cp 25', 'd2d4'), info(7, 3, 'cp -640', 'd1g4')]; // after line 1 of depth 8
+  const l = await scripted([...complete7, ...partial, ...stopped.bound], 'g1f3').go(QXB, [], { multipv: 3, nodes: 6000 });
+  assert.deepEqual(l.map((x) => [x.move, x.s, x.depth]), [['g1f3', 30, 7], ['d2d4', 25, 7], ['d1g4', -640, 7]]);
+});
+
+test('the review reads Stockfish\'s last batch, as it always has (§39)', async () => {
+  const r = await scripted([...complete7.slice(0, 2), info(8, 1, 'cp 64', 'g1f3 b8c6', 'upperbound'), info(8, 2, 'cp 63', 'd2d4 e5d4')], 'g1f3')
+    .request({ game: 'r', fen: QXB, moves: [], opts: { analyse: true } });
+  assert.deepEqual([r.move, r.score, r.second, r.depth], ['g1f3', 64, 63, 8]);
+});
+
+test('a depth-limited search that reached its depth answers with that iteration', async () => {
+  const done = [info(8, 1, 'cp 32', 'g1f3'), info(8, 2, 'cp 20', 'd2d4'), info(8, 3, 'cp -700', 'd1g4')];
+  const l = await scripted([...complete7, ...done], 'g1f3').go(QXB, [], { multipv: 3, depth: 8 });
+  assert.deepEqual(l.map((x) => [x.move, x.s, x.depth]), [['g1f3', 32, 8], ['d2d4', 20, 8], ['d1g4', -700, 8]]);
+});
+
+test('levels choose from scores that are scores: never the queen for a bishop a stop made look fine', async () => {
+  for (const level of [7, 'captain', 'champion']) for (const [kind, last] of Object.entries(stopped)) {
+    const e = scripted([...complete7, ...last], 'g1f3'), L = levelOf(level), { blunder } = L;
+    L.blunder = 0; // the search's choice alone (tunnel vision has its own test)
+    seedRandom(3);
+    let qxb = 0;
+    for (let i = 0; i < 300; i++) if ((await e.request({ game: 'p', fen: QXB, moves: [], opts: { level } })).move === 'd1g4') qxb++;
+    L.blunder = blunder;
+    assert.equal(qxb, 0, `${level}, ${kind}`);
+  }
+});
+
+test('Neutro plays Stockfish\'s best move, from the iteration the limit cut short', async () => {
+  const l = await scripted([info(7, 1, 'cp 30', 'g1f3 b8c6'), info(8, 1, 'cp 45', 'd2d4 e5d4')], 'd2d4').request({ game: 'n', fen: QXB, moves: [], opts: { level: 8 } });
+  assert.equal(l.move, 'd2d4');
+});
+
+// ---------- The queen for a bishop (DECISIONS §39) ----------
+// The pattern players reported. Tunnel vision's 1-ply look took a defended bishop with the queen 74-100% of the times
+// it fired at these levels. From Aiko up, no setting may give the queen for it, over many tries.
+test('from Tomasz up, no level takes a defended bishop with its queen', { timeout: 600000 }, async () => {
+  seedRandom(39);
+  for (const level of [5, 6, 'captain', 7, 'champion']) {
+    let qxb = 0;
+    for (let i = 0; i < 400; i++) if ((await ask(QXB, { level })).move === 'd1g4') qxb++;
+    assert.equal(qxb, 0, `level ${level} played Qxg4 ${qxb} times in 400`);
+  }
+});
+
+// ---------- The example games (test/fixtures/blunders/, DECISIONS §39) ----------
+// Games from the blunder runs before §39, each with the move a level lost a minor piece or more on and why (its PGN's
+// Ply, Blunder and Cause tags). Where the cause was tunnel vision, the level as it is now never plays that move there,
+// even with its tunnel vision, if it has any left, firing on every try.
+// The other causes depend on the search that game's hash table led to, which a fresh engine doesn't repeat: the tests
+// above cover them with scripted batches.
+const FIXTURES = new URL('./fixtures/blunders/', import.meta.url);
+for (const name of readdirSync(FIXTURES).filter((f) => f.endsWith('.pgn'))) {
+  const text = readFileSync(new URL(name, FIXTURES), 'utf8'), tag = (k) => text.match(new RegExp(`\\[${k} "([^"]*)"\\]`))[1];
+  if (tag('Cause') !== 'tunnel') continue;
+  test(`${name}: ${tag('Cause')}, never again`, async () => {
+    const level = /^\d+$/.test(tag('Level')) ? +tag('Level') : tag('Level'), o = [...OPPONENTS, ...STORY_CAST].find((x) => x.level === level);
+    const pos = new Position(), moves = [];
+    for (const san of text.slice(text.indexOf('\n\n')).replace(/\{[^}]*\}/g, ' ').replace(/\d+\.(\.\.)?/g, ' ').trim().split(/\s+/).slice(0, +tag('Ply'))) {
+      const m = pos.moveFromSan(san); moves.push(pos.uci(m)); pos.make(m);
+    }
+    seedRandom(+tag('Ply'));
+    const L = levelOf(level), chance = L.blunder;
+    if (chance) L.blunder = 1; // a level that still has tunnel vision gets it on every try
+    try {
+      for (let i = 0; i < 200; i++) {
+        const r = await e.request({ game: `${name}${i % 3}`, fen: START_FEN, moves, opts: { level, style: o.style } });
+        assert.notEqual(r.move, tag('Blunder'), `try ${i + 1}`);
+      }
+    } finally { L.blunder = chance; }
+  });
+}
+
+test('from Aiko up, a level never plays a move its own search scored 1.5 pawns below its best', async () => {
+  for (const level of [6, 'captain', 7, 'champion']) {
+    const L = levelOf(level), d = L.depth || 7, batch = [info(d, 1, 'cp 30', 'g1f3 b8c6'), info(d, 2, 'cp 25', 'd2d4 e5d4'), info(d, 3, 'cp -130', 'd1g4 h5g4')];
+    const e = scripted(L.depth ? batch : [...batch, info(d + 1, 1, 'cp 31', 'g1f3 b8c6')], 'g1f3');
+    seedRandom(4);
+    let picks = 0;
+    for (let i = 0; i < 300; i++) if ((await e.request({ game: 'm', fen: QXB, moves: [], opts: { level } })).move === 'd1g4') picks++;
+    assert.equal(picks, 0, `level ${level}`);
+  }
+});

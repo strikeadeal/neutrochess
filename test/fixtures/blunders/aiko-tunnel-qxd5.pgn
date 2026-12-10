@@ -1,0 +1,16 @@
+[Event "NeutroChess blunder fixture (DECISIONS §39)"]
+[Site "node tools/calibrate.mjs blunders 6 sf:50000, game 4"]
+[White "Stockfish 16, 50,000 nodes a move"]
+[Black "Aiko (level 6)"]
+[Result "1-0"]
+[Level "6"]
+[Ply "13"]
+[Blunder "d8d5"]
+[Cause "tunnel"]
+
+1. d4 d5 2. c4 dxc4 3. e4 e6 4. Bxc4 c5 5. d5 exd5 6. Bxd5 Nc6 7. Nf3 7... Qxd5 {Tunnel vision: the
+queen takes the bishop on d5, and the e4 pawn takes the queen. Referee (Stockfish 16, 1,500,000
+nodes), for the mover: -0.71 before, -6.70 after; f8e7 was best; 8 points of material lost.} 8. exd5
+Bd6 9. dxc6 Bc7 10. O-O Ne7 11. Re1 Be6 12. cxb7 Rb8 13. Qa4+ Bd7
+1-0
+

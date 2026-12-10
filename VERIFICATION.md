@@ -2,6 +2,56 @@
 
 What was checked, where, and what still needs a real iPhone. No iOS Simulator was available: the work was done in a Linux container, and the Simulator needs macOS and Xcode. So **nothing here was run on iOS itself.** The closest stand-ins were real WebKit on Linux (Playwright's WebKit 26.6, and WebKitGTK) and Chromium with iPhone emulation.
 
+## The bots' blunders (DECISIONS.md §39)
+
+**Nothing here was run on an iPhone.** It was checked in Node (the app's Stockfish 19 lite wasm, as shipped), against a referee (native Stockfish 16 at 1,500,000 nodes), and in Playwright's Chromium and WebKit, in a Linux container. The phone checks are at the end of this section.
+
+### Checked here (Node and browsers)
+
+- **The cause, measured.** Each level and Story rung played the rung above it and Stockfish, before and after, and every move was judged by the referee: 24–48 games per level, 16 for Neutro. Lichess rapid games were judged the same way as the human reference. DECISIONS.md §39 has the tables.
+  - Before the fix, from Tomasz up, the queen for a minor came 8 to 50 times as often as from humans of the same rating, all of it from tunnel vision.
+  - After, over 120 games each: none at Tomasz, Aiko, Dr. Ofori and the champion, and 1 at the captain (0.8 per 100 games; humans 0.5).
+- **Unchanged where it should be.**
+  - Pip, Rosa, Marco and Priya play the same move as before in 411 of 411 positions each, with the same random numbers. So their hanging pieces and missed mates are §33's.
+  - Neutro plays the same move in 99 of 99 middlegame positions, and made no material blunder in 16 games.
+- **Strength:** each changed level scored 44–59% against its current self over 48 games (the band is 30–70%). The ladder keeps its order: over 72 games a pair, each rung beats the one below 66–95%.
+- **The review, hints, puzzles and Courses** read Stockfish's output exactly as before, and §33's checks say so on the final code:
+  - the review's analysis matches the build before in all 154 positions of the four fixed games (move, score, second score, depth, nodes), and all 154 labels match;
+  - puzzle verdicts: 0 of 2,091 wrong moves accepted, 312 of 312 mates, the solution seen winning in 330 of 391, as in §33;
+  - `review.test.mjs`, `puzzles.test.mjs` and `courses.test.mjs` pass unchanged.
+  - I tried switching them to the parser fix too. The labels and puzzle verdicts came out no better and the Courses check failed, so they kept the old reading (DECISIONS.md §39).
+  - The first label comparison was itself flawed (the referee shared an engine with one review, so their hashes differed). `labels` is fixed, and the numbers above are from the fixed tool.
+- **Unit tests** (`npm test`): 131 of 131.
+  - On the pre-fix engine (`c0c7023`), 11 of the new and changed tests fail, including all five example games in `test/fixtures/blunders/`. The other three new ones pin behaviour that was already right.
+  - Before the fix was committed, the branch's CI failed at its unit-test step, as it should have.
+- **End to end** (`CI=1`, `tools/runner-fonts.conf`), Chromium and WebKit together: 383 passed and 3 skipped (WebKit's offline reloads, as before), with no retries needed. The review there analysed G3's 79 positions in 8.9 s.
+- **Measured in WebKit pinned to two cores** (`tools/perf.mjs`), before (`c0c7023`) and after, medians of three runs each with the builds alternated (DECISIONS.md §39 has the table):
+  - first tap at launch 347 → 323 ms;
+  - first computer move: Tomasz 1.03 → 1.13 s, Neutro 0.81 → 0.77 s;
+  - hint 0.80 → 0.81 s;
+  - Neutro's middlegame reply 1.28 → 1.32 s;
+  - full review 8.5 → 8.2 s;
+  - memory with both engines searching 481 → 483 MB.
+  - **None of it is slower beyond noise.** Tomasz's first move is a book move whose code didn't change, and its samples overlap (0.97–1.31 s before, 0.90–1.26 s after). Neutro's samples overlap too. The same Neutro searches timed in Node took 12.8 s before and 12.0 s after over 12 positions.
+  - **A review stall, older than this change:** in 1 of 8 runs on this build and 1 of 8 on the build before, the full-game review gave up after three failed searches and never finished. I didn't find the cause.
+- **Saves and settings:** no key, field or value added; `store.js` unchanged.
+
+### What I couldn't verify
+
+- **Anything on iOS**, as in §33: Safari's WebAssembly speed, thermal throttling and memory limits. Two Xeon cores stand in for the A16.
+- **How the levels feel.** The numbers say the queen for a minor is gone and the strength is kept. Whether depth-4 Aiko feels like a 1500 player is a judgement made at the board.
+- **The human reference** is Lichess online rapid, on a different rating scale from §12's labels, with no games below 400. Pip and Rosa have nothing to compare with.
+- **Small samples:** 24–48 judged games per level, 120 for the queen for a minor. Zero in 120 games still allows up to about 2.5 per 100 (95% bound).
+
+### On your iPhone 14 Pro (about 15 minutes)
+
+- [ ] **Update first.** Open the app on wifi once so this version installs, then relaunch.
+- [ ] **Aiko, the captain or Dr. Ofori:** play a game. Leave a piece defended where their queen can take it: they don't take it. They can still lose a piece to a tactic a few moves deep.
+- [ ] **Tomasz:** he still drops pieces now and then, but doesn't take a defended piece with his queen.
+- [ ] **Pip and Rosa** still hang pieces and miss mates as before.
+- [ ] **Speed:** against Tomasz as Black the first move comes in about 1 s; against Neutro within about 3 s. Neutro's middlegame replies take 2 s or less, as before.
+- [ ] **Review:** finish a game and open it; the labels and accuracy read as they did.
+
 ## The design review's fixes (DECISIONS.md §38)
 
 **Nothing here was run on an iPhone.** Checked in Playwright's Chromium (iPhone 13 emulation) and WebKit at 393×852 with the 14 Pro's insets, with `tools/runner-fonts.conf`.

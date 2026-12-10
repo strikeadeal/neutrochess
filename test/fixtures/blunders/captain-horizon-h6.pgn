@@ -1,0 +1,21 @@
+[Event "NeutroChess blunder fixture (DECISIONS §39)"]
+[Site "node tools/calibrate.mjs blunders captain 7, game 16"]
+[White "Dr. Ofori (level 7)"]
+[Black "Ines, the captain (Story)"]
+[Result "1-0"]
+[Level "captain"]
+[Ply "25"]
+[Blunder "h7h6"]
+[Cause "horizon"]
+
+1. Nf3 d5 2. d4 Nf6 3. c4 e6 4. Nc3 Be7 5. Bg5 dxc4 6. Qa4+ b5 7. Qxb5+ Nbd7 8. Qxc4 Rb8 9. e4 O-O
+10. Be2 Bb7 11. e5 Ne8 12. h4 c5 13. Rd1 13... h6 {Horizon: the captain's last complete iteration
+(depth 5) scored h6 only 0.11 below its best, so neither the parser nor the softmax picked a move it
+knew was bad; at 2,500 nodes it doesn't see Bxe7 and d5. §39 leaves misses like this to the level's
+search: a 1750 player makes them too. Referee (Stockfish 16, 1,500,000 nodes), for the mover: -0.20
+before, -2.79 after; b7f3 was best; 3 points of material lost.} 14. Bxe7 Qxe7 15. d5 Bxd5 16. Nxd5
+exd5 17. Qxd5 Nb6 18. Qd2 c4 19. Qc2 Qc5 20. O-O Nc7 21. Rd4 Rbd8 22. Bxc4 Rxd4 23. Bxf7+ Rxf7 24.
+Qxc5 Ne6 25. Qc6 Rxf3 26. Qxe6+ Rf7 27. Rc1 Rxh4 28. Rd1 Rd4 29. Rxd4 g6 30. Qxg6+ Kh8 31. Rd8+ Rf8
+32. Rxf8#
+1-0
+

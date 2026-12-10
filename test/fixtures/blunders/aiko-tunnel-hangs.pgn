@@ -1,0 +1,20 @@
+[Event "NeutroChess blunder fixture (DECISIONS §39)"]
+[Site "node tools/calibrate.mjs blunders 6 captain, game 7"]
+[White "Aiko (level 6)"]
+[Black "Ines, the captain (Story)"]
+[Result "0-1"]
+[Level "6"]
+[Ply "28"]
+[Blunder "e5f3"]
+[Cause "tunnel"]
+
+1. e4 e6 2. d4 d5 3. exd5 exd5 4. Nf3 Nf6 5. Bd3 Bd6 6. O-O O-O 7. Bg5 Re8 8. Nc3 Be6 9. Ne5 c5 10.
+f4 cxd4 11. Nb5 Be7 12. Bxf6 Bxf6 13. Nxd4 Qb6 14. Kh1 Qxd4 15. Nf3 {Tunnel vision away from a
+capture: the 1-ply look likes the knight on f3 and doesn't see that it leaves the bishop on f4 to
+the queen. Referee (Stockfish 16, 1,500,000 nodes), for the mover: 3.87 before, -5.93 after; d3h7
+was best; 9 points of material lost.} Qxf4 16. c4 Qh6 17. Re1 Rd8 18. Qb3 Nd7 19. Rxe6 fxe6 20. Bc2
+Nc5 21. Qb5 Rac8 22. Rf1 Ne4 23. Qb3 Ng3+ 24. Kg1 Nxf1 25. Kxf1 Kh8 26. cxd5 Rf8 27. dxe6 a6 28. Bf5
+Be7 29. Qd1 Rc5 30. Bxh7 Rcc8 31. Be4 Kg8 32. a3 Rc1 33. Ke2 Rxd1 34. Kxd1 Qxe6 35. Nd2 Bg5 36. Bxb7
+Rd8 37. Kc2 Rxd2+ 38. Kc3 Qf6+ 39. Kc4
+0-1
+

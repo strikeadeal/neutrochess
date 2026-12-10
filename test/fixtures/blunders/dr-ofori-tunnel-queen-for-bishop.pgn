@@ -1,0 +1,19 @@
+[Event "NeutroChess blunder fixture (DECISIONS §39)"]
+[Site "node tools/calibrate.mjs blunders 7 champion, game 4"]
+[White "Emil, the champion (Story)"]
+[Black "Dr. Ofori (level 7)"]
+[Result "1-0"]
+[Level "7"]
+[Ply "25"]
+[Blunder "b4c4"]
+[Cause "tunnel"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Rc1 c6 8. Bd3 dxc4 9. Bxc4 Nd5 10.
+Bxe7 Qxe7 11. Ne4 b6 12. Qe2 Qb4+ 13. Nc3 13... Qxc4 {Tunnel vision (1.5% of Dr. Ofori's moves): a
+one-move look at material and piece squares, no search. The queen takes the bishop on c4 and the
+queen on e2 takes back. Referee (Stockfish 16, 1,500,000 nodes), for the mover: -0.28 before, -5.69
+after; c8b7 was best; 6 points of material lost.} 14. Qxc4 Nb8 15. Qa4 Ba6 16. Nxd5 Bb5 17. Nf6+
+gxf6 18. Qd1 Na6 19. a4 Nb4 20. axb5 c5 21. g3 Rfd8 22. Kf1 Kf8 23. Qb3 Rac8 24. Ra1 Ra8 25. Kg2 f5
+26. Rhd1 Ke7 27. Ra4 cxd4 28. Qxb4+ Ke8 29. exd4 f4
+1-0
+

@@ -79,21 +79,24 @@ function staticEval(pos) {
 
 // ---------- Levels (DECISIONS §4, §12, §24, §33) ----------
 // depth/nodes/maxMs limit Stockfish's search; top is how many of its best moves (MultiPV) the level chooses among;
-// temp is the softmax temperature (cp) for that choice; blunder is the per-move chance of tunnel vision.
+// temp is the softmax temperature (cp) for that choice; margin (cp) leaves out moves its search scored that far below
+// its best; blunder is the per-move chance of tunnel vision; recapture makes that look see its piece taken back on the
+// square it moved to. Tomasz keeps tunnel vision but with recapture, and from Aiko up there's none and a 150 cp margin:
+// before, tunnel vision gave the queen for a minor 8 or more times as often as humans of the level's rating (§39).
 export const LEVELS = [
   { depth: 1, top: 99, temp: 300, blunder: 0.4 },
   { depth: 1, top: 8, temp: 210, blunder: 0.28 },
   { depth: 2, top: 7, temp: 160, blunder: 0.18 },
   { depth: 2, top: 5, temp: 120, blunder: 0.13 },
-  { depth: 3, top: 4, temp: 75, blunder: 0.06 },
-  { depth: 6, top: 3, temp: 70, blunder: 0.03 },
-  { nodes: 3500, top: 3, temp: 34, blunder: 0.015 },
+  { depth: 3, top: 4, temp: 75, blunder: 0.06, recapture: true },
+  { depth: 4, top: 3, temp: 70, margin: 150, blunder: 0 },
+  { nodes: 3500, top: 3, temp: 34, margin: 150, blunder: 0 },
   { nodes: 600000, top: 1, temp: 0, blunder: 0, maxMs: 6000 },
 ];
 // Story-only rungs (§24): between levels 6 and 7 (the captain) and 7 and 8 (the champion).
 export const STORY_LEVELS = {
-  captain: { nodes: 2500, top: 3, temp: 42, blunder: 0.02 },
-  champion: { nodes: 8000, top: 3, temp: 26, blunder: 0.012 },
+  captain: { nodes: 2500, top: 3, temp: 42, margin: 150, blunder: 0 },
+  champion: { nodes: 8000, top: 3, temp: 26, margin: 150, blunder: 0 },
 };
 export const levelOf = (level) => (typeof level === 'string' ? STORY_LEVELS[level] : LEVELS[level - 1]);
 export const HINT = { nodes: 300000, maxMs: 2000 };
@@ -121,7 +124,7 @@ function softmaxPick(scored, temp) {
 
 // Style (§4): an aggressive player leans toward checks and moves next to the enemy king, a positional one away from
 // them, by up to 40 cp, among the moves the level was choosing between anyway.
-function pressure(pos, m) {
+export function pressure(pos, m) {
   const k = pos.kings[pos.side ^ 1], t = moveTo(m);
   pos.make(m);
   const check = pos.inCheck();
@@ -161,23 +164,34 @@ export class Engine {
     this.chain = this.cmd('uci', 'uciok').then(() => { post(`setoption name Hash value ${HASH_MB}`); return this.cmd('isready', 'readyok'); });
   }
   line(s) {
-    if (this.lines && s.startsWith('info ') && s.includes(' pv ')) {
-      const t = s.split(' '), at = (k) => t.indexOf(k), sc = at('score');
-      this.lines[(+t[at('multipv') + 1] || 1) - 1] = { move: t[at('pv') + 1], s: toScore(t[sc + 1], +t[sc + 2]), depth: +t[at('depth') + 1], nodes: +t[at('nodes') + 1] };
+    if (this.lines && s.startsWith('info ') && s.includes(' pv ')) { // a batch is one line per MultiPV slot, slot 1 first
+      const t = s.split(' '), at = (k) => t[t.indexOf(k) + 1], sc = t.indexOf('score');
+      if ((+at('multipv') || 1) === 1) this.lines.push([]);
+      this.lines.at(-1)?.push({ move: at('pv'), s: toScore(t[sc + 1], +t[sc + 2]), depth: +at('depth'), nodes: +at('nodes'), bound: /bound$/.test(t[sc + 3]) });
     }
     if (this.wait && s.startsWith(this.wait.word)) { const w = this.wait; this.wait = null; w.resolve(s); }
   }
   cmd(c, word) { return new Promise((resolve) => { this.wait = { word, resolve }; this.post(c); }); }
   stop() { this.epoch++; if (this.lines) this.post('stop'); }
 
-  // Search fen + moves. Resolves to its lines, best first: [{ move, s, depth, nodes }] (s for the side to move).
+  // Search fen + moves. Resolves to its lines, best first: [{ move, s, depth, nodes }] (s for the side to move), with
+  // Stockfish's own choice as .best. Stockfish prints a batch at the end of each iteration, one more when a limit stops
+  // it mid-iteration, and after 3 s one after each line. Those extra batches are half searched: two depths, a bound for
+  // the line it was on, and stale bounds printed as scores below it (DECISIONS §39). So the lines are the last complete
+  // iteration: the last batch with every line at one depth and no bound, leaving out the batch a limit's stop printed.
+  // That's what a level chooses from. .last is the last batch, as Stockfish left it: the review, a hint and a puzzle
+  // verdict read that, as before, because as a score for the position it measured as good (§39).
   async go(fen, moves, { multipv = 1, depth, nodes, maxMs = MAX_MS, searchmoves }) {
     if (multipv !== this.multipv) { this.post(`setoption name MultiPV value ${multipv}`); this.multipv = multipv; }
     this.post(`position fen ${fen}${moves.length ? ' moves ' + moves.join(' ') : ''}`);
-    const lines = this.lines = [];
-    await this.cmd(`go${depth ? ' depth ' + depth : ''}${nodes ? ' nodes ' + nodes : ''} movetime ${maxMs}${searchmoves ? ' searchmoves ' + searchmoves.join(' ') : ''}`, 'bestmove');
+    const batches = this.lines = [];
+    const best = (await this.cmd(`go${depth ? ' depth ' + depth : ''}${nodes ? ' nodes ' + nodes : ''} movetime ${maxMs}${searchmoves ? ' searchmoves ' + searchmoves.join(' ') : ''}`, 'bestmove')).split(' ')[1];
     this.lines = null;
-    return lines.filter(Boolean);
+    const done = (b) => b.every((x) => x.depth === b[0].depth && !x.bound), last = batches.at(-1) || [];
+    const lines = (last[0]?.depth === depth && done(last) ? batches : batches.slice(0, -1)).findLast(done) || last;
+    lines.best = best;
+    lines.last = last;
+    return lines;
   }
 
   // The app's requests ({ game, fen, moves, opts }, as engine-worker.js took them before §33):
@@ -193,7 +207,7 @@ export class Engine {
     const t0 = Date.now();
     if (game !== this.game) { this.post('ucinewgame'); await this.cmd('isready', 'readyok'); this.game = game; }
     if (opts.judge) { // the moves side by side, in one search, at PUZZLE's budget each
-      const list = [...new Set(opts.judge)], l = await this.go(fen, moves, { multipv: list.length, nodes: PUZZLE.nodes * list.length, maxMs: PUZZLE.maxMs * list.length, searchmoves: list });
+      const list = [...new Set(opts.judge)], l = (await this.go(fen, moves, { multipv: list.length, nodes: PUZZLE.nodes * list.length, maxMs: PUZZLE.maxMs * list.length, searchmoves: list })).last;
       return { scores: opts.judge.map((u) => l.find((x) => x.move === u).s), ms: Date.now() - t0 };
     }
     const pos = new Position(fen);
@@ -201,10 +215,10 @@ export class Engine {
     const roots = pos.legalMoves();
     if (!roots.length) return { move: null, score: 0 };
     if (opts.analyse) {
-      const l = await this.go(fen, moves, { multipv: Math.min(2, roots.length), ...ANALYSE });
+      const l = (await this.go(fen, moves, { multipv: Math.min(2, roots.length), ...ANALYSE })).last;
       return { move: l[0].move, score: l[0].s, second: l[1] ? l[1].s : null, book: await inBook(pos), depth: l[0].depth, nodes: l[0].nodes, ms: Date.now() - t0 };
     }
-    if (opts.hint) { const l = await this.go(fen, moves, HINT); return { move: l[0].move, score: l[0].s, depth: l[0].depth, nodes: l[0].nodes, ms: Date.now() - t0 }; }
+    if (opts.hint) { const l = (await this.go(fen, moves, HINT)).last; return { move: l[0].move, score: l[0].s, depth: l[0].depth, nodes: l[0].nodes, ms: Date.now() - t0 }; }
     if (fen === START_FEN) {
       const move = openingMove(game, moves, opts.level, rng);
       if (move && pos.moveFromUci(move)) return { move, book: true, score: null, ms: Date.now() - t0 };
@@ -221,16 +235,23 @@ export class Engine {
     const variety = temp < 12 && pos.full <= 5; // opening variety for the strongest levels
     if (variety) temp = 12;
     if (L.blunder && rng() < L.blunder) {
-      const scored = roots.map((m) => { pos.make(m); const s = -staticEval(pos); pos.unmake(); return { m, s }; });
+      const scored = roots.map((m) => {
+        pos.make(m);
+        let s = -staticEval(pos);
+        // recapture: it sees its piece taken back on the square it moved to, not what the move leaves behind (§39)
+        if (L.recapture) for (const r of pos.legalMoves()) if (moveTo(r) === moveTo(m)) { pos.make(r); s = Math.min(s, staticEval(pos)); pos.unmake(); }
+        pos.unmake();
+        return { m, s };
+      });
       const pick = softmaxPick(scored, Math.max(temp, 60));
       return { move: pos.uci(pick.m), score: pick.s, blunder: true };
     }
     const l = await this.go(fen, moves, { multipv: Math.min(roots.length, variety ? Math.max(3, L.top) : L.top), depth: L.depth, nodes: L.nodes, maxMs: L.maxMs });
-    const margin = temp >= 25 ? Infinity : temp * 4;
+    const margin = L.margin ?? (temp >= 25 ? Infinity : temp * 4);
     const pool = l.filter((x) => x.s >= l[0].s - margin).map((x) => ({ ...x, m: pos.moveFromUci(x.move) }));
     const lean = style && style.aggression !== 1 ? (style.aggression - 1) * 40 : 0;
     if (lean) for (const x of pool) x.s += lean * pressure(pos, x.m);
-    const pick = temp > 0 ? softmaxPick(pool, temp) : pool[0];
-    return { move: pick.move, score: l.find((x) => x.move === pick.move).s, depth: l[0].depth, nodes: l[0].nodes };
+    const pick = temp > 0 ? softmaxPick(pool, temp) : { move: l.best }; // no weakening: Stockfish's own choice
+    return { move: pick.move, score: (l.find((x) => x.move === pick.move) || l[0]).s, depth: l[0].depth, nodes: l[0].nodes };
   }
 }
