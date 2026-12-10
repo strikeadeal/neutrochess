@@ -3,13 +3,16 @@ import { REPLIES } from './repertoire-data.js';
 // Full moves of preparation, Lichess rating band, and relative weights against 1.e4.
 // The first reply is tuned by character (especially the French and Caro-Kann, whose
 // frequencies differ from the 2013 sample). All other forks use the archive counts.
-const profiles = {
+export const profiles = {
   //                    e5  c5  e6  c6  d5  d6 Nf6
   1:        [1, 2, 0, [65,  4,  5,  3, 12,  6,  5]],
   2:        [2, 3, 0, [62,  4,  5,  3, 18,  5,  3]],
   3:        [3, 4, 0, [40, 25,  5,  3, 20,  3,  4]],
   4:        [4, 5, 0, [59,  6,  6, 14, 10,  3,  2]],
   5:        [5, 7, 0, [35,  9, 19, 24,  8,  3,  2]],
+  '5a':     [5, 8, 0, [46, 22,  4,  3, 18,  2,  5]], // Femi: open games, the Sicilian and the Scandinavian
+  '5b':     [6, 8, 0, [30,  6, 24, 30,  4,  4,  2]], // Margit: the French and the Caro-Kann
+  '5c':     [6, 9, 1, [38, 30, 12, 10,  5,  3,  2]], // Joon: booked up in the main lines
   6:        [7, 9, 1, [40, 33,  8,  7,  6,  3,  3]],
   captain:  [8, 10, 1, [29, 16, 21, 22,  6,  4,  2]],
   7:        [9, 12, 2, [47, 21, 10, 13,  4,  3,  2]],

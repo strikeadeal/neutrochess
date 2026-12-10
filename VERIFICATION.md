@@ -34,6 +34,23 @@ Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 p
 - [ ] After the first online install, enable Airplane Mode, kill and cold-launch each mode. Confirm art, opponent replies, hint, review, the daily board, a puzzle verdict needing Stockfish and a course all work offline. Lock or take a call during search, a puzzle reply and a Story transition, then resume and replay after termination. Check the actual moves, turn and first tap.
 - [ ] Stage an update on a private copy at the same subpath. Verify first installation, a single busy client, the between-games handoff, puzzle Next, course Next, a Story card and explicit Update ready. Check About and the saved position after reload, including offline relaunch. In two Safari tabs check Home's refresh and selection after a save elsewhere and after suspension. Record which contexts share saves. Try an idle sibling alongside a busy or suspended tab, watch the controller and position, and record whether the transient plan survives. REVIEW.md N1 and N2 remain open.
 
+## Femi, Margit and Joon ([DECISIONS.md](DECISIONS.md#added))
+
+### Checked here (Node, Linux Chromium and WebKit at 393×852-class sizes)
+
+- **Strength, in Node with the app's Stockfish 19 lite wasm:** every step from Tomasz to Aiko, 768 games each, with 95% intervals clear of 50%; five cross matches; the existing levels against the previous release's build; the ladder above and below; §39's material-blunder measure against a native Stockfish 16 referee. Tables in DECISIONS.md. These are bot-against-bot numbers: how the three feel to a person of 1200–1400 is not measured.
+- **Unit tests (`npm test`):** every opponent id resolves to a level, a repertoire profile and a portrait; the existing ten keep their ids, names, levels, ratings, styles and settings; Story progress from the release before at six points (Marco, Priya, Tomasz, Aiko, the captain, the champion) and finished loads with the same next opponent; two tabs merge, including a previous-release tab's win; the release before's `store.js`, kept verbatim, refuses and never overwrites games against the three, while records still merge.
+- **End-to-end (`added.spec.js`, `added-old.spec.js`, and the existing specs updated for eleven and thirteen), Chromium and WebKit:** E2E_PLACEHOLDER
+- **Screenshots** at 393×852 with the 59/34 insets, normal and large text, in `review/opponents/`.
+
+### Still to check on the iPhone 14 Pro
+
+- [ ] Computer: the 6 + 5 line-up at normal size, every portrait, name and the colour choice above the start button; then at the largest Dynamic Type sizes (three across, scrolling). VoiceOver: the line-up is still one radio group of eleven, each read with name, rating and record.
+- [ ] Play a full game against each of Femi, Margit and Joon. Do they feel distinct and in order (Femi's pawn offers, Margit's waiting game, Joon's book), and does each reply land within Tomasz's and Aiko's reply times? Note any queen-for-a-minor or other piece drop that looks out of character.
+- [ ] Story on a phone with progress from the release before (past Tomasz): after the update, the next opponent is unchanged, the strip and The Ladder show the three as **New**, the *Three new plates* card shows once, and a win on Femi fills his plate without moving you. With a finished story: still finished. VoiceOver reads a passed plate as "new since you climbed past, open to play".
+- [ ] A Story game and a casual game against one of the three in progress, then the app killed and relaunched, then updated: both resume against the right opponent.
+- [ ] Only if a rollback to the release before is ever served: it shows *A newer version is open elsewhere* over a game against one of the three and never plays it as Pip.
+
 ## Known flakes and harness limits
 
 | Check | What has been seen |

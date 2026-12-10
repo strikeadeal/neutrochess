@@ -1,5 +1,6 @@
-// The eight computer opponents: original characters drawn for this app.
-// `level` indexes engine LEVELS; `rating` is the approximate strength label (see DECISIONS.md §12; Neutro's, §33).
+// The eleven computer opponents: original characters drawn for this app, in order of strength.
+// `level` indexes engine LEVELS (or names a MID_LEVELS setting); `rating` is the approximate strength label (see
+// DECISIONS.md §12; Neutro's, §33; Femi's, Margit's and Joon's, DECISIONS.md#added).
 
 export const OPPONENTS = [
   {
@@ -26,6 +27,23 @@ export const OPPONENTS = [
     id: 'tomasz', name: 'Tomasz', level: 5, thinkMs: 600, rating: 1100, blurb: 'Patient and positional. Likes long games.', style: { aggression: 0.8 },
     look: { bg: '#5fb3a1', skin: '#efc3a0', shirt: '#7a4b8c', hair: 'short', hairColor: '#8a5a2b', beard: '#7a4e25' },
     lines: { hi: 'No rush. Let’s build.', win: 'Slow and steady.', lose: 'Impressive. You earned that.', draw: 'A balanced game.' },
+  },
+  // Added later (DECISIONS.md#added), between Tomasz and Aiko. Saved games against them carry a newer envelope (store.js), so the release
+  // before them, which doesn't know their ids, refuses those games instead of playing them as Pip.
+  {
+    id: 'femi', name: 'Femi', level: '5a', thinkMs: 575, rating: 1200, blurb: 'Gambit player. Gives a pawn to get at your king.', style: { aggression: 1.4 },
+    look: { bg: '#9ccc65', skin: '#6b4430', shirt: '#3949ab', hair: 'twists', hairColor: '#1a1210' },
+    lines: { hi: 'Free pawn. Take it if you dare.', win: 'Worth every pawn.', lose: 'Fine. Next time I sacrifice two.', draw: 'Huh. Nobody got mated.' },
+  },
+  {
+    id: 'margit', name: 'Margit', level: '5b', thinkMs: 550, rating: 1300, blurb: 'Solid as a wall. Waits for you to overreach.', style: { aggression: 0.7 },
+    look: { bg: '#e6a65d', skin: '#efd2bd', shirt: '#5b7d6a', hair: 'crop', hairColor: '#dcd8d2', collar: true, earrings: '#f4efe4' },
+    lines: { hi: 'Take your time. I have all evening.', win: 'You pushed. I waited.', lose: 'You found the way in. Well done.', draw: 'Nobody broke through. Fair.' },
+  },
+  {
+    id: 'joon', name: 'Joon', level: '5c', thinkMs: 525, rating: 1400, blurb: 'Knows his openings. Careful from move one.',
+    look: { bg: '#7e86d6', skin: '#eccaa6', shirt: '#c94c3f', hair: 'swoop', hairColor: '#15131a', hood: true },
+    lines: { hi: 'I prepared for this.', win: 'Just like the book said.', lose: 'That wasn’t in my notes. Good game.', draw: 'Balanced, as theory predicts.' },
   },
   {
     id: 'aiko', name: 'Aiko', level: 6, thinkMs: 500, rating: 1500, blurb: 'Sharp tactician. Sees forks you don’t.', style: { aggression: 1.3 },
@@ -60,6 +78,8 @@ export const STORY_CAST = [
 ];
 
 export const opponentById = (id) => OPPONENTS.find((o) => o.id === id) || STORY_CAST.find((o) => o.id === id) || OPPONENTS[0];
+// The opponents added later (DECISIONS.md#added): a release from before them doesn't know these ids (store.js, app.js's settings.oppAdded).
+export const ADDED = new Set(['femi', 'margit', 'joon']);
 
 const shade = (hex, amt) => {
   const n = parseInt(hex.slice(1), 16);
@@ -85,6 +105,9 @@ function hairFront(l) {
     case 'bob': return `<path d="M32 44C33 30 41 24 50 24C60 24 68 31 68 44C60 41 52 35 48 29C45 36 38 41 32 44Z" fill="${c}"/>`;
     case 'pony': return `<path d="M32 44C30 29 39 22 51 22C62 22 70 29 68 43C64 34 57 29 49 30C41 31 35 36 32 44Z" fill="${c}"/><path d="M60 25L66 29" stroke="${shade(c, 50)}" stroke-width="1.6" stroke-linecap="round"/><circle cx="63.5" cy="27" r="2.6" fill="#d8a541"/>`;
     case 'swept': return `<path d="M33 41C31 27 40 20 50 20C61 20 70 27 67 41C65 33 60 28 52 28C44 28 38 31 33 41Z" fill="${c}"/><path d="M33 41C32 36 33 33 35 31L37 39ZM67 41C68 36 67 33 65 31L63 39Z" fill="${l.temples || c}"/>`;
+    case 'twists': return `<path d="M32 42C31 28 40 21 50 21C60 21 69 28 68 42C64 35 58 31 50 31C42 31 36 35 32 42Z" fill="${c}"/>${[[34, 33, -25], [39, 26, -14], [46, 22, -5], [54, 22, 5], [61, 26, 14], [66, 33, 25]].map(([x, y, r]) => `<rect x="${x - 3.2}" y="${y - 6}" width="6.4" height="12" rx="3.2" transform="rotate(${r} ${x} ${y})" fill="${c}" stroke="${shade(c, 45)}" stroke-width=".8"/>`).join('')}`;
+    case 'crop': return `<path d="M32 44C30 28 39 21 50 21C62 21 70 28 68 42C66 36 63 33 59 32C54 36 43 37 36 34C34 37 33 40 32 44Z" fill="${c}"/><path d="M37 33C45 35 53 34 58 30" stroke="${shade(c, -38)}" stroke-width="1.2" fill="none" stroke-linecap="round"/>`;
+    case 'swoop': return `<path d="M32 44C29 28 39 20 51 20C62 20 71 27 68 40C66 34 62 31 57 30C52 36 43 40 33 41Z" fill="${c}"/><path d="M42 35C47 31 52 30 57 30" stroke="${shade(c, 40)}" stroke-width="1.2" fill="none" stroke-linecap="round"/>`;
     case 'grey': return `<path d="M32 42C31 35 33 31 36 30L37 38ZM68 42C69 35 67 31 64 30L63 38Z" fill="${c}"/><path d="M37 30C41 25 59 25 63 30C58 28 42 28 37 30Z" fill="${c}"/>`;
     default: return '';
   }
@@ -108,9 +131,12 @@ export function avatarSvg(o) {
   const inner = l.robot ? robot(l) : `<rect width="100" height="100" fill="${l.bg}"/><g transform="translate(-9 -4) scale(1.18)">
     ${hairBack(l)}
     <path d="M16 100C16 82 31 74 50 74C69 74 84 82 84 100Z" fill="${l.shirt}"/>
-    ${l.collar ? `<path d="M39 76C40 69 60 69 61 76C57 79 43 79 39 76Z" fill="${shade(l.shirt, 22)}"/>` : `<path d="M42 74C44 79 56 79 58 74Z" fill="${shade(l.shirt, -25)}"/>`}
+    ${l.collar ? `<path d="M39 76C40 69 60 69 61 76C57 79 43 79 39 76Z" fill="${shade(l.shirt, 22)}"/>`
+      : l.hood ? `<path d="M33 79C33 68 41 64 50 64C59 64 67 68 67 79C62 75 56 73 50 73C44 73 38 75 33 79Z" fill="${shade(l.shirt, -22)}"/><path d="M45 76L44 88M55 76L56 88" stroke="#f1ece2" stroke-width="1.4" stroke-linecap="round"/>`
+      : `<path d="M42 74C44 79 56 79 58 74Z" fill="${shade(l.shirt, -25)}"/>`}
     <rect x="43" y="58" width="14" height="18" rx="6" fill="${shade(l.skin, -22)}"/>
     <circle cx="33" cy="47" r="4.5" fill="${shade(l.skin, -10)}"/><circle cx="67" cy="47" r="4.5" fill="${shade(l.skin, -10)}"/>
+    ${l.earrings ? `<circle cx="32.5" cy="52.5" r="1.9" fill="${l.earrings}"/><circle cx="67.5" cy="52.5" r="1.9" fill="${l.earrings}"/>` : ''}
     <ellipse cx="50" cy="45" rx="17.5" ry="20" fill="${l.skin}"/>
     ${l.beard ? `<path d="M33 48C34 62 42 67 50 67C58 67 66 62 67 48C63 55 58 57 50 57C42 57 37 55 33 48Z" fill="${l.beard}"/>` : ''}
     ${hairFront(l)}

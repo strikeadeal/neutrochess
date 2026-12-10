@@ -3,6 +3,7 @@
 // Chromium stills at device scale 2. Dev-only; output goes to review/modules/ (never shipped: the build copies only src/).
 //   node tools/build.mjs && node tools/serve.mjs 4175 &
 //   node tools/module-shots.mjs [--before] [--out=review/modules/after] [--only=name] [--scale=2] [--normal]
+// Shots 12-19 are the three opponents added later (DECISIONS.md#added): --only=-added --out=review/opponents.
 // README's docs/home.jpg: --only=02-home-everything-in-progress --normal --scale=3 --out=<dir>, then moved there.
 // --before: the build from before §37 (serve it with DIST=... on BASE_URL). Both builds are driven by the same ids.
 import { chromium } from '@playwright/test';
@@ -27,9 +28,11 @@ const rec = (opp, res, n) => { for (let i = 0; i < n; i++) recs[`${opp}-${res}-$
 rec('pip', 'win', 5); rec('rosa', 'win', 1); rec('marco', 'win', 1); rec('priya', 'win', 1); rec('tomasz', 'win', 6); rec('tomasz', 'loss', 2); rec('aiko', 'win', 7); rec('aiko', 'loss', 38); rec('ofori', 'win', 1);
 const duoRecs = { d1: { w: 'Steve', b: 'Bob', res: '1-0', reason: 'checkmate', plies: 41, at: T0 }, d2: { w: 'Bob', b: 'Steve', res: '1-0', reason: 'resign', plies: 30, at: T0 + 1e6 }, d3: { w: 'Steve', b: 'Bob', res: '1-0', reason: 'resign', plies: 30, at: T0 + 2e6 } };
 const att = Object.fromEntries(Array.from({ length: 53 }, (_, i) => [`x${i}`, [T0 + i * 3600e3, i % 7 === 3 ? 0 : 1, 1100 + i * 6]]));
-const ladder = (() => { const seen = { prologue: 1 }, beaten = {}; RUNGS.forEach((r, i) => { seen[`intro:${r.id}`] = 1; if (i < 6) { beaten[r.id] = { at: i + 1, gid: `seed-${r.id}` }; seen[`onward:${r.id}`] = 1; } }); ['ch0', 'ch1', 'ch2'].forEach((k) => { seen[k] = 1; }); return { beaten, seen, last: 'b' }; })();
+const ladder = (() => { const seen = { prologue: 1 }, beaten = {}; RUNGS.forEach((r, i) => { seen[`intro:${r.id}`] = 1; if (i < 6) { beaten[r.id] = { at: i + 1, gid: `seed-${r.id}`, ladder: RUNGS.length }; seen[`onward:${r.id}`] = 1; } }); ['ch0', 'ch1', 'ch2'].forEach((k) => { seen[k] = 1; }); return { beaten, seen, last: 'b' }; })();
 const lines = {};
 for (const [c, n] of [['italian', 3], ['london', 1], ['scotch', 2]]) COURSES.find((x) => x.id === c).lines.slice(0, n).forEach((l, i) => { lines[`${c}/${l.id}`] = { learnt: now - 9 * DAY, box: 2, due: i ? now + 3 * DAY : now - DAY, done: now - 8 * DAY, drills: 3, misses: 1, at: now - 2 * DAY }; });
+// Climbed past the long tables before the three were added: Tomasz beaten on the ten-rung ladder, Aiko next.
+const fromBefore = (() => { const seen = { prologue: 1, 'ch:0': 1, 'ch:1': 1 }, beaten = {}; ['pip', 'rosa', 'marco', 'priya', 'tomasz'].forEach((id, i) => { beaten[id] = { at: i + 1, gid: `seed-${id}` }; seen[`intro:${id}`] = 1; seen[`onward:${id}`] = 1; }); seen['intro:aiko'] = 1; return { beaten, seen, last: 'b' }; })();
 const RETURNING = { records: env({ games: recs }), 'duo-records': env({ games: duoRecs }), puzzles: env({ att, daily: { [new Date(now - DAY).toISOString().slice(0, 10)]: 1 } }), story: env(ladder), courses: env({ lines }) };
 const settings = (extra) => env({ sound: false, opp: 'aiko', color: 'b', feedback: true, names: ['Steve', 'Bob'], pdiff: 'harder', ...extra });
 
@@ -62,6 +65,13 @@ const SHOTS = [
   ['09-puzzles', { ...RETURNING, settings: settings() }, tab('puzzle')],
   ['10-courses', { ...RETURNING, settings: settings() }, tab('courses')],
   ['11-courses-end', { ...RETURNING, settings: settings() }, async (p) => { await tab('courses')(p); await scrollEnd(p); }],
+  ...['femi', 'margit', 'joon'].map((id, i) => [`${12 + i}-added-computer-${id}`, { ...RETURNING, settings: settings({ oppAdded: id }) }, tab('solo')]),
+  ['15-added-story', { ...RETURNING, settings: settings() }, tab('story')],
+  ['16-added-ladder', { ...RETURNING, settings: settings() }, async (p) => { await tab('story')(p); await p.click('#go-ladder'); await wait(p, 700); }],
+  ['17-added-ladder-end', { ...RETURNING, settings: settings() }, async (p) => { await tab('story')(p); await p.click('#go-ladder'); await wait(p, 700); await p.locator('#story .screen-scroll').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await wait(p, 250); }],
+  ['18-added-story-card', { ...RETURNING, story: env({ ...ladder, seen: { ...ladder.seen, 'intro:margit': undefined } }), settings: settings() }, async (p) => { await tab('story')(p); await p.click('#play'); await wait(p, 900); }],
+  ['19-added-story-from-before', { ...RETURNING, story: env(fromBefore), settings: settings() }, tab('story')],
+  ['20-added-news-card', { ...RETURNING, story: env(fromBefore), settings: settings() }, async (p) => { await tab('story')(p); await p.click('#play'); await wait(p, 900); }],
 ];
 
 const browser = await chromium.launch();

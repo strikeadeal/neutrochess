@@ -1,7 +1,8 @@
 // Dev-only level calibration (not shipped, not run in CI). DECISIONS §12, §24, §33.
 // A player is an engine and a level: new:3 is this build's level 3 (Stockfish, src/engine.js), old:3 the house engine's
 // level 3 as it was before §33 (read from git at OLD_REV), cur:3 Stockfish's level 3 as it was before §39 (CUR_REV),
-// and a level can be a Story rung (new:captain, old:champion).
+// and a level can be a Story rung (new:captain, old:champion) or one of the three added later (new:5a, Femi; 5b, Margit; 5c, Joon).
+// new: and cur: levels play with their character's style, as the app does (DECISIONS.md#added; before it, pair and ladder had none).
 //   node tools/calibrate.mjs pair <a> <b> <games>          a against b, colours alternating, 12 openings
 //   node tools/calibrate.mjs ladder <games> [from] [to]    new:(i+1) against new:i (OLD=1: the old engine's)
 //   node tools/calibrate.mjs tactics <a> [trials]          how often a plays a mate in one / takes a free queen
@@ -61,7 +62,8 @@ async function player(spec) {
   const [kind, level] = spec.split(':');
   if (kind === 'new' || kind === 'cur') {
     const e = kind === 'new' ? nodeEngine() : nodeEngine((await curEngine()).Engine);
-    return async (fen, moves, game) => (await e.request({ game, fen, moves, opts: { level: lv(level) } })).move;
+    const style = [...OPPONENTS, ...STORY_CAST].find((o) => String(o.level) === level)?.style;
+    return async (fen, moves, game) => (await e.request({ game, fen, moves, opts: { level: lv(level), style } })).move;
   }
   const O = await oldEngine();
   let last = null;
@@ -125,7 +127,8 @@ async function match(nameA, nameB, games) {
     score += p; if (p === 1) w++; else if (p === 0.5) d++; else l++;
     process.stdout.write(`  g${g + 1} ${line.padEnd(14)} ${aWhite ? nameA : nameB} (W) ${r.result} ${r.reason} ${r.moves.length} plies\n`);
   }
-  console.log(`${nameA} vs ${nameB}: +${w} =${d} -${l}  score ${(100 * score / (games - from)).toFixed(0)}%  (≈ ${elo(score / (games - from))} Elo diff)`);
+  const n = games - from, s = score / n, se = Math.sqrt((w * (1 - s) ** 2 + d * (0.5 - s) ** 2 + l * s ** 2) / n) / Math.sqrt(n); // per-game variance
+  console.log(`${nameA} vs ${nameB}: +${w} =${d} -${l}  score ${(100 * s).toFixed(0)}% ±${(196 * se).toFixed(0)} (95%)  (≈ ${elo(s)} Elo diff, ${elo(s - 1.96 * se)} to ${elo(s + 1.96 * se)})`);
 }
 
 // Fixed positions from the shipped puzzles: the solver to move with a mate in one, or with the opponent's queen to

@@ -57,7 +57,7 @@ test('Story from Home: the prologue at your own pace, the first challenge, then 
   // Home's Story row (§37) names the first rung; the Story module: where you are, the climb, your room, the start button.
   await expect(page.locator('#next-story .rc-title')).toHaveText('Challenge Pip');
   await page.click('#tab-story');
-  await expect(page.locator('#story-status')).toHaveText('Ten rungs. Beat the player above you to climb.');
+  await expect(page.locator('#story-status')).toHaveText('Thirteen rungs. Beat the player above you to climb.');
   await expect(page.locator('#story-room-title')).toHaveText('I. The front room');
   await expect(page.locator('#story-room button[data-rung]')).toHaveCount(1); // only Pip can be played
   await expect(page.locator('#story-scene')).not.toHaveClass(/open/); // choosing the tab plays nothing
@@ -75,27 +75,27 @@ test('Story from Home: the prologue at your own pace, the first challenge, then 
   }
   await expect(page.locator('#beat-text')).toContainText('I learned how the horse moves');
   await page.click('#beat-next');
-  await expect(page.locator('#beat-kick')).toHaveText('Rung 1 of 10');
+  await expect(page.locator('#beat-kick')).toHaveText('Rung 1 of 13');
   await expect(page.locator('#beat-facts')).toContainText('Club rules: no takebacks, no hints, no move feedback');
   await expect(page.locator('#beat-next')).toHaveText('Play as White');
   await page.click('#beat-next');
   for (const id of ['#story-scene', '#story', '#home']) await expect(page.locator(id)).not.toHaveClass(/open/);
   await waitState(page, 'player');
   expect((await hook(page)).game).toMatchObject({ opp: 'pip', color: 'w', feedback: false, moves: 0 });
-  await expect(page.locator('#opp-rating')).toHaveText('Rung 1 of 10 · 200');
+  await expect(page.locator('#opp-rating')).toHaveText('Rung 1 of 13 · 200');
   await move(page, 'e2', 'e4');
   await waitState(page, 'player');
   await page.waitForTimeout(600);
   await clubRules(page);
   expect((await posts(page)).every((p) => p.opts.level === 1)).toBe(true);
-  expect(await page.evaluate(() => window.__nc.pgn())).toContain('{Story: rung 1 of 10, club rules (no takebacks, no hints)}');
+  expect(await page.evaluate(() => window.__nc.pgn())).toContain('{Story: rung 1 of 13, club rules (no takebacks, no hints)}');
 
   // Resign by tap: it asks first, and a loss costs nothing but a retry.
   await page.click('#btn-resign');
   await page.click('#resign-confirm');
   await expect(page.locator('#sheet-over')).toHaveClass(/open/);
   await expect(page.locator('#over-title')).toHaveText('You lost');
-  await expect(page.locator('#over-stats')).toContainText('Rung 1 of 10 · club rules');
+  await expect(page.locator('#over-stats')).toContainText('Rung 1 of 13 · club rules');
   await expect(page.locator('#over-rematch')).toHaveText('Try again as Black');
   await expect(page.locator('#over-new')).toHaveText('The ladder');
   expect((await hook(page)).progress.beaten).toBeUndefined();
@@ -143,7 +143,7 @@ test('moving up: a win moves you up and introduces the next opponent; a draw or 
   await expect(page.locator('#story')).toHaveClass(/open/);
   await expect(page.locator('#story-scene')).not.toHaveClass(/open/); // the prologue was seen
   await expect(page.locator('#story-body button[data-rung]')).toHaveCount(1); // only Pip can be played
-  await expect(page.locator('#story-body .rung.locked')).toHaveCount(9);
+  await expect(page.locator('#story-body .rung.locked')).toHaveCount(12);
   await expect(page.locator('#story-play')).toContainText('Play Pip as White');
   await page.click('#story-play'); // nothing new to read: straight into the game
   await waitState(page, 'player');
@@ -178,7 +178,7 @@ test('moving up: a win moves you up and introduces the next opponent; a draw or 
   await expect(page.locator('#story-body [data-rung="rosa"]')).toHaveClass(/next/);
   await expect(page.locator('#story-body [data-rung="pip"]')).toHaveClass(/climbed/);
   await page.click('#story-body [data-rung="pip"]');
-  await expect(page.locator('#beat-kick')).toHaveText('Rung 1 of 10 · beaten');
+  await expect(page.locator('#beat-kick')).toHaveText('Rung 1 of 13 · beaten');
   await page.click('#beat-next');
   await waitState(page, 'player');
   expect((await hook(page)).game).toMatchObject({ opp: 'pip', color: 'w' });
@@ -188,7 +188,7 @@ test('moving up: a win moves you up and introduces the next opponent; a draw or 
   expect(p.beaten.pip.gid).toBe(first.id);
   expect(Object.keys(p.beaten)).toEqual(['pip']);
   expect((await records(page)).map((r) => [r.opp, r.res, r.story])).toEqual([['pip', 'win', true], ['rosa', 'draw', true], ['pip', 'win', true]]);
-  // Story games count in the records against the eight (Home's tick and nameplate).
+  // Story games count in the records against the eleven (Home's tick and nameplate).
   await page.click('#over-new');
   await page.click('#story [data-back]');
   await page.click('#btn-options');
@@ -262,10 +262,10 @@ test('progress is never lost: a game that ended before the ladder moved is settl
   await page.goto('./');
   await expect(page.locator('#home')).toHaveClass(/open/);
   await page.waitForFunction(() => window.__nc.story().progress.beaten);
-  expect((await hook(page)).progress.beaten).toEqual({ pip: { at: 5, gid: won.id } });
+  expect((await hook(page)).progress.beaten).toEqual({ pip: { at: 5, gid: won.id, ladder: RUNGS.length } });
   await page.reload();
   await expect(page.locator('#home')).toHaveClass(/open/);
-  expect((await hook(page)).progress.beaten).toEqual({ pip: { at: 5, gid: won.id } });
+  expect((await hook(page)).progress.beaten).toEqual({ pip: { at: 5, gid: won.id, ladder: RUNGS.length } });
   // Two tabs: a challenge card open in one keeps up with the other's games, and Home's Story tab behind it moves up.
   await page.click('#tab-story');
   await expect(page.locator('#story-scene')).not.toHaveClass(/open/);
@@ -282,11 +282,11 @@ test('progress is never lost: a game that ended before the ladder moved is settl
   await expect(page.locator('#beat-next')).toHaveText('Play as Black'); // what it would start now: colours alternate
   await expect(page.locator('#beat-facts')).toContainText('You play Black');
   await b.evaluate(() => window.__nc.endStory('win'));
-  await expect(page.locator('#beat-kick')).toHaveText('Rung 2 of 10 · beaten');
+  await expect(page.locator('#beat-kick')).toHaveText('Rung 2 of 13 · beaten');
   await page.click('#beat-skip'); // Not now
   await expect(page.locator('#play-label')).toHaveText('Play Marco as Black'); // colours alternate
   await expect(page.locator('#story-room .rung.next')).toHaveAttribute('data-rung', 'marco');
-  await expect(page.locator('#story-status')).toHaveText('2 of 10 rungs climbed.');
+  await expect(page.locator('#story-status')).toHaveText('2 of 13 rungs climbed.');
   expect(Object.keys((await hook(page)).progress.beaten)).toEqual(['pip', 'rosa']);
 });
 
@@ -314,7 +314,7 @@ test('club rules hold in a second tab, and against a save that asks for feedback
 test('the boss is Neutro at full strength: the arrival plays once, every search is level 8, and beating it completes the story', async ({ page }) => {
   test.setTimeout(180000);
   await page.addInitScript(watchWorkers);
-  const seeded = progress(9);
+  const seeded = progress(RUNGS.length - 1);
   seeded['neutrochess:v1:story'] = env({ ...JSON.parse(seeded['neutrochess:v1:story']).data, seen: { ...JSON.parse(seeded['neutrochess:v1:story']).data.seen, boss: undefined } });
   await seed(page, null, { ...SETTINGS(), ...seeded });
   await page.goto('./');
@@ -331,7 +331,7 @@ test('the boss is Neutro at full strength: the arrival plays once, every search 
   await page.click('#beat-next');
   await waitState(page, 'player');
   await expect(page.locator('html')).toHaveClass(/\bboss\b/);
-  await expect(page.locator('#opp-rating')).toHaveText('Rung 10 of 10 · 2700');
+  await expect(page.locator('#opp-rating')).toHaveText('Rung 13 of 13 · 2700');
   await move(page, 'e2', 'e4');
   await waitState(page, 'player'); // Neutro has replied
   await clubRules(page);
@@ -364,17 +364,17 @@ test('the boss is Neutro at full strength: the arrival plays once, every search 
   await expect(page.locator('#story')).toHaveClass(/open/);
   await expect(page.locator('#story-scene')).not.toHaveClass(/open/);
   await expect(page.locator('#story-body .ladder-status')).toHaveText('Every rung beaten. The top plate is yours.');
-  await expect(page.locator('#story-body .rung.climbed')).toHaveCount(10);
+  await expect(page.locator('#story-body .rung.climbed')).toHaveCount(13);
   await expect(page.locator('#story-play')).toContainText('Replay');
   expect((await hook(page)).progress.done).toBeTruthy();
   await page.reload();
   await expect(page.locator('#home')).toHaveClass(/open/); // the Story game is over: launch opens Home
   await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#next-story')).toBeHidden(); // nothing left to climb: no Story row in Up next
-  await expect(page.locator('#stats li').nth(1)).toHaveText('10/10Rungs');
+  await expect(page.locator('#stats li').nth(1)).toHaveText('13/13Rungs');
   await page.click('#tab-story');
   await expect(page.locator('#story-status')).toHaveText('Every rung beaten. The top plate is yours.');
-  await expect(page.locator('#story-climb li.done')).toHaveCount(10);
+  await expect(page.locator('#story-climb li.done')).toHaveCount(13);
   await page.click('#go-ladder');
   await expect(page.locator('#story')).toHaveClass(/open/);
   await expect(page.locator('#story-scene')).not.toHaveClass(/open/); // the finale is shown once
@@ -382,14 +382,14 @@ test('the boss is Neutro at full strength: the arrival plays once, every search 
 
 test('the captain and the champion play at their own Story settings, and only in Story', async ({ page }) => {
   await page.addInitScript(watchWorkers);
-  await seed(page, null, { ...SETTINGS(), ...progress(8, { last: 'w' }) });
+  await seed(page, null, { ...SETTINGS(), ...progress(RUNGS.findIndex((r) => r.id === 'emil'), { last: 'w' }) });
   await page.goto('./');
   await ladder(page);
   await expect(page.locator('#story-play')).toContainText('Play Emil as Black');
   await page.click('#story-play');
   await waitState(page, 'player'); // Emil (White) moved
   expect((await posts(page)).filter((p) => 'level' in p.opts).map((p) => p.opts.level)).toEqual(['champion']);
-  await expect(page.locator('#opp-rating')).toHaveText('Rung 9 of 10 · 2250');
+  await expect(page.locator('#opp-rating')).toHaveText('Rung 12 of 13 · 2250');
   await page.click('#btn-resign');
   await page.click('#resign-confirm');
   await page.click('#over-new');
@@ -398,10 +398,10 @@ test('the captain and the champion play at their own Story settings, and only in
   await move(page, 'd2', 'd4');
   await waitState(page, 'player');
   expect((await posts(page)).filter((p) => 'level' in p.opts).map((p) => p.opts.level)).toEqual(['champion', 'captain']);
-  // Home's line-up is still the eight.
+  // Home's line-up is still the eleven, without them.
   await page.click('#btn-options');
   await page.click('#opt-home');
-  await expect(page.locator('#opponents .opp-card')).toHaveCount(8);
+  await expect(page.locator('#opponents .opp-card')).toHaveCount(11);
 });
 
 for (const [name, w, h] of [['SE', 375, 667], ['393x852', 393, 852]]) {

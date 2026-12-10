@@ -26,8 +26,8 @@ test('every repertoire branch is reachable and legal from the initial position',
 });
 
 test('each opponent has a varied repertoire and a bounded French frequency', () => {
-  const rates = [5, 5, 5, 6, 19, 8, 10, 12, 21, 17];
-  for (const [i, level] of [1, 2, 3, 4, 5, 6, 7, 8, 'captain', 'champion'].entries()) {
+  const rates = [5, 5, 5, 6, 19, 8, 10, 12, 21, 17, 4, 24, 12];
+  for (const [i, level] of [1, 2, 3, 4, 5, 6, 7, 8, 'captain', 'champion', '5a', '5b', '5c'].entries()) {
     const replies = [];
     for (let n = 0; n < 1000; n++) {
       replies.push(openingMove(n, ['e2e4'], level, () => (n + 0.5) / 1000));
@@ -40,7 +40,7 @@ test('each opponent has a varied repertoire and a bounded French frequency', () 
 test('preparation expires per game, including on a long main line', () => {
   const key = Object.keys(REPLIES).sort((a, b) => b.length - a.length)[0];
   const line = [...key.match(/..../g), REPLIES[key]];
-  for (const [level, min, max] of [[1, 1, 2], [6, 7, 9], ['champion', 10, 14], [8, 12, 16]]) {
+  for (const [level, min, max] of [[1, 1, 2], [6, 7, 9], ['champion', 10, 14], [8, 12, 16], ['5a', 5, 8], ['5b', 6, 8], ['5c', 6, 9]]) {
     for (let game = 0; game < 20; game++) {
       for (let ply = 0; ply < 2 * min; ply++) assert.ok(openingMove(game, line.slice(0, ply), level, Math.random));
       assert.equal(openingMove(game, line.slice(0, 2 * max), level, Math.random), null);

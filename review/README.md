@@ -61,3 +61,9 @@ Everything here was produced by the tools in `tools/`; nothing in this folder sh
 01 first launch, 02 no game in progress, 03 everything in progress at once (a game, a Story game, a puzzle, a course drill), 04 the same scrolled to the end, 05 Computer, 06 Computer scrolled, 07 Two players, 08 Puzzles, 09 Puzzles scrolled, 10 Story (before: the ladder screen; after: Home's Story tab), 11 Courses (before: the Courses screen over Puzzles; after: Home's Courses tab), 12 one game in progress.
 
 The earlier sets (`home/`, `story/*-01-home-story-button.jpg`, `courses/*-01-*`) show Home as it was before §34.
+
+## Femi, Margit and Joon (`opponents/`)
+
+`tools/module-shots.mjs --only=-added --out=review/opponents` (DECISIONS.md#added): Chromium stills at 393×852 (iPhone 14 Pro), device scale 2, with its insets (`?debugsafe=59,34`), at the default text size and with large text (`393-large-*`, 28 pt). The returning player from `modules/` (records, six rungs climbed on the thirteen-rung ladder, so Margit is next).
+
+05 Computer with all eleven (Aiko chosen); 12–14 Computer with Femi, Margit and Joon chosen (each portrait and nameplate); 15 the Story tab (the long tables: the three plates around yours); 16 The Ladder, opened at your rung; 17 The Ladder scrolled to the front room; 18 a new rung's story card (Margit's introduction); 19 the Story tab for a player who had climbed past them before they joined (Aiko next; Femi, Margit and Joon open and marked New in the strip and on the ladder); 20 that player's one-time card, *Three new plates*.
