@@ -121,7 +121,7 @@ function softmaxPick(scored, temp) {
 
 // Style (§4): an aggressive player leans toward checks and moves next to the enemy king, a positional one away from
 // them, by up to 40 cp, among the moves the level was choosing between anyway.
-function pressure(pos, m) {
+export function pressure(pos, m) {
   const k = pos.kings[pos.side ^ 1], t = moveTo(m);
   pos.make(m);
   const check = pos.inCheck();

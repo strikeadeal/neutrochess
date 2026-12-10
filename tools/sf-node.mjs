@@ -7,12 +7,12 @@ import { Engine } from '../src/engine.js';
 const file = new URL('../src/stockfish/stockfish-19-lite-single.js', import.meta.url).pathname;
 const load = new Function('module', 'exports', 'require', '__filename', '__dirname', readFileSync(file, 'utf8'));
 
-// A new Stockfish and the Engine that drives it.
-export function nodeEngine() {
+// A new Stockfish and the Engine that drives it (an Engine class from another build of engine.js, if given).
+export function nodeEngine(EngineClass = Engine) {
   const module = { exports: {} };
   load(module, module.exports, createRequire(file), file, file.replace(/\/[^/]+$/, ''));
   const sf = module.exports();
-  const engine = new Engine((line) => sf.processCommand(line));
+  const engine = new EngineClass((line) => sf.processCommand(line));
   sf.listener = (line) => engine.line(line);
   return engine;
 }
