@@ -10,6 +10,8 @@ A chess game for iPhone that you install from Safari. Play eight computer oppone
 <img src="docs/result.jpg" width="180" alt="Result card after checkmate">
 </p>
 
+See [how the app works now](DECISIONS.md), the [original decision log](DECISIONS-HISTORY.md), [open verification checks](VERIFICATION.md) and [past verification runs](VERIFICATION-HISTORY.md).
+
 ## How to play
 
 - **Home** is where everything starts. A bar along the bottom has six places: **Home** and the five ways to play, **Computer**, **2 players** (Two players) and **Story** (games), then **Puzzles** and **Courses** (practice). Each is its own screen with its own set-up, and each setup screen has a brass button above the bar that says what it starts ("Play Marco as White", with "Move feedback off" under it).

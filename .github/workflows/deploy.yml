@@ -28,6 +28,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Decision and verification history and section links
+        run: node tools/check-doc-history.mjs
       - run: npm ci
       - name: Unit tests (rules, perft, engine, storage, a full game per level)
         run: npm test
