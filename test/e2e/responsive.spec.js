@@ -385,7 +385,8 @@ test('buttons work immediately after every Courses screen change', async ({ page
 // Nothing runs while Home sits idle: no animation or frame loop.
 function probeAttrs() {
   window.__a = []; window.__c = [];
-  document.addEventListener('click', (e) => window.__c.push({ el: e.target, at: e.timeStamp }), true);
+  // The next frame after a click: a rAF's task runs after that frame's style, layout and paint.
+  document.addEventListener('click', (e) => { const c = { el: e.target, at: e.timeStamp }; window.__c.push(c); requestAnimationFrame(() => setTimeout(() => { c.frame = performance.now(); })); }, true);
   addEventListener('DOMContentLoaded', () => {
     new MutationObserver((list) => {
       for (const r of list) window.__a.push({ el: r.target, attr: r.attributeName, at: performance.now() });
@@ -402,17 +403,17 @@ test('the first tap after opening Home or switching modules answers at once, and
   await waitState(page, 'player');
   await settled(page);
   await resetGap(page);
-  const steps = [], answers = [];
-  // ms from the click on `sel` to the first change of `attr` on `target` after it.
+  const steps = [], answers = [], frames = [];
+  // ms from the click on `sel` to the first change of `attr` on `target` after it, and to the frame that shows it.
   const tap = async (label, sel, target, attr) => {
     await page.click(sel, { timeout: 5000 });
-    const { ms } = await (await page.waitForFunction(([sel, target, attr]) => {
+    const { ms, frame } = await (await page.waitForFunction(([sel, target, attr]) => {
       const b = document.querySelector(sel), t = document.querySelector(target);
       const click = [...window.__c].reverse().find((c) => b.contains(c.el));
       const change = click && window.__a.find((c) => c.el === t && c.attr === attr && c.at >= click.at);
-      return change && { ms: change.at - click.at };
+      return change && click.frame && { ms: change.at - click.at, frame: click.frame - click.at };
     }, [sel, target, attr], { timeout: 3000 })).jsonValue();
-    answers.push(ms); steps.push(`${label} ${ms.toFixed(0)}`);
+    answers.push(ms); frames.push(frame); steps.push(`${label} ${ms.toFixed(0)}/${frame.toFixed(0)}`);
   };
   await page.click('#btn-options');
   await tap('Home', '#opt-home', '#home', 'class');
@@ -438,8 +439,8 @@ test('the first tap after opening Home or switching modules answers at once, and
   }
   const m = await metrics(page);
   const worstDelay = Math.max(...m.input.map((i) => i.delay));
-  console.log(`[${browserName}] module switches (ms): ${steps.join(', ')}`);
-  console.log(`[${browserName}] module switches: worst input delay ${worstDelay.toFixed(1)}ms, worst answer ${Math.max(...answers).toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
+  console.log(`[${browserName}] module switches (ms, answered/next frame): ${steps.join(', ')}`);
+  console.log(`[${browserName}] module switches: worst input delay ${worstDelay.toFixed(1)}ms, worst answer ${Math.max(...answers).toFixed(1)}ms, worst next frame ${Math.max(...frames).toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);
   expect(worstDelay).toBeLessThan(BUDGET);
   expect(Math.max(...answers)).toBeLessThan(BUDGET);
   expect(m.maxGap).toBeLessThan(GAP_BUDGET);

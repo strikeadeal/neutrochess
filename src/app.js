@@ -2003,9 +2003,9 @@ function openHome(focus = true, tab = null) {
   settleTurn();
   homeOpen = true;
   homeMode = tab || 'home';
+  $('home').querySelector('.screen-scroll').scrollTop = 0; // before the redraw, so it forces no layout
   renderHome();
   $('home').classList.add('open');
-  $('home').querySelector('.screen-scroll').scrollTop = 0;
   updateInert();
   if (focus) homeFocus().focus({ preventScroll: true });
   applyUpdateIfWaiting();
@@ -2246,6 +2246,7 @@ function renderResume() {
 // An open Home after another tab saved, or on return to the app (DECISIONS §25): only Home's rows are redrawn, so the
 // opponent, colour and module being chosen stay (a module redraws when it's chosen). Scrolled down, what you're reading
 // stays put while a row comes or goes above it; a focused row that goes away hands focus on to where opening Home puts it.
+// Every redraw of an open hub comes through here: Safari has no scroll anchoring to do it for us.
 function refreshResume() {
   if (homeMode !== 'home') return;
   const sc = $('home').querySelector('.screen-scroll'), f = document.activeElement;
@@ -2294,7 +2295,7 @@ function renderHub() {
     if (daily) dailyBoards();
     np.querySelector('.thumb').hidden = !daily; np.querySelector('.nc-face').hidden = !!daily;
     fillNext(np, pr.dailyDone ? 'Start a puzzle' : 'Puzzle of the day', pr.dailyDone ? `Puzzles · ${puzzleChoice()}` : daily ? `Puzzles · ${goalOf(daily)} · ${solverColour(daily)} to play` : 'Puzzles · A new one every day');
-    if (!puzzleSet && homeOpen) setTimeout(() => loadPuzzles().then(() => { if (homeOpen && homeMode === 'home' && puzzleSet) renderHub(); }), 300); // in the background
+    if (!puzzleSet && homeOpen) setTimeout(() => loadPuzzles().then(() => { if (homeOpen && puzzleSet) refreshResume(); }), 300); // in the background
   }
   const hc = !courseInProgress() && hubCourse(cd, now);
   nc.hidden = !hc;
@@ -2864,9 +2865,8 @@ function wire() {
   $('mode-pick').addEventListener('click', (e) => {
     const b = e.target.closest('[role="tab"]');
     if (!b) return;
-    const sc = $('home').querySelector('.screen-scroll');
+    $('home').querySelector('.screen-scroll').scrollTop = 0; // first, while layout is clean: after the redraw it would force one
     if (b.dataset.mode !== homeMode) { homeMode = b.dataset.mode; renderHome(); }
-    sc.scrollTop = 0;
   });
   // Home's Up next rows: what each would start is worked out again on the tap.
   $('next-story').addEventListener('click', storyGo);
@@ -2916,13 +2916,12 @@ function wire() {
   addEventListener('pageshow', (e) => { if (e.persisted) onVisible(); });
   addEventListener('storage', (e) => {
     if (e.key === store.key(saveKey()) && !drag && !promoPending) resync();
-    if (homeOpen && ['game', 'puzzle', 'story-game', 'course'].some((k) => e.key === store.key(k))) refreshResume(); // N3: the keys the cards read
+    if (homeOpen && ['game', 'puzzle', 'story-game', 'course', 'puzzles', 'story', 'courses', 'records'].some((k) => e.key === store.key(k))) refreshResume(); // N3: the keys Home's rows and progress read (§37)
     if (e.key === store.key('courses') || e.key === store.key('course')) { // another tab's progress, or its line
       if (subOpen === 'courses') renderCourses();
       if (homeOpen && homeMode === 'course') { renderCourseHome(); renderStart(); }
     }
     if (e.key === store.key('puzzles') && homeOpen && homeMode === 'puzzle') renderPuzzleHome(); // another tab's progress
-    if (homeOpen && homeMode === 'home' && ['puzzles', 'story', 'courses', 'records'].some((k) => e.key === store.key(k))) renderHub();
     if ((e.key === store.key('story') || e.key === store.key('story-game')) && !scene) {
       if (subOpen === 'story') renderLadder();
       if (homeOpen && homeMode === 'story') { renderStoryHome(); renderStart(); }

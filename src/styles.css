@@ -587,6 +587,7 @@ details.note p { margin: 0 0 4px; }
 
 /* The start button: always in reach, and it names what it starts. The fade above it shows the page goes on. */
 #home .screen-scroll, #story .screen-scroll { padding-bottom: 40px; }
+#home .screen-scroll { overflow-anchor: none; } /* Home keeps its place itself (refreshResume), as Safari, which has no scroll anchoring, needs */
 .home-foot { position: relative; margin-top: -36px; padding: 36px 16px calc(12px + var(--safe-b)); pointer-events: none; background: linear-gradient(180deg, rgba(24, 23, 21, 0), rgba(24, 23, 21, 0.85) 22px, #181715 36px); }
 #home .home-foot { padding-bottom: 10px; } /* the bar under it takes the home indicator's inset */
 .screen.open .home-foot .primary { pointer-events: auto; } /* only while its screen is open: not while it slides away over the game */
