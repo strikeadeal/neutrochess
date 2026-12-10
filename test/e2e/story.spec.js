@@ -286,7 +286,7 @@ test('progress is never lost: a game that ended before the ladder moved is settl
   await page.click('#beat-skip'); // Not now
   await expect(page.locator('#play-label')).toHaveText('Play Marco as Black'); // colours alternate
   await expect(page.locator('#story-room .rung.next')).toHaveAttribute('data-rung', 'marco');
-  await expect(page.locator('#story-status')).toHaveText('2 rungs climbed. Marco is next.');
+  await expect(page.locator('#story-status')).toHaveText('2 of 10 rungs climbed.');
   expect(Object.keys((await hook(page)).progress.beaten)).toEqual(['pip', 'rosa']);
 });
 

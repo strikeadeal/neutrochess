@@ -24,7 +24,7 @@ test('first launch: Home says what you can do, settings and records work before 
   await expect(page.locator('#resume')).toBeHidden(); // nothing in progress
   // §37: Home and the five modules are one bar of six at the foot; Home is chosen, and shows what's next and how far you've got.
   await expect(page.locator('#mode-pick')).toHaveAttribute('role', 'tablist');
-  await expect(page.locator('#mode-pick [role="tab"]')).toHaveText(['Home', 'Computer', 'Two players', 'Story', 'Puzzles', 'Courses']);
+  await expect(page.locator('#mode-pick [role="tab"]')).toHaveText(['Home', 'Computer', '2 players', 'Story', 'Puzzles', 'Courses']);
   for (const tab of await page.locator('#mode-pick [role="tab"]').all()) await expect(tab).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('tablist', { name: 'Home and the ways to play' }).getByRole('tab')).toHaveCount(6);
   await expect(page.locator('.home-head .tool')).toHaveText(['Records', 'Settings']); // the header holds only the two tools
@@ -44,19 +44,19 @@ test('first launch: Home says what you can do, settings and records work before 
   for (const c of await page.locator('#opponents .opp-card').all()) await expect(c).toBeInViewport();
   await expect(page.locator('.opp-card[aria-checked="true"]')).toHaveText('Pip');
   await expect(page.locator('#plate-name')).toHaveText('Pip');
-  await expect(page.locator('#plate-rec')).toHaveText('Not played yet');
+  await expect(page.locator('#plate-rec')).toHaveText('You haven’t played yet');
   await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Pip as White. Move feedback off.');
   await expect(page.locator('#play')).toBeInViewport();
   // Choosing changes what Play says, at once.
   await page.locator('.opp-card', { hasText: 'Tomasz' }).click();
   await expect(page.locator('#plate-name')).toHaveText('Tomasz');
   await expect(page.locator('#plate-level')).toHaveText('Level 5 · 1100');
-  await expect(page.locator('#plate-pips i.on')).toHaveCount(5);
+  await expect(page.locator('#opp-plate .pips')).toHaveCount(0); // the level once, in words: no meter beside the record (§38)
   await page.locator('#color-pick button', { hasText: 'Random' }).click();
   await page.locator('#home-feedback').check();
   await expect(page.locator('#play-label')).toHaveText('Play Tomasz with a random colour');
   await expect(page.locator('#play-sub')).toHaveText('Move feedback on');
-  await expect(page.locator('#tab-solo .seat-art svg')).toHaveCount(1); // the bar's Computer shows who you picked
+  await expect(page.locator('#tab-solo .seat-art .glyph')).toHaveCount(1); // the bar's glyphs are line drawings in the text's colour (§38)
 
   // Settings, before any game, from Home's header.
   await page.click('#tab-home');
@@ -124,7 +124,7 @@ test('choices saved before the redesign carry over: the tab, names, colour, oppo
   await expect(page.locator('#home-turn')).not.toBeChecked();
   await expect(page.locator('#duo-h2h')).toHaveText('Alice 1 · Bob 0 · 0 draws');
   await expect(page.locator('#home-fb-row')).toBeHidden(); // no move feedback between two people
-  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Alice v Bob. Alice plays Black · the board stays put.');
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Alice v Bob. Bob moves first as White.');
   await page.click('#tab-solo');
   await expect(page.locator('.opp-card[aria-checked="true"]')).toHaveText('Aiko');
   await expect(page.locator('#solo-setup #color-pick [aria-checked="true"]')).toHaveText('Black'); // one colour choice, as before
@@ -600,7 +600,7 @@ for (const how of ['touch', 'voiceover']) for (const reduced of [false, true]) {
     await page.fill('#name-1', 'Ada');
     await page.fill('#name-2', 'Ben');
     await act('#color-pick [data-color="w"]');
-    await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Ada v Ben. Ada plays White · the board turns.');
+    await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Ada v Ben. Ada moves first as White.');
     await act('#play');
     await act('#abandon-confirm'); // the game against Neutro was in progress
     await play('e2', 'e4');

@@ -1,0 +1,212 @@
+// The design review (Design Review.md, DECISIONS §38): each action says what it does before you tap it. Its "checks
+// for a revision" are the first three tests; the rest are its other findings.
+import { test, expect } from '@playwright/test';
+import { seed, savedGame, duoGame, waitState } from './helpers.js';
+import { COURSES } from '../../src/course.js';
+import { RUNGS } from '../../src/story.js';
+
+const env = (data, schema = 1) => JSON.stringify({ schema, rev: 1, tab: 'seed', at: 0, data });
+const SET = (extra = {}) => ({ 'neutrochess:v1:settings': env({ sound: false, ...extra }) });
+const onBoard = (page) => expect(page.locator('#home')).not.toHaveClass(/open/);
+const homeQuietly = async (page) => { await page.click('#btn-options'); await page.click('#opt-home'); await expect(page.locator('#home')).toHaveClass(/open/); };
+const stored = (page, k = 'game') => page.evaluate((key) => (JSON.parse(localStorage.getItem(`neutrochess:v1:${key}`) || 'null') || {}).data, k);
+const big = (page) => page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html{font-size:28px!important}'; document.head.append(s); }));
+
+test('a game in progress: Home\'s button continues it and New game is its own row, each named before the tap', async ({ page }) => {
+  await seed(page, savedGame({ id: 'g-aiko', opp: 'aiko', color: 'b', chose: 'b', feedback: true, moves: ['e2e4', 'e7e5', 'g1f3'] }), SET({ opp: 'aiko', color: 'b', feedback: true }));
+  await page.goto('./');
+  await waitState(page, 'player'); // a game in progress opens on the board
+  await homeQuietly(page);
+  // The button and the game's row say the same thing; the new game says whom, how and that it's new.
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Continue against Aiko. Move 2 · Your move.');
+  await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', 'Continue your game against Aiko. Move 2 · Your move.');
+  await expect(page.locator('#next-game')).toHaveAttribute('aria-label', 'New game against Aiko. Computer · as Black · Move feedback on.');
+  await expect(page.locator('#up-next .next-card:not([hidden])').first()).toHaveId('next-game');
+  // Continue: 1 tap, the same game.
+  await page.click('#play');
+  await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Aiko');
+  expect(await stored(page)).toMatchObject({ id: 'g-aiko', moves: ['e2e4', 'e7e5', 'g1f3'] });
+  // New game: 1 tap and the confirmation that names what goes; Cancel keeps the game, and Home.
+  await homeQuietly(page);
+  await page.click('#next-game');
+  await expect(page.locator('#sheet-abandon')).toHaveClass(/open/);
+  await expect(page.locator('#abandon-title')).toHaveText('Start a new game?');
+  await page.locator('#sheet-abandon [data-close]').click();
+  await expect(page.locator('#home')).toHaveClass(/open/);
+  expect((await stored(page)).id).toBe('g-aiko');
+  await page.click('#next-game'); await page.click('#abandon-confirm');
+  await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Aiko');
+  const fresh = await stored(page);
+  expect(fresh.id).not.toBe('g-aiko');
+  expect(fresh).toMatchObject({ opp: 'aiko', chose: 'b', feedback: true });
+  // Finished: Home's button is your last computer set-up again, and the row goes.
+  await waitState(page, ['player', 'thinking', 'waiting']);
+  await page.click('#btn-resign'); await page.click('#resign-confirm');
+  await expect(page.locator('#sheet-over')).toHaveClass(/open/);
+  await page.keyboard.press('Escape');
+  await homeQuietly(page);
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Aiko as Black. Move feedback on.');
+  await expect(page.locator('#next-game')).toBeHidden();
+});
+
+test('a two-player game in progress: Home\'s button continues it, named by the players', async ({ page }) => {
+  await seed(page, duoGame({ players: { w: 'Ada', b: 'Ben' }, moves: ['e2e4'] }), SET({ names: ['Ada', 'Ben'], opp: 'rosa', color: 'w' }));
+  await page.goto('./');
+  await waitState(page, 'player');
+  await homeQuietly(page);
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Continue Ada v Ben. Move 1 · Ben to move.');
+  await expect(page.locator('#next-game .rc-title')).toHaveText('New game against Rosa'); // your last computer set-up
+  await page.click('#play');
+  await onBoard(page);
+  expect(await stored(page)).toMatchObject({ mode: 'duo', moves: ['e2e4'] });
+});
+
+test('today\'s puzzle done and another unfinished: Continue names that puzzle, whatever the next puzzle\'s settings', async ({ page }) => {
+  const d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const P = { id: 'Pkr3J', fen: '1r4k1/r4ppp/BR3b2/8/b4NP1/7P/5P2/2R3K1 b - - 0 28', line: ['b8b6', 'c1c8', 'f6d8', 'c8d8', 'a4e8', 'd8e8'], rating: 1418, themes: ['backRankMate', 'mate', 'mateIn3', 'middlegame'] };
+  await seed(page, null, { ...SET({ pdiff: 'normal' }),
+    'neutrochess:v1:puzzles': env({ att: { x1: [1, 1, 1200] }, daily: { [today]: 1 } }),
+    'neutrochess:v1:puzzle': env({ id: 'pz-left', mode: 'puzzle', color: 'w', fen: P.fen, moves: ['b8b6'], result: null, hints: 0, undos: 0, startedAt: 0, endedAt: null,
+      pz: { id: P.id, line: P.line, rating: P.rating, themes: P.themes, open: null, daily: null, rated: true, help: 0, failed: false, done: null, shown: false, delta: null, streak: 0, fb: null } }) });
+  await page.goto('./');
+  await expect(page.locator('#continue-puzzle .rc-meta')).toHaveText('Rated 1418 · White to play'); // Home's row
+  await page.click('#tab-puzzle');
+  await expect(page.locator('#pz-daily-sub')).toHaveText(/^Done today/); // the daily row keeps its own state
+  await expect(page.locator('#pz-next-head')).toHaveText('Next puzzle');
+  await expect(page.locator('#pz-next-head + .pz-theme #pz-theme')).toHaveCount(1); // the heading is over the settings
+  const named = 'Continue the puzzle. Rated 1418 · White to play.';
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', named);
+  await page.locator('#diff-pick button', { hasText: 'Harder' }).click();
+  await page.selectOption('#pz-theme', 'fork');
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', named); // the settings are the next puzzle's
+  await page.click('#play');
+  await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Puzzle');
+  expect(await stored(page, 'puzzle')).toMatchObject({ id: 'pz-left', fen: P.fen, pz: { id: P.id, rating: 1418 } }); // the position it named
+  expect(await stored(page, 'settings')).toMatchObject({ pdiff: 'harder', ptheme: 'fork' });
+});
+
+// Courses: the Scotch Gambit and the Italian, each finished before its three new lines (§36), with three due (the
+// review's screen); the London finished with nothing due; the Caro-Kann with one due.
+const ago = Date.now() - 864e5;
+const learnt = (due) => ({ learnt: 1, box: 1, due, done: 1, drills: 1, misses: 0, at: 1 });
+const lines = {};
+for (const [id, n, due] of [['scotch', 3, 1], ['italian', 'first', 2], ['london', 6, 9e12], ['caro', 1, ago]]) {
+  const c = COURSES.find((x) => x.id === id);
+  for (const l of n === 'first' ? c.lines.filter((x) => !x.added) : c.lines.slice(0, n)) lines[`${id}/${l.id}`] = learnt(due);
+}
+for (const large of [false, true]) {
+  test(`Courses: every row with work due shows its count at the same edge, and the button names its course${large ? ' (large text)' : ''}`, async ({ page }) => {
+    await seed(page, null, { ...SET(), 'neutrochess:v1:courses': env({ lines }) });
+    if (large) await big(page);
+    await page.goto('./');
+    await page.click('#tab-courses');
+    await expect(page.locator('#course-status')).toHaveText('7 lines due across all courses.');
+    const row = (id) => page.locator(`[data-course="${id}"]`);
+    for (const [id, n, prog] of [['scotch', 3, 'Complete · 3 lines added · 3 due'], ['italian', 3, 'Complete · 3 lines added · 3 due'], ['caro', 1, '1 of 6 lines learnt · 1 due']]) {
+      await expect(row(id).locator('.rung-next')).toHaveText(`${n} due`);
+      await expect(row(id).locator('.rung-won')).toHaveCount(0); // work due outranks a finished course's check
+      await expect(row(id)).not.toHaveClass(/climbed/);
+      await expect(row(id).locator('.cr-prog')).toHaveText(prog);
+    }
+    await expect(row('london').locator('.rung-won')).toHaveCount(1); // finished, nothing due: the check, and Complete
+    await expect(row('london')).toHaveClass(/climbed/);
+    await expect(row('london').locator('.cr-prog')).toHaveText('Complete');
+    // One edge: the counts' right sides line up (to the pixel), down the whole list.
+    const rights = await page.locator('#course-setup .rung-next').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().right)));
+    expect(rights).toHaveLength(3);
+    expect(new Set(rights).size).toBe(1);
+    // The button's scope: the most overdue course, by name; the headline's total is every course's.
+    await expect(page.locator('#play-label')).toHaveText('Drill 3 Scotch Gambit lines');
+    await expect(page.locator('#play-sub')).toHaveText('Due for a drill · most overdue first');
+    // The last row clears the footer, title, status and tap area, scrolled to the end.
+    await page.locator('#home .screen-scroll').evaluate((e) => { e.scrollTop = e.scrollHeight; });
+    const last = page.locator('#course-setup .course-row').last();
+    const [r, foot] = await Promise.all([last.boundingBox(), page.locator('#home .home-foot').boundingBox()]);
+    expect(r.y + r.height).toBeLessThanOrEqual(foot.y);
+    await last.click(); // the topmost thing at its centre: opens it
+    await expect(page.locator('#courses')).toHaveClass(/open/);
+  });
+}
+
+test('Computer: the tick has a key, the record says whose, and the level is said once', async ({ page }) => {
+  await seed(page, null, { ...SET({ opp: 'pip' }), 'neutrochess:v1:records': env({ games: { r1: { opp: 'pip', res: 'win', color: 'w', plies: 40, at: 1 }, r2: { opp: 'pip', res: 'loss', color: 'w', plies: 40, at: 2 } } }) });
+  await page.goto('./');
+  await page.click('#tab-solo');
+  await expect(page.locator('#lineup-key')).toBeVisible();
+  await expect(page.locator('#lineup-key')).toHaveText('Beaten: 1 of 8');
+  await expect(page.locator('#lineup-key .won')).toBeVisible(); // the same tick as on the portraits
+  await expect(page.locator('.opp-card[data-opp="pip"]')).toHaveAttribute('aria-label', /^Pip, level 1 of 8, rating about \d+\. Beaten\. /);
+  await expect(page.locator('#plate-rec')).toHaveText('Your record: 1 win · 1 loss');
+  await expect(page.locator('#plate-level')).toHaveText(/^Level 1 · /);
+  await expect(page.locator('#opp-plate .pips')).toHaveCount(0);
+  await page.locator('.opp-card', { hasText: 'Rosa' }).click();
+  await expect(page.locator('#plate-rec')).toHaveText('You haven’t played yet');
+});
+
+test('Computer, none beaten yet: no key for a tick that isn\'t there', async ({ page }) => {
+  await seed(page, null, SET());
+  await page.goto('./');
+  await page.click('#tab-solo');
+  await expect(page.locator('#lineup-key')).toBeHidden();
+});
+
+test('Story: the heading is progress, the strip singles no one out, the rung and the button name who\'s next', async ({ page }) => {
+  const beaten = {}, seen = { prologue: 1 }; // two rungs beaten, every scene up to the third seen
+  RUNGS.forEach((r, i) => { if (i <= 2) { seen[`intro:${r.id}`] = 1; seen[`ch:${r.ch}`] = 1; } if (i < 2) { beaten[r.id] = { at: i + 1, gid: `seed-${r.id}` }; seen[`onward:${r.id}`] = 1; } });
+  await seed(page, null, { ...SET(), 'neutrochess:v1:story': env({ beaten, seen, last: 'b' }) });
+  await page.goto('./');
+  await page.click('#tab-story');
+  await expect(page.locator('#story-status')).toHaveText('2 of 10 rungs climbed.');
+  await expect(page.locator('#story-climb li.done')).toHaveCount(2);
+  await expect(page.locator('#story-climb li.next')).toHaveCount(0);
+  const sizes = await page.locator('#story-climb .avatar').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
+  expect(new Set(sizes).size).toBe(1); // ten portraits, one size
+  await expect(page.locator('#story-room .rung-next')).toHaveText('Next');
+  await expect(page.locator('#play-label')).toHaveText('Play Marco as White');
+});
+
+test('Two players: who moves first, under the button and for an imported position; the note names accuracy', async ({ page }) => {
+  await seed(page, null, SET({ names: ['Ada', 'Ben'], color: 'b' }));
+  await page.goto('./');
+  await page.click('#tab-duo');
+  await expect(page.locator('#play-sub')).toHaveText('Ben moves first as White');
+  await page.locator('#color-pick button', { hasText: 'White' }).click();
+  await expect(page.locator('#play-sub')).toHaveText('Ada moves first as White');
+  await page.locator('#color-pick button', { hasText: 'Random' }).click();
+  await expect(page.locator('#play-sub')).toHaveText('Colours drawn at random');
+  await expect(page.locator('#duo-setup .note')).toContainText('accuracy score');
+  await page.locator('#color-pick button', { hasText: 'Black' }).click(); // Ada plays Black
+  await expect(page.locator('#go-import')).toHaveText(/^Import a position/);
+  await expect(page.locator('#go-import')).toContainText('FEN or a PGN');
+  await expect(page.locator('#go-import .chev')).toHaveCount(1); // a row that opens something, as The Ladder's is
+  await page.click('#go-import');
+  await expect(page.locator('#import-title')).toHaveText('Import a position');
+  await page.fill('#import-text', 'r3k2r/ppp2ppp/2n5/3qp3/8/2N5/PPP2PPP/R2QK2R b KQkq - 3 9');
+  await expect(page.locator('#import-note')).toHaveText('Ada moves first, as Black, at move 9.');
+  await page.fill('#import-text', 'r3k2r/ppp2ppp/2n5/3qp3/8/2N5/PPP2PPP/R2QK2R w KQkq - 3 9');
+  await expect(page.locator('#import-note')).toHaveText('Ben moves first, as White, at move 9.');
+});
+
+for (const large of [false, true]) {
+  test(`the bar: six line glyphs in the text's colour, one brass tab, every name on one line${large ? ' (large text)' : ''}`, async ({ page }) => {
+    await seed(page, null, SET());
+    if (large) await big(page);
+    await page.goto('./');
+    for (const id of ['home', 'solo', 'duo', 'story', 'puzzle', 'courses']) {
+      await page.click(`#tab-${id}`);
+      const tabs = await page.locator('#mode-pick [role="tab"]').evaluateAll((els) => els.map((t) => {
+        const name = t.querySelector('.seat-name'), art = t.querySelector('.seat-art');
+        return { on: t.getAttribute('aria-selected') === 'true', colour: getComputedStyle(t).color, glyph: getComputedStyle(art.querySelector('.glyph')).stroke,
+          only: art.children.length === 1 && art.firstElementChild.matches('svg.glyph'), lines: Math.round(name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight)) };
+      }));
+      expect(tabs.filter((t) => t.on)).toHaveLength(1);
+      for (const t of tabs) {
+        expect(t.only).toBe(true); // no portrait, no piece art, no coloured star
+        expect(t.glyph).toBe(t.colour); // the glyph is the name's colour: brass when chosen, dim when not
+        expect(t.lines).toBe(1);
+      }
+      expect(new Set(tabs.filter((t) => !t.on).map((t) => t.colour)).size).toBe(1);
+    }
+    await expect(page.locator('#tab-duo .seat-name')).toHaveText('2 players');
+  });
+}

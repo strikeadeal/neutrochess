@@ -1945,6 +1945,8 @@ The cost §23 counted is real and accepted: the bar (56 pt plus the 34 pt home i
 
 **A bar of six at the foot of Home: Home, Computer, Two players, Story, Puzzles, Courses.** It's one tablist: tap, or arrow keys with selection following focus, as §34's tabs did. Each item is its picture and its name: a house; the chosen opponent's portrait (it shows who you'll play, as §23's seat did); two kings; the ladder; a knight with a star; the book. The chosen item's name and glyph are brass, and its portrait ringed in brass, like the game's action bar marks a pressed button.
 
+(§38 replaced the portrait and the knight with line glyphs in the text's colour, and the bar's label "Two players" with "2 players".)
+
 - **Six, not five.** Home has to be a place you can go back to, and the five modes are peers; merging Computer and Two players into one "Play" item would make one of the five a sub-choice again (the §34 problem). Six items at 393 pt are 65 pt each; "Two players" takes two lines.
 - **Records and Settings stay in Home's header,** labelled as now (and in Options during a game). They're not ways to play, and a seventh or eighth item would shrink every item below a comfortable width.
 - **The bar's text doesn't grow with large text,** like iOS's own tab bars and the game's action bar (§23): six items can't hold 28 pt labels. Everything above it grows. VoiceOver reads each item's full name ("Computer, Aiko", "Story", "Home") and its position ("tab, 2 of 6").
@@ -2091,3 +2093,64 @@ Counted as in §23 and §34: "from Home" starts on Home (the hub, after this cha
 
   Neither build meets 100 ms everywhere under this squeeze, which roughly emulates a much slower device than an A16 (VERIFICATION.md, "Checked in real WebKit"); how much slower isn't measured. This build is as fast as `main` or faster at every step. The slow cases are the same in both: a full screen sliding in, and one stall of 0.3–0.6 s per run, at a different step each time, which VERIFICATION has recorded before for squeezed WebKit. On GitHub, WebKit runs unsqueezed with a 1 s dead-button limit, as for every timing test in `responsive.spec.js`.
 - **Idle Home** requests no animation frame and runs no animation over a second.
+
+## 38. The design review: every action says what it does
+
+- **Asked for:** fix the issues in `Design Review.md` (Steve Logan's review of six iPhone screenshots of §37's build). Its first finding is the one that matters most: with a game in progress against Aiko, Home's big brass button said "Play Aiko as Black" and started a *new* game, behind a confirmation, while the outlined row above it continued the old one. Puzzles and Courses had the same fault in smaller ways (a button described by settings it doesn't use; a check where work was due), and four more screens had cues competing at the point of choice.
+
+The rule taken from the review: **a control's words describe what it does, at the moment you can tap it.** Nothing new is stored; no setting or save key changes.
+
+### Fix first
+
+| Where | Was | Now |
+|---|---|---|
+| **Home, a game in progress** | The button: "Play Aiko as Black · Move feedback on" (a new game, after the "Start a new game?" sheet). The row: "You v Aiko · Your game · Move 21 · Your move". | The button continues: **"Continue against Aiko · Move 21 · Your move"**, the row's own words (two players: "Continue Steve v Bob · Move 9 · Bob to move"). A new game is its own row, first in Up next: **"New game against Aiko · Computer · as Black · Move feedback on"**, with Aiko's portrait. It still asks before replacing the game. With nothing in progress the row goes and the button replays your last set-up, as before. |
+| **Puzzles, a puzzle in progress** | "Continue the puzzle · Harder · any theme": the sub followed the Difficulty and Theme controls, which only choose the *next* puzzle. | **"Continue the puzzle · Rated 1418 · White to play"**, as Home's row names it, whatever the controls say. Theme and Difficulty sit under a **Next puzzle** heading. Puzzle of the day keeps its own "Done today". |
+| **Courses** | The right edge showed "1 due" on some rows and a check on others; the Italian and the Scotch Gambit, each with three due, had the check (§36 keeps a finished course's check after lines are added). The headline said "14 lines due for a drill." while the button said "Drill 3 due lines". | **Every row with work due shows its count at the right edge**; the check (and the brass edge) only shows when nothing is due. A course finished before its new lines says so in its detail: **"Complete · 3 lines added · 3 due"**. The headline: **"14 lines due across all courses."** The button names its scope: **"Drill 3 Scotch Gambit lines · Due for a drill · most overdue first"**, on Home's Up next row too. |
+
+**"Continue", not the review's "Resume".** The review suggests "Resume game against Aiko". The app's word for going back to something is already "Continue" everywhere: the game's row, "Continue the puzzle", Story's "Continue against Ines", a course's "Continue · Giuoco Piano". The button uses it too, so the button and the row it repeats read the same.
+
+**Where the new game went.** Not under the button as a second button: two brass buttons is the original problem again. Not in the abandon sheet only: replaying your last set-up has to stay one tap from Home (§37). Up next is where Home already lists "things you can start", one row per module, so the computer game joins it while it has a game to replace. It's first because it's the one the button used to start.
+
+### Reduce noise at the point of choice
+
+- **Computer.** The beaten ticks stay on the portraits and get a **key under the line-up: "✓ Beaten: 7 of 8"**, shown once you've beaten someone. The ring and the brass name stay the only selection cue. The six lit squares (the level, already printed as "Level 6 · 1500") are gone from the plate, and the record is **"Your record: 7 wins · 38 losses"**. Each portrait's VoiceOver label says "Beaten." too.
+- **Story.** The heading is progress alone, **"6 of 10 rungs climbed."** (on the Ladder too). The strip no longer singles out the next rung: beaten portraits ringed in brass, the rest greyed, all one size. Ines is named by her plate ("Next") and the button ("Play Ines as White"), which the review asked to keep.
+- **Two players.** Under the button: **"Bob moves first as White"** (Steve plays Black), "Steve moves first as White", or "Colours drawn at random". "The board turns" went: the toggle above says it. The note names the measure: "after the game each gets an accuracy score". For an imported position the sheet works out who moves first from the position: **"Steve moves first, as Black, at move 9."**
+- **Import a position.** "Start from a position" looked like a caption. It's now **"Import a position · Paste a FEN or a PGN game"** with the chevron The Ladder's row has, in Computer and Two players, and the sheet's title matches. (§26's name for the feature is unchanged in the code and older sections.)
+
+### The bar
+
+Six **line glyphs in the text's colour**: a house, a monitor (Computer), two people (2 players), the ladder, a jigsaw piece (Puzzles), the book. Before, Computer showed the chosen opponent's coloured portrait and Puzzles a knight with a green star, both bright even when not chosen, competing with the brass that marks the chosen tab. Now the chosen tab is the only coloured one (brass name and glyph, brass bar on its top edge) and the other five are the same dim grey.
+
+**"2 players"**, not "Two players", in the bar only: it fits on one line at 65 pt per item. The module's own title, back buttons ("Two players"), Records and the README keep the words. The review asks to check larger text before adopting it: the bar's text is fixed at 11 px (§37, as iOS tab bars), so large text doesn't change it; the test checks every name is one line at normal and at 28 px root text.
+
+The chosen opponent's portrait in the bar (§37: "it shows who you'll play") is the cost. Computer's own screen shows it, ringed, first thing.
+
+### Tap counts
+
+| Path | Before (§37) | After |
+|---|---|---|
+| Resume the game in progress, from Home | 1 (its row) | 1 (its row, or Home's button) |
+| Replay your last computer set-up, nothing in progress | 1 (Home's button) | 1 |
+| Replay your last computer set-up over a game in progress | 1 + "New game" in the sheet (Home's button) | 1 + "New game" in the sheet (the New game row) |
+| Continue a puzzle in progress | 1 from Home (its row); 1 in Puzzles (the button) | 1; 1 |
+| Drill what's due | 1 from Home (Up next); 1 in Courses (the button) | 1; 1 |
+| Import a position | 2 and the paste from Computer or Two players | 2 and the paste |
+
+No path got longer. `design-review.spec.js` walks the changed ones.
+
+### Alternatives rejected
+
+- **Two buttons in the footer** (Continue and New game side by side). Two big brass targets with the same opponent's name is the confusion the review found, and two buttons don't fit at large text.
+- **Keeping "Play Aiko as Black" on the button and making the confirmation clearer.** The review's point is that the most prominent control should be the likely intent; with a game half-played, that's continuing it.
+- **Hiding the beaten ticks on Computer.** They're the only at-a-glance record of who you've beaten. A key keeps them and says what they mean.
+- **Moving beaten status into the plate instead of a key** (the review's other option). The plate is one opponent; the key explains all seven ticks at once. The plate's record already implies it ("Your record: 7 wins").
+- **A smaller next portrait in Story's strip, still ringed.** Still a fourth cue; the review asked for progress alone.
+
+### Checks (the review's, and how they're done)
+
+- **Resume the move-21 game from Home, then start a new one:** `design-review.spec.js` checks the button's and the row's labels name what each does, continues the same saved game, then starts a new one through the sheet (Cancel keeps the old one), and that the button reverts when the game ends.
+- **Today's puzzle done, another unfinished, change difficulty and resume:** the button's description stays "Rated 1418 · White to play" through a difficulty and theme change, and the puzzle that opens is the saved one.
+- **Scan one edge for every course with work due:** the counts' right edges are equal to the pixel for every row with lines due, and no row with work due has a check.
+- **The last course row clears the footer at normal and enlarged text:** scrolled to the end, the last row's bottom is above the pinned button's top, and a tap at its centre opens it, at 16 and 28 px root text.

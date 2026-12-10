@@ -451,8 +451,9 @@ svg { display: block; }
 .mod-title { margin: 12px 4px 12px; font: 700 min(1.6em, 40px)/1.15 var(--serif); letter-spacing: -0.01em; }
 
 /* The bar (§37): Home and the five modules, on the game's own key bar. Its text is fixed, as iOS's tab bars and the game's
-   bar are: six names can't grow with large text and still fit; VoiceOver reads each in full. The chosen one is brass
-   (name, glyph, the portrait's ring) with a brass bar on its top edge: shape as well as colour. */
+   bar are: six names can't grow with large text and still fit; VoiceOver reads each in full. Six line glyphs in the text's
+   colour (design review, §38: no portrait or coloured star to compete); the chosen one is brass, name and glyph, with a
+   brass bar on its top edge: shape as well as colour. */
 .tabbar { flex: none; position: relative; padding: 0 var(--safe-r) var(--safe-b) var(--safe-l); background: var(--bar); border-top: 1px solid var(--hair); }
 #mode-pick { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
 #mode-pick [role="tab"] { position: relative; min-width: 0; min-height: 56px; padding: 7px 1px 6px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; color: var(--text-dim); font-size: 11px; font-weight: 650; line-height: 1.1; text-align: center; }
@@ -460,14 +461,8 @@ svg { display: block; }
 #mode-pick [role="tab"]:focus-visible { outline-offset: -3px; }
 #mode-pick [aria-selected="true"] { color: var(--accent); }
 #mode-pick [aria-selected="true"]::before { content: ""; position: absolute; top: -1px; left: 26%; right: 26%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
-#mode-pick [aria-selected="false"] .seat-art { opacity: 0.7; }
 .seat-art { flex: none; display: flex; align-items: center; justify-content: center; height: 28px; }
-#seat-opp svg { display: block; width: 26px; height: 26px; border-radius: 50%; overflow: hidden; }
-#tab-solo[aria-selected="true"] #seat-opp svg { outline: 2px solid var(--accent); outline-offset: 1px; }
 .seat-art .glyph { width: 26px; height: 26px; }
-.seat-art .pc-ico { width: 26px; height: 26px; }
-#mode-pick .kdot { width: 16px; height: 16px; margin: 0 0 0 -9px; align-self: flex-end; }
-#mode-pick .kdot svg { width: 11px; height: 11px; }
 .glyph { display: block; width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .pc-ico { display: block; width: 28px; height: 36px; background-position: 50% 30%; background-size: 150% auto; background-repeat: no-repeat; }
 .pc-ico + .pc-ico { margin-left: -8px; }
@@ -476,10 +471,11 @@ svg { display: block; }
 
 /* Story and Courses on Home (§34): where you are, then the plates or the courses, as on their own screens */
 #story-setup .room .rec-head { margin-top: 14px; }
-#course-setup .rec-head { margin: 14px 4px 6px; font-size: 0.82em; font-family: inherit; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-dim); }
+#course-setup .rec-head, #pz-next-head { margin: 14px 4px 6px; font-size: 0.82em; font-family: inherit; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-dim); }
 #go-ladder { margin-top: 10px; }
-/* Story's hero (§37): the climb as ten portraits, Pip to Neutro, a gap at each room's door. Beaten: a brass ring; next:
-   larger, in a heavier ring; still ahead: greyed (Neutro's ring is the back room's cool steel). */
+/* Story's hero (§37): the climb as ten portraits, Pip to Neutro, a gap at each room's door. Progress only (design
+   review): beaten, a brass ring; the rest greyed, the next one too, since its plate and the button name it (Neutro's
+   ring is the back room's cool steel). */
 .climb { list-style: none; margin: 14px 0 8px; padding: 0 2px; display: flex; align-items: center; }
 .climb li { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; }
 .climb li.door { margin-left: 12px; }
@@ -487,7 +483,6 @@ svg { display: block; }
 .climb .done .avatar { box-shadow: 0 0 0 1.5px #1b1a17, 0 0 0 3px var(--accent); }
 .climb .ahead .avatar { filter: grayscale(1) brightness(0.55); }
 .climb .ahead.boss .avatar { box-shadow: 0 0 0 1.5px #1b1a17, 0 0 0 3px #6d8197; }
-.climb .next .avatar { --av: 38px; box-shadow: 0 0 0 2px #1b1a17, 0 0 0 4.5px var(--accent), 0 4px 12px rgba(0, 0, 0, 0.5); }
 
 /* Computer: all eight opponents at a glance, in order of strength; the chosen one sits on a brass plate */
 .lineup { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(4.4em, 76px, 23%), 1fr)); gap: 4px; } /* four across (4 x 2); fewer with large text */
@@ -502,6 +497,9 @@ svg { display: block; }
 .won { display: none; position: absolute; right: -5px; bottom: -1px; width: 17px; height: 17px; border-radius: 50%; background: #2a2925; box-shadow: 0 0 0 1.5px #7fdc8f; }
 .won::after { content: ""; display: block; width: 4px; height: 8px; margin: 2.5px auto 0; border: solid #7fdc8f; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .opp-card.beaten .won { display: block; }
+/* ...and its key, under the line-up, so the tick never reads as a second selection (the ring is the selection) */
+.lineup-key { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: 4px 8px 0; font-size: 0.78em; color: var(--text-dim); }
+.lineup-key .won { display: block; position: static; flex: none; }
 
 .plate { margin: 10px 0 14px; padding: 12px 16px; border-radius: 18px; background: var(--lacquer); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 8px 18px rgba(0, 0, 0, 0.25); }
 .plate p { margin: 0; }
@@ -509,10 +507,7 @@ svg { display: block; }
 #plate-name { font: 700 1.5em/1.1 var(--serif); letter-spacing: -0.01em; }
 .plate .chip { font-size: 0.72em; }
 .plate-blurb { margin: 6px 0 8px !important; font: italic 0.95em/1.3 var(--serif); text-wrap: balance; } /* no one-word last line */
-.plate-rec { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.8em; color: var(--text-dim); font-variant-numeric: tabular-nums; }
-.pips { display: flex; gap: 3px; }
-.pips i { width: 8px; height: 8px; border-radius: 2px; background: rgba(255, 255, 255, 0.14); }
-.pips i.on { background: var(--accent); }
+.plate-rec { font-size: 0.8em; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 
 /* Choices: one look for every pick-one control. The chosen option is a brass plate (shape and fill, not just colour). */
 .field { margin: 0 0 12px; }
