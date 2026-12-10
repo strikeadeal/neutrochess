@@ -10,7 +10,8 @@
 //                                                          referee engine), each move it loses material on judged (§39)
 //   node tools/calibrate.mjs humans <pgn> <lo> <hi> <games> the same judge on Lichess rapid games rated lo-hi (§39)
 //   node tools/calibrate.mjs report <file.jsonl>...        the tables of §39 from those runs' output
-// SEED (default 7) seeds both engines' randomness; FROM=11 finishes a stopped match from game 11; TUNE='{"4":{"temp":110}}'
+// SEED (default 7) seeds both engines' randomness; FROM=11 finishes a stopped match from game 11; JUDGE=0 plays blunder
+// runs without judging them (for patterns, which judges only what it finds); TUNE='{"4":{"temp":110}}'
 // tries other settings for the new levels.
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
@@ -354,7 +355,7 @@ else if (mode === 'ladder') {
     const line = OPENINGS[Math.floor(g / 2) % OPENINGS.length], meWhite = g % 2 === 0;
     const r = await playGame(meWhite ? me : them, meWhite ? them : me, line, 10);
     const first = openingPosition(line).moves.length, mine = r.moves.map((_, i) => i).filter((i) => i >= first && (i % 2 === 0) === meWhite);
-    const j = await judge(ref, r.moves, mine), how = Object.fromEntries(mine.map((i) => [i, r.meta[i]]));
+    const j = process.env.JUDGE === '0' ? { live: mine, flagged: null } : await judge(ref, r.moves, mine), how = Object.fromEntries(mine.map((i) => [i, r.meta[i]]));
     console.log(JSON.stringify({ level, opp, g: g + 1, line, white: meWhite, result: r.result, reason: r.reason, moves: r.moves, mine: mine.length, live: j.live.length, flagged: j.flagged, how }));
   }
   ref.quit();
@@ -399,7 +400,7 @@ else if (mode === 'ladder') {
     for (const i of qfm) { const f = await verdict(i); if (f && queenForMinor(f)) r.confirmed++; }
   };
   for (const f of args) {
-    if (f.endsWith('.jsonl')) for (const g of readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))) await count(g.level, g.moves, [g.white ? 0 : 1], undefined, (i) => g.how?.[i]?.tunnel, async (i) => g.flagged.find((f) => f.ply === i));
+    if (f.endsWith('.jsonl')) for (const g of readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))) await count(g.level, g.moves, [g.white ? 0 : 1], undefined, (i) => g.how?.[i]?.tunnel, g.flagged ? async (i) => g.flagged.find((f) => f.ply === i) : undefined);
     else {
       const done = bands.map(() => 0);
       for (const text of readFileSync(f, 'utf8').split(/\n\n(?=\[Event )/)) {
