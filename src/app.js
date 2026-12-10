@@ -2041,7 +2041,7 @@ function resumeStory() { // from Home or the ladder: back to the Story game, on 
 const MODULE = { home: 'Home', solo: 'Computer', duo: 'Two players', story: 'Story', puzzle: 'Puzzles', course: 'Courses' };
 let homeOpp = settings.opp, homeColor = settings.color, homeMode = 'home';
 // Where focus goes on Home: the first row you can continue or start; in a module, its item in the bar.
-const homeFocus = () => (homeMode === 'home' && $('home-hub').querySelector('.resume-card:not([hidden]), .next-card:not([hidden])')) || $('mode-pick').querySelector('[aria-selected="true"]');
+const homeFocus = () => (homeMode === 'home' && $('home-feature').firstElementChild) || $('mode-pick').querySelector('[aria-selected="true"]');
 // Two-player records group named opponents in either colour. Records keeps the first
 // spelling and order seen for each pair. Home displays the names as entered.
 function pairKey(a, b) {
@@ -2101,7 +2101,19 @@ function renderStart() {
     : homeMode === 'duo' ? [`Play ${p1} v ${b || 'Player 2'}`, homeColor === 'r' ? 'Colours drawn at random' : `${homeColor === 'w' ? p1 : b || 'Player 2'} moves first as White`]
       : homeMode === 'home' && gameNow ? gameNow // the game in progress; a new one is its own row in Up next
       : [`Play ${o.name} ${homeColor === 'r' ? 'with a random colour' : `as ${colour}`}`, setupSub()];
-  $('play-label').textContent = label; $('play-sub').textContent = sub;
+  const play = $('play'), foot = $('home').querySelector('.home-foot');
+  const featureStart = homeMode === 'home' && !gameNow;
+  const parent = featureStart ? $('home-feature') : foot;
+  if (play.parentNode !== parent) parent.append(play);
+  foot.hidden = homeMode === 'home';
+  if (featureStart) {
+    const face = play.querySelector('.feature-face');
+    if (face.dataset.id !== o.id) {
+      face.innerHTML = avatarSvg(o);
+      face.dataset.id = o.id;
+    }
+  }
+  $('play-label').textContent = featureStart ? `Play ${o.name}` : label; $('play-sub').textContent = sub;
   $('play').setAttribute('aria-label', `${label}. ${sub}.`);
   // The colour control's label names who it's for.
   $('color-label').textContent = homeMode === 'duo' ? `${p1} plays` : 'You play';
@@ -2220,14 +2232,17 @@ function renderResume() {
     const kick = g.result ? 'Last game' : 'Your game', title = g.mode === 'duo' ? who : `against ${who}`;
     const meta = g.result ? `${res} · ${Math.ceil(n / 2)} moves` : n ? `Move ${no} · ${you}` : `Not started · ${you}`;
     fillResume(cg, g, p, kick, g.mode === 'duo' ? who : `You v ${who}`, meta, g.result ? `Back to your last game, ${title}. ${res}.` : `Continue ${g.mode === 'duo' ? '' : 'your game '}${title}. ${meta}.`);
-    if (!g.result) gameNow = [`Continue ${title}`, meta];
+    if (!g.result) {
+      gameNow = [`Continue ${title}`, meta];
+      cg.querySelector('.rc-title').textContent = g.mode === 'duo' ? `Continue ${who}` : `Continue vs ${who}`;
+      cg.querySelector('.rc-kick').textContent = '';
+    }
   }
   const pz = puzzled() ? game : (() => { const s = store.loadGame('puzzle').game; return s && s.pz && !s.pz.done ? s : null; })();
   if (pz) {
     const P = pz.pz, done = P.done ? (P.done === 'solved' ? 'Solved' : 'Missed') : '';
-    const goal = goalOf({ ...P, fen: pz.fen }), meta = done || `Rated ${P.rating} · ${COLOUR[pz.color === 'w' ? WHITE : BLACK]} to play`;
-    const kick = done ? 'Last puzzle' : P.daily ? 'Puzzle of the day' : 'Puzzle'; // the puzzle's rating follows the word Puzzle: never mistaken for yours
-    fillResume(cp, pz, resumePosition(pz), kick, goal, meta, `${done ? 'Back to' : 'Continue'} your puzzle, rated ${P.rating}. ${done || `${goal} · ${COLOUR[pz.color === 'w' ? WHITE : BLACK]} to play`}.`);
+    const goal = goalOf({ ...P, fen: pz.fen });
+    fillResume(cp, pz, resumePosition(pz), '', done ? goal : 'Resume puzzle', done || `${COLOUR[pz.color === 'w' ? WHITE : BLACK]} to play`, `${done ? 'Back to' : 'Continue'} your puzzle, rated ${P.rating}. ${done || `${goal} · ${COLOUR[pz.color === 'w' ? WHITE : BLACK]} to play`}.`);
   }
   // Story (§24): the game on screen, or one in progress.
   const sg = story() ? game : (() => { const s = storySaved(); return s && !s.result ? s : null; })();
@@ -2248,6 +2263,10 @@ function renderResume() {
   // What's on screen comes first, then the rest in the tabs' order. Moved only when the order changes: moving a focused
   // card drops its focus.
   const on = puzzled() ? cp : story() ? cs : coursed() ? cc : cg, cards = [on, ...[cg, cs, cp, cc].filter((c) => c !== on)];
+  if (gameNow) {
+    cards.splice(cards.indexOf(cg), 1);
+    if (cg.parentNode !== $('home-feature')) $('home-feature').prepend(cg);
+  }
   const now = $('resume').querySelectorAll('.resume-card');
   if (cards.some((c, i) => now[i] !== c)) $('resume-title').after(...cards);
   const shown = [...$('resume').querySelectorAll('.resume-card:not([hidden])')];
@@ -2264,7 +2283,7 @@ function refreshResume() {
   const top = sc.scrollTop > 0 ? $('stats').getBoundingClientRect().top : null;
   renderResume(); renderHub(); renderStart(); // the start button follows the game in progress
   if (top !== null) sc.scrollTop += $('stats').getBoundingClientRect().top - top;
-  if (f && f.matches('.resume-card, .next-card') && f.hidden) homeFocus().focus({ preventScroll: true });
+  if (f && f.matches('#play, .resume-card, .next-card') && !f.getClientRects().length) homeFocus().focus({ preventScroll: true });
 }
 
 // Home's Up next (§37): a row per module with something to start, unless that module has something in Continue. Story's
@@ -2286,8 +2305,8 @@ function dailyBoards() { // today's puzzle as you'll see it (after the opponent'
   $('pz-daily-board').innerHTML = $('next-puzzle').querySelector('.thumb').innerHTML = thumb(pos.board, solverColour(p) === 'Black');
   dailyKey = p.id;
 }
-function fillNext(el, title, sub) {
-  el.querySelector('.rc-title').textContent = title; el.querySelector('.rc-sub').textContent = sub;
+function fillNext(el, title, sub, shortTitle = title, detail = sub) {
+  el.querySelector('.rc-title').textContent = shortTitle; el.querySelector('.rc-sub').textContent = detail;
   el.setAttribute('aria-label', `${title}. ${sub}.`);
 }
 function renderHub() {
@@ -2298,20 +2317,20 @@ function renderHub() {
   if (gameNow) {
     const o = opponentById(homeOpp), face = ng.querySelector('.nc-face');
     if (face.dataset.k !== o.id) { face.innerHTML = `<span class="avatar">${avatarSvg(o)}</span>`; face.dataset.k = o.id; }
-    fillNext(ng, `New game against ${o.name}`, `Computer · ${homeColor === 'r' ? 'random colour' : `as ${{ w: 'White', b: 'Black' }[homeColor]}`} · ${setupSub()}`);
+    fillNext(ng, `New game against ${o.name}`, `Computer · ${homeColor === 'r' ? 'random colour' : `as ${{ w: 'White', b: 'Black' }[homeColor]}`} · ${setupSub()}`, `New game vs ${o.name}`, '');
   }
   ns.hidden = storyInProgress() || complete(sp);
   if (!ns.hidden) {
     const o = opponentById(RUNGS[next].id), face = ns.querySelector('.nc-face');
     if (face.dataset.k !== o.id) { face.innerHTML = `<span class="avatar">${avatarSvg(o)}</span>`; face.dataset.k = o.id; }
-    fillNext(ns, storyFoot(sp, null)[0], `Story · ${rungOf(o.id)}`);
+    fillNext(ns, storyFoot(sp, null)[0], `Story · ${rungOf(o.id)}`, `Challenge ${o.name}`, `Rung ${next + 1}`);
   }
   np.hidden = pr.dailyDone && puzzleInProgress();
   if (!np.hidden) {
     const daily = !pr.dailyDone && puzzleSet && dailyPuzzle(puzzleSet);
     if (daily) dailyBoards();
     np.querySelector('.thumb').hidden = !daily; np.querySelector('.nc-face').hidden = !!daily;
-    fillNext(np, pr.dailyDone ? 'Start a puzzle' : 'Puzzle of the day', pr.dailyDone ? `Puzzles · ${puzzleChoice()}` : daily ? `Puzzles · ${goalOf(daily)} · ${solverColour(daily)} to play` : 'Puzzles · A new one every day');
+    fillNext(np, pr.dailyDone ? 'Start a puzzle' : 'Puzzle of the day', pr.dailyDone ? `Puzzles · ${puzzleChoice()}` : daily ? `Puzzles · ${goalOf(daily)} · ${solverColour(daily)} to play` : 'Puzzles · A new one every day', pr.dailyDone ? 'Start a puzzle' : 'Daily puzzle', daily ? goalOf(daily) : '');
     if (!puzzleSet && homeOpen) setTimeout(() => loadPuzzles().then(() => { if (homeOpen && puzzleSet) refreshResume(); }), 300); // in the background
   }
   const hc = !courseInProgress() && hubCourse(cd, now);
@@ -2319,16 +2338,21 @@ function renderHub() {
   if (hc) {
     const [c, label, sub] = hc, th = nc.querySelector('.thumb');
     if (th.dataset.k !== c.id) { th.innerHTML = thumb(keyPosition(c).board, c.side === 'b'); th.dataset.k = c.id; }
-    fillNext(nc, label, `Courses · ${sub}`);
+    const step = nextStep(cd, c, now);
+    fillNext(nc, label, `Courses · ${sub}`, `${step.kind === 'learn' ? 'Learn' : 'Drill'} ${c.name}`,
+      step.kind === 'learn' ? lineById(c, step.lines[0]).name : `${plural(step.lines.length, 'line')} due`);
   }
   $('up-next').hidden = ng.hidden && ns.hidden && np.hidden && nc.hidden;
   const recs = Object.values(store.loadRecords()), ps = COURSES.map((c) => courseProgress(cd, c, now)), sum = (k) => ps.reduce((a, p) => a + p[k], 0);
   const stats = [
-    [pr.rating.toLocaleString('en') + (pr.provisional ? '?' : ''), 'Puzzle rating'],
-    [`${complete(sp) ? RUNGS.length : next} of ${RUNGS.length}`, 'Rungs climbed'],
-    [`${OPPONENTS.filter((o) => wdl(o.id, recs).w).length} of ${OPPONENTS.length}`, 'Opponents beaten'],
-    [`${sum('learnt')} of ${sum('lines')}`, 'Lines learnt'],
-  ].map(([v, l]) => `<li><b>${v}</b><span>${l}</span></li>`).join('');
+    [pr.rating.toLocaleString('en') + (pr.provisional ? '?' : ''), 'Puzzle rating', 'puzzle'],
+    [`${complete(sp) ? RUNGS.length : next}/${RUNGS.length}`, 'Rungs', 'story'],
+    [`${OPPONENTS.filter((o) => wdl(o.id, recs).w).length}/${OPPONENTS.length}`, 'Opponents', 'solo'],
+    [`${sum('learnt')}/${sum('lines')}`, 'Lines', 'courses'],
+  ].map(([value, caption, tab]) => {
+    const icon = $(`tab-${tab}`).querySelector('.seat-art').innerHTML;
+    return `<li><i aria-hidden="true">${icon}</i><b>${value}</b><span>${caption}</span></li>`;
+  }).join('');
   if ($('stats').innerHTML !== stats) $('stats').innerHTML = stats;
 }
 

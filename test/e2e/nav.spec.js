@@ -43,16 +43,16 @@ test('resuming, everything in progress at once: each row is 1 tap from Home; bac
   await homeQuietly(page);
   await onHub(page);
   // One list, the game on the board first, then the rest in the bar's order; no brass on any of it.
-  await expect(page.locator('#resume .resume-card:not([hidden])')).toHaveCount(4);
-  const ids = await page.locator('#resume .resume-card:not([hidden])').evaluateAll((els) => els.map((e) => e.id));
+  await expect(page.locator('#home-hub .resume-card:not([hidden])')).toHaveCount(4);
+  const ids = await page.locator('#home-hub .resume-card:not([hidden])').evaluateAll((els) => els.map((e) => e.id));
   expect(ids).toEqual(['continue-game', 'continue-story', 'continue-puzzle', 'continue-course']);
-  await expect(page.locator('#continue-puzzle .rc-kick')).toHaveText('Puzzle'); // the puzzle's rating follows the word Puzzle
-  await expect(page.locator('#continue-puzzle .rc-meta')).toHaveText('Rated 451 · White to play');
+  await expect(page.locator('#continue-puzzle .rc-kick')).toHaveText('');
+  await expect(page.locator('#continue-puzzle .rc-meta')).toHaveText('White to play');
   expect(await page.locator('#resume').evaluate((el) => [...el.querySelectorAll('*')].some((e) => getComputedStyle(e).backgroundImage.includes('rgb(247, 201, 108)')))).toBe(false);
   // Up next leaves out what's in Continue: no Story rung, no course step; today's puzzle is still there (another puzzle).
   await expect(page.locator('#next-story')).toBeHidden();
   await expect(page.locator('#next-course')).toBeHidden();
-  await expect(page.locator('#next-puzzle .rc-title')).toHaveText('Puzzle of the day');
+  await expect(page.locator('#next-puzzle .rc-title')).toHaveText('Daily puzzle');
   const t = counter(page);
   for (const [row, check] of [
     ['#continue-story', async () => expect(page.locator('#opp-rating')).toHaveText('Rung 7 of 10 · 1750')],
@@ -91,7 +91,7 @@ test('your last computer set-up is 1 tap from Home, whatever you did last; a rem
   await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Puzzle');
   await homeQuietly(page);
   await expect(page.locator('#play-label')).toHaveText('Continue against Aiko');
-  await expect(page.locator('#next-game .rc-title')).toHaveText('New game against Aiko');
+  await expect(page.locator('#next-game .rc-title')).toHaveText('New game vs Aiko');
   // Finished: the result card's Rematch, and at launch Home's button.
   await page.click('#continue-game'); await onBoard(page);
   await waitState(page, ['player', 'thinking', 'waiting']);
@@ -213,8 +213,8 @@ test('Story: the next rung is 1 tap from Home and 3 from a game; a beaten rung i
   const t = counter(page);
   // From a game: Options, Home, the Story row.
   await t('#btn-options'); await t('#opt-home');
-  await expect(page.locator('#next-story .rc-title')).toHaveText('Play Ines as White');
-  await expect(page.locator('#next-story .rc-sub')).toHaveText('Story · Rung 7 of 10');
+  await expect(page.locator('#next-story .rc-title')).toHaveText('Challenge Ines');
+  await expect(page.locator('#next-story .rc-sub')).toHaveText('Rung 7');
   await t('#next-story');
   await onBoard(page); await expect(page.locator('#opp-rating')).toHaveText('Rung 7 of 10 · 1750');
   expect(t.n).toBe(3);
