@@ -311,7 +311,7 @@ test('quitting and resuming mid-puzzle: a reload, a reply that was due, Home and
   await page.click('#opt-home');
   await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true');
   // Both are in progress: the puzzle on screen comes first, the game second.
-  await expect(page.locator('#resume .resume-card:not([hidden])')).toHaveCount(2);
+  await expect(page.locator('#resume .resume-card:not([hidden])')).toHaveCount(1);
   await expect(page.locator('#resume .resume-card:not([hidden])').first()).toHaveAttribute('id', 'continue-puzzle');
   await expect(page.locator('#continue-puzzle')).toHaveAttribute('aria-label', /^Continue your puzzle, rated \d+\. Mate in 3/);
   await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', /^Continue your game against Pip\./);
@@ -324,7 +324,7 @@ test('quitting and resuming mid-puzzle: a reload, a reply that was due, Home and
   await expect(page.locator('#moves .san span').first()).toHaveText('d4');
   await page.click('#btn-options');
   await page.click('#opt-home');
-  await expect(page.locator('#resume .resume-card:not([hidden])').first()).toHaveAttribute('id', 'continue-game'); // the game is on screen now
+  await expect(page.locator('#home-feature > button')).toHaveAttribute('id', 'continue-game'); // the game is on screen now
   await page.click('#continue-puzzle'); // one tap back to the puzzle
   await yourMove(page);
   expect((await puz(page)).moves).toEqual(BACKRANK3.line.slice(0, 5));

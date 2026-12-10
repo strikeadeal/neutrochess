@@ -86,11 +86,12 @@
       <header class="home-head">
         <div class="brand"><span class="brand-mark" id="brand-mark" aria-hidden="true"></span><h1 id="home-title">NeutroChess</h1></div>
         <div class="tools">
-          <button class="tool" id="go-records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5.5H5.5A3 3 0 0 0 8 10M16 5.5h2.5A3 3 0 0 1 16 10M12 13v4M9 20h6M10 17h4"/></svg><span>Records</span></button>
-          <button class="tool" id="go-settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></svg><span>Settings</span><i class="badge" id="settings-dot" hidden></i></button>
+          <button class="tool" id="go-records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5.5H5.5A3 3 0 0 0 8 10M16 5.5h2.5A3 3 0 0 1 16 10M12 13v4M9 20h6M10 17h4"/></svg><span class="sr-only">Records</span></button>
+          <button class="tool" id="go-settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></svg><span class="sr-only">Settings</span><i class="badge" id="settings-dot" hidden></i></button>
         </div>
       </header>
 
+      <div id="home-feature"></div>
       <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
         <h2 class="sr-only" id="resume-title">In progress</h2>
         <button class="resume-card" id="continue-game" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"><span class="rc-kick"></span><span class="rc-meta"></span></span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -110,7 +111,7 @@
         </div>
       </section>
       <section class="hub-sec" aria-labelledby="progress-title">
-        <h2 class="hub-head" id="progress-title">Your progress</h2>
+        <h2 class="hub-head" id="progress-title">Progress</h2>
         <ul class="stats" id="stats"></ul>
       </section>
       </div>
@@ -195,7 +196,7 @@
       <button class="pz-daily" id="go-import"><span>Import a position<small>Paste a FEN or a PGN game</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
     <div class="home-foot">
-      <button class="primary" id="play"><span id="play-label">Play</span><small id="play-sub"></small></button>
+      <button class="primary" id="play"><span class="feature-face" aria-hidden="true"></span><span id="play-label">Play</span><small id="play-sub"></small></button>
     </div>
     <nav class="tabbar" aria-labelledby="bar-title">
       <h2 class="sr-only" id="bar-title">Home and the ways to play</h2>

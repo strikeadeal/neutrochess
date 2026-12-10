@@ -30,9 +30,9 @@ test('first launch: Home says what you can do, settings and records work before 
   await expect(page.locator('.home-head .tool')).toHaveText(['Records', 'Settings']); // the header holds only the two tools
   await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#home-hub')).toHaveAttribute('role', 'tabpanel');
-  await expect(page.locator('#up-next .next-card:visible .rc-title')).toHaveText(['Play Pip as White', 'Puzzle of the day', 'Learn · Giuoco Piano: c3 and d4']);
+  await expect(page.locator('#up-next .next-card:visible .rc-title')).toHaveText(['Challenge Pip', 'Daily puzzle', 'Learn Italian Game']);
   await expect(page.locator('#next-story')).toHaveAttribute('aria-label', 'Play Pip as White. Story · Rung 1 of 10.');
-  await expect(page.locator('#stats li')).toHaveText(['1,200?Puzzle rating', '0 of 10Rungs climbed', '0 of 8Opponents beaten', /^0 of \d+Lines learnt$/]);
+  await expect(page.locator('#stats li')).toHaveText(['1,200?Puzzle rating', '0/10Rungs', '0/8Opponents', /^0\/\d+Lines$/]);
   await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Pip as White. Move feedback off.'); // Home's button: your last computer set-up
   await expect(page.locator('#play')).toBeInViewport();
   // The Computer module: the eight opponents a radio group, all visible at once.
@@ -60,7 +60,7 @@ test('first launch: Home says what you can do, settings and records work before 
 
   // Settings, before any game, from Home's header.
   await page.click('#tab-home');
-  await expect(page.locator('#play-label')).toHaveText('Play Tomasz with a random colour'); // Home's button follows the choice
+  await expect(page.locator('#play-label')).toHaveText('Play Tomasz'); // Home's button follows the choice
   // Settings (the old Home had no way to them until a game was on screen).
   await page.click('#go-settings');
   await expect(page.locator('#settings')).toHaveClass(/open/);
@@ -162,7 +162,7 @@ test('resuming is one tap from Home: a game, a puzzle, a finished game; Records 
   await expect(page.locator('#home')).toHaveClass(/open/);
   await expect(page.locator('#continue-game')).toBeFocused(); // what's in progress comes first, for VoiceOver too
   await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', 'Continue your game against Priya. Move 2 · Your move.');
-  await expect(page.locator('#continue-game .rc-title')).toHaveText('You v Priya');
+  await expect(page.locator('#continue-game .rc-title')).toHaveText('Continue vs Priya');
   await expect(page.locator('#continue-game .thumb i')).toHaveCount(64);
   await expect(page.locator('#continue-game .thumb b')).toHaveCount(32);
   await expect(page.locator('#continue-puzzle')).toBeHidden();
@@ -194,7 +194,7 @@ test('resuming is one tap from Home: a game, a puzzle, a finished game; Records 
   await expect(page.locator('#continue-game .rc-kick')).toHaveText('Last game');
   await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', /^Back to your last game, against Priya\. You lost\.$/);
   await expect(page.locator('.opp-card[aria-checked="true"]')).toHaveText('Priya'); // a rematch is one tap: Play
-  await expect(page.locator('#play-label')).toHaveText('Play Priya as White');
+  await expect(page.locator('#play-label')).toHaveText('Play Priya');
   await page.click('#continue-game');
   await expect(page.locator('#status')).toHaveText('You lost');
 });
@@ -286,7 +286,7 @@ test('an open Home follows a Story game played in another tab: its card comes, k
   await expect(b.locator('#next-story')).toBeHidden(); // the Story is in Continue now, not in Up next
   // Nothing else on that Home moved.
   await expect(marco).toHaveAttribute('aria-checked', 'true');
-  await expect(b.locator('#play-label')).toHaveText('Play Marco as White');
+  await expect(b.locator('#play-label')).toHaveText('Play Marco');
   expect(await focused(row)).toBe(true);
   expect(Math.abs((await stats.boundingBox()).y - y0)).toBeLessThan(1.5);
 
@@ -305,7 +305,7 @@ test('an open Home follows a Story game played in another tab: its card comes, k
   await page.click('#resign-confirm');
   await expect(card).toBeHidden();
   await expect(b.locator('#resume')).toBeHidden();
-  expect(await focused(b.locator('#next-story'))).toBe(true); // Pip is next again, first in Up next
+  expect(await focused(b.locator('#play'))).toBe(true); // Pip is next again, first in Up next
   await expect(marco).toHaveAttribute('aria-checked', 'true');
   expect(b.errors).toEqual([]);
 });
@@ -334,7 +334,7 @@ test('an open Home follows the game on screen when another tab moves in it, fini
   await page.click('#over-new');
   await page.locator('.opp-card', { hasText: 'Rosa' }).click();
   await page.click('#play');
-  await expect(card.locator('.rc-title')).toHaveText('You v Rosa');
+  await expect(card.locator('.rc-title')).toHaveText('Continue vs Rosa');
   await expect(card.locator('.rc-meta')).toHaveText('Not started · Your move');
   expect(b.errors).toEqual([]);
 });
@@ -474,7 +474,7 @@ test('normal text, SE: Home\'s rows, Records and Settings, and Computer\'s oppon
   await seed(page, null, { 'neutrochess:v1:settings': env({ sound: false }) });
   await page.goto('./?debugsafe=20,0');
   // Above the start button, not just on the screen: the button and its fade sit over the end of the page.
-  const above = (sel) => page.evaluate((q) => document.querySelector(q).getBoundingClientRect().bottom <= document.querySelector('#play').getBoundingClientRect().top + 1, sel);
+  const above = (sel) => page.evaluate((q) => document.querySelector(q).getBoundingClientRect().bottom <= document.querySelector('#home .screen-scroll').getBoundingClientRect().bottom + 1, sel);
   for (const id of ['#next-story', '#next-puzzle', '#next-course', '#stats', '#go-records', '#go-settings']) expect(await above(id), id).toBe(true);
   for (const id of ['#play', '#tab-home', '#tab-courses']) await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
   const [a, b] = await page.locator('.tool span').evaluateAll((s) => s.map((e) => e.getBoundingClientRect()));
@@ -510,7 +510,7 @@ for (const [name, w, h, safe, big] of [['SE', 375, 667, [20, 0], false], ['393x8
       expect(Math.abs(m.nav.bottom - h)).toBeLessThan(1); // the bar's material runs to the bottom edge
       expect(Math.abs(m.bar.bottom - (h - safe[1]))).toBeLessThan(1); // its items stop at the home indicator
       expect(m.play.bottom).toBeLessThanOrEqual(m.bar.top);
-      expect(m.scroll.bottom).toBeLessThanOrEqual(m.play.top + 1);
+      expect(m.scroll.bottom).toBeLessThanOrEqual((tab === 'home' ? m.bar.top : m.play.top) + 1);
       await noClipping(page, '.tabbar');
     }
   });

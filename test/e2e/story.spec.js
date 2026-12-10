@@ -55,7 +55,7 @@ test('Story from Home: the prologue at your own pace, the first challenge, then 
   await page.goto('./');
   await expect(page.locator('#home')).toHaveClass(/open/);
   // Home's Story row (§37) names the first rung; the Story module: where you are, the climb, your room, the start button.
-  await expect(page.locator('#next-story .rc-title')).toHaveText('Play Pip as White');
+  await expect(page.locator('#next-story .rc-title')).toHaveText('Challenge Pip');
   await page.click('#tab-story');
   await expect(page.locator('#story-status')).toHaveText('Ten rungs. Beat the player above you to climb.');
   await expect(page.locator('#story-room-title')).toHaveText('I. The front room');
@@ -213,7 +213,7 @@ test('leaving mid-game: a Story game resumes on relaunch, from Home and from the
   // Home: both games in progress, the one on screen first.
   await page.click('#btn-options');
   await page.click('#opt-home');
-  await expect(page.locator('#resume .resume-card:not([hidden])')).toHaveCount(2);
+  await expect(page.locator('#resume .resume-card:not([hidden])')).toHaveCount(1);
   await expect(page.locator('#resume .resume-card:not([hidden])').first()).toHaveAttribute('id', 'continue-story');
   await expect(page.locator('#continue-story .rc-kick')).toHaveText('Story · Rung 2');
   await page.click('#continue-game');
@@ -371,7 +371,7 @@ test('the boss is Neutro at full strength: the arrival plays once, every search 
   await expect(page.locator('#home')).toHaveClass(/open/); // the Story game is over: launch opens Home
   await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#next-story')).toBeHidden(); // nothing left to climb: no Story row in Up next
-  await expect(page.locator('#stats li').nth(1)).toHaveText('10 of 10Rungs climbed');
+  await expect(page.locator('#stats li').nth(1)).toHaveText('10/10Rungs');
   await page.click('#tab-story');
   await expect(page.locator('#story-status')).toHaveText('Every rung beaten. The top plate is yours.');
   await expect(page.locator('#story-climb li.done')).toHaveCount(10);

@@ -17,13 +17,13 @@ test('a game in progress: Home\'s button continues it and New game is its own ro
   await page.goto('./');
   await waitState(page, 'player'); // a game in progress opens on the board
   await homeQuietly(page);
-  // The button and the game's row say the same thing; the new game says whom, how and that it's new.
-  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Continue against Aiko. Move 2 · Your move.');
+  // One resume target, plus a separate action for replacing the game.
+  await expect(page.locator('#play')).toBeHidden();
   await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', 'Continue your game against Aiko. Move 2 · Your move.');
   await expect(page.locator('#next-game')).toHaveAttribute('aria-label', 'New game against Aiko. Computer · as Black · Move feedback on.');
   await expect(page.locator('#up-next .next-card:not([hidden])').first()).toHaveId('next-game');
   // Continue: 1 tap, the same game.
-  await page.click('#play');
+  await page.click('#continue-game');
   await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Aiko');
   expect(await stored(page)).toMatchObject({ id: 'g-aiko', moves: ['e2e4', 'e7e5', 'g1f3'] });
   // New game: 1 tap and the confirmation that names what goes; Cancel keeps the game, and Home.
@@ -54,9 +54,9 @@ test('a two-player game in progress: Home\'s button continues it, named by the p
   await page.goto('./');
   await waitState(page, 'player');
   await homeQuietly(page);
-  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Continue Ada v Ben. Move 1 · Ben to move.');
-  await expect(page.locator('#next-game .rc-title')).toHaveText('New game against Rosa'); // your last computer set-up
-  await page.click('#play');
+  await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', 'Continue Ada v Ben. Move 1 · Ben to move.');
+  await expect(page.locator('#next-game .rc-title')).toHaveText('New game vs Rosa'); // your last computer set-up
+  await page.click('#continue-game');
   await onBoard(page);
   expect(await stored(page)).toMatchObject({ mode: 'duo', moves: ['e2e4'] });
 });
@@ -69,7 +69,7 @@ test('today\'s puzzle done and another unfinished: Continue names that puzzle, w
     'neutrochess:v1:puzzle': env({ id: 'pz-left', mode: 'puzzle', color: 'w', fen: P.fen, moves: ['b8b6'], result: null, hints: 0, undos: 0, startedAt: 0, endedAt: null,
       pz: { id: P.id, line: P.line, rating: P.rating, themes: P.themes, open: null, daily: null, rated: true, help: 0, failed: false, done: null, shown: false, delta: null, streak: 0, fb: null } }) });
   await page.goto('./');
-  await expect(page.locator('#continue-puzzle .rc-meta')).toHaveText('Rated 1418 · White to play'); // Home's row
+  await expect(page.locator('#continue-puzzle .rc-meta')).toHaveText('White to play'); // Home's row
   await page.click('#tab-puzzle');
   await expect(page.locator('#pz-daily-sub')).toHaveText(/^Done today/); // the daily row keeps its own state
   await expect(page.locator('#pz-next-head')).toHaveText('Next puzzle');
