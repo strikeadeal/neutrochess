@@ -2,6 +2,23 @@
 
 Read this with [README.md](README.md). The [old section index](#old-section-index) takes you from a code comment such as §24 to the current decision and the original entry in [DECISIONS-HISTORY.md](DECISIONS-HISTORY.md). Open phone checks are in [VERIFICATION.md](VERIFICATION.md).
 
+## Portrait polish
+
+### Audit before implementation
+
+I built 5989e0c and inspected 42 states at both 17 and 28 px root in Playwright WebKit, 393 × 852 with 59/34 pt simulated insets. The [comparison plates](review/polish/) put that build on the left. Ranked by frequency and impact on the next decision, with each link pointing to its evidence.
+
+1. [Drill](review/polish/393-39-drill.jpg), [promotion](review/polish/393-31-promotion.jpg) and [play](review/polish/393-30-game.jpg). The black king sinks into its charcoal disc and captured black pieces look like smudges. An empty capture line holds the opponent name too high. The active move barely separates from its neighbours and the small white ranks on sage lack contrast. These are cues you use every turn.
+2. [First launch](review/polish/393-01-first-launch.jpg), [returning](review/polish/393-02-home-everything-in-progress.jpg), [large](review/polish/393-large-01-first-launch.jpg). Play Pip and Challenge Pip sit almost together without explaining the difference. The shortcut reports feedback but omits colour visually. Section titles and actions have almost identical weight. Repeated tab icons compete with counts, the play triangle is off centre and the round tools turn into ovals on their own line at large text.
+3. [Courses](review/polish/393-10-courses.jpg), [Story](review/polish/393-08-story.jpg), [Computer](review/polish/393-05-computer.jpg), [Two players](review/polish/393-large-07-two-players.jpg) and [Puzzles](review/polish/393-09-puzzles.jpg). A gradient and lip on almost every row flatten the hierarchy. Due appears twice. Checks, rings and names crowd one another. Random alone wraps its symbol. The empty circle beside the daily looks like a switch and “1 day in a row so far” reads like generated copy.
+4. [Result](review/polish/393-34-result.jpg), [large confirmation](review/polish/393-large-29-replace.jpg), [Records](review/polish/393-22-records.jpg), [Settings](review/polish/393-23-settings.jpg). The verdict gets little more emphasis than the transcript. Sheet headings, body and buttons stay small when rows grow. The fake drag handles suggest a gesture the app lacks. Records scroll behind the indicator and switch tracks are faint.
+5. [Introduction](review/polish/393-18-added-story-card.jpg), [line-up](review/polish/393-06-computer-end.jpg). Identical eyes, brow and smile geometry make even sharply different personalities look interchangeable. Strong shadows and double rings shout over a quiet quotation.
+6. [Ladder](review/polish/393-16-added-ladder.jpg), [Options](review/polish/393-24-options.jpg). Press filters and grey portrait filters ride moving panels. Timings and material recipes are scattered and some early size declarations are immediately overridden. Preserve interruptible transforms and the instant feedback line.
+
+### References and principles
+
+In [Lichess Mobile’s broadcast view](https://lichess.org/mobile) the positions themselves identify games, with compact labels directly attached. Give the real position space and align repeated data so the eye can stay in one column. In [Mini Metro’s gallery](https://dinopoloclub.com/games/mini-metro/) coloured routes carry the information while stations remain legible by silhouette. Spend brass on action and selection, retain outline, tick and text cues, and quiet the surfaces underneath. Both observations come from the publishers’ screenshots. No assets imported.
+
 <a id="stack"></a>
 
 ## Stack and licences
