@@ -72,7 +72,17 @@ Every new rung beats the rung below it and loses to the rung above, each with th
 
 **Labels.** A weighted least-squares fit of all ten pairs (residuals within ±26 Elo) puts them +103 ±20, +224 ±22 and +313 ±24 above Tomasz, with Aiko at +436 ±25. On the labels' scale (Tomasz 1100 and Aiko 1500, as §12 and §33 anchor them, the bot scale shrunk to fit) that is **Femi 1194 ±18, Margit 1306 ±20, Joon 1387 ±22**, labelled 1200, 1300 and 1400. The label steps of 100 predict 64% per step; the measured steps are 61–67%. Like every label here, they are bot-against-bot, not human ratings.
 
-**Material blunders (§39's measure).** BLUNDERS_PLACEHOLDER
+**Material blunders (§39's measure): none out of character.** `calibrate.mjs blunders`, each level 24 games against the rung above and 24 against Stockfish at 50,000 nodes, every move judged by native Stockfish 16 (60,000-node screen, 1,500,000-node confirmation); then `patterns` over 120 more games against the rung above. §39's rule: a kind of blunder is out of character at three times the rate of humans of that rating or more.
+
+| Level (label) | Games | Per game | Per 40 live moves | Causes | Queen for a minor, judged runs | Per 100 games (method b, 120 games) | Humans of that rating: per 40 moves; queen for a minor per 100 |
+|---|---:|---:|---:|---|---|---:|---|
+| Tomasz (1100), §39 | 24 | 0.50 | – | horizon 0.46, tunnel 0.04 | 1 (horizon) | 0 | 1000–1200: 1.70; 1.4 |
+| Femi (1200) | 48 | 0.54 | 0.79 | horizon 25, tunnel 1 | 1 (horizon) | 0.8 (1) | 1000–1200: 1.70; 1.4 |
+| Margit (1300) | 48 | 0.52 | 0.78 | horizon 25 | 1 (horizon) | 0 | between the two bands |
+| Joon (1400) | 48 | 0.23 | 0.30 | horizon 11 | 0 | 0 | 1400–1600: 1.59; 0.6 |
+| Aiko (1500), §39 | 48 | 0.23 | – | horizon | 0 | 0 | 1400–1600: 1.59; 0.6 |
+
+All three drop material less often than humans of their rating, and the queen for a minor is at or below the human rate. Both queen captures in the judged runs came from the level's own search against Stockfish, not tunnel vision: Femi's Qxd5 is the poisoned pawn from −3.15 that §39 left in Tomasz's games, Margit's a Qxd5 from −0.78. Hung pieces to captures alone (method b) fall with the rungs: 0.94, 0.79 and 0.66 per 40 moves (Tomasz 1.39 in §39). Femi's tunnel vision fired 0.67 times a game and caused one material blunder in 48 games.
 
 **The existing levels, re-checked.** Their settings are unchanged (pinned by unit test), so a rerun can only show noise, and it does: each scores within its 95% interval of 50% against itself as the previous release built it (`cur:`, `33979fd`, 96 games each, with style). Pip 52.6% ±7.6, Rosa 54.2% ±8.6, Marco 41.7% ±9.2, Priya 50.5% ±9.6, Tomasz 49.0% ±9.6, Aiko 53.1% ±9.7, Ines 46.9% ±9.6, Dr. Ofori 42.7% ±9.4, Emil 57.8% ±8.8; Neutro drew all 8 against its old self (the same moves: it plays Stockfish's best move). Their steps on the ladder (below) keep the order and sizes §33 and §39 measured, so their labels stand.
 
