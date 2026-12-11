@@ -126,6 +126,20 @@ function robot(l) {
 }
 
 let uid = 0;
+// Keep the small silhouettes readable. Change the brow and mouth, where expression
+// survives the reduction from Story's large portrait to a line-up disc.
+function expression(o) {
+  const l = o.look;
+  const brow = ['marco', 'aiko', 'ines'].includes(o.id) ? 'M40 39l7 2M53 41l7-2'
+    : ['pip', 'rosa', 'margit'].includes(o.id) ? 'M40 40q3-3 7-1M53 39q4-2 7 1'
+    : 'M40 40h7M53 40h7';
+  const mouth = ['pip', 'marco', 'rosa'].includes(o.id) ? 'M44 54h12q-6 10-12 0Z'
+    : ['femi', 'aiko', 'emil'].includes(o.id) ? 'M45 55q6 3 11-2'
+    : l.beard ? 'M45 55q5 3 10 0' : 'M45 54q5 4 10 0';
+  return `<path d="${brow}" stroke="${shade(l.hairColor, -35)}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <path d="${mouth}" stroke="#632f28" stroke-width="1.8" fill="${mouth.endsWith('Z') ? '#fff6de' : 'none'}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
 export function avatarSvg(o) {
   const l = o.look, id = `av-${o.id}-${++uid}`; // unique per instance: the same face can be on screen twice
   const inner = l.robot ? robot(l) : `<rect width="100" height="100" fill="${l.bg}"/><g transform="translate(-9 -4) scale(1.18)">
@@ -139,10 +153,9 @@ export function avatarSvg(o) {
     ${l.earrings ? `<circle cx="32.5" cy="52.5" r="1.9" fill="${l.earrings}"/><circle cx="67.5" cy="52.5" r="1.9" fill="${l.earrings}"/>` : ''}
     <ellipse cx="50" cy="45" rx="17.5" ry="20" fill="${l.skin}"/>
     ${l.beard ? `<path d="M33 48C34 62 42 67 50 67C58 67 66 62 67 48C63 55 58 57 50 57C42 57 37 55 33 48Z" fill="${l.beard}"/>` : ''}
-    ${hairFront(l)}
     <ellipse cx="43.5" cy="46" rx="2.1" ry="2.6" fill="#231c19"/><ellipse cx="56.5" cy="46" rx="2.1" ry="2.6" fill="#231c19"/>
-    <path d="M39.5 40.5Q43.5 38.5 47 40.5M53 40.5Q56.5 38.5 60.5 40.5" stroke="${shade(l.hairColor || '#333333', -10)}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-    <path d="M44.5 ${l.beard ? 55.5 : 54}Q50 ${l.beard ? 59.5 : 59} 55.5 ${l.beard ? 55.5 : 54}" stroke="#7a3b2e" stroke-width="2" fill="none" stroke-linecap="round"/>
+    ${expression(o)}
+    ${hairFront(l)}
     <circle cx="38.5" cy="52" r="3" fill="#e0685a" opacity=".18"/><circle cx="61.5" cy="52" r="3" fill="#e0685a" opacity=".18"/>
     ${l.glasses ? '<g fill="none" stroke="#1d1d1f" stroke-width="1.8"><circle cx="43.5" cy="46" r="5.5"/><circle cx="56.5" cy="46" r="5.5"/><path d="M49 46H51"/></g>' : ''}</g>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><clipPath id="${id}"><circle cx="50" cy="50" r="50"/></clipPath><g clip-path="url(#${id})">${inner}</g></svg>`;

@@ -214,7 +214,7 @@ test('Story: the next rung is 1 tap from Home and 3 from a game; a beaten rung i
   // From a game: Options, Home, the Story row.
   await t('#btn-options'); await t('#opt-home');
   await expect(page.locator('#next-story .rc-title')).toHaveText('Challenge Ines');
-  await expect(page.locator('#next-story .rc-sub')).toHaveText('Rung 10');
+  await expect(page.locator('#next-story .rc-sub')).toHaveText('Story · Rung 10');
   await t('#next-story');
   await onBoard(page); await expect(page.locator('#opp-rating')).toHaveText('Rung 10 of 13 · 1750');
   expect(t.n).toBe(3);

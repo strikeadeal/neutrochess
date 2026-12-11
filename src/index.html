@@ -256,7 +256,6 @@
   <div class="scrim" id="scrim"></div>
 
   <section class="sheet" id="sheet-options" role="dialog" aria-modal="true" aria-labelledby="opt-title">
-    <div class="grabber" aria-hidden="true"></div>
     <h2 id="opt-title">Options</h2>
     <div class="go-pair">
       <button class="go" id="opt-home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg><span>Home<small>Play anything</small></span></button>
@@ -288,14 +287,12 @@
   </section>
 
   <section class="sheet" id="sheet-resign" role="dialog" aria-modal="true" aria-labelledby="resign-title">
-    <div class="grabber" aria-hidden="true"></div>
     <h2 id="resign-title">Resign this game?</h2>
     <p class="sheet-text">It will count as a loss.</p>
     <div class="btn-pair"><button class="secondary" data-close>Keep playing</button><button class="danger" id="resign-confirm">Resign</button></div>
   </section>
 
   <section class="sheet" id="sheet-end" role="dialog" aria-modal="true" aria-labelledby="end-title">
-    <div class="grabber" aria-hidden="true"></div>
     <h2 id="end-title">End the game?</h2>
     <p class="sheet-text">Either player can resign, or you can agree a draw.</p>
     <div class="btn-pair"><button class="secondary" data-close>Keep playing</button><button class="secondary" id="end-draw">Agree a draw</button></div>
@@ -303,7 +300,6 @@
   </section>
 
   <section class="sheet" id="sheet-abandon" role="dialog" aria-modal="true" aria-labelledby="abandon-title">
-    <div class="grabber" aria-hidden="true"></div>
     <h2 id="abandon-title">Start a new game?</h2>
     <p class="sheet-text">The game in progress will be discarded and won't be recorded.</p>
     <div class="btn-pair"><button class="secondary" data-close>Cancel</button><button class="primary" id="abandon-confirm">New game</button></div>
@@ -311,7 +307,6 @@
 
   <!-- Import a position (DECISIONS §26, named so by §38): checked as it's typed; Play starts what Home's start button names -->
   <section class="sheet" id="sheet-import" role="dialog" aria-modal="true" aria-labelledby="import-title">
-    <div class="grabber" aria-hidden="true"></div>
     <h2 id="import-title">Import a position</h2>
     <textarea id="import-text" rows="5" aria-labelledby="import-title" aria-describedby="import-note" placeholder="Paste a FEN or a PGN game" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
     <div class="import-check"><span class="thumb" id="import-thumb" aria-hidden="true" hidden></span><p class="sheet-text" id="import-note" role="status"></p></div>
@@ -319,7 +314,6 @@
   </section>
 
   <section class="sheet" id="sheet-over" role="dialog" aria-modal="true" aria-labelledby="over-title">
-    <div class="grabber" aria-hidden="true"></div>
     <div class="over-head"><div class="avatar big" id="over-avatar"></div><div class="bubble static" id="over-say"></div><button class="over-board" id="over-board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span>See the board</span></button></div>
     <h2 id="over-title">Game over</h2>
     <p class="sheet-text" id="over-reason"></p>
@@ -330,7 +324,6 @@
   </section>
 
   <section class="sheet" id="sheet-report" role="dialog" aria-modal="true" aria-labelledby="report-title">
-    <div class="grabber" aria-hidden="true"></div>
     <h2 id="report-title">Game report</h2>
     <p class="sheet-text" id="report-status"></p>
     <table class="report">
@@ -342,7 +335,6 @@
   </section>
 
   <section class="sheet" id="sheet-about" role="dialog" aria-modal="true" aria-labelledby="about-title">
-    <div class="grabber" aria-hidden="true"></div>
     <h2 id="about-title">NeutroChess</h2>
     <div class="sheet-text about">
       <p>Chess against eleven computer opponents, pass and play with a friend on one phone, or puzzles. Works offline once installed.</p>

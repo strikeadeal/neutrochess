@@ -1,5 +1,5 @@
 export const LOOK = {
-  motion: { turn2d: 420, turnPause: 120 },
+  motion: { move: 170, enter: 220, swap: 200, beat: 260, turn2d: 420, turnPause: 120 },
   plan: {
     // RUNTIME. Plan mode (the Plan key): arrows and marked squares drawn on the board. Sizes in squares.
     arrow: '#ffaa00', // arrows

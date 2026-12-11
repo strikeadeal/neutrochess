@@ -106,7 +106,8 @@ for (const large of [false, true]) {
       await expect(row(id).locator('.rung-next')).toHaveText(`${n} due`);
       await expect(row(id).locator('.rung-won')).toHaveCount(0); // work due outranks a finished course's check
       await expect(row(id)).not.toHaveClass(/climbed/);
-      await expect(row(id).locator('.cr-prog')).toHaveText(prog);
+      await expect(row(id).locator('.cr-prog')).toHaveText(prog.split(' · ').slice(0, -1).join(' · ')); // Due is visible once, at the right edge.
+      await expect(row(id)).toHaveAccessibleName(new RegExp(prog + '\\.$'));
     }
     await expect(row('london').locator('.rung-won')).toHaveCount(1); // finished, nothing due: the check, and Complete
     await expect(row('london')).toHaveClass(/climbed/);
