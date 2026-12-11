@@ -4,16 +4,19 @@
 //   node tools/build.mjs && node tools/serve.mjs 4175 &
 //   node tools/module-shots.mjs [--before] [--out=review/modules/after] [--only=name] [--scale=2] [--normal]
 // Shots 12-19 are the three opponents added later (DECISIONS.md#added): --only=-added --out=review/opponents.
-// README's docs/home.jpg: --only=02-home-everything-in-progress --normal --scale=3 --out=<dir>, then moved there.
+// README home image: --polish --only=02-home-everything-in-progress --normal --out=<dir>.
 // --before: the build from before §37 (serve it with DIST=... on BASE_URL). Both builds are driven by the same ids.
-import { chromium } from '@playwright/test';
+// --polish adds board, sheet and Story states in WebKit. See review/polish/README.md.
+import { savedGame, move, tap } from '../test/e2e/helpers.js';
+import { chromium, webkit } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { COURSES, readLine } from '../src/course.js';
 import { RUNGS } from '../src/story.js';
 
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=')[1] || d;
+const polish = process.argv.includes('--polish');
 const before = process.argv.includes('--before');
-const out = arg('out', before ? 'review/modules/before' : 'review/modules/after');
+const out = arg('out', polish ? 'review/polish-raw' : before ? 'review/modules/before' : 'review/modules/after');
 const only = arg('only', ''), scale = Number(arg('scale', 2)), sizes = process.argv.includes('--normal') ? [false] : [false, true];
 const base = process.env.BASE_URL || 'http://localhost:4175/neutrochess/';
 mkdirSync(out, { recursive: true });
@@ -48,7 +51,7 @@ const course = env({ id: 'c-shot', mode: 'course', color: 'w', fen: giuoco.fen, 
 const ALL = { ...RETURNING, game, puzzle, 'story-game': storyGame, course };
 
 const wait = (p, ms = 450) => p.waitForTimeout(ms);
-const toHome = async (p) => { await p.click('#btn-options'); await wait(p); await p.click('#opt-home'); await wait(p, 600); };
+const toHome = async (p) => { await p.click('#btn-options'); await wait(p); await p.click('#opt-home'); await p.waitForSelector('#home.open'); await wait(p, 600); };
 const scrollEnd = async (p) => { await p.locator('#home .screen-scroll:visible').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await wait(p, 250); };
 const tab = (id) => async (p) => { await p.click(`#tab-${id}`); await wait(p, 300); };
 
@@ -74,7 +77,76 @@ const SHOTS = [
   ['20-added-news-card', { ...RETURNING, story: env(fromBefore), settings: settings() }, async (p) => { await tab('story')(p); await p.click('#play'); await wait(p, 900); }],
 ];
 
-const browser = await chromium.launch();
+if (polish) {
+  const click = (...ids) => async (p) => {
+    for (const id of ids) { await p.click('#' + id); await wait(p); }
+  };
+  const board = (extra = {}) => ({
+    game: env(savedGame({ moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6'], ...extra })), settings: settings(),
+  });
+  const mate = async (p) => {
+    await move(p, 'h5', 'f7');
+    await p.waitForSelector('#sheet-over.open');
+    await p.waitForFunction(() => document.getElementById('over-marks').textContent.includes('Accuracy'));
+  };
+  const win = board({ moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6'] });
+  const puz = { puzzle, settings: settings({ mode: 'puzzle' }) };
+  const solved = async (p) => {
+    for (const uci of ['c1c8', 'c8d8', 'd8e8']) {
+      await move(p, uci.slice(0, 2), uci.slice(2));
+      await wait(p, 950);
+    }
+    await p.waitForFunction(() => /Solved/.test(document.getElementById('feedback').textContent));
+  };
+  const allBeaten = Object.fromEntries(RUNGS.map((r, i) => [r.id, { at: i + 1, gid: 'finished-' + i, ladder: RUNGS.length }]));
+  const club = { story: env({ ...ladder, beaten: allBeaten, done: 1, seen: { ...ladder.seen, boss: 1, finale: 1, 'onward:neutro': 1 } }) };
+  const mistake = board({ opp: 'ofori', moves: ['d2d3', 'e7e5', 'g1f3', 'd8g5', 'a2a3', 'g5g6'],
+    result: { result: '0-1', reason: 'resign' }, endedAt: now });
+  // Omit the three extra line-up selections and duplicate Story tab from the opponent review.
+  SHOTS.splice(11, 4);
+  SHOTS.push(
+    ['21-empty', {}, click('go-records')],
+    ['22-records', RETURNING, click('go-records')],
+    ['23-settings', {}, click('go-settings')],
+    ['24-options', board(), click('btn-options')],
+    ['25-about', board(), click('btn-options', 'opt-about')],
+    ['26-import', {}, async (p) => { await click('tab-solo', 'go-import')(p); await p.fill('#import-text', '1. e4 e5 2. Nf3 Nc6'); }],
+    ['27-resign', board(), click('btn-resign')],
+    ['28-end', {}, click('tab-duo', 'play', 'btn-resign')],
+    ['29-replace', board(), async (p) => { await toHome(p); await click('next-game')(p); }],
+    ['30-game', board(), (p) => tap(p, 'b1')],
+    ['31-promotion', board({ moves: [], fen: 'k7/7P/8/8/8/8/8/K7 w - - 0 1' }), (p) => move(p, 'h7', 'h8')],
+    ['32-hint', board(), async (p) => { await click('btn-hint')(p); await p.waitForSelector('#arrows line', { state: 'attached' }); }],
+    ['33-feedback', board({ feedback: true }), (p) => p.waitForSelector('#feedback b')],
+    ['34-result', win, mate],
+    ['35-report', win, async (p) => { await mate(p); await click('over-review')(p); }],
+    ['36-review', win, async (p) => { await mate(p); await click('over-review', 'report-start')(p); }],
+    ['37-final', win, async (p) => { await mate(p); await click('over-board')(p); }],
+    ['38-course', RETURNING, click('tab-courses', 'course-list button')],
+    ['39-drill', { course, settings: settings({ mode: 'course' }) }, async () => {}],
+    ['40-puzzle', puz, click('btn-hint', 'btn-hint', 'btn-hint')],
+    ['41-solved', puz, solved],
+    ['42-prologue', {}, click('tab-story', 'play')],
+    ['43-plan', board(), async (p) => { await click('btn-plan')(p); await move(p, 'b1', 'c3'); }],
+    ['44-lesson', {}, click('tab-courses', 'play')],
+    ['45-duo', {}, click('tab-duo', 'play')],
+    ['46-story-game', { 'story-game': storyGame, settings: settings({ mode: 'story' }) }, async () => {}],
+    ['47-challenge', RETURNING, click('tab-story', 'story-room [data-rung="margit"]')],
+    ['48-boss', club, click('tab-story', 'go-ladder', 'story-body [data-rung="neutro"]')],
+    ['49-finished-ladder', club, async (p) => {
+      await click('tab-story', 'go-ladder')(p);
+      await p.locator('#story .screen-scroll').evaluate((e) => { e.scrollTop = 0; });
+    }],
+    ['50-try-again', mistake, async (p) => {
+      await p.click('#continue-game');
+      await p.waitForSelector('#moves .san[data-ply="5"] .mk');
+      await p.click('#moves .san[data-ply="5"]');
+      await p.click('#btn-try');
+    }],
+  );
+}
+
+const browser = await (polish ? webkit : chromium).launch();
 for (const large of sizes) {
   for (const [name, seed, action] of SHOTS) {
     if (only && !name.includes(only)) continue;
@@ -86,8 +158,9 @@ for (const large of sizes) {
     await page.goto(`${base}?debugsafe=59,34`);
     await wait(page, 1100);
     await action(page);
+    if (polish) await wait(page, 500);
     const file = `${out}/393${large ? '-large' : ''}-${name}.jpg`;
-    await page.screenshot({ path: file, type: 'jpeg', quality: 82 });
+    await page.screenshot({ path: file, type: 'jpeg', quality: polish ? 94 : 82 });
     await ctx.close();
     console.log(file);
   }
