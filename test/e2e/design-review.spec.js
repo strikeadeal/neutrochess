@@ -133,11 +133,11 @@ test('Computer: the tick has a key, the record says whose, and the level is said
   await page.goto('./');
   await page.click('#tab-solo');
   await expect(page.locator('#lineup-key')).toBeVisible();
-  await expect(page.locator('#lineup-key')).toHaveText('Beaten: 1 of 8');
+  await expect(page.locator('#lineup-key')).toHaveText('Beaten: 1 of 11');
   await expect(page.locator('#lineup-key .won')).toBeVisible(); // the same tick as on the portraits
-  await expect(page.locator('.opp-card[data-opp="pip"]')).toHaveAttribute('aria-label', /^Pip, level 1 of 8, rating about \d+\. Beaten\. /);
+  await expect(page.locator('.opp-card[data-opp="pip"]')).toHaveAttribute('aria-label', /^Pip, rating about 200\. Beaten\. /);
   await expect(page.locator('#plate-rec')).toHaveText('Your record: 1 win · 1 loss');
-  await expect(page.locator('#plate-level')).toHaveText(/^Level 1 · /);
+  await expect(page.locator('#plate-level')).toHaveText('Rated 200');
   await expect(page.locator('#opp-plate .pips')).toHaveCount(0);
   await page.locator('.opp-card', { hasText: 'Rosa' }).click();
   await expect(page.locator('#plate-rec')).toHaveText('You haven’t played yet');
@@ -156,11 +156,11 @@ test('Story: the heading is progress, the strip singles no one out, the rung and
   await seed(page, null, { ...SET(), 'neutrochess:v1:story': env({ beaten, seen, last: 'b' }) });
   await page.goto('./');
   await page.click('#tab-story');
-  await expect(page.locator('#story-status')).toHaveText('2 of 10 rungs climbed.');
+  await expect(page.locator('#story-status')).toHaveText('2 of 13 rungs climbed.');
   await expect(page.locator('#story-climb li.done')).toHaveCount(2);
   await expect(page.locator('#story-climb li.next')).toHaveCount(0);
   const sizes = await page.locator('#story-climb .avatar').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
-  expect(new Set(sizes).size).toBe(1); // ten portraits, one size
+  expect(new Set(sizes).size).toBe(1); // thirteen portraits, one size
   await expect(page.locator('#story-room .rung-next')).toHaveText('Next');
   await expect(page.locator('#play-label')).toHaveText('Play Marco as White');
 });

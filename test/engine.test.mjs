@@ -73,11 +73,13 @@ test('the same request gives the same move on any machine: searches are limited 
 });
 
 // A full game, start to finish, at every level against a random mover. Level 3+ must win.
-for (let lvl = 1; lvl <= 8; lvl++) {
+// The eleven: levels 1-8, and the three added between Tomasz (5) and Aiko (6), named so the numbers stay put.
+for (const [k, lvl] of [1, 2, 3, 4, 5, '5a', '5b', '5c', 6, 7, 8].entries()) {
   test(`level ${lvl} plays a complete game`, { timeout: 600000 }, async () => {
-    seedRandom(lvl * 101);
+    const n = typeof lvl === 'number' ? lvl : 50 + k; // the seeds levels 1-8 always had
+    seedRandom(n * 101);
     if (lvl === 8) LEVELS[7] = { ...LEVELS[7], nodes: 100000 }; // the full budget is slow and proves nothing more here
-    let s = lvl * 7919;
+    let s = n * 7919;
     const rand = (k) => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s % k; };
     const pos = new Position(START_FEN), moves = [];
     let st = null;
@@ -94,7 +96,7 @@ for (let lvl = 1; lvl <= 8; lvl++) {
       moves.push(pos.uci(m)); pos.make(m);
     }
     assert.ok(st, 'game reached a result');
-    if (lvl >= 3) assert.equal(st.result, '1-0', `level ${lvl} beats a random mover (${st.reason})`);
+    if (n >= 3) assert.equal(st.result, '1-0', `level ${lvl} beats a random mover (${st.reason})`);
   });
 }
 
@@ -167,7 +169,7 @@ test('Neutro plays Stockfish\'s best move, from the iteration the limit cut shor
 // it fired at these levels. From Aiko up, no setting may give the queen for it, over many tries.
 test('from Tomasz up, no level takes a defended bishop with its queen', { timeout: 600000 }, async () => {
   seedRandom(39);
-  for (const level of [5, 6, 'captain', 7, 'champion']) {
+  for (const level of [5, '5a', '5b', '5c', 6, 'captain', 7, 'champion']) {
     let qxb = 0;
     for (let i = 0; i < 400; i++) if ((await ask(QXB, { level })).move === 'd1g4') qxb++;
     assert.equal(qxb, 0, `level ${level} played Qxg4 ${qxb} times in 400`);
@@ -202,8 +204,8 @@ for (const name of readdirSync(FIXTURES).filter((f) => f.endsWith('.pgn'))) {
   });
 }
 
-test('from Aiko up, a level never plays a move its own search scored 1.5 pawns below its best', async () => {
-  for (const level of [6, 'captain', 7, 'champion']) {
+test('Margit, Joon, and from Aiko up: a level never plays a move its own search scored 1.5 pawns below its best', async () => {
+  for (const level of ['5b', '5c', 6, 'captain', 7, 'champion']) {
     const L = levelOf(level), d = L.depth || 7, batch = [info(d, 1, 'cp 30', 'g1f3 b8c6'), info(d, 2, 'cp 25', 'd2d4 e5d4'), info(d, 3, 'cp -130', 'd1g4 h5g4')];
     const e = scripted(L.depth ? batch : [...batch, info(d + 1, 1, 'cp 31', 'g1f3 b8c6')], 'g1f3');
     seedRandom(4);

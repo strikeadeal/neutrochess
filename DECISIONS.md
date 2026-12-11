@@ -20,7 +20,7 @@ The app code, pieces, portraits and icons are MIT. The named opening lines and p
 
 **Two books with different jobs.** In casual computer play and Story, `repertoire.js` samples a weighted opening reply up to a preparation limit derived from the game id (Pip 1–2 full moves, Neutro 12–16). After leaving the repertoire or reaching that limit, Stockfish takes over. Most forks use archive counts with smoothing. The first reply to 1.e4 has character-specific weights including the French and Caro-Kann. The course coverage measurements used this repertoire as shipped (§36). Separately, the review's CC0 Lichess book identifies named opening positions, including transpositions, by position key through ply 16. UCI kept replay faster than SAN and the book is built in slices to protect taps (§19, §33).
 
-**The level is the app's own choice.** For weakened levels, take Stockfish's top MultiPV moves from the last complete iteration, then pick by softmax temperature. Style leans by up to 40 cp among eligible moves. The mate-score clamp lets weaker players miss mates. Top-K was kept because unrestricted softmax made steps too steep (§4). Below Aiko, one-ply tunnel vision can still miss a recapture, except Tomasz also checks replies to the destination of the moved piece. From Aiko up, tunnel vision is off and the 150 cp margin applies before style. Neutro plays Stockfish's `bestmove` at 600,000 nodes, with a 6 s cap. The ratings are approximate labels carried from calibration, with Neutro raised to 2700 when Stockfish took over. They are neither measured human ratings nor a claim about the exact steps between rungs (§12, §24, §33, §39).
+**The level is the app's own choice.** For weakened levels, take Stockfish's top MultiPV moves from the last complete iteration, then pick by softmax temperature. Style leans by up to 40 cp among eligible moves. The mate-score clamp lets weaker players miss mates. Top-K was kept because unrestricted softmax made steps too steep (§4). Below Margit, one-ply tunnel vision can still miss a recapture, except Tomasz and Femi also check replies to the destination of the moved piece. From Margit up, tunnel vision is off and the 150 cp margin applies before style. Neutro plays Stockfish's `bestmove` at 600,000 nodes, with a 6 s cap. The ratings are approximate labels carried from calibration, with Neutro raised to 2700 when Stockfish took over. They are neither measured human ratings nor a claim about the exact steps between rungs (§12, §24, §33, §39).
 
 | Opponent | Limit | Top | Temp (cp) | Tunnel vision |
 |---|---:|---:|---:|---:|
@@ -29,6 +29,9 @@ The app code, pieces, portraits and icons are MIT. The named opening lines and p
 | Marco | Depth 2 | 7 | 160 | 18% |
 | Priya | Depth 2 | 5 | 120 | 13% |
 | Tomasz | Depth 3 | 4 | 75 | 6%, sees recapture |
+| Femi | Depth 3 | 4 | 75 | 1.5%, sees recapture |
+| Margit | Depth 3 | 4 | 75 | 0% |
+| Joon | Depth 3 | 3 | 70 | 0% |
 | Aiko | Depth 4 | 3 | 70 | 0% |
 | Ines | 2,500 nodes | 3 | 42 | 0% |
 | Dr. Ofori | 3,500 nodes | 3 | 34 | 0% |
@@ -39,6 +42,70 @@ The app code, pieces, portraits and icons are MIT. The named opening lines and p
 
 **Other weakening rejected (§33, §39).** `UCI_Elo` bottoms out at 1320, above the bottom five labels, and `Skill Level` adds random noise to its MultiPV picks, giving unnatural losing moves rather than the human-looking slips sought here. Slower phones should get the same level, so time is a cap rather than the strength setting. Smaller tunnel-vision rates still produced the same queen-for-minor error when triggered. Extending Tomasz's recapture look to stronger players still bypassed search, where shallow Stockfish already makes the right kind of mistake. Taking it away from Tomasz made him too strong at depth 2–3 or shallower than Priya at depth 1. Aiko at depth 6 without tunnel vision was too strong and depth 5 near the band edge. The strong node budgets stayed because no measurable strength had to be lost. One million nodes for Neutro was more work without a gain seen in the matches. The archive has the rejected settings and measured comparisons.
 
+<a id="added"></a>
+
+**Femi, Margit and Joon: three opponents between Tomasz and Aiko.** Femi (~1200, gambits), Margit (~1300, solid) and Joon (~1400, booked up) join the Computer line-up and the long tables of the ladder. They are levels `'5a'`, `'5b'` and `'5c'` in `MID_LEVELS`, named rather than numbered so levels 1–8 keep their numbers: saves, the repertoire's profiles and the tests key on them. `levelOf` resolves both. Every existing opponent keeps its id, settings, label, repertoire and portrait; a unit test pins them against the previous release.
+
+**Why all three in one gap.** Tomasz to Aiko was the wall in 1000–2000: Aiko scores **93.4% ±1.7** against Tomasz (768 games, ≈ +460 bot Elo). The other steps there were already modest: Aiko → Ines 68.4% ±4.4 and Ines → Dr. Ofori 65.2% ±4.5 (384 games each). A rung inside either would leave two steps of roughly 59% (estimated by halving the measured step), too close for a player to feel or for a few hundred games to separate reliably. Priya → Tomasz is as steep bot against bot (95.3% ±2.9, 192 games), but a rung there could only be labelled 1000, the floor of the range, beside a label step of 300 rather than 400; and §24 kept the low steps because bot matches overstate them for a person, while the tactical ramp (mate in one, free queen) climbs smoothly up to Tomasz. So 1100 → 1500 becomes four steps of 61–67%, the same size as the steps above it.
+
+**Settings: each knob moves from Tomasz's toward Aiko's, at depth 3.** Depth, top-K, temperature, tunnel vision and margin only: device-independent, and no `UCI_Elo` or `Skill Level`. Femi is Tomasz with tunnel vision cut from 6% to 1.5%; he keeps Tomasz's recapture look, so §39's queen-for-a-minor fix still holds. Margit turns tunnel vision off and adds Aiko's 150 cp margin. Joon also narrows to Aiko's choice (top 3, temperature 70) but stays at depth 3. Their styles are leans within the eligible moves, as for the others: Femi aggression 1.4 with open games, the Sicilian and the Scandinavian against 1.e4 (preparation 5–8 full moves); Margit 0.7 with the French and the Caro-Kann (6–8); Joon no lean, main lines from the 1400–1899 book (6–9). Every match below plays each level with its character's style, as the app does (`calibrate.mjs` gained this; before, its matches had none).
+
+Settings tried and rejected (each 192 games against Tomasz and against Aiko, bot Elo against each):
+
+| Setting | v Tomasz | v Aiko | Why not |
+|---|---:|---:|---|
+| Tomasz + 150 cp margin | +16 | −326 | Indistinguishable from Tomasz |
+| Depth 3, top 4, 75, tunnel vision 3%, recapture | +87 | −342 | Kept as Femi's shape; 3% left him only 58.5% over Tomasz |
+| Depth 4, top 4, 75, margin, no tunnel vision | +330 | −174 | No better a fit for the third rung than depth 3 with Aiko's top 3 and temperature 70 (+296, −118), and depth 4 is Aiko's own search |
+| Femi at tunnel vision 2% / 1% | 62.8% / 68.2% | – | Margit then scored 66.8% / 63.4% over him; 1.5% split the two steps most evenly (65.9%, 65.5% at 384 games) |
+
+**Calibration.** Bot against bot, `node tools/calibrate.mjs pair`, 12 openings, colours alternating, eight runs with different seeds per step. Scores are the higher rung's, with a 95% interval from the per-game variance; Elo is the bot scale, before mapping to labels.
+
+| Step | Games | W–D–L | Score | 95% interval | Bot Elo (95%) |
+|---|---:|---|---:|---|---|
+| Femi v Tomasz | 768 | 475–33–260 | 64.0% | ±3.3 | +100 (+75 to +125) |
+| Margit v Femi | 768 | 493–31–244 | 66.2% | ±3.3 | +117 (+92 to +143) |
+| Joon v Margit | 768 | 451–41–276 | 61.4% | ±3.3 | +81 (+56 to +106) |
+| Aiko v Joon | 768 | 486–59–223 | 67.1% | ±3.2 | +124 (+100 to +150) |
+
+Every new rung beats the rung below it and loses to the rung above, each with the whole interval clear of 50%. The cross matches agree (384 games each): Margit v Tomasz 77.3% ±4.1, Joon v Tomasz 85.9% ±3.4, Joon v Femi 79.3% ±4.0, Aiko v Femi 85.4% ±3.4, Aiko v Margit 77.2% ±4.0.
+
+**Labels.** A weighted least-squares fit of all ten pairs (residuals within ±26 Elo) puts them +103 ±20, +224 ±22 and +313 ±24 above Tomasz, with Aiko at +436 ±25. On the labels' scale (Tomasz 1100 and Aiko 1500, as §12 and §33 anchor them, the bot scale shrunk to fit) that is **Femi 1194 ±18, Margit 1306 ±20, Joon 1387 ±22**, labelled 1200, 1300 and 1400. The label steps of 100 predict 64% per step; the measured steps are 61–67%. Like every label here, they are bot-against-bot, not human ratings.
+
+**Material blunders (§39's measure): none out of character.** `calibrate.mjs blunders`, each level 24 games against the rung above and 24 against Stockfish at 50,000 nodes, every move judged by native Stockfish 16 (60,000-node screen, 1,500,000-node confirmation); then `patterns` over 120 more games against the rung above. §39's rule: a kind of blunder is out of character at three times the rate of humans of that rating or more.
+
+| Level (label) | Games | Per game | Per 40 live moves | Causes | Queen for a minor, judged runs | Per 100 games (method b, 120 games) | Humans of that rating: per 40 moves; queen for a minor per 100 |
+|---|---:|---:|---:|---|---|---:|---|
+| Tomasz (1100), §39 | 24 | 0.50 | – | horizon 0.46, tunnel 0.04 | 1 (horizon) | 0 | 1000–1200: 1.70; 1.4 |
+| Femi (1200) | 48 | 0.54 | 0.79 | horizon 25, tunnel 1 | 1 (horizon) | 0.8 (1) | 1000–1200: 1.70; 1.4 |
+| Margit (1300) | 48 | 0.52 | 0.78 | horizon 25 | 1 (horizon) | 0 | between the two bands |
+| Joon (1400) | 48 | 0.23 | 0.30 | horizon 11 | 0 | 0 | 1400–1600: 1.59; 0.6 |
+| Aiko (1500), §39 | 48 | 0.23 | – | horizon | 0 | 0 | 1400–1600: 1.59; 0.6 |
+
+All three drop material less often than humans of their rating, and the queen for a minor is at or below the human rate. Both queen captures in the judged runs came from the level's own search against Stockfish, not tunnel vision: Femi's Qxd5 is the poisoned pawn from −3.15 that §39 left in Tomasz's games, Margit's a Qxd5 from −0.78. Hung pieces to captures alone (method b) fall with the rungs: 0.94, 0.79 and 0.66 per 40 moves (Tomasz 1.39 in §39). Femi's tunnel vision fired 0.67 times a game and caused one material blunder in 48 games.
+
+**The existing levels, re-checked.** Their settings are unchanged (pinned by unit test), so a rerun can only show noise, and it does: each scores within its 95% interval of 50% against itself as the previous release built it (`cur:`, `33979fd`, 96 games each, with style). Pip 52.6% ±7.6, Rosa 54.2% ±8.6, Marco 41.7% ±9.2, Priya 50.5% ±9.6, Tomasz 49.0% ±9.6, Aiko 53.1% ±9.7, Ines 46.9% ±9.6, Dr. Ofori 42.7% ±9.4, Emil 57.8% ±8.8; Neutro drew all 8 against its old self (the same moves: it plays Stockfish's best move). Their steps on the ladder (below) keep the order and sizes §33 and §39 measured, so their labels stand.
+
+**The ladder, step by step** (the higher rung's score against the one below; this build, with styles):
+
+| Step | Before (10 rungs) | After (13 rungs) | Games |
+|---|---|---|---:|
+| Rosa v Pip | 89.8% ±3.3 | the same | 192 |
+| Marco v Rosa | 82.6% ±4.9 | the same | 192 |
+| Priya v Marco | 78.1% ±5.7 | the same | 192 |
+| Tomasz v Priya | 95.3% ±2.9 | the same | 192 |
+| Aiko v Tomasz | **93.4% ±1.7** | – | 768 |
+| Femi v Tomasz | – | 64.0% ±3.3 | 768 |
+| Margit v Femi | – | 66.2% ±3.3 | 768 |
+| Joon v Margit | – | 61.4% ±3.3 | 768 |
+| Aiko v Joon | – | 67.1% ±3.2 | 768 |
+| Ines v Aiko | 68.4% ±4.4 | the same | 384 |
+| Dr. Ofori v Ines | 65.2% ±4.5 | the same | 384 |
+| Emil v Dr. Ofori | 86.8% ±3.1 | the same | 384 |
+| Neutro v Emil | 100% (24–0) | the same | 24 |
+
+"Before" and "after" are the same games where the rungs are the same: the existing levels play identically in both builds. Every step on both ladders is a clear win for the higher rung. §33's 20-game table, on settings §39 later refined, had the same order.
+
 <a id="home"></a>
 
 ## Home and the five ways to play
@@ -48,6 +115,8 @@ The app code, pieces, portraits and icons are MIT. The named opening lines and p
 **Why the underlying navigation is built this way (§23, §34, §37, §38).** The five modes are peers and have their own set-up screens. The hub gives a one-tap route back to play and to the next activity. Options → Home opens the hub, and a finished game's New opponent or New game opens its set-up module. Launch resumes the saved activity where applicable and otherwise shows Home. Choosing a module does not write `settings.mode`, which is used to resume play. Controls name what they will do now. In particular, continuing a game should be the first action when there is one, and continuing a puzzle should name that puzzle while theme and difficulty affect the next one. Finish or replace a game through its own named action. The §38 two-footer-button alternative competed for attention and did not fit large text. Leaving the fresh-game action prominent and relying on its confirmation hid the user's likely intent. The separate New game row keeps it one tap away before confirmation.
 
 **Choices that still matter.** Merging Computer and Two players into Play, nesting Courses under Puzzles or adding header tools, banners or sub-tabs for modes made peers hard to find and crowded a small screen. Pushed modules without a bar cost a tap to leave, hiding Home behind the knight made returning undiscoverable, and putting Records or Settings in the bar would crowd it or bury them in More. Launching on the last module hides Continue and Up next. A carousel (for opponents, saved activities or suggestions) hides choices, including from VoiceOver; a “2 more” row adds a tap. Keep the eight portraits visible and put full records in Records or the selected nameplate, not on every portrait. The beaten ticks give an at-a-glance record for the full line-up, with a key rather than putting beaten status into only the selected plate. Keep settings in reach in the game as well as on Home. Stacking setup sheets made the player lose their place twice in VoiceOver. Separate Homes would double the navigation tests. A downloaded font adds weight and a licence. Borrowing another app's art, style or names brought more to ship and verify, and the PR #20 restyle was reverted after player feedback. Use the game art and system type. Six bar labels stay fixed to fit; the other controls can grow. §37 reversed the earlier bottom-bar rejection knowingly. The original tap costs, text-only tab and extra quick-start alternatives, and later reversals are in the indexed entries.
+
+**Eleven in the line-up, thirteen on the ladder ([the three added](#added)).** The line-up is a grid of six across, then five, at 393 px: every portrait, the nameplate, colour, feedback and import stay on the first screen above the start button, as the eight did. Portraits shrink from about 59 to 53 px and the name tags from 13 to 12 px; with large text it's three across and scrolls, as before. Keeping four across (4 + 4 + 3) pushed Move feedback under the start button, and a carousel hides choices (above). The nameplate and the line-up's VoiceOver labels now give the rating (**Rated 1100**) instead of **Level 5 · 1100**: with eleven, a level number no longer says where anyone stands, and renumbering would have changed the existing opponents' labels. The PGN names the opponent as `Tomasz (1100)`. On the Story tab, the long tables now hold six plates; a room of more than four shows the three around yours (above, yours, below), as the long tables did before, so your plate and The Ladder stay on the first screen. The front and back rooms are unchanged, and all thirteen plates are on The Ladder. The strip holds thirteen portraits, one size, about 22 px at 393 (28 before).
 
 **Refresh (§25, §37).** Saves, storage events and foregrounding refresh the open hub and featured action, preserving the reader's place and restoring focus when a control disappears. Thumbnails are derived from the replayed position and redraw only when it or the orientation changes. Re-rendering the whole setup would reset the choice in progress. Polling would add idle work, and announcing another tab's changes would interrupt VoiceOver. Refresh is a display concern distinct from permission to write a save.
 
@@ -80,13 +149,17 @@ The app code, pieces, portraits and icons are MIT. The named opening lines and p
 
 ## Story and club rules
 
-Ten rungs in three rooms (§24). Pip, Rosa, Marco and Priya are in the front room. Tomasz, Aiko and Ines are at the long tables. Dr. Ofori, Emil and Neutro are in the back room. Ines and Emil fill the large gaps measured at the top of the original ladder. More rungs lower down stretch an already gradual climb. The finale is the same full-strength Neutro as casual play. A weaker, randomised, shorter-search or scripted boss was rejected because the last game should be the hardest ordinary game. Stockfish widened the final step substantially; the measurements are in §33 and §39.
+Thirteen rungs in three rooms (§24). Pip, Rosa, Marco and Priya are in the front room. Tomasz, Femi, Margit, Joon, Aiko and Ines are at the long tables. Dr. Ofori, Emil and Neutro are in the back room. Ines and Emil fill the large gaps measured at the top of the original ladder. Femi, Margit and Joon split the one wall left in 1000–2000, Tomasz to Aiko (see [Engine and opponent strength](#added)); more rungs elsewhere would stretch an already gradual climb. The finale is the same full-strength Neutro as casual play. A weaker, randomised, shorter-search or scripted boss was rejected because the last game should be the hardest ordinary game. Stockfish widened the final step substantially; the measurements are in §33 and §39.
 
 Only a **win on the next rung** moves you up. You can replay beaten opponents without changing progress, and cannot skip ahead. A draw or loss (including resignation) costs a retry, never a rung. Colours alternate starting with White. Fixed White would skip learning to defend, free choice would favour White against the boss and add setup, and random would decide the boss colour by luck.
 
 **Club rules belong to the game. No takebacks, hints or move feedback**, even on resume, after an update or with feedback enabled in Computer. The action keys disappear and the handlers refuse the actions. Plan, legal-move dots, read-only move history, Flip, sound, resign, automatic draws, PGN and the full post-game review remain. Legal-move dots explain touch input, not which move is good. A Story game shares the board and engine, and has its own save slot so it cannot displace casual play. Its results count against the same opponents. Ines and Emil have their own Records rows.
 
-Brief story cards mark the prologue, chapters, first challenges and wins, and the boss and finale. Continue and Skip keep reading in the player's control. Tap-anywhere can skip an unread line and has no real accessible button. Timed or animated text imposes a reading pace and adds idle work. On the Story module strip, beaten rungs are ringed and the rest subdued. Another ring or larger portrait for the next rung duplicated the plate and button. The strip is progress, not ten undersized buttons. The current room has tappable plates; all ten belong on The Ladder, where they do not crowd a small screen. An oversized hero portrait would use art drawn to be read at much smaller sizes (§37, §38).
+**Players who climbed before the three joined.** Progress is `beaten` (rung id → when, which game), and the next rung was the first not beaten. Read that way, anyone past Tomasz would have been sent back down to Femi, and a finished player would have been unfinished. So an added rung is **passed** when you have beaten a rung above it, or beaten the original rung just below it on the ten-rung ladder (a win with no `ladder` field: this release stamps `ladder: 13` on every win it settles). A passed rung counts as climbed: your next opponent is the one you had, a finished story stays finished (`done` is untouched), and the progress counts show the same. Passed plates are open, marked **New** rather than ringed, and a win there fills the plate without moving you; a one-time card, *Three new plates*, says why, then goes on to your next challenge. Everyone else, including a player whose last win was Tomasz in this release, climbs through Femi, Margit and Joon in order. Rejected: sending players back (loses progress the brief protects), inserting the three as beaten (a plate you never won), and putting them above Aiko only for new players (two ladders). The rule needs no migration step, so two tabs, or this release and the one before, still merge `beaten` maps as before.
+
+**What the release before does with them.** It reads `beaten` and its own ten rungs, so it shows the same climb on its own ladder and ignores the three ids. It can still offer Aiko to someone whose next rung here is Femi, Margit or Joon (its next rung is Aiko); a win there is a win over Aiko, and this release then counts the three as passed. Its Story game against one of them can't exist: it never loads or overwrites a schema-5 Story save ([Saves](#saves)). Known corner, accepted: a Story game against Aiko started in that release after Tomasz was won in this one, then finished here, doesn't move you (Aiko wasn't your next rung here); finishing it there does.
+
+Brief story cards mark the prologue, chapters, first challenges and wins, and the boss and finale. Continue and Skip keep reading in the player's control. Tap-anywhere can skip an unread line and has no real accessible button. Timed or animated text imposes a reading pace and adds idle work. On the Story module strip, beaten rungs are ringed and the rest subdued. Another ring or larger portrait for the next rung duplicated the plate and button. The strip is progress, not thirteen undersized buttons. The current room has tappable plates; all thirteen belong on The Ladder, where they do not crowd a small screen. An oversized hero portrait would use art drawn to be read at much smaller sizes (§37, §38).
 
 <a id="puzzles"></a>
 
@@ -152,12 +225,14 @@ The game report shows both accuracies and category counts with icons. The move l
 
 | Key | Contents |
 |---|---|
-| `game` | Normal shared slot for solo (schema 1) or two players (schema 2). Older code refuses a two-player save instead of treating it as solo. |
-| `story-game`, `story` | Story game (schema 3, mode `story`) and progress (schema 1). Finishing or reopening a finished game settles progress by game id, so interruption between the writes and repeat settlement are safe. |
+| `game` | Normal shared slot for solo (schema 1) or two players (schema 2). A solo game against Femi, Margit or Joon is schema 4. Older code refuses a two-player save instead of treating it as solo. |
+| `story-game`, `story` | Story game (schema 3, mode `story`; schema 5 against Femi, Margit or Joon) and progress (schema 1). Finishing or reopening a finished game settles progress by game id, so interruption between the writes and repeat settlement are safe. A win settled since the three were added carries `ladder: 13` ([Story](#story)). |
 | `puzzle`, `puzzles` | Puzzle in progress and first attempts by id plus daily results by date. Rating and streaks are recomputed. |
 | `course`, `courses` | Lesson or drill in progress and progress keyed by course/line id. Boxes are computed from the current entry at write time. The saved drill includes its moves and queue; an older release can finish a line from saved moves even when it cannot start an unknown queued line on rollback. |
 | `records`, `duo-records` | Separate maps of game id to result, each capped at 500. |
 | `settings`, `view` | Set-up, preferences and what to resume. The old independent view key is kept for rollback. |
+
+**Games against the three added opponents ([why](#added)).** The release before them falls back to Pip for an id it doesn't know, so it would have played a saved game against Femi as Pip. Their games are saved one schema up for their kind, which that release already refuses to load and goes read-only rather than overwrite: 4 for a solo game (above its 3; schema 4 must be solo and 5 must be Story here, or the save is newer still), 5 for a Story game. Games against everyone else keep their schemas, so existing saves load unchanged both ways. The last opponent picked is kept in `settings.opp` only when the previous release knows them; a new one goes in `settings.oppAdded`, so the release before keeps offering its own last pick. (Accepted: a pick made in the release before after that doesn't clear `oppAdded`, so this release opens on the new opponent again.) Records and progress stay schema 1: that release lists its own opponents and merges the maps, keeping entries it doesn't know. The release before is built from its commit in `added-old.spec.js` and in a unit test (`test/fixtures/store-v3.js`).
 
 Puzzles and courses keep their playable line in the save so a release can change the catalogue. Puzzle moves awaiting a verdict are unwound to the accepted position on adoption; a course takes back a saved wrong move with the miss kept. An opponent reply due in a puzzle or course is re-armed. Separate slots avoid replacing a live casual game with training or Story. Older releases ignore the keys they never knew. Using a single Game key for these modes would displace the existing game and could expose club rules to an older casual UI.
 

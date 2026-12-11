@@ -207,3 +207,71 @@ test('a stale tab cannot overwrite a newer Story game; it gets the current one b
   assert.equal(r.reason, 'conflict');
   assert.deepEqual(r.current.moves, ['e2e4']);
 });
+
+// Femi, Margit and Joon (DECISIONS.md#added): a game against one of them is saved one schema up, 4 against the computer and
+// 5 in Story, because the release before them (store-v3.js, exactly as it shipped) would play it as Pip.
+import { createStore as createV3Store } from './fixtures/store-v3.js';
+const soloGame = (opp, extra = {}) => ({ id: `g-${opp}`, opp, color: 'w', chose: 'w', fen: 'start', moves: ['e2e4'], result: null, hints: 0, undos: 0, feedback: false, ...extra });
+
+test('games against the three added opponents are saved as schema 4 (computer) and 5 (Story); every other game keeps its schema', () => {
+  const ls = fakeLS(), s = createStore(ls, 'A'), schema = (k) => JSON.parse(ls.getItem(`neutrochess:v1:${k}`)).schema;
+  assert.equal(SCHEMA, 5);
+  for (const opp of ['femi', 'margit', 'joon']) {
+    assert.ok(s.saveGame(soloGame(opp)).ok);
+    assert.equal(schema('game'), 4);
+    assert.deepEqual(createStore(ls, 'B').loadGame().game, soloGame(opp), 'and loads back unchanged');
+    assert.ok(s.saveGame(storyGame({ opp }), 'story-game').ok);
+    assert.equal(schema('story-game'), 5);
+    assert.deepEqual(createStore(ls, 'C').loadGame('story-game').game, storyGame({ opp }));
+  }
+  for (const opp of ['pip', 'tomasz', 'aiko', 'ofori', 'neutro']) { s.saveGame(soloGame(opp)); assert.equal(schema('game'), 1, opp); }
+  for (const opp of ['tomasz', 'aiko', 'ines', 'emil']) { s.saveGame(storyGame({ opp }), 'story-game'); assert.equal(schema('story-game'), 3, opp); }
+  s.saveGame({ id: 'd1', mode: 'duo', moves: [] });
+  assert.equal(schema('game'), 2);
+});
+
+test('existing saves load unchanged, at every schema the previous release wrote', () => {
+  const ls = fakeLS(), old = createV3Store(ls, 'OLD');
+  old.saveGame(soloGame('aiko'));
+  old.saveGame(storyGame({ opp: 'ines' }), 'story-game');
+  old.update('story', (p) => { p.beaten = { pip: { at: 1, gid: 'a' } }; });
+  const s = createStore(ls, 'NEW');
+  assert.deepEqual(s.loadGame().game, soloGame('aiko'));
+  assert.deepEqual(s.loadGame('story-game').game, storyGame({ opp: 'ines' }));
+  assert.deepEqual(s.load('story'), { beaten: { pip: { at: 1, gid: 'a' } } });
+  old.saveGame({ id: 'd1', mode: 'duo', moves: [] });
+  assert.equal(s.loadGame().game.mode, 'duo');
+});
+
+for (const [name, create] of [['the previous release', createV3Store], ['before Story', createV2Store], ['before pass-and-play', createOldStore]]) {
+  test(`older code (${name}) refuses a game against an added opponent: never loads it, never overwrites it`, () => {
+    const ls = fakeLS(), s = createStore(ls, 'A');
+    s.saveGame(soloGame('margit'));
+    s.saveGame(storyGame({ opp: 'joon' }), 'story-game');
+    const game = ls.getItem('neutrochess:v1:game'), sg = ls.getItem('neutrochess:v1:story-game');
+    const old = create(ls, 'OLD');
+    const r = old.loadGame();
+    assert.equal(r.game, null, 'never loaded, so never played as Pip');
+    assert.equal(r.newer, true);
+    assert.equal(old.saveGame({ id: 'x', opp: 'pip', moves: [] }).reason, 'newer-schema');
+    if (name === 'the previous release') {
+      assert.deepEqual(old.loadGame('story-game'), { game: null, newer: true });
+      assert.equal(old.saveGame(storyGame({ id: 'x', opp: 'pip' }), 'story-game').reason, 'newer-schema');
+    }
+    assert.equal(ls.getItem('neutrochess:v1:game'), game);
+    assert.equal(ls.getItem('neutrochess:v1:story-game'), sg);
+    // Records and progress stay schema 1: older code reads and merges them, and simply doesn't list the new ids.
+    s.updateRecords((g) => { g.r1 = { opp: 'femi', res: 'win', at: 1 }; });
+    assert.ok(old.updateRecords((g) => { g.r2 = { opp: 'pip', res: 'loss', at: 2 }; }));
+    assert.deepEqual(Object.keys(s.loadRecords()).sort(), ['r1', 'r2']);
+  });
+}
+
+test('a schema-4 save that is not a game against the computer, or a schema-5 one that is not a Story game, is newer', () => {
+  const ls = fakeLS(), s = createStore(ls, 'A');
+  ls.setItem('neutrochess:v1:game', JSON.stringify({ schema: 4, rev: 1, tab: 'X', data: { id: 'z', mode: 'duo', moves: [] } }));
+  assert.equal(s.loadGame().newer, true);
+  ls.setItem('neutrochess:v1:story-game', JSON.stringify({ schema: 5, rev: 1, tab: 'X', data: { id: 'z', opp: 'femi', moves: [] } }));
+  assert.equal(s.loadGame('story-game').newer, true);
+  assert.equal(s.saveGame(storyGame({ opp: 'femi' }), 'story-game').reason, 'newer-schema');
+});

@@ -1,10 +1,12 @@
-// Story mode (DECISIONS §24): the club's ladder. Ten rungs in three chapters, from Pip to Neutro, played under club
+// Story mode (DECISIONS §24): the club's ladder. Thirteen rungs in three chapters, from Pip to Neutro, played under club
 // rules (no takebacks, no hints, no move feedback). This file is the ladder, its words and its rules: no DOM, no
 // engine, no storage. app.js shows it, plays it and saves it.
 //
 // Progress (the 'story' key, merged by re-reading before every write, like puzzle progress):
-//   { beaten: { [rung id]: { at, gid } }, seen: { [scene key]: at }, last: 'w' | 'b', done: at }
+//   { beaten: { [rung id]: { at, gid, ladder } }, seen: { [scene key]: at }, last: 'w' | 'b', done: at }
 // `beaten` only ever grows, so two tabs can't lose each other's progress. Everything else is derived from it.
+// `ladder` is how many rungs the ladder had when the win was settled: 13 since Femi, Margit and Joon joined (DECISIONS.md#added). A win from before (or from an older
+// release in another tab) has none: it was won on the ten-rung ladder, and that decides which added rungs it passed.
 
 export const CHAPTERS = [
   { n: 'I', title: 'The front room', text: 'Where everyone starts: by the door, near the coffee.' },
@@ -19,7 +21,11 @@ export const RUNGS = [
   { id: 'rosa', ch: 0, intro: 'Pip says you’re good. Let’s swap some pieces and find out!', onward: 'Marco’s next. He only goes forwards. Good luck!' },
   { id: 'marco', ch: 0, intro: 'A ladder game? Great. I don’t do slow. Charge!', onward: 'Fine. Priya’s next. She won’t let you off so easily.' },
   { id: 'priya', ch: 0, intro: 'I watched your last game. You left a piece loose. Watch your pieces.', onward: 'The long tables are through there. Tomasz is expecting you.' },
-  { id: 'tomasz', ch: 1, intro: 'Welcome to the long tables. No rush here. Let’s build.', onward: 'Aiko’s next. She sees everything. Take your time.' },
+  { id: 'tomasz', ch: 1, intro: 'Welcome to the long tables. No rush here. Let’s build.', onward: 'Femi’s next. He’ll offer you a pawn. Think before you take it.' },
+  // Added later (`added`, DECISIONS.md#added): the long climb from Tomasz to Aiko in three steps.
+  { id: 'femi', ch: 1, added: true, intro: 'I’m Femi. Tomasz builds; I set fire to it. Here, have a pawn.', onward: 'Margit’s next. Forty years at that table. Bring patience.' },
+  { id: 'margit', ch: 1, added: true, intro: 'Margit. I don’t attack. I wait for you to, then I take what you left behind.', onward: 'Joon’s next. He’s read every book in the club library. Twice.' },
+  { id: 'joon', ch: 1, added: true, intro: 'Joon. I’ve prepared for you. Let’s see if you’ve prepared for me.', onward: 'Aiko’s next. She sees everything. Take your time.' },
   { id: 'aiko', ch: 1, intro: 'Tomasz says you’re patient. Patience won’t stop a fork.', onward: 'Ines runs the ladder. Go and say hello. She’ll be ready.' },
   { id: 'ines', ch: 1, intro: 'I’m Ines, the captain. I keep the ladder honest. Beat me and you get the key to the back room.', onward: 'Here’s the key to the back room. Dr. Ofori is expecting you.' },
   { id: 'ofori', ch: 2, intro: 'Welcome to the back room. Few get this far. Every pawn matters here.', onward: 'The champion has been watching you. Emil is next.' },
@@ -33,26 +39,39 @@ export const RULES = 'No takebacks, no hints and no move feedback. You can still
 
 // ---- progress
 const beaten = (p, id) => !!(p.beaten && p.beaten[id]);
-// The rung you're climbing to: the first one not yet beaten (RUNGS.length once the story is complete).
+// An added rung you'd already climbed past is passed, not owed. You've beaten a rung above it, or you beat the
+// original rung below it on the ten-rung ladder (no `ladder` on the win), where your next opponent was the one above.
+// Nobody is sent back down, and a finished story stays finished. A passed rung counts as climbed and stays open.
+function passed(p, i) {
+  if (!RUNGS[i].added || beaten(p, RUNGS[i].id)) return false;
+  if (RUNGS.slice(i + 1).some((r) => beaten(p, r.id))) return true;
+  let j = i;
+  while (RUNGS[j].added) j--;
+  const below = p.beaten && p.beaten[RUNGS[j].id];
+  return !!below && !below.ladder;
+}
+export const isPassed = (p, id) => { const i = rungIndex(id); return i >= 0 && passed(p, i); };
+// The rung you're climbing to: the first one neither beaten nor passed (RUNGS.length once the story is complete).
 export function nextRung(p) {
-  const i = RUNGS.findIndex((r) => !beaten(p, r.id));
+  const i = RUNGS.findIndex((r, k) => !beaten(p, r.id) && !passed(p, k));
   return i < 0 ? RUNGS.length : i;
 }
 export const isBeaten = beaten;
 export const complete = (p) => nextRung(p) === RUNGS.length;
-// You can play the rung you're climbing to, or replay one you've beaten. Nothing above.
-export const canPlay = (p, id) => { const i = rungIndex(id); return i >= 0 && (beaten(p, id) || i === nextRung(p)); };
+// You can play the rung you're climbing to, or replay one you've beaten or passed. Nothing above.
+export const canPlay = (p, id) => { const i = rungIndex(id); return i >= 0 && (beaten(p, id) || passed(p, i) || i === nextRung(p)); };
 // Colours alternate from one Story game to the next, as in a tournament; the first is White.
 export const colourFor = (p) => (p.last === 'w' ? 'b' : 'w');
 
 // A Story game has ended. Only a win moves you up, and only on the rung you were climbing to (a replay changes
-// nothing). Returns { advanced, complete } for the words that follow. Idempotent: safe to repeat for the same game.
+// nothing). A first win on a passed rung fills its plate and moves nothing. Returns { advanced, complete } for the words
+// that follow. Idempotent: safe to repeat for the same game.
 export function settle(p, { id, gid, outcome, at }) {
-  const i = rungIndex(id);
-  if (outcome !== 'win' || i < 0 || beaten(p, id) || i !== nextRung(p)) return { advanced: false, complete: complete(p) };
-  (p.beaten ||= {})[id] = { at, gid };
-  if (i === BOSS) p.done ||= at;
-  return { advanced: true, complete: complete(p) };
+  const i = rungIndex(id), up = i === nextRung(p);
+  if (outcome !== 'win' || i < 0 || beaten(p, id) || !(up || passed(p, i))) return { advanced: false, complete: complete(p) };
+  (p.beaten ||= {})[id] = { at, gid, ladder: RUNGS.length };
+  if (up && i === BOSS) p.done ||= at;
+  return { advanced: up, complete: complete(p) };
 }
 
 // ---- scenes: short runs of beats, each read at the player's pace (Continue) and skippable (Skip).
@@ -61,7 +80,7 @@ export function settle(p, { id, gid, outcome, at }) {
 const said = (p, k) => !!(p.seen && p.seen[k]);
 
 export const PROLOGUE = [
-  { kind: 'title', kick: 'Story', title: 'The Ladder', text: 'Every chess club has a ladder. This one hangs by the door: ten brass plates, one above the other. The top plate has said Neutro for as long as anyone can remember.' },
+  { kind: 'title', kick: 'Story', title: 'The Ladder', text: 'Every chess club has a ladder. This one hangs by the door: thirteen brass plates, one above the other. The top plate has said Neutro for as long as anyone can remember.' },
   { kind: 'title', kick: 'Your plate', title: 'The bottom rung', text: 'Beat the player one rung above you, and you take their place. Lose, and you simply try again.' },
   { kind: 'title', kick: 'Club rules', title: 'No takebacks. No hints.', text: RULES },
 ];
@@ -98,12 +117,17 @@ export function onwardScene(p, id) {
   return [words, ...introScene(p, RUNGS[i + 1].id)];
 }
 
+// Once, to a player who had climbed past the new rungs: why there are plates below them they haven't beaten.
+export const ADDED_NEWS = { kind: 'title', kick: 'New at the club', title: 'Three new plates', text: 'Femi, Margit and Joon have joined the long tables, between Tomasz and Aiko. Your plate stays where it is. Theirs are open whenever you want a game.' };
+
 // What the ladder says as it opens, if anything: the prologue (then the first opponent) the first time; after a first
-// win you haven't seen the words for (the result card was closed, or the app was), that opponent's onward scene.
+// win you haven't seen the words for (the result card was closed, or the app was), that opponent's onward scene; then,
+// once, the news of the added rungs, if you'd passed them.
 export function pendingScene(p) {
   const next = nextRung(p), last = RUNGS[next - 1];
   if (!said(p, 'prologue')) return [{ ...PROLOGUE[0], seen: 'prologue' }, ...PROLOGUE.slice(1), ...(next < RUNGS.length ? introScene(p, RUNGS[next].id) : [])];
-  if (last && !said(p, `onward:${last.id}`)) return onwardScene(p, last.id);
+  if (last && beaten(p, last.id) && !said(p, `onward:${last.id}`)) return onwardScene(p, last.id);
+  if (!said(p, 'added') && RUNGS.some((r, i) => passed(p, i))) return [{ ...ADDED_NEWS, seen: 'added' }, ...introScene(p, RUNGS[next < RUNGS.length ? next : BOSS].id)]; // ending at the next challenge, as the prologue does
   return null;
 }
 

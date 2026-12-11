@@ -31,16 +31,16 @@ test('first launch: Home says what you can do, settings and records work before 
   await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#home-hub')).toHaveAttribute('role', 'tabpanel');
   await expect(page.locator('#up-next .next-card:visible .rc-title')).toHaveText(['Challenge Pip', 'Daily puzzle', 'Learn Italian Game']);
-  await expect(page.locator('#next-story')).toHaveAttribute('aria-label', 'Play Pip as White. Story · Rung 1 of 10.');
-  await expect(page.locator('#stats li')).toHaveText(['1,200?Puzzle rating', '0/10Rungs', '0/8Opponents', /^0\/\d+Lines$/]);
+  await expect(page.locator('#next-story')).toHaveAttribute('aria-label', 'Play Pip as White. Story · Rung 1 of 13.');
+  await expect(page.locator('#stats li')).toHaveText(['1,200?Puzzle rating', '0/13Rungs', '0/11Opponents', /^0\/\d+Lines$/]);
   await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Pip as White. Move feedback off.'); // Home's button: your last computer set-up
   await expect(page.locator('#play')).toBeInViewport();
-  // The Computer module: the eight opponents a radio group, all visible at once.
+  // The Computer module: the eleven opponents a radio group, all visible at once.
   await page.click('#tab-solo');
   await expect(page.locator('#solo-title')).toHaveText('Computer');
   await expect(page.locator('#tab-solo')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#solo-setup')).toHaveAttribute('role', 'tabpanel');
-  await expect(page.locator('#opponents .opp-card')).toHaveCount(8);
+  await expect(page.locator('#opponents .opp-card')).toHaveCount(11);
   for (const c of await page.locator('#opponents .opp-card').all()) await expect(c).toBeInViewport();
   await expect(page.locator('.opp-card[aria-checked="true"]')).toHaveText('Pip');
   await expect(page.locator('#plate-name')).toHaveText('Pip');
@@ -50,7 +50,7 @@ test('first launch: Home says what you can do, settings and records work before 
   // Choosing changes what Play says, at once.
   await page.locator('.opp-card', { hasText: 'Tomasz' }).click();
   await expect(page.locator('#plate-name')).toHaveText('Tomasz');
-  await expect(page.locator('#plate-level')).toHaveText('Level 5 · 1100');
+  await expect(page.locator('#plate-level')).toHaveText('Rated 1100');
   await expect(page.locator('#opp-plate .pips')).toHaveCount(0); // the level once, in words: no meter beside the record (§38)
   await page.locator('#color-pick button', { hasText: 'Random' }).click();
   await page.locator('#home-feedback').check();
@@ -88,7 +88,7 @@ test('first launch: Home says what you can do, settings and records work before 
   // Records, before any game.
   await page.click('#go-records');
   await expect(page.locator('#records-body')).toContainText('No games finished yet.');
-  await expect(page.locator('#records section:first-child tbody tr')).toHaveCount(8); // against the computer: the eight
+  await expect(page.locator('#records section:first-child tbody tr')).toHaveCount(11); // against the computer: the eleven
   await expect(page.locator('#records section:nth-child(2) tbody tr')).toHaveCount(2); // Story (§24): the captain and the champion
   await expect(page.locator('#records section:nth-child(2) .note')).toHaveText('Not started yet. Open Story on Home to begin.');
   await expect(page.locator('#records-body .pz-big b')).toHaveText('1,200?');
@@ -282,7 +282,7 @@ test('an open Home follows a Story game played in another tab: its card comes, k
   await expect(card).toBeVisible();
   await expect(card.locator('.rc-meta')).toHaveText('Move 2 · Your move');
   await expect(card.locator('.thumb i').nth(4 * 8 + 4).locator('.p-wp')).toHaveCount(1); // e4
-  await expect(card).toHaveAttribute('aria-label', 'Continue your Story game, against Pip, rung 1 of 10. Move 2 · Your move.');
+  await expect(card).toHaveAttribute('aria-label', 'Continue your Story game, against Pip, rung 1 of 13. Move 2 · Your move.');
   await expect(b.locator('#next-story')).toBeHidden(); // the Story is in Continue now, not in Up next
   // Nothing else on that Home moved.
   await expect(marco).toHaveAttribute('aria-checked', 'true');
@@ -432,7 +432,7 @@ test('keyboard and VoiceOver paths: tabs and choices by arrow keys, activation b
   await expect(page.locator('#records h2')).toHaveText('Records');
   await expect(page.locator('#records h3')).toHaveText(['Against the computer', 'Story', 'Puzzles', 'Two players']);
   await expect(page.locator('#records th[scope="col"]')).toHaveCount(8); // two tables, four columns each
-  await expect(page.locator('#records th[scope="row"]')).toHaveCount(10); // the eight, then Ines and Emil
+  await expect(page.locator('#records th[scope="row"]')).toHaveCount(13); // the eleven, then Ines and Emil
 });
 
 for (const [name, w, h] of [['SE', 375, 667], ['393x852', 393, 852]]) {
@@ -558,10 +558,10 @@ for (const how of ['touch', 'voiceover']) for (const reduced of [false, true]) {
     await expect(page.locator('#home')).toHaveClass(/open/);
 
     // Every computer opponent: choose, Play (replacing the game in progress after asking), a move each, back to Home, resume.
-    const opps = ['Pip', 'Rosa', 'Marco', 'Priya', 'Tomasz', 'Aiko', 'Dr. Ofori', 'Neutro'];
+    const opps = ['Pip', 'Rosa', 'Marco', 'Priya', 'Tomasz', 'Femi', 'Margit', 'Joon', 'Aiko', 'Dr. Ofori', 'Neutro'];
     for (const [i, name] of opps.entries()) {
       await act('#tab-solo');
-      await act(`.opp-card[data-opp="${['pip', 'rosa', 'marco', 'priya', 'tomasz', 'aiko', 'ofori', 'neutro'][i]}"]`);
+      await act(`.opp-card[data-opp="${['pip', 'rosa', 'marco', 'priya', 'tomasz', 'femi', 'margit', 'joon', 'aiko', 'ofori', 'neutro'][i]}"]`);
       await expect(page.locator('#plate-name')).toHaveText(name);
       await expect(page.locator('#play-label')).toHaveText(`Play ${name} as White`);
       await act('#play');

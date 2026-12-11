@@ -2,7 +2,7 @@
   "name": "neutrochess",
   "version": "1.0.0",
   "private": true,
-  "description": "A chess game for iPhone, installable from Safari. Plays offline against eight computer opponents.",
+  "description": "A chess game for iPhone, installable from Safari. Plays offline against eleven computer opponents.",
   "license": "MIT",
   "type": "module",
   "scripts": {

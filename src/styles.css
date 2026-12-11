@@ -474,22 +474,26 @@ svg { display: block; }
 #story-setup .room .rec-head { margin-top: 14px; }
 #course-setup .rec-head, #pz-next-head { margin: 14px 4px 6px; font-size: 0.82em; font-family: inherit; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-dim); }
 #go-ladder { margin-top: 10px; }
-/* Story's hero (§37): the climb as ten portraits, Pip to Neutro, a gap at each room's door. Progress only (design
-   review): beaten, a brass ring; the rest greyed, the next one too, since its plate and the button name it (Neutro's
-   ring is the back room's cool steel). */
+/* Story's hero (§37): the climb as thirteen portraits, Pip to Neutro, a gap at each room's door. Progress only (design
+   review): beaten, a brass ring; passed (added below where you'd climbed, DECISIONS.md#added), in colour with a faint ring; the rest
+   greyed, the next one too, since its plate and the button name it (Neutro's ring is the back room's cool steel).
+   Thirteen share the width: each portrait is up to 28 px, less where the row is narrower (about 22 px at 393). */
 .climb { list-style: none; margin: 14px 0 8px; padding: 0 2px; display: flex; align-items: center; }
 .climb li { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; }
-.climb li.door { margin-left: 12px; }
-.climb .avatar { --av: 28px; box-shadow: 0 0 0 2px #1b1a17; }
-.climb .done .avatar { box-shadow: 0 0 0 1.5px #1b1a17, 0 0 0 3px var(--accent); }
+.climb li.door { margin-left: 8px; }
+.climb .avatar { --av: 28px; width: min(var(--av), calc(100% - 4px)); height: auto; aspect-ratio: 1; box-shadow: 0 0 0 1.5px #1b1a17; }
+.climb .done .avatar { box-shadow: 0 0 0 1px #1b1a17, 0 0 0 2.5px var(--accent); }
+.climb .passed .avatar { box-shadow: 0 0 0 1px #1b1a17, 0 0 0 2px rgba(244, 241, 232, 0.4); }
 .climb .ahead .avatar { filter: grayscale(1) brightness(0.55); }
 .climb .ahead.boss .avatar { box-shadow: 0 0 0 1.5px #1b1a17, 0 0 0 3px #6d8197; }
 
-/* Computer: all eight opponents at a glance, in order of strength; the chosen one sits on a brass plate */
-.lineup { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(4.4em, 76px, 23%), 1fr)); gap: 4px; } /* four across (4 x 2); fewer with large text */
-.opp-card { position: relative; width: 100%; min-height: 44px; padding: 6px 2px 4px; display: flex; flex-direction: column; align-items: center; gap: 5px; border-radius: 14px; }
-.opp-card .avatar { --av: 3.3em; max-width: 64px; max-height: 64px; box-shadow: 0 0 0 2px #1b1a17, 0 0 0 3px rgba(255, 255, 255, 0.12); transition: transform 0.15s; }
-.opp-card .nm { max-width: 100%; padding: 2px 7px; border-radius: 999px; font-size: 0.78em; font-weight: 650; line-height: 1.2; color: var(--text-dim); text-align: center; }
+/* Computer: all eleven opponents at a glance, in order of strength; the chosen one sits on a brass plate. Six across
+   (6 + 5), so the colour, feedback and import stay on the first screen at 393 x 852 as with eight; three across
+   with large text. A third row of four pushed Move feedback under the start button. */
+.lineup { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(3.4em, 54px, 15%), 1fr)); gap: 4px 2px; }
+.opp-card { position: relative; width: 100%; min-height: 44px; padding: 6px 0 4px; display: flex; flex-direction: column; align-items: center; gap: 5px; border-radius: 14px; }
+.opp-card .avatar { --av: 2.95em; max-width: 50px; max-height: 50px; box-shadow: 0 0 0 2px #1b1a17, 0 0 0 3px rgba(255, 255, 255, 0.12); transition: transform 0.15s; }
+.opp-card .nm { max-width: 100%; padding: 2px 4px; border-radius: 999px; font-size: 0.72em; font-weight: 650; line-height: 1.2; color: var(--text-dim); text-align: center; }
 .opp-card[aria-checked="true"] .avatar { box-shadow: 0 0 0 2px #1b1a17, 0 0 0 4.5px var(--accent), 0 6px 14px rgba(0, 0, 0, 0.45); transform: scale(1.06); }
 .opp-card[aria-checked="true"] .nm { background: var(--brass); color: var(--accent-ink); }
 .opp-card:active .avatar { transform: scale(0.96); }
@@ -645,6 +649,8 @@ button.rung:active { filter: brightness(1.12); }
 .rung-won::after { content: ""; display: block; width: 6px; height: 11px; margin: 5px auto 0; border: solid var(--accent-ink); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
 .rung.next { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1.5px var(--accent), 0 8px 18px rgba(0, 0, 0, 0.3); }
 .rung-next { flex: none; padding: 3px 10px; border-radius: 999px; background: var(--brass); color: var(--accent-ink); font-size: 0.78em; font-weight: 700; }
+/* Passed (DECISIONS.md#added): open but not owed. An outlined tag, so it never reads as the next rung or as beaten. */
+.rung-new { flex: none; padding: 2px 9px; border-radius: 999px; border: 1.5px solid rgba(242, 184, 75, 0.6); color: var(--accent); font-size: 0.74em; font-weight: 700; }
 .rung.locked { background: rgba(0, 0, 0, 0.16); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35); color: var(--text-dim); }
 .rung.locked .avatar { filter: grayscale(1) brightness(0.6); }
 .rung.boss .rung-name { letter-spacing: 0.02em; }

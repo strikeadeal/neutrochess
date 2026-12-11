@@ -98,7 +98,14 @@ export const STORY_LEVELS = {
   captain: { nodes: 2500, top: 3, temp: 42, margin: 150, blunder: 0 },
   champion: { nodes: 8000, top: 3, temp: 26, margin: 150, blunder: 0 },
 };
-export const levelOf = (level) => (typeof level === 'string' ? STORY_LEVELS[level] : LEVELS[level - 1]);
+// Between Tomasz (5) and Aiko (6), in normal play and on the ladder (DECISIONS.md#added): Femi, Margit and Joon. Named, so levels 1-8
+// keep their numbers (repertoire profiles, saves and tests key on them). Each knob steps from Tomasz's toward Aiko's.
+export const MID_LEVELS = {
+  '5a': { depth: 3, top: 4, temp: 75, blunder: 0.015, recapture: true },
+  '5b': { depth: 3, top: 4, temp: 75, margin: 150, blunder: 0 },
+  '5c': { depth: 3, top: 3, temp: 70, margin: 150, blunder: 0 },
+};
+export const levelOf = (level) => (typeof level === 'string' ? STORY_LEVELS[level] || MID_LEVELS[level] : LEVELS[level - 1]);
 export const HINT = { nodes: 300000, maxMs: 2000 };
 // The review (§18-19): every position at this budget, with the two best moves, so `second` says whether the best was
 // the only good one. Puzzles and Try again (§22, §28): two moves searched side by side, at this budget each.

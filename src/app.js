@@ -1,8 +1,8 @@
 // NeutroChess UI. Main thread only does cheap work: legal moves for one position, DOM updates, and speaking UCI to
 // Stockfish, which searches in its own worker (engine.js, DECISIONS §33).
 import { Position, START_FEN, WHITE, BLACK, FLAG_CASTLE, moveFrom, moveTo, movePromo, sqName } from './chess.js';
-import { OPPONENTS, STORY_CAST, opponentById, avatarSvg } from './opponents.js';
-import { RUNGS, BOSS, CHAPTERS, RULES, rungIndex, nextRung, isBeaten, complete, canPlay, colourFor, settle, introScene, onwardScene, pendingScene, markSeen } from './story.js';
+import { OPPONENTS, STORY_CAST, ADDED, opponentById, avatarSvg } from './opponents.js';
+import { RUNGS, BOSS, CHAPTERS, RULES, rungIndex, nextRung, isBeaten, isPassed, complete, canPlay, colourFor, settle, introScene, onwardScene, pendingScene, markSeen } from './story.js';
 import { createStore } from './store.js';
 import { readGame } from './pgn.js';
 import { classify, moveInfo, accuracy, CATEGORIES, KEY, MATE, MATE_IN } from './review.js';
@@ -499,7 +499,7 @@ function newGame(oppId, chose, start = null) {
     opp: oppId, color, chose, ...fromOf(start), result: null, hints: 0, undos: 0, startedAt: Date.now(), endedAt: null,
     feedback: !!settings.feedback,
   };
-  if (OPPONENTS.some((o) => o.id === oppId)) settings.opp = oppId; // Story's own cast (Ines, Emil) aren't in Home's line-up
+  rememberOpp(oppId);
   settings.color = chose; settings.flip = false; settings.mode = 'solo';
   persistSettings();
   store.loadGame(); // re-sync revision: starting fresh deliberately replaces whatever is stored
@@ -1183,7 +1183,7 @@ function nextLine() {
 const nextLabel = (C) => (C.kind === 'learn' ? 'Next: drill this line' : C.queue.length ? 'Next line' : 'Back to the course');
 // Play here (§26) from the end of the line: a game against Home's opponent, with your colour, not recorded.
 function coursePlayHere() {
-  const g = game, go = () => newGame(settings.opp, g.color, { by: 'course', fen: g.fen, moves: g.moves.slice() });
+  const g = game, go = () => newGame(lastOpp(), g.color, { by: 'course', fen: g.fen, moves: g.moves.slice() });
   const kept = store.loadGame().game; // the game in progress is in storage while a line is on screen
   if (kept && !kept.result && kept.moves.length) { abandoned = go; openSheet('sheet-abandon'); return; }
   go();
@@ -1527,8 +1527,9 @@ function renderAll() {
   renderOpponent(); renderBoard(); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
 }
 
-// Story's own cast have a title for a level (Captain, Champion), seen when met outside the ladder (Play here, §26).
-const levelText = (o) => (typeof o.level === 'number' ? `Level ${o.level}` : o.level[0].toUpperCase() + o.level.slice(1));
+// Story's own cast have a title for a level (Captain, Champion), seen when met outside the ladder (Play here, §26). The
+// line-up is described by rating (DECISIONS.md#added): with eleven, a level number no longer says where anyone stands.
+const levelText = (o) => (STORY_CAST.includes(o) ? `${o.level[0].toUpperCase()}${o.level.slice(1)} · ${o.rating}` : `Rated ${o.rating}`);
 function renderOpponent() {
   if (!game) return;
   const chip = $('opp-rating');
@@ -1563,7 +1564,7 @@ function renderOpponent() {
     const o = opp();
     $('opp-avatar').innerHTML = avatarSvg(o);
     $('opp-name').textContent = o.name;
-    chip.textContent = `${story() ? rungOf(o.id) : levelText(o)} · ${o.rating}`; chip.hidden = false;
+    chip.textContent = story() ? `${rungOf(o.id)} · ${o.rating}` : levelText(o); chip.hidden = false;
     $('me-name').textContent = 'You';
     $('me-dot').className = 'side-dot ' + game.color;
     $('opp-panel').setAttribute('aria-label', 'Opponent');
@@ -2039,7 +2040,14 @@ function resumeStory() { // from Home or the ladder: back to the Story game, on 
 
 // The bar's six (§37), as the back buttons name them. homeMode is never saved: launch opens Home.
 const MODULE = { home: 'Home', solo: 'Computer', duo: 'Two players', story: 'Story', puzzle: 'Puzzles', course: 'Courses' };
-let homeOpp = settings.opp, homeColor = settings.color, homeMode = 'home';
+// The opponent picked last. One added later (Femi, Margit, Joon) is kept in its own field: the release before them reads `opp`, and would
+// start a game against an id it doesn't know as Pip. Story's own cast (Ines, Emil) aren't in the line-up.
+function lastOpp() { return settings.oppAdded || settings.opp; }
+let homeOpp = lastOpp(), homeColor = settings.color, homeMode = 'home';
+function rememberOpp(id) {
+  if (ADDED.has(id)) settings.oppAdded = id;
+  else if (OPPONENTS.some((o) => o.id === id)) { settings.opp = id; delete settings.oppAdded; }
+}
 // Where focus goes on Home: the first row you can continue or start; in a module, its item in the bar.
 const homeFocus = () => (homeMode === 'home' && $('home-feature').firstElementChild) || $('mode-pick').querySelector('[aria-selected="true"]');
 // Two-player records group named opponents in either colour. Records keeps the first
@@ -2139,7 +2147,7 @@ function checkImport() {
 function renderPlate() {
   const o = opponentById(homeOpp), r = wdl(o.id);
   $('plate-name').textContent = o.name;
-  $('plate-level').textContent = `Level ${o.level} · ${o.rating}`;
+  $('plate-level').textContent = levelText(o);
   $('plate-blurb').textContent = o.blurb;
   $('plate-rec').textContent = r.n ? `Your record: ${[[r.w, 'win'], [r.d, 'draw'], [r.l, 'loss', 'losses']].filter(([n]) => n).map(([n, a, b]) => plural(n, a, b)).join(' · ')}` : 'You haven’t played yet';
   $('plate-rec').setAttribute('aria-label', r.n ? `Your record: ${recText(r)}.` : 'You haven’t played yet.');
@@ -2179,7 +2187,7 @@ function renderHome() {
     b.setAttribute('aria-checked', String(o.id === homeOpp));
     b.tabIndex = o.id === homeOpp ? 0 : -1;
     b.classList.toggle('beaten', r.w > 0);
-    b.setAttribute('aria-label', `${o.name}, level ${o.level} of 8, rating about ${o.rating}.${r.w ? ' Beaten.' : ''} ${o.blurb}${r.n ? ` Your record: ${recText(r)}.` : ''}`);
+    b.setAttribute('aria-label', `${o.name}, rating about ${o.rating}.${r.w ? ' Beaten.' : ''} ${o.blurb}${r.n ? ` Your record: ${recText(r)}.` : ''}`);
   }
   for (const b of $('color-pick').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.color === homeColor));
   renderPlate();
@@ -2366,7 +2374,7 @@ function openSub(id) {
   subFocus = homeOpen ? document.activeElement : $('btn-options');
   subOpen = id;
   if (id === 'settings') { $('settings-body').append($('settings-list')); fillOptions(); }
-  if (id === 'records') requestAnimationFrame(renderRecords); // the screen opens at once; its tables (eight portraits) follow in the next frame, while it slides in
+  if (id === 'records') requestAnimationFrame(renderRecords); // the screen opens at once; its tables (thirteen portraits) follow in the next frame, while it slides in
   if (id === 'story') requestAnimationFrame(renderLadder); // the same, for the ten plates
   if (id === 'courses') requestAnimationFrame(renderCourses); // and the courses' boards
   const el = $(id);
@@ -2388,13 +2396,14 @@ function closeSub(restore = true) {
 function renderRecords() {
   const recs = Object.values(store.loadRecords()), pr = puzzleProgress(puzzleData());
   let wins = 0, games = 0;
-  const row = (o, r, what) => `<tr${r.w ? ' class="beaten"' : ''}><th scope="row"><span class="rt"><span class="avatar" aria-hidden="true">${avatarSvg(o)}</span><span class="rt-name">${o.name}<small>${what} · ${o.rating}${r.w ? ' · beaten' : ''}</small></span></span></th>`
+  const row = (o, r, what) => `<tr${r.w ? ' class="beaten"' : ''}><th scope="row"><span class="rt"><span class="avatar" aria-hidden="true">${avatarSvg(o)}</span><span class="rt-name">${o.name}<small>${what}${what === 'Rated' ? ' ' : ' · '}${o.rating}${r.w ? ' · beaten' : ''}</small></span></span></th>`
     + `<td>${r.w}</td><td>${r.d}</td><td>${r.l}</td></tr>`;
   const head = '<thead><tr><th scope="col">Opponent</th><th scope="col"><abbr title="Wins">W</abbr></th><th scope="col"><abbr title="Draws">D</abbr></th><th scope="col"><abbr title="Losses">L</abbr></th></tr></thead>';
-  const rows = OPPONENTS.map((o) => { const r = wdl(o.id, recs); wins += r.w; games += r.n; return row(o, r, `Level ${o.level}`); }).join('');
-  // Story (§24): how far up the ladder, and the two opponents only the story has (games against the eight count above).
-  const sp = storyData(), sn = nextRung(sp);
-  const climb = complete(sp) ? 'Complete: every rung beaten, Neutro included.' : sn ? `${plural(sn, 'rung')} of ${RUNGS.length} beaten. Next: ${opponentById(RUNGS[sn].id).name}.` : 'Not started yet. Open Story on Home to begin.';
+  const rows = OPPONENTS.map((o) => { const r = wdl(o.id, recs); wins += r.w; games += r.n; return row(o, r, 'Rated'); }).join('');
+  // Story (§24): how far up the ladder, and the two opponents only the story has (games against the eleven count above).
+  const sp = storyData(), sn = nextRung(sp), open = RUNGS.filter((r) => isPassed(sp, r.id)).length;
+  const climb = complete(sp) ? (open ? `Complete: Neutro beaten. ${plural(open, 'new plate')} open below.` : 'Complete: every rung beaten, Neutro included.')
+    : sn ? `${plural(sn, 'rung')} of ${RUNGS.length} climbed. Next: ${opponentById(RUNGS[sn].id).name}.` : 'Not started yet. Open Story on Home to begin.';
   const storyRows = STORY_CAST.map((o) => row(o, wdl(o.id, recs), rungOf(o.id))).join('');
   const pairs = tallyDuoRecords(store.loadRecords('duo-records'));
   const duoRows = [...pairs.values()].sort((x, y) => y.at - x.at)
@@ -2428,19 +2437,21 @@ function openLadder() {
 }
 
 // One plate of the ladder (the ladder screen, and your room on Home's Story tab, §34). Rungs you can't play yet aren't buttons.
+// Passed (DECISIONS.md#added): a rung added below where you'd climbed. Open, not owed: no ring, and a "New" tag instead.
 function rungPlate(p, r, i, next = nextRung(p), sg = storyInProgress()) {
-  const o = opponentById(r.id), won = isBeaten(p, r.id), here = i === next, playing = !!sg && sg.opp === r.id;
-  const state = playing ? 'game in progress' : won ? 'beaten' : here ? 'next' : 'not reached yet';
-  const cls = `rung${won ? ' climbed' : ''}${here ? ' next' : ''}${r.boss ? ' boss' : ''}`;
+  const o = opponentById(r.id), won = isBeaten(p, r.id), skip = isPassed(p, r.id), here = i === next, playing = !!sg && sg.opp === r.id;
+  const state = playing ? 'game in progress' : won ? 'beaten' : skip ? 'new since you climbed past, open to play' : here ? 'next' : 'not reached yet';
+  const cls = `rung${won ? ' climbed' : ''}${skip ? ' passed' : ''}${here ? ' next' : ''}${r.boss ? ' boss' : ''}`;
   const inner = `<span class="rung-no" aria-hidden="true">${i + 1}</span><span class="avatar" aria-hidden="true">${avatarSvg(o)}</span>`
     + `<span class="rung-text"><span class="rung-name">${o.name}</span><small>${playing ? 'In progress' : `Rated ${o.rating}`}</small></span>`
-    + (won ? '<i class="rung-won" aria-hidden="true"></i>' : here ? '<b class="rung-next" aria-hidden="true">Next</b>' : '');
-  return canPlay(p, r.id)
+    + (won ? '<i class="rung-won" aria-hidden="true"></i>' : here ? '<b class="rung-next" aria-hidden="true">Next</b>' : skip ? '<b class="rung-new" aria-hidden="true">New</b>' : '');
+  return canPlay(p, r.id) || playing
     ? `<li><button class="${cls}" data-rung="${r.id}" aria-label="Rung ${i + 1}, ${o.name}, rated about ${o.rating}: ${state}.">${inner}</button></li>`
     : `<li><div class="${cls} locked"><span class="sr-only">Rung ${i + 1}: </span>${inner}<span class="sr-only">, ${state}.</span></div></li>`;
 }
-const storyStatus = (p, next = nextRung(p)) => (complete(p) ? 'Every rung beaten. The top plate is yours.'
-  : next ? `${next} of ${RUNGS.length} rungs climbed.` : 'Ten rungs. Beat the player above you to climb.'); // progress only: the next rung's plate and the button name who's next
+const storyStatus = (p, next = nextRung(p), open = RUNGS.filter((r) => isPassed(p, r.id)).length) => (complete(p)
+  ? (open ? `The top plate is yours. ${plural(open, 'new plate')} open below.` : 'Every rung beaten. The top plate is yours.')
+  : next ? `${next} of ${RUNGS.length} rungs climbed.` : 'Thirteen rungs. Beat the player above you to climb.'); // progress only: the next rung's plate and the button name who's next
 // What Story's start button starts: the Story game in progress, or the next rung (Neutro again, once the story is complete).
 function storyFoot(p = storyData(), sg = storyInProgress()) {
   const target = sg ? opponentById(sg.opp) : opponentById(RUNGS[complete(p) ? BOSS : nextRung(p)].id);
@@ -2478,10 +2489,13 @@ function renderStoryHome() {
   storyRoomKey = key;
   // The hero (§37): the whole climb as ten portraits, a gap at each room's door, beaten ones ringed. Progress, so the
   // next rung isn't singled out here (its plate and the button name it). Decorative: the plates say it in words.
-  $('story-climb').innerHTML = RUNGS.map((r, i) => `<li class="${isBeaten(p, r.id) ? 'done' : 'ahead'}${r.boss ? ' boss' : ''}${i && RUNGS[i - 1].ch !== r.ch ? ' door' : ''}">`
+  $('story-climb').innerHTML = RUNGS.map((r, i) => `<li class="${isBeaten(p, r.id) ? 'done' : isPassed(p, r.id) ? 'passed' : 'ahead'}${r.boss ? ' boss' : ''}${i && RUNGS[i - 1].ch !== r.ch ? ' door' : ''}">`
     + `<span class="avatar">${avatarSvg(opponentById(r.id))}</span></li>`).join('');
   $('story-room-title').textContent = `${CHAPTERS[ch].n}. ${CHAPTERS[ch].title}`;
-  $('story-room').innerHTML = RUNGS.map((r, i) => [r, i]).filter(([r]) => r.ch === ch).reverse().map(([r, i]) => rungPlate(p, r, i, next, sg)).join('');
+  // Your room's plates. The long tables have six since the three were added (DECISIONS.md#added): there, the three around
+  // yours (above, yours, below), as the room had before, so yours and The Ladder stay on the first screen.
+  const room = RUNGS.map((r, i) => i).filter((i) => RUNGS[i].ch === ch), from = Math.max(0, Math.min(room.indexOf(at) - 1, room.length - 3));
+  $('story-room').innerHTML = (room.length > 4 ? room.slice(from, from + 3) : room).reverse().map((i) => rungPlate(p, RUNGS[i], i, next, sg)).join('');
 }
 
 // The opponent on rung `id`: their introduction (the first time), then the challenge card. quick: the foot button,
@@ -2521,7 +2535,7 @@ function showBeat(refresh = false) { // refresh: another tab moved the ladder; t
   el.dataset.kind = b.kind;
   el.classList.toggle('dark', b.kind === 'boss' || (ch && i === BOSS));
   $('beat-art').innerHTML = o ? `<span class="avatar">${avatarSvg(o)}</span>` : EMBLEM;
-  const kick = ch ? `${i === BOSS ? 'The final rung' : rungOf(o.id)}${isBeaten(p, o.id) ? ' · beaten' : ''}` : b.kind === 'line' ? '' : b.kick || '';
+  const kick = ch ? `${i === BOSS ? 'The final rung' : rungOf(o.id)}${isBeaten(p, o.id) ? ' · beaten' : isPassed(p, o.id) ? ' · new' : ''}` : b.kind === 'line' ? '' : b.kick || '';
   $('beat-kick').textContent = kick; $('beat-kick').hidden = !kick;
   $('beat-title').textContent = o && !b.title ? o.name : b.title || o.name;
   $('beat-text').textContent = ch ? o.blurb : b.kind === 'line' || (b.who && b.kind === 'boss') ? `“${b.text}”` : b.text;
@@ -2601,7 +2615,7 @@ function fillGameOver() {
     return;
   }
   const o = opp(), t = resultText(), oc = outcome();
-  const st = story(), p = st && storyData(), mine = st && isBeaten(p, o.id) && p.beaten[o.id].gid === game.id; // mine: this game moved you up
+  const st = story(), p = st && storyData(), mine = st && isBeaten(p, o.id) && p.beaten[o.id].gid === game.id && rungIndex(o.id) === nextRung(p) - 1; // mine: this game moved you up (not a passed plate filled)
   $('over-new').textContent = st ? 'The ladder' : 'New opponent';
   $('over-rematch').textContent = !st ? 'Rematch' : mine ? 'Continue' : `${isBeaten(p, o.id) ? 'Play again' : 'Try again'} as ${colourFor(p) === 'w' ? 'White' : 'Black'}`;
   $('over-rematch').setAttribute('aria-label', !st ? 'Rematch' : mine ? `Continue the story` : $('over-rematch').textContent);
@@ -2619,7 +2633,7 @@ function pgn() {
   const o = duo() ? null : opp(), d = new Date(game.startedAt);
   const date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
   const res = game.result ? game.result.result : '*';
-  const them = o && `${o.name} (${story() ? rungOf(o.id) : levelText(o)})`, tag = (v) => v.replace(/[\\"]/g, '\\$&'), plain = (v) => v.replace(/[{}]/g, '');
+  const them = o && `${o.name} (${story() ? rungOf(o.id) : levelText(o).replace('Rated ', '')})`, tag = (v) => v.replace(/[\\"]/g, '\\$&'), plain = (v) => v.replace(/[{}]/g, '');
   const tags = [['Event', story() ? 'Story: the club ladder' : 'Casual game'], ['Site', 'NeutroChess'], ['Date', date], ['Round', '-'], ['White', duo() ? tag(nameOf(WHITE)) : game.color === 'w' ? 'You' : them], ['Black', duo() ? tag(nameOf(BLACK)) : game.color === 'b' ? 'You' : them], ['Result', res]]; // the seven-tag roster, in order
   tags.push(['Termination', game.result ? 'normal' : 'unterminated']); // the PGN standard's words; the reason itself is a comment before the result
   if (game.fen !== START_FEN) tags.push(['SetUp', '1'], ['FEN', game.fen]);
