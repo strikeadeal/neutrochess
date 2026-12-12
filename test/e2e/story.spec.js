@@ -33,6 +33,7 @@ const posts = (page) => page.evaluate(() => window.__asks);
 async function ladder(page) { await page.click('#tab-story'); await page.click('#go-ladder'); }
 
 async function clubRules(page) {
+  await expect(page.locator("#evaluation")).toBeHidden();
   await expect(page.locator('#btn-hint')).toBeHidden();
   await expect(page.locator('#btn-undo')).toBeHidden();
   await expect(page.locator('#btn-resign')).toBeVisible();
@@ -292,7 +293,7 @@ test('progress is never lost: a game that ended before the ladder moved is settl
 
 test('club rules hold in a second tab, and against a save that asks for feedback', async ({ page, context }) => {
   await page.addInitScript(watchWorkers);
-  await seed(page, null, { ...SETTINGS({ mode: 'story', feedback: true }), ...progress(0), ...STORY_SAVE(storyGame({ feedback: true, moves: ['e2e4', 'e7e5'] })) });
+  await seed(page, null, { ...SETTINGS({ mode: 'story', evalBar: true, feedback: true }), ...progress(0), ...STORY_SAVE(storyGame({ evalBar: true, feedback: true, moves: ['e2e4', 'e7e5'] })) });
   await page.goto('./');
   await waitState(page, 'player');
   await clubRules(page);

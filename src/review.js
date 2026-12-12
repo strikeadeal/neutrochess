@@ -85,3 +85,19 @@ export function accuracy(evals, whiteFirst) {
     // ponytail: harmonic terms floored at 1% so one 0% move can't zero the game (Lichess's helper does the same, as far as I know).
     : (l.reduce((a, [x, w]) => a + x * w, 0) / l.reduce((a, [, w]) => a + w, 0) + l.length / l.reduce((a, [x]) => a + 1 / Math.max(1, x), 0)) / 2));
 }
+
+// Scores are relative to the side to move. Both displays stay White-relative on flip.
+export function evaluation(score, blackToMove) {
+  const cp = blackToMove ? -score : score;
+  const sign = cp > 0 ? '+' : cp < 0 ? '−' : '';
+  const fill = (1 + winChance(cp)) / 2;
+  const mate = Math.abs(cp) > MATE_BOUND;
+  const distance = mateIn(Math.abs(cp));
+  const side = cp > 0 ? 'White' : 'Black';
+  return {
+    fill, y: 1 - fill,
+    label: sign + (mate ? 'M' + (distance || '') : (Math.abs(cp) / 100).toFixed(2)),
+    description: mate ? side + (distance ? ' mates in ' + distance : ' wins by checkmate')
+      : cp ? side + ' ahead by ' + (Math.abs(cp) / 100).toFixed(2) + ' pawns' : 'Equal',
+  };
+}
