@@ -2,6 +2,36 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Portrait polish on 11–12 December 2026
+
+### Browser checks
+
+- [Review gallery](review/polish/) and [ranked findings](DECISIONS.md#portrait-polish). Built 5989e0c and the polished app (dist 6c5dfeff7b) at the Pages subpath. Checked 46 states in Playwright WebKit at 393 × 852, touch, 59/34 pt simulated insets, 2× captures and 17/28 px roots. All 92 plates are 1588 × 1704 pixels including the centre gutter. The Browser plugin was unavailable. Linux font substitution and the large root approximate Dynamic Type.
+- White coordinate contrast on plain dark squares changed from 4.03 to 5.13 on Sage and 4.45 to 4.92 on Slate. Walnut stays at 4.76. These are calculated sRGB ratios, before highlights. Checked both orientations of the promotion column, the dark seat and captured pieces, focus, 44 pt controls, reduced motion and long scrolling lists. Review scores and computer replies can vary between captures.
+- Visual assertions changed for deeper Sage, the inset selection stroke and flat fill, Story wording on Home, and moving the duplicate due count to one visible badge while keeping it in the accessible name. No timing, rules or storage assertions relaxed.
+- `npm test` passed all 148 tests. Chromium passed all 202 cases across the full run and isolated reruns. The GitHub Actions Chromium step also passed at fdda2e7. The first local run shared CPUs with WebKit. It missed timing budgets during search, analysis, Courses, Home and handover, and my preview server occupied the older course fixture’s port. After moving it, the rollback test and all 18 responsiveness tests passed in isolation, with one handover retry (frame p95 33.4 then 16.8 ms). At 4× CPU, worst responses for game, Home, Story and Courses screen changes were 36.6, 39.4, 40.6 and 40.4 ms respectively.
+- WebKit passed 199 distinct cases, with the three existing offline reload skips. A workspace restart interrupted the run after 177 distinct cases. Resumed with the remaining specs and overlapping checks, including both earlier retries (a worker fetch during reload and Pip replying before the intermediate Home assertion). Both passed again. Worst game, Home, Story and Courses screen-change responses were 20, 86, 30 and 11 ms. These are browser checks. The app was served locally, with no access to an installed iPhone.
+
+### WebKit timings
+
+With the two builds served as in the gallery, run `BASE_URL=http://localhost:4276/neutrochess/ taskset -c 0,1 node tools/polish-perf.mjs` and repeat for port 4275. Run order was original, polished, polished, original with no concurrent suite. Linux Playwright WebKit 2359, AMD EPYC 9V74, 393 × 852, scale 1, sound off, no service worker. As in §33, the CPU limit is two cores to approximate the two A16 performance cores. WebKit offers no calibrated A16 speed setting. This constrains parallelism only.
+
+Each run cycles through the modules, starts a two-player game, plays e4 through the automatic turn, opens Options and returns Home six times. Tap time runs from the browser click timestamp through the control handler. Animation samples are successive animation frame callbacks over the panel and move windows. Neither measures touch-to-photon latency. Each cell gives both runs in ms.
+
+| Sample | Median before / after | 95th percentile before | 95th percentile after | Worst before | Worst after |
+| --- | --- | --- | --- | --- | --- |
+| 53 taps per run | 2 / 2 | 8, 8 | 8, 8 | 14, 10 | 8, 10 |
+| Move and handover frames | 16 / 16 | 18, 20 | 20, 18 | 27, 37 | 38, 35 |
+| Screen and sheet frames | 16 / 16 | 24, 27 | 26, 25 | 79, 99 | 103, 81 |
+
+Medians and the midpoint of the paired 95th percentiles were unchanged. The slowest individual frames were 1 ms longer during moves and 4 ms longer during panel transitions. The ranges overlap. These samples cannot establish that every frame is as fast or that the phone sustains 120 Hz.
+
+### Check on the installed iPhone 14 Pro
+
+- [ ] Check the status area and bottom edge with normal and maximum Dynamic Type. Scroll Options, About, the ladder and a long report to the end, including with the keyboard open in Import.
+- [ ] Check the green squares, coordinate contrast through highlights, ivory focus and brass selection cues, the checker texture and shadow edges on the OLED display in daylight and low light.
+- [ ] Verify first taps, drags, interruption of handover, 60/120 Hz pacing, Reduce Motion, and VoiceOver focus and announcements on the installed build. Verify the offline upgrade with existing progress.
+
 ## On the iPhone 14 Pro
 
 ### Launch, layout and navigation
