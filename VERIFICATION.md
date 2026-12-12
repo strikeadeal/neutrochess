@@ -2,6 +2,30 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Evaluation bar and report graph, 12 December 2026
+
+### Browser checks
+
+- [Ten WebKit screenshots](review/evaluation/) at 393 × 852 with 59/34 px simulated insets. Setup, equal (forced capture into a draw), winning, losing, mate in one, four- and 78-ply reports, review after tapping, and 28 px root text for feedback plus bar and the report. The board measured 393 × 393 with both options on. The large report scrolls above Close and Start review.
+- 149 unit tests passed. Across the full runs and focused checks, 207 distinct Chromium cases passed and 204 WebKit cases passed with the existing three offline reload skips. All five evaluation scenarios passed on both engines, including opening a new save in def3b8c. The suites started while the new tests were being added, so the five also ran as a separate group. The first Chromium run shared CPUs with WebKit. Four responsiveness checks passed on retry (screen and Home transitions, long import and See the board). Chromium’s server closed during WebKit. All 52 affected cases passed on a dedicated server.
+- Two isolated runs of `taskset -c 0,1 node tools/evaluation-perf.mjs` against the local production build under /neutrochess/. Linux Playwright WebKit 2359 at the dimensions above, sound off. Two CPUs limit parallel work like the previous A16 approximation. WebKit has no calibrated iPhone speed throttle. Six replies per setting per run, alternating order, Aiko outside repertoire after Nf3, pacing randomness fixed at its midpoint (500 ms). Reply runs from the player move list update to the reply update. Frames are successive animation callbacks over the first 350 ms. Ten centre taps per run just after opening the four-ply report, measured from click timestamp through the handler.
+
+| Milliseconds, runs 1 / 2 | Median | p95 | Max |
+| --- | --- | --- | --- |
+| Reply, off | 501 / 501 | 502 / 502 | 502 / 502 |
+| Reply, on | 501 / 501 | 510 / 502 | 510 / 502 |
+| Slide (170 ms), off | 16 / 16 | 18 / 24 | 28 / 30 |
+| Slide (170 ms), on | 16 / 16 | 20 / 23 | 23 / 35 |
+| Full window, off | 16 / 16 | 17 / 17 | 28 / 30 |
+| Full window, on | 16 / 16 | 18 / 21 | 23 / 35 |
+| Report tap | 9 / 9 | 10 / 12 | 10 / 12 |
+
+Earlier runs starting coach work at move time had 51 and 62 ms worst bar-on frames. New bar searches now wait for the piece to land. All 18 Chromium responsiveness cases passed in isolation and all five feature cases passed again in both browsers after the scheduling change. No median reply penalty in this sample. Both settings sometimes exceeded 16.7 ms. Frame intervals alone cannot establish the absence of long tasks or dropped frames. The tap sample excludes screen presentation time.
+
+### On the installed iPhone 14 Pro
+
+Check 60 and 120 Hz motion, taps on edge squares, VoiceOver reading the score on demand and stepping through review, Dynamic Type and precise selection on a long graph. Force-quit after a move and confirm the setting and position return while Stockfish rechecks the score. Compare battery drain, warmth and reply pacing in extended games with the bar off and on, including against Neutro. Linux WebKit cannot verify these.
+
 ## Portrait polish on 11–12 December 2026
 
 ### Browser checks

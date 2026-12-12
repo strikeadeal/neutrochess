@@ -17,7 +17,7 @@ function stats(samples) {
   const at = p => samples[Math.ceil(samples.length*p)-1];
   return { n:samples.length, median:at(.5), p95:at(.95), max:at(1) };
 }
-const runs = [{ replies: [], frames: [] }, { replies: [], frames: [] }];
+const runs = [{ replies: [], frames: [], slide: [] }, { replies: [], frames: [], slide: [] }];
 for (const on of [0,1,1,0,0,1,1,0,0,1,1,0]) {
   // No repertoire, Aiko from a normal e4 e5 position.
   const page = await open(savedGame({ opp:'aiko', evalBar:!!on,
@@ -28,10 +28,14 @@ for (const on of [0,1,1,0,0,1,1,0,0,1,1,0]) {
   await page.evaluate(() => {
     const moves = document.querySelector('#moves');
     window.sample = new Promise(resolve => {
-      const frames = [];
+      const frames = [], slide = [];
+      const duration = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--move-ms"));
       let start, last;
       function tick(t) {
-        if (last) frames.push(t-last);
+        if (last) {
+          frames.push(t-last);
+          if (last-start < duration) slide.push(t-last);
+        }
         last = t;
         if (t-start < 350) requestAnimationFrame(tick);
       }
@@ -39,19 +43,20 @@ for (const on of [0,1,1,0,0,1,1,0,0,1,1,0]) {
         if (!start) { start = performance.now(); requestAnimationFrame(tick); }
         if (moves.querySelectorAll('.san').length === 2) {
           observer.disconnect();
-          resolve({reply:performance.now()-start, frames});
+          resolve({reply:performance.now()-start, frames, slide});
         }
       });
       observer.observe(moves,{childList:true});
     });
   });
   await sq(page,'f3').tap();
-  const {reply,frames} = await page.evaluate(() => window.sample);
+  const {reply,frames,slide} = await page.evaluate(() => window.sample);
   runs[on].replies.push(reply);
   runs[on].frames.push(...frames);
+  runs[on].slide.push(...slide);
   await page.close();
 }
-for (const { replies, frames } of runs) console.log({ replies:stats(replies),frames:stats(frames) });
+for (const { replies, frames, slide } of runs) console.log({ replies:stats(replies),frames:stats(frames),slide:stats(slide) });
 const page = await open(savedGame({moves:['f2f3','e7e5','g2g4','d8h4'],result:{result:'0-1',reason:'checkmate'},endedAt:Date.now()}));
 await page.click('#continue-game');
 const taps = [];

@@ -664,7 +664,15 @@ function applyMove(m, { dropped = false } = {}) {
   const who = duo() ? nameOf(mover) + ' played' : byPlayer ? 'You played' : opp().name + ' played';
   announce(`${who} ${spoken(san)}.${st ? ' ' + resultText().title + ', ' + resultText().reason + '.' : duo() ? ` ${nameOf(pos.side)} to move.` : ''}`);
   if (st) { if (!duo()) say(opp().lines[outcome() === 'win' ? 'lose' : outcome() === 'loss' ? 'win' : 'draw']); setTimeout(() => { if (game.result && !sheetOpen && !homeOpen) openSheet('sheet-over'); analyse(); }, 750); }
-  else { maybeEngineMove(); analyse(); turnSoon(land); }
+  else {
+    maybeEngineMove();
+    // Give the slide and the opponent first use of the CPU. A fast reply may supersede this board.
+    if (barGame() && land) {
+      const ply = game.moves.length;
+      later(land, () => { if (game === g && game.moves.length === ply) analyse(); });
+    } else analyse();
+    turnSoon(land);
+  }
 }
 
 function outcome() {
