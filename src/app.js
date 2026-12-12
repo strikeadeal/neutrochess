@@ -795,7 +795,7 @@ function startPuzzle(p, { daily = null, rated = true } = {}) {
   game = g;
   persist();
   adopt(g); // the position before the opponent's move; puzzleStep plays it
-  if (motion()) animateScene([{ opacity: 0.3 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+  if (motion()) animateScene([{ opacity: 0.3 }, { opacity: 1 }], { duration: M.enter, easing: 'ease-out' });
   applyUpdateIfWaiting(); // between puzzles: an update reloads straight onto this one
 }
 
@@ -968,7 +968,7 @@ function renderPuzzleHome() {
   $('pz-rating').textContent = pr.rating.toLocaleString('en') + (pr.provisional ? '?' : '');
   $('pz-streak').textContent = pr.streak; $('pz-best').textContent = pr.best; $('pz-solved').textContent = pr.solved;
   $('pz-daily-sub').textContent = pr.dailyDone ? `Done today${pr.dailyRun > 1 ? ` · ${pr.dailyRun} days in a row` : ''}`
-    : pr.dailyRun ? `${pr.dailyRun} day${pr.dailyRun === 1 ? '' : 's'} in a row so far` : 'A new one every day';
+    : pr.dailyRun === 1 ? 'Keep yesterday’s streak going' : pr.dailyRun ? `${pr.dailyRun} days in a row` : 'A new one every day';
   $('pz-daily').classList.toggle('done', pr.dailyDone);
   $('pz-daily-board').hidden = !dailyKey; // today's puzzle on the board, once the set is here
   $('pz-daily').setAttribute('aria-label', `Puzzle of the day. ${$('pz-daily-sub').textContent}.`);
@@ -1083,7 +1083,7 @@ function startLine(courseId, lineId, kind, queue = []) {
   game = g;
   persist();
   adopt(g); // the opponent's first move, if it's theirs, plays by itself
-  if (motion()) animateScene([{ opacity: 0.3 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+  if (motion()) animateScene([{ opacity: 0.3 }, { opacity: 1 }], { duration: M.enter, easing: 'ease-out' });
   announce(courseIntro());
   applyUpdateIfWaiting(); // between lines: an update reloads straight onto this one
 }
@@ -1229,8 +1229,8 @@ function renderCourseHome() {
     // The right edge is what's due, on every row with work due; a course finished before (§36) says so in its detail
     // and keeps its check and brass edge only while nothing is due.
     const due = p.due ? ` · ${p.due} due` : '', won = (p.complete || p.earlier) && !p.due;
-    const prog = p.complete ? `Complete${due}` : p.earlier ? `Complete · ${plural(x.lines.filter((l) => l.added).length, 'line')} added${due}` : p.started ? `${p.learnt} of ${p.lines} lines learnt${due}` : `${p.lines} lines · not started`;
-    return `<li><button class="rung course-row${won ? ' climbed' : ''}" data-course="${x.id}" aria-label="${x.name}, for ${sideName(x)}: ${moves}. ${prog}.">`
+    const prog = p.complete ? 'Complete' : p.earlier ? `Complete · ${plural(x.lines.filter((l) => l.added).length, 'line')} added` : p.started ? `${p.learnt} of ${p.lines} lines learnt` : `${p.lines} lines · not started`;
+    return `<li><button class="rung course-row${won ? ' climbed' : ''}" data-course="${x.id}" aria-label="${x.name}, for ${sideName(x)}: ${moves}. ${prog}${due}.">`
       + `<span class="thumb" aria-hidden="true">${thumb(keyPosition(x).board, x.side === 'b')}</span>`
       + `<span class="rung-text"><span class="rung-name">${x.name}</span><small>${sideName(x)} · ${moves}</small><small class="cr-prog">${prog}</small></span>`
       + (p.due ? `<b class="rung-next" aria-hidden="true">${p.due} due</b>` : won ? '<i class="rung-won" aria-hidden="true"></i>' : '') + '</button></li>';
@@ -1361,7 +1361,7 @@ function renderBoard({ animate = false, move = 0, dropped = false } = {}) {
   }
   syncPieces2d(p.board, animate && motion(), move, dropped);
   renderArrow();
-  return animate && motion() && !dropped ? 170 : 0;
+  return animate && motion() && !dropped ? M.move : 0;
 }
 
 // ---- 2D: the first release's pieces, as they were (vector art from pieces.js, sliding on a CSS transition),
@@ -1449,7 +1449,7 @@ function turnTo(side) {
   if (seat === side) return;
   if (spinning) spinning.finish();
   const done = () => { seat = side; reoriented(); };
-  if (!motion()) { done(); animateScene([{ opacity: 0.25 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); }
+  if (!motion()) { done(); animateScene([{ opacity: 0.25 }, { opacity: 1 }], { duration: M.swap, easing: 'ease-out' }); }
   else turn2d(M.turn2d, done);
 }
 // After a move (or an undo) lands, the board turns to the player to move. Not while a finger is on the board or the
@@ -1465,7 +1465,7 @@ function turnSoon(land) {
     if (drag || pdrag || promoPending) { turnTimer = setTimeout(go, 150); return; }
     turnTo(pos.side);
   };
-  if (!land && motion()) land = 170; // the 2D slide (--move-ms)
+  if (!land && motion()) land = M.move; // the 2D slide (--move-ms)
   turnTimer = setTimeout(go, land + (motion() ? M.turnPause : 450));
 }
 // Leaving the board for Home, Records or Settings: a turn that's due or under way is finished at once, so coming back finds
@@ -1753,6 +1753,7 @@ function showPromo(from, to, cands, dropped) {
   const order = [5, 2, 4, 3]; // queen, knight, rook, bishop
   const btn = (t, style = '') => `<button data-pr="${t}"${style} class="p-${col}${' pnbrqk'[t]}" aria-label="Promote to ${PIECE_NAMES[t]}"></button>`;
   box.innerHTML = order.map((t, i) => btn(t, ` style="left:${x * 12.5}%;top:${(y === 0 ? i : 7 - i) * 12.5}%"`)).join(''); // a column over the file
+  box.classList.toggle('up', y !== 0);
   box.classList.add('open');
   if (dropped) renderBoard();
   box.querySelector('button').focus({ preventScroll: true });
@@ -2121,7 +2122,9 @@ function renderStart() {
       face.dataset.id = o.id;
     }
   }
-  $('play-label').textContent = featureStart ? `Play ${o.name}` : label; $('play-sub').textContent = sub;
+  $('play-label').textContent = featureStart ? `Play ${o.name}` : label;
+  $('play-sub').textContent = featureStart
+    ? `${homeColor === 'r' ? 'Random colour' : colour} · ${settings.feedback ? 'Feedback on' : 'Feedback off'}` : sub;
   $('play').setAttribute('aria-label', `${label}. ${sub}.`);
   // The colour control's label names who it's for.
   $('color-label').textContent = homeMode === 'duo' ? `${p1} plays` : 'You play';
@@ -2331,7 +2334,7 @@ function renderHub() {
   if (!ns.hidden) {
     const o = opponentById(RUNGS[next].id), face = ns.querySelector('.nc-face');
     if (face.dataset.k !== o.id) { face.innerHTML = `<span class="avatar">${avatarSvg(o)}</span>`; face.dataset.k = o.id; }
-    fillNext(ns, storyFoot(sp, null)[0], `Story · ${rungOf(o.id)}`, `Challenge ${o.name}`, `Rung ${next + 1}`);
+    fillNext(ns, storyFoot(sp, null)[0], `Story · ${rungOf(o.id)}`, `Challenge ${o.name}`, `Story · Rung ${next + 1}`);
   }
   np.hidden = pr.dailyDone && puzzleInProgress();
   if (!np.hidden) {
@@ -2551,7 +2554,7 @@ function showBeat(refresh = false) { // refresh: another tab moved the ladder; t
   $('story-scene').querySelector('.scene-foot').classList.toggle('single', $('beat-skip').hidden);
   if (refresh) return;
   $('story-scene').querySelector('.screen-scroll').scrollTop = 0;
-  if (motion()) $('beat').animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+  if (motion()) $('beat').animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: M.beat, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
   $('beat-title').focus({ preventScroll: true }); // VoiceOver reads the card from its heading
 }
 function nextBeat() {
@@ -2995,8 +2998,10 @@ function wire() {
 function applyTheme() { document.documentElement.dataset.theme = settings.theme; }
 
 function installPieceStyles() {
-  let css = ''; // the 2D design's pieces: the first release's vector art
+  let css = `:root{--move-ms:${M.move}ms}`; // the 2D design's pieces: the first release's vector art
   for (const c of 'wb') for (const t of 'pnbrqk') css += `.p-${c}${t}{background-image:${pieceUrl(c, t)}}`;
+  // Outline small black silhouettes against charcoal in the SVG itself, without a blur.
+  for (const t of 'pnbrqk') css += `.cap.p-b${t},.seg-piece.p-b${t},.pc-ico.p-b${t}{background-image:${pieceUrl('b', t, true)}}`;
   const style = document.createElement('style');
   style.textContent = css;
   document.head.append(style);

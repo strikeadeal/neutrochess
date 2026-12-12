@@ -79,8 +79,8 @@ test.describe('2D: the first release\'s design', () => {
       dark: getComputedStyle(document.querySelector('#squares .sq.d')).backgroundColor,
       piece: getComputedStyle(document.querySelector('#pieces .pc')).backgroundImage,
     }));
-    expect(r.light).toBe('rgb(233, 230, 210)'); // the first release's Sage colours
-    expect(r.dark).toBe('rgb(90, 138, 87)');
+    expect(r.light).toBe('rgb(233, 230, 210)'); // Sage, with a deeper green for white coordinates
+    expect(r.dark).toBe('rgb(77, 119, 87)');
     expect(r.piece).toContain('data:image/svg+xml');
     expect(await misplaced2d(page)).toEqual([]);
   });

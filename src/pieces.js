@@ -31,14 +31,14 @@ const PALETTE = {
   b: { top: '#57534d', bottom: '#2a2825', line: '#141312', detail: '#8f897f', eye: '#d9d2c3' },
 };
 
-export function pieceSvg(color, type) {
+export function pieceSvg(color, type, onDark = false) {
   const c = PALETTE[color], id = `g${color}${type}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
 <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.top}"/><stop offset="1" stop-color="${c.bottom}"/></linearGradient></defs>
 <ellipse cx="50" cy="90" rx="31" ry="4.5" fill="#000" opacity=".2"/>
-<g fill="url(#${id})" stroke="${c.line}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">${SHAPES[type]
+<g fill="url(#${id})" stroke="${onDark ? PALETTE.w.bottom : c.line}" stroke-width="${onDark ? 5 : 3.5}" stroke-linejoin="round" stroke-linecap="round">${SHAPES[type]
     .replace(/class="d"/g, `stroke="${c.detail}" stroke-width="2.6"`)
     .replace(/class="e"/g, `fill="${c.eye}" stroke="none"`)}</g></svg>`.replace(/\s*\n\s*/g, ' ');
 }
 
-export const pieceUrl = (color, type) => `url("data:image/svg+xml,${encodeURIComponent(pieceSvg(color, type))}")`;
+export const pieceUrl = (color, type, onDark) => `url("data:image/svg+xml,${encodeURIComponent(pieceSvg(color, type, onDark))}")`;

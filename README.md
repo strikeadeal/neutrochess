@@ -10,12 +10,14 @@ A chess game for iPhone that you install from Safari. Play eleven computer oppon
 <img src="docs/result.jpg" width="180" alt="Result card after checkmate">
 </p>
 
+Compare the [iPhone layouts before and after polish](review/polish/), including large text.
+
 See [how the app works now](DECISIONS.md), the [original decision log](DECISIONS-HISTORY.md), [open verification checks](VERIFICATION.md) and [past verification runs](VERIFICATION-HISTORY.md).
 
 ## How to play
 
 - **Home** is where everything starts. A bar along the bottom has six places: **Home** and the five ways to play, **Computer**, **2 players** (Two players) and **Story** (games), then **Puzzles** and **Courses** (practice). Each is its own screen with its own set-up, and each setup screen has a brass button above the bar that says what it starts ("Play Marco as White", with "Move feedback off" under it).
-  - **Home itself** has trophy and settings buttons at the top right. Tap the featured board to continue your game, or the opponent portrait to start with your last computer setup. Other saved activities appear below as one-tap rows. **Up next** offers the next Story rung, daily puzzle and course step when available. During a game it also offers **New game**, with confirmation before replacing your position. **Progress** shows your puzzle rating, ladder rungs, opponents beaten and course lines learnt.
+  - **Home itself** has trophy and settings buttons at the top right. The quick start shows your colour and feedback setting. Tap the featured board to continue your game, or the opponent portrait to start with your last computer setup. Other saved activities appear below as one-tap rows. **Up next** offers the next Story rung, daily puzzle and course step when available. During a game it also offers **New game**, with confirmation before replacing your position. **Progress** shows your puzzle rating, ladder rungs, opponents beaten and course lines learnt.
   - **Computer** has all eleven opponents in a line-up; tap one to see their nameplate (rating, style and your record; a tick on a portrait means you've beaten them, and the key under the line-up says so), then choose your colour and move feedback.
   - The app opens on Home unless it's going straight back into something; in a game, **Options → Home** brings it back, and a finished game's **New opponent** opens Computer (a two-player game's **New game** opens Two players). DECISIONS.md §37 has the design and why (§23 and §34 the layouts before it).
 - **Moving:** Tap a piece and its destination, or drag the piece. Dots show legal destinations and rings show captures. Turn these off in Options or Settings. An outline shows where a dragged piece will land.
@@ -148,7 +150,9 @@ Layout tests depend on font widths. If a layout test passes locally and fails in
 - the update flow;
 - responsiveness checks that **fail if engine search, post-game analysis, launch or a screen change blocks input** (Chromium with 4× CPU throttling).
 
-**Dev-only tools:**
+**Dev-only tools**
+
+- **`tools/module-shots.mjs --polish`** and **`tools/polish-perf.mjs`** reproduce the [WebKit screens](review/polish/) and [timing checks](VERIFICATION.md).
 
 - **`tools/make-puzzles.mjs`:** builds `src/puzzles.txt`, the 3,000 puzzles the game ships, from the Lichess puzzle database (DECISIONS.md §22). To rebuild from a newer download:
   1. Download `https://database.lichess.org/lichess_db_puzzle.csv.zst` (about 300 MB) somewhere outside the repository.

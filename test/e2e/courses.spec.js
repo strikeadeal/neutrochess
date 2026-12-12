@@ -229,7 +229,8 @@ test('leave partway, launch again: the line comes back exactly where it was', as
   await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#next-course')).toHaveAttribute('aria-label', 'Drill 1 Caro-Kann Defence line. Courses · Due for a drill · most overdue first.'); // played through: due for its first drill
   await page.click('#tab-courses');
-  await expect(page.locator('[data-course="caro"] .cr-prog')).toHaveText('0 of 6 lines learnt · 1 due');
+  await expect(page.locator('[data-course="caro"] .cr-prog')).toHaveText('0 of 6 lines learnt');
+  await expect(page.locator('[data-course="caro"] .rung-next')).toHaveText('1 due');
   await page.click('#tab-home');
   await expect(page.locator('#continue-game')).toBeVisible(); // the game in progress is still there
   await page.click('#continue-game');
