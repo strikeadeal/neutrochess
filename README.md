@@ -18,7 +18,7 @@ See [how the app works now](DECISIONS.md), the [original decision log](DECISIONS
 
 - **Home** is where everything starts. A bar along the bottom has six places: **Home** and the five ways to play, **Computer**, **2 players** (Two players) and **Story** (games), then **Puzzles** and **Courses** (practice). Each is its own screen with its own set-up, and each setup screen has a brass button above the bar that says what it starts ("Play Marco as White", with "Move feedback off" under it).
   - **Home itself** has trophy and settings buttons at the top right. The quick start shows your colour and feedback setting. Tap the featured board to continue your game, or the opponent portrait to start with your last computer setup. Other saved activities appear below as one-tap rows. **Up next** offers the next Story rung, daily puzzle and course step when available. During a game it also offers **New game**, with confirmation before replacing your position. **Progress** shows your puzzle rating, ladder rungs, opponents beaten and course lines learnt.
-  - **Computer** has all eleven opponents in a line-up; tap one to see their nameplate (rating, style and your record; a tick on a portrait means you've beaten them, and the key under the line-up says so), then choose your colour and move feedback.
+  - **Computer** has all eleven opponents in a line-up; tap one to see their nameplate (rating, style and your record; a tick on a portrait means you've beaten them, and the key under the line-up says so), then choose your colour, Move feedback and Evaluation bar.
   - The app opens on Home unless it's going straight back into something; in a game, **Options → Home** brings it back, and a finished game's **New opponent** opens Computer (a two-player game's **New game** opens Two players). DECISIONS.md §37 has the design and why (§23 and §34 the layouts before it).
 - **Moving:** Tap a piece and its destination, or drag the piece. Dots show legal destinations and rings show captures. Turn these off in Options or Settings. An outline shows where a dragged piece will land.
 - **Castling:** move the king two squares, or tap or drag it onto the rook.
@@ -62,7 +62,7 @@ See [how the app works now](DECISIONS.md), the [original decision log](DECISIONS
   - A line is **learnt** once you've played it in Learn and then drilled it once without a mistake. After that it comes back for a drill after 1, 3, 7, 14 and 30 days, and a miss starts it again from 1 day. Courses and each course show what's due.
   - After a line, **Next** drills it or goes on to the next line, and **Play here** starts a game from the end of the line (not recorded). A line in progress has a card at the top of Home, and the game report links to the course when your game's opening is in one. No score, no rating. DECISIONS.md §32 has the design and why.
 - **Story: the club ladder.** On Home, choose **Story**: it shows how far you've climbed, the room you're climbing in, and a button for the next rung (or your Story game). The club's ladder has thirteen rungs in three rooms, from Pip at the bottom to Neutro at the top, with two players you only meet here: Ines, the club captain, and Emil, the club champion. Beat the player one rung above you to take their plate; the last game is a boss battle against Neutro at full strength, exactly as on Home.
-  - **Club rules:** no takebacks, no hints and no move feedback, whatever your settings say. You can still plan on the board, look back through the moves, flip, and resign (it asks first). The automatic draws apply as usual. After the game you get the full review, as after any game.
+  - **Club rules:** no takebacks, hints, evaluation bar or move feedback, whatever your settings say. You can still plan on the board, look back through the moves, flip, and resign (it asks first). The automatic draws apply as usual. After the game you get the full review, as after any game.
   - **Moving up:** only a win on the rung you're climbing to moves you up. A loss or a draw costs nothing: tap **Try again**. Colours alternate from one Story game to the next, starting with White, and the card always says which you'll play.
   - **The ladder** (**Story** → **The Ladder**) shows every plate: beaten ones carry a brass check, the next one says **Next**, and the ones above it are locked. Tap a plate to challenge them (or replay them, once beaten: a replay never changes your progress). The button at the bottom plays the next rung, or continues your Story game.
   - **The story** is a few short cards: the first time you open the ladder, when you reach a new room, the first time you meet each opponent, after your first win against them, before Neutro and after beating Neutro. Each waits for **Continue**; **Skip** goes straight to the challenge.
@@ -239,6 +239,10 @@ test/           unit tests (node --test) and e2e/ (Playwright)
 
 The design follows the familiar layout of mobile chess apps, but it doesn't use any other app's name, logo, pieces, characters or screens. The sounds are Lichess's (above).
 
+## Evaluation
+
+Turn on Evaluation bar in Computer setup for a White-side Stockfish score during play. It can reveal mistakes by either side. The game report graph works even with the bar off. Tap anywhere along it to review a position and use the move controls to step precisely.
+
 ## What's next, and what was left out
 
 The 7 December play review revisits the November findings and ranks the next work after Story, puzzles and post-game analysis. It includes cross-tab save and update reproductions, screenshots, build briefs and an installed iPhone 14 Pro checklist. [Read the review](REVIEW.md).
@@ -250,17 +254,16 @@ The 7 December play review revisits the November findings and ranks the next wor
 1. PGN/FEN import, and play from any position.
 2. Puzzles drawn from your own blunders (the post-game review already finds them), in the same puzzle flow.
 3. A bigger puzzle set, downloaded on demand once you've seen most of the 3,000 near your rating, and per-theme progress on Home.
-4. An evaluation graph in the game report, tappable to jump to a move.
-5. Optional time controls against the computer (and a chess clock for two players).
-6. A face-to-face layout for two players with the device flat on a table, in 2D on iPad (DECISIONS.md §21 explains why not on a phone).
-7. Haptics, if iOS ever exposes them to the web.
+4. Optional time controls against the computer (and a chess clock for two players).
+5. A face-to-face layout for two players with the device flat on a table, in 2D on iPad (DECISIONS.md §21 explains why not on a phone).
+6. Haptics, if iOS ever exposes them to the web.
 
 **Deliberately left out:**
 
 - **Online play and accounts:** these need a server, which is outside the brief. Pass-and-play is local only, and so are puzzles: no leaderboards, and the puzzle of the day is the same for everyone only because it's chosen by date.
 - **Timed puzzles (a rush or a storm):** they reward speed over finding the move, which is the opposite of what the hints and verdicts are for. They'd fit on top of the same flow later.
 - **Premoves:** the games are untimed and the computer replies in about a second.
-- **Engine settings, a multi-threaded or full-network Stockfish, and an evaluation bar.** The opponents are the settings. Threads need headers GitHub Pages can't send, and the full network is tens of megabytes; the lite build already beats anything the app needs (DECISIONS.md §33).
+- **Engine settings and a multi-threaded or full-network Stockfish.** The opponents are the settings. Threads need headers GitHub Pages can't send, and the full network is tens of megabytes; the lite build already beats anything the app needs (DECISIONS.md §33).
 - **Many board and piece themes:** three boards and one well-made piece set beat a long list.
 - **3D board and camera controls.** The app uses the original 2D board throughout (DECISIONS §31).
 - **Landscape on iPad:** it works, but wasn't designed for.

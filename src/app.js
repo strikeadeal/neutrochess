@@ -5,7 +5,7 @@ import { OPPONENTS, STORY_CAST, ADDED, opponentById, avatarSvg } from './opponen
 import { RUNGS, BOSS, CHAPTERS, RULES, rungIndex, nextRung, isBeaten, isPassed, complete, canPlay, colourFor, settle, introScene, onwardScene, pendingScene, markSeen } from './story.js';
 import { createStore } from './store.js';
 import { readGame } from './pgn.js';
-import { classify, moveInfo, accuracy, CATEGORIES, KEY, MATE, MATE_IN } from './review.js';
+import { evaluation, classify, moveInfo, accuracy, CATEGORIES, KEY, MATE, MATE_IN } from './review.js';
 import { Engine } from './engine.js';
 import {
   parseSet, pickPuzzle, dailyPuzzle, dateKey, progress as puzzleProgress, record, scoreOf, firstLook, judgeAlternative,
@@ -64,7 +64,7 @@ const store = createStore();
 // module on Home doesn't change it (§37). names: two-player names (Player 1, Player 2); turn: the board turns to the player to move.
 // Puzzles (§22): mode 'puzzle' is that Home tab (and what to resume at launch); pdiff and ptheme choose the next puzzle.
 // Courses (§32): mode 'course' resumes the line in progress at launch (Home's Puzzles tab has Courses); course: the last one opened.
-const settings = { sound: true, legal: true, theme: 'sage', flip: false, opp: 'pip', color: 'w', feedback: false, mode: 'solo', names: ['', ''], turn: true, pdiff: 'normal', ptheme: 'any', ...store.loadSettings() };
+const settings = { sound: true, legal: true, theme: 'sage', flip: false, opp: 'pip', color: 'w', feedback: false, evalBar: false, mode: 'solo', names: ['', ''], turn: true, pdiff: 'normal', ptheme: 'any', ...store.loadSettings() };
 let game = null;          // persisted: { id, opp, color, chose, fen, moves[], result, hints, undos, startedAt, endedAt, feedback? }
                           // two-player (§21): { id, mode: 'duo', players: { w, b }, chose, fen, moves[], result, hints, undos, hintsBy, undosBy, ... }
                           // a puzzle (§22, saved in its own key): { id, mode: 'puzzle', color (the solver), fen, moves[], result, pz: {...} }
@@ -254,35 +254,79 @@ function stopAnalysis() { if (analysis) { analysis.busy = false; analysis.epoch+
 function trimAnalysis() { // after undo: the scores for positions that no longer exist
   const a = analysisOf(), n = game.moves.length;
   stopAnalysis();
-  if (a) a.checked = {}; // Try again's checks: the game goes on, and may end differently
+  if (a) { a.checked = {}; a.ahead?.clear(); } // Try again's checks: the game goes on, and may end differently
   if (!a || a.evals.length <= n + 1) return;
   for (const k of ['evals', 'best', 'better', 'second', 'book']) a[k].length = n + 1;
   a.info.length = n;
 }
+const barGame = () => game?.evalBar === true && !story() && !duo() && !lesson();
+function renderEvaluation() {
+  const el = $('evaluation'), show = barGame() && !game.result && !trying;
+  const reviewing = !!game?.result && !lesson() && !trying;
+  const reviewScore = reviewing ? reviewOf()?.evals[shownPly()] : null;
+  $('review-score').textContent = reviewScore == null ? '' :
+    'Evaluation: ' + evaluation(reviewScore, moverAt(shownPly())).description;
+  if (!show && el.hidden) return;
+  el.hidden = !show;
+  document.documentElement.classList.toggle('with-eval', show);
+  if (!show) return;
+  const a = analysisOf(), ply = viewPly ?? game.moves.length;
+  const score = a?.evals[ply] ?? a?.ahead?.get(ply)?.score;
+  const e = score == null ? null : evaluation(score, moverAt(ply));
+  el.dataset.ply = ply;
+  el.dataset.label = e?.label ?? (a?.fails > 2 ? '—' : '…');
+  el.style.setProperty('--fill', e ? e.fill * 100 + '%' : '0%');
+  el.setAttribute('aria-label', 'Evaluation: ' + (e?.description ?? (a?.fails > 2 ? 'unavailable' : 'checking')));
+}
+
 function analyse() {
-  if (engineHold || readOnly || document.hidden || homeOpen || !game || lesson() || !(game.result || (game.feedback && !story()))) return;
+  if (engineHold || readOnly || document.hidden || homeOpen || !game || lesson() || !(game.result || ((game.feedback || barGame()) && !story()))) return;
   const a = analysisOf() || (analysis = { gid: game.id, evals: [], best: [], better: [], second: [], book: [], info: [], busy: false, epoch: 0, fails: 0, checked: {} });
   const i = a.evals.length, n = game.moves.length;
   if (a.busy || a.fails > 2) return; // running, or given up
   if (i > n) { verify(a); return; } // up to date
+  // On resume or fast play, check the board first, then consume that answer in order.
+  const jump = barGame() && !game.result && i < n && !a.ahead?.has(n);
+  const target = jump ? n : i;
   const p = new Position(game.fen);
   for (let j = 0; j < i; j++) p.make(p.moveFromUci(game.moves[j]));
   const got = (r) => {
     const m = r.move && p.moveFromUci(r.move);
     a.evals.push(r.score); a.best.push(r.move); a.second.push(r.second ?? null); a.book.push(!!r.book);
     a.better.push(m ? { san: p.san(m), from: moveFrom(m), to: moveTo(m) } : null);
-    if (i < n) a.info.push(moveInfo(p, p.moveFromUci(game.moves[i])));
+    if (i < game.moves.length) a.info[i] = moveInfo(p, p.moveFromUci(game.moves[i]));
+    if (!i) { renderEvaluation(); if (sheetOpen === 'sheet-report') fillReport(); }
     if (i) showMark(i);
     analyse();
   };
+  if (!jump && a.ahead?.has(i)) {
+    const result = a.ahead.get(i);
+    a.ahead.delete(i);
+    got(result);
+    return;
+  }
   // The final position needs no search: mate and the draws are exact.
   if (i === n && game.result && !['resign', 'agreed'].includes(game.result.reason)) { got({ score: game.result.reason === 'checkmate' ? -MATE : 0, move: null }); return; }
   const epoch = a.epoch, live = () => analysis === a && a.epoch === epoch;
   a.busy = true;
   // Its own memory: the game's searches were scored with the opponent's style.
-  coach.search({ game: a.gid + ':review', fen: game.fen, moves: game.moves.slice(0, i), opts: { analyse: true } }, 10000)
-    .then((r) => { if (live()) { a.busy = false; got(r); } })
-    .catch(() => { if (live()) { a.busy = false; a.fails++; setTimeout(analyse, 1000); } });
+  coach.search({ game: a.gid + ':review', fen: game.fen, moves: game.moves.slice(0, target), opts: { analyse: true } }, 10000)
+    .then((r) => {
+      if (!live()) return;
+      a.busy = false;
+      if (!jump) return got(r);
+      (a.ahead ??= new Map()).set(target, r);
+      renderEvaluation();
+      analyse();
+    })
+    .catch(() => {
+      if (!live()) return;
+      a.busy = false;
+      a.fails++;
+      renderEvaluation();
+      if (sheetOpen === 'sheet-report') fillReport();
+      setTimeout(analyse, 1000);
+    });
 }
 // Try again (DECISIONS §28): once the review is done, each of your Mistakes, Blunders and Missed chances is scored again,
 // the move played and the engine's, each by a search of its own at the puzzles' budget (§22's judge). Try again is offered
@@ -376,7 +420,14 @@ function fillMarks() {
 // The game report: accuracy and how many moves of each kind, per side. Fills in as the analysis runs.
 function fillReport() {
   const a = reviewOf(), me = duo() ? WHITE : playerSide(), done = reviewDone(a), acc = done ? accuracies() : [null, null]; // two players: White, then Black
-  const count = (kind, side) => { let c = 0; for (let k = 1; k <= sans.length; k++) if (moverAt(k - 1) === side && markAt(k)?.kind === kind) c++; return c; };
+  const counts = [{}, {}];
+  for (let k = 1; k <= sans.length; k++) {
+    const kind = markAt(k)?.kind, side = counts[moverAt(k - 1)];
+    if (kind) side[kind] = (side[kind] || 0) + 1;
+  }
+  const count = (kind, side) => counts[side][kind] || 0;
+  $('trace').setAttribute('points', (a?.evals ?? []).map((score, i) =>
+    (1000 * i / (sans.length || 1)) + ',' + (3 + 94 * evaluation(score, moverAt(i)).y)).join(' '));
   $('report-me').textContent = duo() ? nameOf(WHITE) : 'You';
   $('report-opp').textContent = duo() ? nameOf(BLACK) : opp().name;
   $('report-status').textContent = readOnly || (a && a.fails > 2) ? 'The game couldn\'t be checked. Try again later.'
@@ -497,7 +548,7 @@ function newGame(oppId, chose, start = null) {
   const g = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     opp: oppId, color, chose, ...fromOf(start), result: null, hints: 0, undos: 0, startedAt: Date.now(), endedAt: null,
-    feedback: !!settings.feedback,
+    feedback: !!settings.feedback, evalBar: settings.evalBar === true,
   };
   rememberOpp(oppId);
   settings.color = chose; settings.flip = false; settings.mode = 'solo';
@@ -613,7 +664,15 @@ function applyMove(m, { dropped = false } = {}) {
   const who = duo() ? nameOf(mover) + ' played' : byPlayer ? 'You played' : opp().name + ' played';
   announce(`${who} ${spoken(san)}.${st ? ' ' + resultText().title + ', ' + resultText().reason + '.' : duo() ? ` ${nameOf(pos.side)} to move.` : ''}`);
   if (st) { if (!duo()) say(opp().lines[outcome() === 'win' ? 'lose' : outcome() === 'loss' ? 'win' : 'draw']); setTimeout(() => { if (game.result && !sheetOpen && !homeOpen) openSheet('sheet-over'); analyse(); }, 750); }
-  else { maybeEngineMove(); analyse(); turnSoon(land); }
+  else {
+    maybeEngineMove();
+    // Give the slide and the opponent first use of the CPU. A fast reply may supersede this board.
+    if (barGame() && land) {
+      const ply = game.moves.length;
+      later(land, () => { if (game === g && game.moves.length === ply) analyse(); });
+    } else analyse();
+    turnSoon(land);
+  }
 }
 
 function outcome() {
@@ -1597,6 +1656,7 @@ function renderStatus() {
   const line = trying ? tryLine(trying) : mk ? caption(mk) : duo() || coursed() ? '' : puzzled() ? puzzleBubble() : bubbleText; // the strip shows the move; two players: review captions only
   bubble.classList.toggle('thinking', thinking);
   renderFeedback();
+  renderEvaluation();
   bubble.classList.toggle('quiet', !thinking && !line);
   $('opp-say').textContent = line;
   const st = $('status');
@@ -1976,7 +2036,7 @@ function openSheet(id) {
   sheetOpen = id;
   if (id === 'sheet-options') { $(id).querySelector('[data-close]').before($('settings-list')); fillOptions(); }
   if (id === 'sheet-over') fillGameOver();
-  if (id === 'sheet-report') fillReport();
+  if (id === 'sheet-report') { fillReport(); $('report-status').parentElement.scrollTop = 0; }
   if (id === 'sheet-end') { $('end-resign-w').textContent = `${nameOf(WHITE)} resigns`; $('end-resign-b').textContent = `${nameOf(BLACK)} resigns`; }
   $(id).classList.add('open');
   $('scrim').classList.add('open');
@@ -2097,7 +2157,7 @@ const wdl = (opp, recs = Object.values(store.loadRecords())) => {
 };
 const recText = (r) => (r.n ? `${plural(r.w, 'win')}, ${plural(r.d, 'draw')}, ${plural(r.l, 'loss', 'losses')}` : 'Not played yet'); // for VoiceOver
 
-const setupSub = () => `Move feedback ${settings.feedback ? 'on' : 'off'}`;
+const setupSub = () => (settings.evalBar ? 'Evaluation on · ' : '') + `Move feedback ${settings.feedback ? 'on' : 'off'}`;
 const puzzleChoice = () => `${{ easier: 'Easier', normal: 'Normal', harder: 'Harder' }[settings.pdiff] || 'Normal'} · ${PRACTICE[settings.ptheme] ? PRACTICE[settings.ptheme][0] : 'any theme'}`;
 // The start button says what it starts, and under that the choices it starts it with. On Home: the game in progress
 // (§38), else your last computer set-up.
@@ -2175,6 +2235,7 @@ function renderHome() {
   if (isPz) renderPuzzleHome();
   $('name-1').value = settings.names[0]; $('name-2').value = settings.names[1];
   $('home-turn').checked = settings.turn;
+  $('home-eval').checked = settings.evalBar === true;
   $('home-feedback').checked = settings.feedback;
   $('duo-h2h').textContent = homeHeadToHead();
   const list = $('opponents');
@@ -2627,7 +2688,7 @@ function fillGameOver() {
   $('over-title').textContent = t.title;
   $('over-reason').textContent = `${t.reason[0].toUpperCase()}${t.reason.slice(1)} against ${o.name}.`;
   const moves = Math.ceil(game.moves.length / 2);
-  $('over-stats').textContent = `${game.from ? 'From a set position, not recorded · ' : ''}${moves} move${moves === 1 ? '' : 's'} · ${st ? `${rungOf(o.id)} · club rules` : `${game.hints} hint${game.hints === 1 ? '' : 's'} · ${game.undos} takeback${game.undos === 1 ? '' : 's'}`}`;
+  $('over-stats').textContent = `${game.from ? 'From a set position, not recorded · ' : ''}${moves} move${moves === 1 ? '' : 's'} · ${st ? `${rungOf(o.id)} · club rules` : `${barGame() ? 'Evaluation bar on · ' : ''}${game.hints} hint${game.hints === 1 ? '' : 's'} · ${game.undos} takeback${game.undos === 1 ? '' : 's'}`}`;
   fillMarks();
 }
 
@@ -2641,7 +2702,7 @@ function pgn() {
   tags.push(['Termination', game.result ? 'normal' : 'unterminated']); // the PGN standard's words; the reason itself is a comment before the result
   if (game.fen !== START_FEN) tags.push(['SetUp', '1'], ['FEN', game.fen]);
   const each = (a) => `${plain(nameOf(WHITE))} ${a[WHITE]}, ${plain(nameOf(BLACK))} ${a[BLACK]}`;
-  let body = duo() ? `{Pass and play. Hints: ${each(game.hintsBy)}; takebacks: ${each(game.undosBy)}} ` : story() ? `{Story: ${rungOf(game.opp).toLowerCase()}, club rules (no takebacks, no hints)} ` : `{Hints: ${game.hints}, takebacks: ${game.undos}} `, start = startSide();
+  let body = duo() ? `{Pass and play. Hints: ${each(game.hintsBy)}; takebacks: ${each(game.undosBy)}} ` : story() ? `{Story: ${rungOf(game.opp).toLowerCase()}, club rules (no takebacks, no hints)} ` : `{${barGame() ? "Evaluation bar on. " : ""}Hints: ${game.hints}, takebacks: ${game.undos}} `, start = startSide();
   sans.forEach((s, i) => {
     const white = ((i + start) & 1) === 0, no = moveNo(i);
     if (white) body += `${no}. `; else if (i === 0) body += `${no}... `;
@@ -2857,6 +2918,15 @@ function wire() {
   $('over-board').addEventListener('click', () => { closeSheet(false); $('show-result').focus({ preventScroll: true }); });
   $('show-result').addEventListener('click', () => openSheet('sheet-over'));
   $('opt-report').addEventListener('click', () => openSheet('sheet-report'));
+  $('graph').addEventListener('click', (event) => {
+    const rect = $('graph').getBoundingClientRect();
+    const fraction = event.detail ? (event.clientX - rect.left) / rect.width : 0;
+    const ply = Math.round(Math.max(0, Math.min(1, fraction)) * sans.length);
+    closeSheet(false);
+    setView(ply);
+    if (ply && viewPly === null) announce(plyText(ply));
+    $(ply < sans.length ? 'next-move' : 'prev-move').focus({ preventScroll: true });
+  });
   $('report-start').addEventListener('click', startReview);
   $('over-rematch').addEventListener('click', () => { // two players: colours swap, names stay with the people
     if (story()) { const p = storyData(); if (isBeaten(p, game.opp) && p.beaten[game.opp].gid === game.id) continueStory(); else { closeSheet(false); newStory(game.opp); } return; }
@@ -2956,6 +3026,7 @@ function wire() {
   }
   $('home-turn').addEventListener('change', (e) => setTurn(e.target.checked));
   $('opt-turn').addEventListener('change', (e) => setTurn(e.target.checked));
+  $('home-eval').addEventListener('change', (e) => { settings.evalBar = e.target.checked; persistSettings(); renderStart(); });
   $('home-feedback').addEventListener('change', (e) => { settings.feedback = e.target.checked; persistSettings(); renderStart(); });
 
   document.addEventListener('keydown', (e) => {

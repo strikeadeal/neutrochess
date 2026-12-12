@@ -767,3 +767,22 @@ button.rung:active { opacity: .8; }
 #home-feature button:active { opacity: .8; }
 #stats .glyph { width: 16px; height: 16px; margin-bottom: 3px; color: var(--text-dim); }
 .home-head .tool { background: rgba(255, 255, 255, .045); border-radius: 50%; width: 44px; height: 44px; min-height: 44px; }
+
+:root.with-eval { --note-room: calc(24px + var(--step)); }
+#evaluation {
+  flex: none; height: 24px; text-align: center; line-height: 24px;
+  font-weight: 750; font-size: min(1rem, 19px); font-variant-numeric: tabular-nums;
+  color: white; background: linear-gradient(to right, #faf5e9 var(--fill), #34363b var(--fill));
+}
+#evaluation::after { content: attr(data-label); background: #29292b; padding: 0 7px; border-radius: 5px; }
+#sheet-report { display: flex; flex-direction: column; overflow: hidden; }
+.report-body { overflow-y: auto; }
+#sheet-report .btn-pair { flex: none; }
+#graph { display: block; width: 100%; height: 76px; padding: 0; background: #19191b; color: white; border-radius: 6px; }
+#graph svg { width: 100%; height: 100%; display: block; }
+#graph-help { font-size: .82em; text-align: center; margin: 4px 0; color: var(--text-dim); }
+@media (orientation: landscape) and (max-height: 540px) {
+  :root.with-eval .board-area { position: relative; padding-top: 32px; }
+  :root.with-eval .board { --board: calc(var(--app-h, 100vh) - var(--safe-t) - var(--safe-b) - 40px); }
+  #evaluation { grid-column: 1; grid-row: 1 / -1; align-self: start; margin-left: 8px; }
+}
