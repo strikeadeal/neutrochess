@@ -2,6 +2,12 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Unavailable Options commands, 13 December 2026 (design review rank 3, [#64](https://github.com/strikeadeal/neutrochess/pull/64))
+
+**Browser checks.** On 8309447 Share game (PGN) and Game report looked the same as Flip while disabled (IMG_8274's state). They now take `--text-off` (5.45:1 on the sheet, against 12.88:1 for enabled rows) and show the reason at the right: "After a move", "After the game", "Games only" (puzzles and drills) or "After a reload" (read-only). The reason is the row's accessible description; the names are unchanged. Two new tests in `design-review.spec.js` walk untouched, live and finished games, a two-player game reopened from Records, a puzzle and a drill, checking disabled state, reason, name, description, contrast band and 44 px height; Share enables after the first move and the finished report opens. They fail on main and pass in Chromium and WebKit. [WebKit before and after](review/2026-12-design/fixes/3/) at 393×852 with 59/34 insets, 17 and 28 px roots: the reason stays on one line and Close stays reachable. With WebKit restricted to two CPUs, `polish-perf.mjs` taps took 2–3 ms median and 10 ms p95, as on main; a proxy, not A16 or ProMotion.
+
+**On the installed iPhone 14 Pro.** Open Options before and after the first move, and after a finished game: with VoiceOver, Share and Game report announce as dimmed with their reason, and Share works only after a move. At large text, check Close is reachable. Check OLED separation of floor, cards and disabled rows in a dark room.
+
 ## Random rematches, 13 December 2026 (rank 8, [#61](https://github.com/strikeadeal/neutrochess/pull/61))
 
 **Browser checks.** A deterministic draw of White reproduced the repeat on 190f23f in Chromium and WebKit. The same draw now gives White, Black, White, Black, White over the initial game and four rematches. The visible and accessible button names agree with the next board, including at 28 px. Home keeps Random selected. A fixed Black game stays Black. The older-release test reopens a completed check and a live Random rematch as Black, with the same moves and unchanged recent-games key.

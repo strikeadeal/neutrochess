@@ -183,6 +183,7 @@ Deliver one PR with 393×852 WebKit evidence at 59/34 insets and 17/28 px roots.
 
 | Rank | Status | PR | Notes |
 |---|---|---|---|
+| 3 | Fixed | [#64](https://github.com/strikeadeal/neutrochess/pull/64) | Disabled Options rows dim to new token `--text-off` and say when they work; same eligibility. |
 
 ## Paired capture index
 
