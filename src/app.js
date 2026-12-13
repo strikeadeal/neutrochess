@@ -103,12 +103,14 @@ const story = () => !!game && game.mode === 'story';
 const coursed = () => !!game && game.mode === 'course';
 const lesson = () => puzzled() || coursed();
 const saveKey = () => (puzzled() ? 'puzzle' : story() ? 'story-game' : coursed() ? 'course' : 'game');
-const aside = () => lesson() || story(); // the normal game is in storage, not on screen
+// A game reopened from Records (DECISIONS.md#history): a copy from the 'history' key, flagged in memory, never saved.
+const past = () => !!game?.past;
+const aside = () => lesson() || story() || past(); // the normal game is in storage, not on screen
 
 function persistSettings() { store.saveSettings(settings); }
 
 function persist() {
-  if (readOnly || !game) return;
+  if (readOnly || !game || game.past) return;
   // A puzzle move still waiting for the engine's verdict isn't saved: after an interruption it's played again.
   const r = store.saveGame(judging ? { ...game, moves: game.moves.slice(0, -1) } : game, saveKey());
   if (r.reason === 'conflict') {
@@ -254,7 +256,7 @@ function stopAnalysis() { if (analysis) { analysis.busy = false; analysis.epoch+
 function trimAnalysis() { // after undo: the scores for positions that no longer exist
   const a = analysisOf(), n = game.moves.length;
   stopAnalysis();
-  if (a) { a.checked = {}; a.ahead?.clear(); } // Try again's checks: the game goes on, and may end differently
+  if (a) { a.checked = {}; a.ahead?.clear(); a.kept = false; } // Try again's checks: the game goes on, and may end differently
   if (!a || a.evals.length <= n + 1) return;
   for (const k of ['evals', 'best', 'better', 'second', 'book']) a[k].length = n + 1;
   a.info.length = n;
@@ -335,7 +337,7 @@ const ERRORS = ['mistake', 'miss', 'blunder'];
 function verify(a) {
   if (!game.result || readOnly) return;
   const k = 1 + sans.findIndex((_, j) => !(j + 1 in a.checked) && a.best[j] && (duo() || moverAt(j) === playerSide()) && ERRORS.includes(markAt(j + 1)?.kind));
-  if (!k) return;
+  if (!k) { keepScores(a); return; }
   const best = a.best[k - 1], epoch = a.epoch, live = () => analysis === a && a.epoch === epoch;
   const done = (s) => { if (!live()) return; a.busy = false; a.checked[k] = s && confirmed(s[0], s[1]) ? { best, sb: s[1] } : null; renderButtons(); analyse(); };
   a.busy = true;
@@ -343,6 +345,27 @@ function verify(a) {
     .then((r) => done(r.scores), () => done(null));
 }
 const retryAt = (ply) => (!trying && ply && reviewOf()?.checked[ply]) || null;
+// The finished check is kept with the game in 'history' (DECISIONS.md#history), so reopening it, here or after a
+// relaunch, needs no second check. better and info aren't kept: scored() works them out again from the moves.
+const HISTORY = 50; // ponytail: 50 games of a few KB each; raise it if players want more and storage allows
+const sameMoves = (x, y) => x.length === y.length && x.every((u, i) => u === y[i]);
+function keepScores(a) {
+  if (a.kept) return;
+  a.kept = true;
+  const { id, moves } = game, e = store.loadRecords('history')[id], s = { evals: a.evals, best: a.best, second: a.second, book: a.book, checked: a.checked };
+  if (!e || e.s || !sameMoves(e.g.moves, moves)) return; // not kept (finished before this release, or taken back), or already checked
+  store.updateRecords((h) => { if (h[id] && sameMoves(h[id].g.moves, moves)) h[id].s = s; }, 'history', HISTORY);
+}
+function scored(s) {
+  const a = { gid: game.id, evals: s.evals, best: s.best, second: s.second, book: s.book, better: [], info: [], busy: false, epoch: 0, fails: 0, checked: s.checked || {}, kept: true };
+  const p = new Position(game.fen);
+  s.best.forEach((b, i) => {
+    const m = b && p.moveFromUci(b);
+    a.better.push(m ? { san: p.san(m), from: moveFrom(m), to: moveTo(m) } : null);
+    if (i < game.moves.length) { const mv = p.moveFromUci(game.moves[i]); a.info[i] = moveInfo(p, mv); p.make(mv); }
+  });
+  return a;
+}
 
 // Names and glyphs. Only the moves worth a second look get a glyph in the move list.
 const KIND = {
@@ -509,7 +532,7 @@ function adopt(g) {
   if (duo()) { game.players ||= { w: '', b: '' }; game.hintsBy ||= [0, 0]; game.undosBy ||= [0, 0]; }
   if (puzzled()) settlePuzzle();
   if (coursed()) settleCourse();
-  if (story()) { game.feedback = false; if (game.result) settleStory(); } // club rules whatever the save says; progress from a game that ended elsewhere
+  if (story()) { game.feedback = false; if (game.result && !past()) settleStory(); } // club rules whatever the save says; progress from a game that ended elsewhere
   // The feedback line takes its room for the whole game (DECISIONS §20), every puzzle (§22) and every course line (§32).
   const root = document.documentElement, fb = !!game.feedback || lesson();
   root.classList.toggle('fb', fb);
@@ -523,6 +546,8 @@ function adopt(g) {
   }
   game.moves = ok;
   if (puzzled() && game.pz.done) game.result = endOfPuzzle();
+  const h = game.result && !lesson() && store.loadRecords('history')[game.id]; // a finished game checked before: its scores
+  if (h?.s && h.s.evals.length === ok.length + 1 && sameMoves(h.g.moves, ok)) analysis = scored(h.s);
   seat = game.result ? pos.side ^ 1 : pos.side; // two players: facing the player to move (a finished game: the last mover)
   viewPly = null; selected = -1; hint = null; promoPending = null;
   document.body.classList.remove('reviewing');
@@ -683,6 +708,7 @@ function outcome() {
 
 function recordResult() {
   const g = game;
+  store.updateRecords((h) => { h[g.id] = { at: g.endedAt, g }; }, 'history', HISTORY); // every finished game, to reopen from Records
   if (g.from) return; // a game from a set position is practice: Records and Home's records count games from the start (§26)
   if (story()) { // a game against the computer like any other, marked as Story (§24); then the ladder moves
     store.updateRecords((recs) => { recs[g.id] = { opp: g.opp, res: outcome(), color: g.color, plies: g.moves.length, at: g.endedAt, story: true }; });
@@ -694,7 +720,7 @@ function recordResult() {
 }
 
 function canUndo() {
-  if (!game || readOnly || lesson() || story()) return false; // a Story game: club rules (§24)
+  if (!game || readOnly || lesson() || story() || past()) return false; // a Story game: club rules (§24); a reopened game is history
   const floor = game.from ? game.from.ply : 0; // a game from a set position starts there (§26)
   if (duo()) return game.moves.length > floor; // two players: the last move, whoever made it
   for (let i = floor; i < game.moves.length; i++) if (moverAt(i) === playerSide()) return true;
@@ -708,6 +734,7 @@ function undo() {
   if (game.result) {
     const id = game.id;
     store.updateRecords((recs) => { delete recs[id]; }, duo() ? 'duo-records' : 'records');
+    store.updateRecords((h) => { delete h[id]; }, 'history', HISTORY); // the game goes on: it's kept again when it ends
     game.result = null; game.endedAt = null;
   }
   if (duo()) { game.undosBy[moverAt(game.moves.length - 1)]++; rewindMove(); } // one move; the turn goes back to whoever made it
@@ -761,9 +788,11 @@ function playHere() {
   if (!canPlayHere()) return;
   if (coursed()) { coursePlayHere(); return; }
   const g = game, start = { by: 'review', fen: g.fen, moves: g.moves.slice(0, viewPly ?? g.moves.length) };
-  if (duo()) { newDuo({ ...g.players }, g.chose, start); return; }
-  const go = () => newGame(g.opp, g.color, start);
-  const kept = story() && store.loadGame().game; // a Story game is on screen: the normal game in progress is in storage
+  whenFree(duo() ? () => newDuo({ ...g.players }, g.chose, start) : () => newGame(g.opp, g.color, start));
+}
+// A new game replaces the one in storage. While a Story or reopened game is on screen, that one may be unfinished: ask first.
+function whenFree(go) {
+  const kept = aside() && store.loadGame().game;
   if (kept && !kept.result && kept.moves.length) { abandoned = go; openSheet('sheet-abandon'); return; }
   go();
 }
@@ -1689,7 +1718,7 @@ function renderButtons() {
   $('btn-resign').hidden = ls || !!game?.result; $('btn-solution').hidden = !pz || !!P.done; $('btn-retry').hidden = !cz && (!pz || !P.done);
   $('btn-here').hidden = cz ? !C.done : pz || !game?.result; $('btn-here').disabled = !canPlayHere(); // once the game is over, Play here takes Resign's place (§26)
   // Story (§24): club rules, so no Hint or Undo at all (a button that never works would be a dead one).
-  $('btn-undo').hidden = ls || story() || planning; $('btn-next').hidden = !ls || planning; $('btn-erase').hidden = !planning;
+  $('btn-undo').hidden = ls || story() || past() || planning; $('btn-next').hidden = !ls || planning; $('btn-erase').hidden = !planning;
   $('btn-hint').hidden = story() || (cz ? C.done : !pz && !!game?.result); $('btn-try').hidden = ls || !game?.result; // after the game, Try again takes Hint's place (§28)
   $('btn-try').disabled = !trying && !retryAt(viewPly);
   $('btn-resign').disabled = !live || !!game.result;
@@ -2083,7 +2112,7 @@ function closeHome(then = null) {
   updateInert();
   if (then) then();
   // Launch resumes what was on screen last (§22), so the remembered tab follows it.
-  const m = !game ? settings.mode : puzzled() ? 'puzzle' : coursed() ? 'course' : duo() ? 'duo' : story() ? 'story' : 'solo';
+  const m = !game || past() ? settings.mode : puzzled() ? 'puzzle' : coursed() ? 'course' : duo() ? 'duo' : story() ? 'story' : 'solo';
   if (settings.mode !== m) { settings.mode = m; persistSettings(); }
   if (puzzled()) puzzleStep();
   if (coursed()) courseStep();
@@ -2094,7 +2123,7 @@ const resumeGame = () => closeHome(() => { if (aside()) { const { game: g } = st
 const resumePuzzle = () => closeHome(() => { if (!puzzled()) startPuzzles(); });
 const storySaved = () => store.loadGame('story-game').game;
 function resumeStory() { // from Home or the ladder: back to the Story game, on screen or saved
-  const go = () => { if (!story()) { const g = storySaved(); if (g) adopt(g); } };
+  const go = () => { if (!story() || past()) { const g = storySaved(); if (g) adopt(g); } };
   closeScene(); closeSub(false);
   if (homeOpen) closeHome(go); else { go(); closeHome(); }
 }
@@ -2289,6 +2318,9 @@ function fillResume(el, g, position, kick, title, meta, label) {
   el.setAttribute('aria-label', label);
   el.hidden = false;
 }
+// A finished game's result in a word or two, as Home's last game and Records' recent games say it.
+const resultWord = (g) => (g.result.result === '1/2-1/2' ? 'Draw' : g.mode === 'duo' ? `${(g.players && g.players[g.result.result === '1-0' ? 'w' : 'b']) || (g.result.result === '1-0' ? 'White' : 'Black')} won`
+  : (g.result.result === '1-0') === (g.color === 'w') ? 'You won' : 'You lost');
 let gameNow = null; // [label, sub] for Home's start button while a game (computer or two players) is unfinished
 function renderResume() {
   const cg = $('continue-game'), cp = $('continue-puzzle'), cs = $('continue-story'), cc = $('continue-course');
@@ -2299,8 +2331,7 @@ function renderResume() {
     const p = resumePosition(g), n = p.n;
     const no = Math.floor(n / 2) + 1, who = g.mode === 'duo' ? `${(g.players && g.players.w) || 'White'} v ${(g.players && g.players.b) || 'Black'}` : opponentById(g.opp).name;
     const you = g.mode === 'duo' ? `${(g.players && g.players['wb'[p.side]]) || COLOUR[p.side]} to move` : p.side === (g.color === 'w' ? WHITE : BLACK) ? 'Your move' : `${opponentById(g.opp).name} to move`;
-    const res = g.result && (g.result.result === '1/2-1/2' ? 'Draw' : g.mode === 'duo' ? `${(g.players && g.players[g.result.result === '1-0' ? 'w' : 'b']) || (g.result.result === '1-0' ? 'White' : 'Black')} won`
-      : (g.result.result === '1-0') === (g.color === 'w') ? 'You won' : 'You lost');
+    const res = g.result && resultWord(g);
     const kick = g.result ? 'Last game' : 'Your game', title = g.mode === 'duo' ? who : `against ${who}`;
     const meta = g.result ? `${res} · ${Math.ceil(n / 2)} moves` : n ? `Move ${no} · ${you}` : `Not started · ${you}`;
     fillResume(cg, g, p, kick, g.mode === 'duo' ? who : `You v ${who}`, meta, g.result ? `Back to your last game, ${title}. ${res}.` : `Continue ${g.mode === 'duo' ? '' : 'your game '}${title}. ${meta}.`);
@@ -2317,7 +2348,7 @@ function renderResume() {
     fillResume(cp, pz, resumePosition(pz), '', done ? goal : 'Resume puzzle', done || `${COLOUR[pz.color === 'w' ? WHITE : BLACK]} to play`, `${done ? 'Back to' : 'Continue'} your puzzle, rated ${P.rating}. ${done || `${goal} · ${COLOUR[pz.color === 'w' ? WHITE : BLACK]} to play`}.`);
   }
   // Story (§24): the game on screen, or one in progress.
-  const sg = story() ? game : (() => { const s = storySaved(); return s && !s.result ? s : null; })();
+  const sg = story() && !past() ? game : (() => { const s = storySaved(); return s && !s.result ? s : null; })();
   if (sg) {
     const p = resumePosition(sg), n = p.n;
     const o = opponentById(sg.opp), you = p.side === (sg.color === 'w' ? WHITE : BLACK) ? 'Your move' : `${o.name} to move`;
@@ -2334,7 +2365,7 @@ function renderResume() {
   }
   // What's on screen comes first, then the rest in the tabs' order. Moved only when the order changes: moving a focused
   // card drops its focus.
-  const on = puzzled() ? cp : story() ? cs : coursed() ? cc : cg, cards = [on, ...[cg, cs, cp, cc].filter((c) => c !== on)];
+  const on = puzzled() ? cp : story() && !past() ? cs : coursed() ? cc : cg, cards = [on, ...[cg, cs, cp, cc].filter((c) => c !== on)];
   if (gameNow) {
     cards.splice(cards.indexOf(cg), 1);
     if (cg.parentNode !== $('home-feature')) $('home-feature').prepend(cg);
@@ -2473,6 +2504,7 @@ function renderRecords() {
   const duoRows = [...pairs.values()].sort((x, y) => y.at - x.at)
     .map((p) => `<li>${esc(headToHeadText(p))}</li>`).join('');
   $('records-body').innerHTML = `
+    <section aria-labelledby="rec-past"><h3 class="rec-head" id="rec-past">Recent games</h3>${pastList()}</section>
     <section aria-labelledby="rec-solo"><h3 class="rec-head" id="rec-solo">Against the computer</h3>
       <p class="note">${games ? `${plural(games, 'game')}, ${plural(wins, 'win')}.` : 'No games finished yet.'}</p>
       <table class="rec-table">${head}<tbody>${rows}</tbody></table></section>
@@ -2485,6 +2517,31 @@ function renderRecords() {
       <p class="note">Puzzle of the day: ${pr.dailyDone ? 'done today' : 'not done today'}${pr.dailyRun ? ` · ${pr.dailyRun} day${pr.dailyRun === 1 ? '' : 's'} in a row` : ''}.</p></section>
     <section aria-labelledby="rec-duo"><h3 class="rec-head" id="rec-duo">Two players</h3>
       ${duoRows ? `<ul class="h2h-list">${duoRows}</ul>` : '<p class="note">Games between two named players show here.</p>'}</section>`;
+}
+// Recent games (DECISIONS.md#history): every finished game, newest first, each a button that reopens it. The five latest
+// show; the rest fold away, so the tables below stay near the top.
+function pastList() {
+  const list = Object.entries(store.loadRecords('history')).sort(([, x], [, y]) => (y.at || 0) - (x.at || 0));
+  if (!list.length) return '<p class="note">Your finished games show here, to review again.</p>';
+  const row = ([id, { g }]) => {
+    const duoGame = g.mode === 'duo', name = !duoGame && opponentById(g.opp).name;
+    const who = duoGame ? `${g.players?.w || 'White'} v ${g.players?.b || 'Black'}` : `You v ${name}`;
+    const when = new Date(g.endedAt || 0).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    const facts = [resultWord(g), plural(Math.ceil(g.moves.length / 2), 'move'), g.mode === 'story' ? 'Story' : g.from ? 'From a set position' : '', when].filter(Boolean);
+    const label = `${duoGame ? who : `Your game against ${name}`}: ${facts.join(', ')}.`;
+    return `<li><button class="past" data-past="${esc(id)}" aria-label="${esc(label)}"><b>${esc(who)}</b><small>${esc(facts.join(' · '))}</small></button></li>`;
+  };
+  const [top, rest] = [list.slice(0, 5), list.slice(5)];
+  return `<ul class="past-list">${top.map(row).join('')}</ul>`
+    + (rest.length ? `<details class="note past-more"><summary>Earlier games (${rest.length})</summary><ul class="past-list">${rest.map(row).join('')}</ul></details>` : '');
+}
+// Opens a recent game on the game screen, over whatever was there: the game in progress stays in storage (aside()).
+function openPast(id) {
+  const h = store.loadRecords('history')[id];
+  if (!h) { renderRecords(); return; } // gone since the list was drawn (another tab took the move back)
+  const go = () => { adopt({ ...h.g, past: true }); openSheet('sheet-over'); };
+  closeSub(false);
+  if (homeOpen) closeHome(go); else go();
 }
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -2664,6 +2721,7 @@ function fillOptions() {
 
 function fillGameOver() {
   if (!game || !game.result) return;
+  $('over-rematch').hidden = story() && past(); // a reopened Story game: the ladder has moved on since, and The ladder says what's next
   $('over-say').hidden = duo();
   $('over-new').textContent = duo() ? 'New game' : 'New opponent';
   $('over-rematch').textContent = 'Rematch';
@@ -2811,6 +2869,7 @@ function checkForUpdate() {
 function resync() {
   // Another tab (or an earlier session) may have saved since we last looked.
   if (readOnly) return;
+  if (past()) { analyse(); return; } // a reopened game is never saved: what's stored is another game
   if (puzzled()) { // the puzzle key; a verdict on its way finishes first
     if (judging) return;
     const { game: s } = store.loadGame('puzzle');
@@ -2874,6 +2933,7 @@ function wire() {
   $('opt-home').addEventListener('click', () => openHome());
   $('opt-records').addEventListener('click', () => openSub('records'));
   $('go-records').addEventListener('click', () => openSub('records'));
+  $('records-body').addEventListener('click', (e) => { const b = e.target.closest('[data-past]'); if (b) openPast(b.dataset.past); });
   // Home's Story tab (§34): your room's plates start their rung, as on the ladder; The Ladder row opens the whole of it.
   $('story-room').addEventListener('click', (e) => { const b = e.target.closest('button[data-rung]'); if (b) challenge(b.dataset.rung); });
   $('go-ladder').addEventListener('click', openLadder);
@@ -2931,7 +2991,8 @@ function wire() {
   $('over-rematch').addEventListener('click', () => { // two players: colours swap, names stay with the people
     if (story()) { const p = storyData(); if (isBeaten(p, game.opp) && p.beaten[game.opp].gid === game.id) continueStory(); else { closeSheet(false); newStory(game.opp); } return; }
     closeSheet(false);
-    if (duo()) newDuo({ w: game.players.b, b: game.players.w }, game.chose, startOf(game)); else newGame(game.opp, game.chose || game.color, startOf(game));
+    const g = game;
+    whenFree(duo() ? () => newDuo({ w: g.players.b, b: g.players.w }, g.chose, startOf(g)) : () => newGame(g.opp, g.chose || g.color, startOf(g)));
   });
   $('over-new').addEventListener('click', () => (story() ? openLadder() : openHome(true, duo() ? 'duo' : 'solo'))); // New opponent: Computer
   $('over-share').addEventListener('click', shareGame);

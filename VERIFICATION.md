@@ -2,6 +2,17 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Recent games, 13 December 2026 ([DECISIONS.md](DECISIONS.md#history))
+
+### Browser checks
+
+- `history.spec.js`, three cases, passed in Chromium and WebKit. Each guard it relies on was removed in turn, and each removal failed a case: saving a reopened game, settling Story progress from one, loading saved scores, asking before Play here replaces the game in progress, and resync swapping the stored game in on a return from the background. `test/store.test.mjs` adds the history key's merge and cap. The first full Chromium run passed 205 of 210. The five failures were Records tests that expected the computer table to be the first section; they now find the tables by heading. The nine affected specs (77 cases) then passed in Chromium, and in WebKit 76 passed with the existing offline-reload skip.
+- A scripted play-through in Playwright WebKit 2359 (dev harness, not committed), using [nine screenshots](review/history/) at 393 × 852 with 59/34 px simulated insets. Touch taps only, pinned to two cores (`taskset -c 2,3`); timings are approximate. Finished through the UI: a 48-ply game against Margit with feedback off, a two-player game and a Story game against Pip, each resigned at 12 plies. All three were listed. The check was kept 4.7 s after the result card (7.3 s at 76 plies and 8.7 s at 82 in earlier runs). Reopening the Margit game showed its accuracy 69 ms after the tap (91 ms in an earlier run; wall clock, including Playwright). Start review went to a Blunder with Try again ready and no Undo. Play here asked first. The Story game hid Rematch, and Review spans the card. The game in progress against Pip was unchanged and continued. At 28 px root text the rows wrap, full width (118 px tall).
+
+### On the installed iPhone 14 Pro
+
+Finish a game with move feedback off, wait for the accuracy, swipe the app away and reopen it: the result card should show the accuracy at once. Open Records → Recent games with VoiceOver and the largest Dynamic Type: each row should read who, the result, the length and the time, and **Earlier games** should open. Reopen a game while another is in progress, then try Play here: it should ask first, and Home's Continue should bring the game in progress back. Check that the list survives an update from Pages. Safari and the installed app keep separate lists, as they keep separate games.
+
 ## Evaluation bar and report graph, 12 December 2026
 
 ### Browser checks

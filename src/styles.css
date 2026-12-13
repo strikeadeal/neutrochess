@@ -246,6 +246,7 @@ svg { display: block; }
 .primary:active, .secondary:active, .danger:active { opacity: .82; }
 .primary:disabled { opacity: 0.45; }
 .btn-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.btn-pair:has(> [hidden]) { grid-template-columns: 1fr; } /* a reopened Story game's card: Review alone, full width */
 
 /* ---------- Sheets ---------- */
 .scrim { position: absolute; inset: 0; z-index: 30; background: rgba(0, 0, 0, 0.5); opacity: 0; pointer-events: none; transition: opacity var(--fade-time); }
@@ -661,6 +662,12 @@ section:first-child > .rec-head { margin-top: 6px; }
 .rec-table td { width: 2.4em; text-align: right; font-weight: 650; }
 .rec-table tr.beaten td:nth-child(2) { color: var(--success); }
 .h2h-list { list-style: none; margin: 0; padding: 0; }
+.past-list { list-style: none; margin: 0; padding: 0; font-size: var(--body); color: var(--text); }
+.past { display: flex; flex-direction: column; gap: 1px; width: 100%; min-height: 52px; padding: 8px 4px; border-bottom: 1px solid var(--hair); text-align: left; }
+.past:active { background: rgba(255, 255, 255, 0.05); }
+.past b { font-weight: 650; overflow-wrap: anywhere; }
+.past small { font-size: var(--caption); color: var(--text-dim); }
+.past-more { margin-top: 4px; }
 .h2h-list li { padding: 10px 4px; border-bottom: 1px solid var(--hair); font-weight: 650; font-variant-numeric: tabular-nums; }
 #settings-body .list { margin-top: var(--step); }
 

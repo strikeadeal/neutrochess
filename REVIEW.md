@@ -40,9 +40,9 @@ Player impact first, then effort and risk. Small means one code path plus a test
 
 | Rank | Finding | Kind | Impact | Effort | Risk |
 |---|---|---|---|---|---|
-| 1 | Finished games vanish: no way back to an earlier game | Feature gap | High: every game | Medium | Medium (new save key) |
+| 1 | Finished games vanish: no way back to an earlier game (**built**) | Feature gap | High: every game | Medium | Medium (new save key) |
 | 2 | Evaluation bar empties while waiting, and disappears in review | Design bug | Medium: every move, for bar users | Small | Low |
-| 3 | Post-game check: ~10 s, Try again dimmed silently, repeated after every relaunch | Design gap | Medium: every feedback-off game | Small–medium | Low–medium |
+| 3 | Post-game check: ~10 s, Try again dimmed silently, repeated after every relaunch (**repeat fixed**) | Design gap | Medium: every feedback-off game | Small–medium | Low–medium |
 | 4 | The report calls the course your opening ("Nimzo-Indian" for a QGD) | Bug | Low–medium | Small | Low |
 | 5 | N1: a stale tab overwrites the saved game (hint count, and now moves) | Bug, still open | High when it happens; rare when installed | Medium | High |
 | 6 | N2: an idle tab's update reloads a live game in another tab | Bug, still open | Low: transient plan lost, Safari tabs only | Small–medium | Medium |
@@ -50,6 +50,8 @@ Player impact first, then effort and risk. Small means one code path plus a test
 | 8 | Rematch with Random re-rolls your colour (w b b w w) | Design gap | Low | Small | Low |
 
 ### 1. Finished games vanish (feature gap)
+
+**Status, 13 December: built.** Records → Recent games keeps the last 50 finished games of every kind, with their review scores, and reopens any of them in review ([DECISIONS.md](DECISIONS.md#history), `test/e2e/history.spec.js`).
 
 **What the player experiences.** I finished a 47-move game against Dr. Ofori, lost it, and found a mistake at 9.Nd4. Then I tapped Home's big **Play Dr. Ofori** card and the game was gone ([36](review/2026-12-play/36-home-after-finished-game.jpg)). Rematch, New opponent, Import and Play here replace it in the same way. Records ([44](review/2026-12-play/44-records.jpg), [105](review/2026-12-play/105-records-after-story.jpg)) shows wins, draws and losses per opponent and nothing to open. The same is true of Story wins and two-player games.
 
@@ -80,6 +82,8 @@ A completely dark bar is the bar's picture for "Black is winning outright". So a
 **Direction.** Brief 2 below.
 
 ### 3. The post-game check: a 10 s wait, a silent Try again, and a repeat on relaunch (design gap)
+
+**Status, 13 December: partly fixed.** Rank 1's build keeps each finished check with the game, so a relaunch no longer repeats it. The first check's wait and the unexplained dimmed Try again remain.
 
 **What the player experiences.** With move feedback off (the default), the result card says "Checking the game for key moments…". At the two-core approximation that lasted:
 - 9.7 s for a 109-ply game against Margit;

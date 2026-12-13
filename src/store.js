@@ -14,6 +14,9 @@
 // Puzzles (DECISIONS §22) use two keys of their own, both schema 1, which code from before them never reads: 'puzzle'
 // (the puzzle in progress, with the same revision guard as the game) and 'puzzles' (progress, merged like records).
 //
+// Recent games (DECISIONS.md#history): 'history' holds each finished game, whole, with its review scores once they're
+// checked, keyed by game id and merged like records (updateRecords, with a smaller cap). Code from before it never reads it.
+//
 // Story mode (DECISIONS §24) uses two keys of its own: 'story-game' (the Story game in progress, mode 'story', saved with
 // envelope schema 3 and the same revision guard) and 'story' (progress, schema 1, merged like puzzle progress). Code
 // from before Story never reads either key, and if it were ever pointed at a Story game it would refuse it as newer,
@@ -91,15 +94,15 @@ export function createStore(ls = globalThis.localStorage, tab = Math.random().to
       return env && !newer(env) && env.data && env.data.games ? env.data.games : {};
     },
 
-    updateRecords(fn, key = 'records') {
+    updateRecords(fn, key = 'records', max = MAX_RECORDS) {
       const env = read(key);
       if (newer(env)) return false;
       const games = (env && env.data && env.data.games) || {};
       fn(games);
       const ids = Object.keys(games);
-      if (ids.length > MAX_RECORDS) {
+      if (ids.length > max) {
         ids.sort((a, b) => (games[a].at || 0) - (games[b].at || 0));
-        for (const id of ids.slice(0, ids.length - MAX_RECORDS)) delete games[id];
+        for (const id of ids.slice(0, ids.length - max)) delete games[id];
       }
       return write(key, { schema: BASE, rev: ((env && env.rev) || 0) + 1, tab, at: Date.now(), data: { games } });
     },

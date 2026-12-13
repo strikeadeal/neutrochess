@@ -138,6 +138,18 @@ test('two-player records live in their own key and never touch the records again
   assert.equal(JSON.parse(ls.getItem('neutrochess:v1:duo-records')).schema, 1);
 });
 
+test('recent games (history) merge across tabs, keep the newest up to their cap, and leave records alone', () => {
+  const ls = fakeLS(), a = createStore(ls, 'A'), b = createStore(ls, 'B');
+  a.updateRecords((g) => { g.r = { opp: 'pip', res: 'win', at: 1 }; });
+  const before = ls.getItem('neutrochess:v1:records');
+  a.updateRecords((h) => { h.g1 = { at: 1, g: { id: 'g1', moves: ['e2e4'] } }; }, 'history', 2);
+  b.updateRecords((h) => { h.g2 = { at: 2, g: { id: 'g2', moves: [] } }; }, 'history', 2); // another tab's game: both kept
+  assert.deepEqual(Object.keys(a.loadRecords('history')).sort(), ['g1', 'g2']);
+  a.updateRecords((h) => { h.g3 = { at: 3, g: { id: 'g3', moves: [] } }; }, 'history', 2); // over the cap: the oldest goes
+  assert.deepEqual(Object.keys(b.loadRecords('history')).sort(), ['g2', 'g3']);
+  assert.equal(ls.getItem('neutrochess:v1:records'), before);
+});
+
 test('a schema-2 game save that is not a two-player game is treated as newer and never overwritten', () => {
   const ls = fakeLS();
   ls.setItem('neutrochess:v1:game', JSON.stringify({ schema: 2, rev: 3, tab: 'X', data: { future: true } }));
