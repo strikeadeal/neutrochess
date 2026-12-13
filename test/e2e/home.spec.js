@@ -281,6 +281,7 @@ test('an open Home follows a Story game played in another tab: its card comes, k
   await waitState(page, 'player');
   const card = b.locator('#continue-story');
   await expect(card).toBeVisible();
+  await expect(b.locator('#resume')).toHaveAccessibleName('In progress');
   await expect(card.locator('.rc-meta')).toHaveText('Move 2 · Your move');
   await expect(card.locator('.thumb i').nth(4 * 8 + 4).locator('.p-wp')).toHaveCount(1); // e4
   await expect(card).toHaveAttribute('aria-label', 'Continue your Story game, against Pip, rung 1 of 13. Move 2 · Your move.');
@@ -635,3 +636,22 @@ for (const how of ['touch', 'voiceover']) for (const reduced of [false, true]) {
     await expect(page.locator('#moves .san')).toHaveCount(3);
   });
 }
+
+test('Finding 7: Home does not file a finished game under "In progress" for VoiceOver', async ({ page }) => {
+  await seed(page, savedGame({ opp: 'pip', moves: ['f2f3', 'e7e5', 'g2g4', 'd8h4'], result: { result: '0-1', reason: 'checkmate' }, endedAt: Date.now() }));
+  await page.goto('./');
+  await expect(page.locator('#home.open')).toBeVisible();
+  const resume = page.getByRole('region', { name: 'In progress' });
+  await expect(resume.getByRole('button', { name: /last game/i })).toHaveCount(0);
+  const last = page.getByRole('region', { name: 'Last game', exact: true });
+  await expect(last.getByRole('heading', { level: 2 })).toHaveText('Last game');
+  await expect(last.getByRole('button', { name: /last game, against Pip. You lost/ })).toBeVisible();
+
+  // A live Story game joins the result, so the heading must fit both rows.
+  const story = savedGame({ mode: 'story', moves: ['e2e4', 'e7e5'] });
+  await page.evaluate(g => {
+    localStorage.setItem('neutrochess:v1:story-game', JSON.stringify({ schema: 3, rev: 1, data: g }));
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, story);
+  await expect(page.getByRole('region', { name: 'Recent activity' }).getByRole('button')).toHaveCount(2);
+});

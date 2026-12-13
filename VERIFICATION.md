@@ -2,6 +2,12 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Home with VoiceOver, 13 December 2026 (rank 7, [#60](https://github.com/strikeadeal/neutrochess/pull/60))
+
+**Browser checks.** Finding 7 failed in Chromium and WebKit on 190f23f. Both now expose the region and level-two heading as “Last game” over Pip’s result. Adding live Story changes the name to “Recent activity”. A live Story alone keeps “In progress”. The [WebKit accessibility snapshots and screenshots](review/2026-12-play/fixes/7/) show the changed names and byte-identical visible Home at 393×852 with 59/34 insets and scale 2. Eight returns from Computer to Home in WebKit restricted to two CPUs took 2 ms median and 3 ms maximum from click timestamp through the handler, before and after. This is a timing proxy for the phone.
+
+**On the installed iPhone 14 Pro.** With VoiceOver on, finish a game and choose Options → Home. Swipe to the heading and last-game row. Listen for “Last game” and the result. With an unfinished puzzle alongside it, listen for “Recent activity” and check that each row opens in one tap.
+
 ## Updates across windows, 13 December 2026 (rank 6, [#59](https://github.com/strikeadeal/neutrochess/pull/59))
 
 **Browser checks.** The original Finding 6 reloaded Story on 801566d in Chromium and WebKit. Both kept the same document after the fix. The regression uses two controlled pages at the Pages subpath, the real worker and a release staged by Home. Chromium freezes Story before the update and thaws it after the manual request. WebKit leaves both pages open.
