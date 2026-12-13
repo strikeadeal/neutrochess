@@ -2,6 +2,25 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Post-game check, 13 December 2026 (rank 3, [#56](https://github.com/strikeadeal/neutrochess/pull/56))
+
+**Browser checks.** On b73a20f the new WebKit regression heard only “Try again” while its comparison was held at the worker boundary. Check the visible reason, accessible name, original button when enabled and the comparison order. The history cases cover relaunch without another engine request, Undo, adopting a changed line with the same id, Play here and the previous release reading a finished check. [WebKit screenshots](review/2026-12-play/fixes/3/) show progress, the pending missed chance and the confirmed move at 393×852, simulated 59/34 insets, scale 2.
+
+**Approximate timing.** Production builds in Playwright WebKit 2359, `taskset -c 0,1`, sound, feedback and bar off. This limits CPU parallelism and cannot reproduce A16 speed. Resign against Dr. Ofori after 100 plies. Start with the six plies of the history test (3.a3), then choose legal moves by index from seed 42, multiplying by 16807 modulo 2147483647 and taking the remainder modulo the number of legal moves. Measure from the result sheet opening, separately for the visible accuracy and for Try again enabling at 3.a3 after See the board. One run per path and build, plus the screenshot pass.
+
+| From result card | b73a20f | #56 |
+|---|---:|---:|
+| Accuracy | 10.71 s | 10.64 s |
+| First confirmed Try again | 11.35 s | 2.85 s |
+| First confirmed Try again during captures | 10.55 s | 2.52 s |
+
+The first retry arrived earlier. The full accuracy time was similar. Later mistakes can still wait for scoring. A completed check survives relaunch. Interrupted partial checks are not saved.
+
+**On the installed iPhone 14 Pro**
+
+- [ ] Finish about 50 moves with feedback off. Time the first confirmed Try again and both accuracies. Check VoiceOver explains why Try again is dimmed and reads it when ready.
+- [ ] After checking finishes, swipe the app away or let iOS evict it. Reopen the game and check accuracy, key moments and Try again return without another wait.
+
 ## Evaluation while waiting and in review, 13 December 2026 (rank 2, [#55](https://github.com/strikeadeal/neutrochess/pull/55))
 
 **Browser checks.** On eb4f980 both new WebKit cases failed. A move produced a gradient with both stops at 0%, and tapping the graph left the bar hidden. The fixes passed both cases and the original Finding 2 from 797714d in Chromium and Playwright WebKit. The tests inspect the computed gradient while waiting, step through Black mating in one and checkmate, and check the board description. A game with no bar setting still reviews without a bar. [Before and after](review/2026-12-play/fixes/2/) show waiting, settled, mate in one and review at 393×852 with 59/34 simulated insets and device scale 2. For the waiting capture only, the Stockfish script request was held until the screenshot.

@@ -3,6 +3,10 @@
 // in progress, never changes records or Story progress, and isn't saved.
 import { test, expect } from '@playwright/test';
 import { seed, savedGame, move, stored } from './helpers.js';
+import { execSync, spawn } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const SOUND_OFF = { 'neutrochess:v1:settings': JSON.stringify({ schema: 1, rev: 1, data: { sound: false } }) };
 // 2...Qg5?? hangs the queen; 3.a3? lets it go (try.spec.js). White, the player, resigns next.
@@ -114,4 +118,98 @@ test('a reopened Story game changes nothing: no ladder, record or save, and no R
   await expect(page.locator('#home')).toHaveClass(/open/);
   await expect(page.locator('#continue-game')).toBeHidden();
   expect(await raw(page, keys)).toEqual(before);
+});
+
+test('Try again explains the wait and checks the first mistake before the last position', async ({ page }) => {
+  // Hold the actual comparison at the worker boundary so even a fast machine shows the waiting state.
+  await page.addInitScript(() => {
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (line, ...args) {
+      if (typeof line === 'string' && line.includes('searchmoves') && !window.releaseCheck) {
+        window.releaseCheck = () => post.call(this, line, ...args);
+      } else post.call(this, line, ...args);
+    };
+  });
+  const id = await resignQueenGame(page);
+  await page.click('#over-board');
+  await san(page, 5).click();
+  await page.waitForFunction(() => !!window.releaseCheck);
+  const button = page.locator('#btn-try');
+  await expect(button).toBeDisabled();
+  await expect(button).toHaveAccessibleName('Try again, checking this move');
+  await expect(button).toContainText('Checking…');
+  const order = await page.evaluate(() => {
+    const requests = window.__asks.map(r => r.opts.judge ? 'judge' : 'score');
+    window.releaseCheck();
+    return requests;
+  });
+  expect(order.indexOf('judge')).toBeLessThan(order.lastIndexOf('score'));
+  await expect(button).toBeEnabled({ timeout: 15000 });
+  await expect(button).toHaveAccessibleName('Try again');
+  await kept(page, id);
+  await page.reload();
+  await page.click('#continue-game');
+  await san(page, 5).click();
+  await expect(button).toBeEnabled();
+  expect(await page.evaluate(() => window.__asks || [])).toEqual([]);
+});
+
+test('Undo, another tab finishing a different line and Play here cannot reuse the old check', async ({ page, context }) => {
+  const id = await resignQueenGame(page);
+  await kept(page, id);
+  const old = await raw(page, ['history']);
+  await page.click('#over-board');
+  await page.click('#btn-undo');
+  await expect(page.locator('#review-score')).toBeEmpty();
+  await expect(page.locator('#btn-try')).toBeHidden();
+  const other = await context.newPage();
+  await other.goto('./');
+  // The other tab finishes a different six-ply game under the same id. Even an old history
+  // snapshot left behind must not supply 3.a3's check to 3.Bc4.
+  await other.evaluate(([snapshot]) => {
+    const key = 'neutrochess:v1:game', env = JSON.parse(localStorage.getItem(key));
+    env.data.moves = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'g8f6'];
+    env.data.result = { result: '0-1', reason: 'resign' };
+    env.data.endedAt = Date.now();
+    env.rev++;
+    env.tab = 'other';
+    localStorage.setItem('neutrochess:v1:history', snapshot);
+    localStorage.setItem(key, JSON.stringify(env));
+  }, old);
+  await expect(san(page, 5)).toContainText('Bc4');
+  await san(page, 5).click();
+  await expect(page.locator('#btn-try')).toBeDisabled();
+  await expect(san(page, 5)).toHaveAttribute('aria-label', /book move|best move|excellent|good|inaccuracy/, { timeout: 30000 });
+  await san(page, 4).click();
+  await page.click('#btn-here');
+  expect((await stored(page)).data.id).not.toBe(id);
+  await expect(page.locator('#review-score')).toBeEmpty();
+  await expect(page.locator('#btn-try')).toBeHidden();
+});
+
+test('the previous release reopens the saved check and keeps history intact', async ({ page, context }) => {
+  const id = await resignQueenGame(page);
+  await kept(page, id);
+  const snapshot = await page.evaluate(() => ({ ...localStorage }));
+  const dir = mkdtempSync(join(tmpdir(), 'nc-before-check-'));
+  const url = 'http://localhost:4185/neutrochess/';
+  let server;
+  try {
+    execSync(`git archive b73a20f src tools | tar -x -C ${dir}`);
+    execSync(`node ${join(dir, 'tools/build.mjs')}`);
+    server = spawn(process.execPath, [join(dir, 'tools/serve.mjs'), '4185'], { stdio: 'ignore' });
+    await expect.poll(() => fetch(url).then(r => r.ok, () => false)).toBe(true);
+    const old = await context.newPage();
+    await old.addInitScript(data => Object.assign(localStorage, data), snapshot);
+    await old.goto(url);
+    await old.click('#continue-game');
+    await san(old, 5).click();
+    await expect(old.locator('#btn-try')).toBeEnabled();
+    expect(await old.evaluate(() => window.__asks || [])).toEqual([]);
+    expect(await raw(old, ['history'])).toEqual([snapshot['neutrochess:v1:history']]);
+    await old.close();
+  } finally {
+    server?.kill();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
