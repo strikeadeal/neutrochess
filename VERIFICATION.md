@@ -2,6 +2,14 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Random rematches, 13 December 2026 (rank 8, [#61](https://github.com/strikeadeal/neutrochess/pull/61))
+
+**Browser checks.** A deterministic draw of White reproduced the repeat on 190f23f in Chromium and WebKit. The same draw now gives White, Black, White, Black, White over the initial game and four rematches. The visible and accessible button names agree with the next board, including at 28 px. Home keeps Random selected. A fixed Black game stays Black. The older-release test reopens a completed check and a live Random rematch as Black, with the same moves and unchanged recent-games key.
+
+[WebKit before and after](review/2026-12-play/fixes/8/) show the result and next board at 393×852 with 59/34 insets and scale 2. With WebKit restricted to two CPUs, ten rematches with identical alternating sides on both builds took 2 ms median from click timestamp through the handler, with maxima of 12 ms before and 11 ms after. The browser measurement cannot reproduce A16 scheduling or ProMotion.
+
+**On the installed iPhone 14 Pro.** Start with Random, resign and listen to the Rematch button with VoiceOver. Check that the board gives you the named colour, then repeat to switch back. Check that Computer still offers Random for a fresh game.
+
 ## Home with VoiceOver, 13 December 2026 (rank 7, [#60](https://github.com/strikeadeal/neutrochess/pull/60))
 
 **Browser checks.** Finding 7 failed in Chromium and WebKit on 190f23f. Both now expose the region and level-two heading as “Last game” over Pip’s result. Adding live Story changes the name to “Recent activity”. A live Story alone keeps “In progress”. The [WebKit accessibility snapshots and screenshots](review/2026-12-play/fixes/7/) show the changed names and byte-identical visible Home at 393×852 with 59/34 insets and scale 2. Eight returns from Computer to Home in WebKit restricted to two CPUs took 2 ms median and 3 ms maximum from click timestamp through the handler, before and after. This is a timing proxy for the phone.

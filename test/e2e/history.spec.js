@@ -23,8 +23,8 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(async ({ page }) => { expect(page.errors, 'no console errors').toEqual([]); });
 
-async function resignQueenGame(page) {
-  const g = savedGame({ opp: 'ofori', moves: QUEEN });
+async function resignQueenGame(page, chose = 'w') {
+  const g = savedGame({ opp: 'ofori', moves: QUEEN, chose });
   await seed(page, g, SOUND_OFF);
   await page.goto('./'); // a game in progress: launch opens it
   await page.click('#btn-resign');
@@ -187,8 +187,9 @@ test('Undo, another tab finishing a different line and Play here cannot reuse th
   await expect(page.locator('#btn-try')).toBeHidden();
 });
 
-for (const release of ['b73a20f', 'd1220f1']) test(`${release} reopens the saved check and keeps history intact`, async ({ page, context }) => {
-  const id = await resignQueenGame(page);
+for (const release of ['b73a20f', 'd1220f1', 'cfcf87d']) test(`${release} reopens the saved check and keeps history intact`, async ({ page, context }) => {
+  const random = release === 'cfcf87d';
+  const id = await resignQueenGame(page, random ? 'r' : 'w');
   await kept(page, id);
   const snapshot = await page.evaluate(() => ({ ...localStorage }));
   const dir = mkdtempSync(join(tmpdir(), 'nc-before-check-'));
@@ -211,18 +212,26 @@ for (const release of ['b73a20f', 'd1220f1']) test(`${release} reopens the saved
 
     // Carry the same history alongside a live replacement line, saved by this build.
     await page.click('#over-rematch');
-    await move(page, 'e2', 'e4');
-    await expect.poll(async () => (await stored(page)).data.moves.length, { timeout: 30000 }).toBe(2);
-    await page.click('#btn-undo');
-    await page.click('#btn-hint');
-    await expect.poll(async () => (await stored(page)).data.hints, { timeout: 30000 }).toBe(1);
-    await move(page, 'd2', 'd4');
-    await expect.poll(async () => (await stored(page)).data.moves.length, { timeout: 30000 }).toBe(2);
+    if (random) {
+      // The previous game was White. Wait for the computer's first move.
+      await expect.poll(async () => (await stored(page)).data.moves.length, { timeout: 30000 }).toBe(1);
+    } else {
+      await move(page, 'e2', 'e4');
+      await expect.poll(async () => (await stored(page)).data.moves.length, { timeout: 30000 }).toBe(2);
+      await page.click('#btn-undo');
+      await page.click('#btn-hint');
+      await expect.poll(async () => (await stored(page)).data.hints, { timeout: 30000 }).toBe(1);
+      await move(page, 'd2', 'd4');
+      await expect.poll(async () => (await stored(page)).data.moves.length, { timeout: 30000 }).toBe(2);
+    }
     const live = await page.evaluate(() => ({ ...localStorage }));
     const resumed = await context.newPage();
     await resumed.addInitScript(data => Object.assign(localStorage, data), live);
     await resumed.goto(url);
-    expect(await resumed.evaluate(() => window.__nc.pgn())).toContain('Hints: 1, takebacks: 1} 1. d4');
+    if (random) {
+      await expect(resumed.locator('body')).toHaveAttribute('data-state', 'player');
+      expect((await stored(resumed)).data).toMatchObject({ color: 'b', chose: 'r', moves: (await stored(page)).data.moves });
+    } else expect(await resumed.evaluate(() => window.__nc.pgn())).toContain('Hints: 1, takebacks: 1} 1. d4');
     expect(await raw(resumed, ['history'])).toEqual([snapshot['neutrochess:v1:history']]);
     await resumed.close();
   } finally {
