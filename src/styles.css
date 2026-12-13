@@ -246,6 +246,7 @@ svg { display: block; }
 .primary:active, .secondary:active, .danger:active { opacity: .82; }
 .primary:disabled { opacity: 0.45; }
 .btn-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.btn-pair:has(> [hidden]) { grid-template-columns: 1fr; } /* a reopened Story game's card: Review alone, full width */
 
 /* ---------- Sheets ---------- */
 .scrim { position: absolute; inset: 0; z-index: 30; background: rgba(0, 0, 0, 0.5); opacity: 0; pointer-events: none; transition: opacity var(--fade-time); }
