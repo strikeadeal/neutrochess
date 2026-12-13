@@ -110,16 +110,17 @@ const aside = () => lesson() || story() || past(); // the normal game is in stor
 function persistSettings() { store.saveSettings(settings); }
 
 function persist() {
-  if (readOnly || !game || game.past) return;
+  if (readOnly || !game || game.past) return false;
   // A puzzle move still waiting for the engine's verdict isn't saved: after an interruption it's played again.
   const r = store.saveGame(judging ? { ...game, moves: game.moves.slice(0, -1) } : game, saveKey());
   if (r.reason === 'conflict') {
-    const { game: current } = store.loadGame(saveKey()); // adopt the newer state (and its revision)
-    if (current) adopt(current);
+    const { game: current } = store.adoptGame(saveKey()); // adopt the newer state (and its revision)
+    if (current) adoptFromTab(current);
     toast('Updated from another window');
   }
   else if (r.reason === 'newer-schema') goReadOnly();
   if (homeOpen) refreshResume(); // §25: a reply that lands while Home is open is on its card
+  return !readOnly && r.reason !== 'conflict'; // false stops effects belonging to the rejected turn
 }
 
 function goReadOnly() {
@@ -230,7 +231,7 @@ function requestHint() {
         hint = { from: moveFrom(m), to: moveTo(m), spoken: spoken(san) };
         game.hints++;
         if (duo()) game.hintsBy[pos.side]++;
-        persist();
+        if (!persist()) return;
         announce(`Hint: ${hint.spoken}`);
       }
       renderBoard(); renderButtons();
@@ -616,9 +617,9 @@ function newGame(oppId, chose, start = null) {
   rememberOpp(oppId);
   settings.color = chose; settings.flip = false; settings.mode = 'solo';
   persistSettings();
-  store.loadGame(); // re-sync revision: starting fresh deliberately replaces whatever is stored
+  store.adoptGame(); // re-sync revision: starting fresh deliberately replaces whatever is stored
   game = g;
-  persist();
+  if (!persist()) return;
   if (planning) setPlanning(false, true);
   adopt(g);
   sound.start();
@@ -637,9 +638,9 @@ function newDuo(players, chose, start = null) {
   };
   settings.mode = 'duo'; settings.color = chose; settings.flip = false;
   persistSettings();
-  store.loadGame(); // re-sync revision: starting fresh deliberately replaces whatever is stored
+  store.adoptGame(); // re-sync revision: starting fresh deliberately replaces whatever is stored
   game = g;
-  persist();
+  if (!persist()) return;
   if (planning) setPlanning(false, true);
   bubbleText = ''; // no opponent's lines
   adopt(g);
@@ -665,9 +666,9 @@ function newStory(id) {
   };
   settings.mode = 'story'; settings.flip = false; // Home's choices (opponent, colour, feedback) are left as they were
   persistSettings();
-  store.loadGame('story-game'); // re-sync revision: starting fresh deliberately replaces a finished (or abandoned) Story game
+  store.adoptGame('story-game'); // re-sync revision: starting fresh deliberately replaces a finished (or abandoned) Story game
   game = g;
-  persist();
+  if (!persist()) return;
   // An update waiting installs now, as the saved game starts, before it loads: once the board and its images are loading,
   // Chromium held the old service worker and the update never switched over (found by offline.spec.js). The game survives the reload.
   applyUpdateIfWaiting();
@@ -713,8 +714,7 @@ function applyMove(m, { dropped = false } = {}) {
   if (byPlayer && hintBusy) cancelEngine();
   const st = pos.status();
   if (st) { game.result = st; game.endedAt = Date.now(); }
-  persist();
-  if (game !== g) return; // another tab's newer game was adopted instead
+  if (!persist()) return;
   if (st) recordResult();
   computeLegal();
   const land = viewPly === null ? renderBoard({ animate: !dropped, move: m, dropped }) : 0;
@@ -769,12 +769,8 @@ function undo() {
   if (!canUndo()) return;
   cancelEngine();
   closeAllSheets();
-  if (game.result) {
-    const id = game.id;
-    store.updateRecords((recs) => { delete recs[id]; }, duo() ? 'duo-records' : 'records');
-    store.updateRecords((h) => { delete h[id]; }, 'history', HISTORY); // the game goes on: it's kept again when it ends
-    game.result = null; game.endedAt = null;
-  }
+  const finished = game.result;
+  if (finished) { game.result = null; game.endedAt = null; }
   if (duo()) { game.undosBy[moverAt(game.moves.length - 1)]++; rewindMove(); } // one move; the turn goes back to whoever made it
   else {
     const floor = game.from ? game.from.ply : 0; // canUndo found one of your moves above it
@@ -784,7 +780,12 @@ function undo() {
   trimAnalysis();
   game.undos++;
   viewPly = null; selected = -1; hint = null; trying = ptint = null;
-  persist();
+  if (!persist()) return;
+  if (finished) { // A rejected Undo must leave the other tab's result and history intact.
+    const id = game.id;
+    store.updateRecords((recs) => { delete recs[id]; }, duo() ? 'duo-records' : 'records');
+    store.updateRecords((h) => { delete h[id]; }, 'history', HISTORY);
+  }
   computeLegal();
   const land = renderBoard({ animate: true }); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
   quiet();
@@ -804,7 +805,7 @@ function endGame(result, said) {
   clearTimeout(turnTimer); turnTimer = 0;
   game.result = result;
   game.endedAt = Date.now();
-  persist();
+  if (!persist()) return;
   recordResult();
   computeLegal();
   renderOpponent(); renderBoard({ animate: true }); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
@@ -882,7 +883,7 @@ async function startPuzzles(src = null) {
   settings.mode = 'puzzle'; persistSettings();
   if (puzzled() && !game.pz.done && (!src || game.pz.daily === dateKey())) { renderAll(); puzzleStep(); return; }
   if (!src) {
-    const { game: s } = store.loadGame('puzzle');
+    const { game: s } = store.adoptGame('puzzle');
     if (s && s.pz && !s.pz.done) { adopt(s); if (game.moves.length) announce(puzzleIntro()); return; }
   }
   await nextPuzzle(src);
@@ -916,10 +917,10 @@ function startPuzzle(p, { daily = null, rated = true } = {}) {
     pz: { id: p.id, line: p.line, rating: p.rating, themes: p.themes, open: p.open || null, daily, rated, help: 0, failed: false, done: null, shown: false, delta: null, streak: 0, fb: null },
   };
   settings.mode = 'puzzle'; persistSettings();
-  store.loadGame('puzzle'); // re-sync revision: starting fresh deliberately replaces the stored puzzle
+  store.adoptGame('puzzle'); // re-sync revision: starting fresh deliberately replaces the stored puzzle
   if (planning) setPlanning(false, true);
   game = g;
-  persist();
+  if (!persist()) return;
   adopt(g); // the position before the opponent's move; puzzleStep plays it
   if (motion()) animateScene([{ opacity: 0.3 }, { opacity: 1 }], { duration: M.enter, easing: 'ease-out' });
   applyUpdateIfWaiting(); // between puzzles: an update reloads straight onto this one
@@ -945,7 +946,7 @@ function playLine(m) {
   hint = null; selected = -1; ptint = null;
   const end = P.done && n + 1 === P.line.length;
   if (end) game.result = endOfPuzzle(); // the solution's last move: a mate lies the king down
-  persist();
+  if (!persist()) return;
   computeLegal();
   const land = viewPly === null ? renderBoard({ animate: true, move: m }) : 0;
   renderMoves(); renderCaptures(); renderStatus(); renderButtons();
@@ -964,7 +965,8 @@ function puzzleMove(m, { dropped = false } = {}) {
   const { san, uci } = appendMove(m);
   hint = null; selected = -1; pnote = '';
   const right = look !== 'judge', final = look === 'mate' || i === P.line.length - 1, v = { ok: true, kind: 'best' };
-  if (right) setVerdict(i, to, v, final); else { judging = { gid, ply: i + 1 }; ptint = null; }
+  if (right) { if (!setVerdict(i, to, v, final)) return; }
+  else { judging = { gid, ply: i + 1 }; ptint = null; }
   computeLegal();
   const land = viewPly === null ? renderBoard({ animate: !dropped, move: m, dropped }) : 0;
   renderMoves(); renderCaptures(); renderStatus(); renderButtons();
@@ -977,7 +979,7 @@ function puzzleMove(m, { dropped = false } = {}) {
     judging = null;
     const w = scores ? judgeAlternative({ alt: scores[0], stored: scores[1], mateLine: P.themes.includes('mate'), movesLeft: (P.line.length - i + 1) >> 1 })
       : { ok: false, kind: 'mistake' }; // no verdict in time: the database's only-move rule says it's wrong
-    setVerdict(i, to, w, i === P.line.length - 1);
+    if (!setVerdict(i, to, w, i === P.line.length - 1)) return;
     renderTint(); renderStatus(); renderButtons();
     afterVerdict(i, to, w, i === P.line.length - 1, Math.max(0, land - (performance.now() - t0)));
   };
@@ -993,7 +995,7 @@ function setVerdict(i, to, v, final) {
   if (v.ok && final) { P.done = 'solved'; game.result = endOfPuzzle(); game.endedAt = Date.now(); recordAttempt(scoreOf(P)); }
   else if (!v.ok && !P.failed) { P.failed = true; recordAttempt(0); }
   if (v.ok && P.fb.back) pnote = 'That works too, but the puzzle has another line.';
-  persist();
+  return persist();
 }
 // Its sound, motion and words, when the piece lands; then the reply, or the move is taken back.
 function afterVerdict(i, to, v, final, land) {
@@ -1012,7 +1014,7 @@ function afterVerdict(i, to, v, final, land) {
 function takeBack() {
   rewindMove();
   ptint = null; selected = -1;
-  persist();
+  if (!persist()) return;
   computeLegal();
   renderBoard({ animate: true }); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
 }
@@ -1040,9 +1042,10 @@ function puzzleHint() {
   if (!m) return;
   const level = Math.min(3, (phint.ply === i ? phint.level : Math.min(P.help, 1)) + 1), from = moveFrom(m);
   phint = { ply: i, level };
-  if (level > P.help) { P.help = level; persist(); }
-  pnote = '';
+  P.help = Math.max(P.help, level);
   game.hints++;
+  if (!persist()) return;
+  pnote = '';
   if (level === 1) announce(`Hint: ${nudgeOf(P)}`);
   else if (level === 2) { hint = { from, to: -1 }; announce(`Hint: the ${PIECE_NAMES[pos.board[from] & 7]} on ${sqName(from)}.`); }
   else { hint = { from, to: moveTo(m), spoken: spoken(pos.san(m)) }; announce(`Hint: ${hint.spoken}.`); }
@@ -1058,7 +1061,7 @@ function showSolution() {
   while (game.moves.length && game.moves.at(-1) !== P.line[game.moves.length - 1]) { rewindMove(); back = true; }
   if (!P.failed) { P.failed = true; recordAttempt(0); }
   P.done = 'failed'; P.shown = true; game.result = { result: '*', reason: 'puzzle' }; game.endedAt = Date.now();
-  persist();
+  if (!persist()) return;
   computeLegal();
   renderBoard({ animate: back }); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
   announce('The solution.');
@@ -1204,10 +1207,10 @@ function startLine(courseId, lineId, kind, queue = []) {
     cs: { course: c.id, line: l.id, kind, uci: r.uci.slice(), queue, help: 0, missed: false, done: false, fb: null },
   };
   settings.mode = 'course'; settings.course = c.id; persistSettings();
-  store.loadGame('course'); // re-sync revision: starting a line deliberately replaces the one stored
+  store.adoptGame('course'); // re-sync revision: starting a line deliberately replaces the one stored
   if (planning) setPlanning(false, true);
   game = g;
-  persist();
+  if (!persist()) return;
   adopt(g); // the opponent's first move, if it's theirs, plays by itself
   if (motion()) animateScene([{ opacity: 0.3 }, { opacity: 1 }], { duration: M.enter, easing: 'ease-out' });
   announce(courseIntro());
@@ -1237,7 +1240,7 @@ function courseReply(m) { // the opponent's move
   const end = n + 1 === C.uci.length;
   if (end) finishLine();
   hint = courseHint();
-  persist();
+  if (!persist()) return;
   computeLegal();
   const land = viewPly === null ? renderBoard({ animate: true, move: m }) : 0;
   renderMoves(); renderCaptures(); renderStatus(); renderButtons();
@@ -1257,7 +1260,7 @@ function courseMove(m, { dropped = false } = {}) {
   if (ok) C.help = 0;
   else if (C.kind === 'drill') { C.help = Math.min(2, C.help + 1); missLine(); }
   if (end) finishLine();
-  persist();
+  if (!persist()) return;
   computeLegal();
   const land = viewPly === null ? renderBoard({ animate: !dropped, move: m, dropped }) : 0;
   renderMoves(); renderCaptures(); renderStatus(); renderButtons();
@@ -1270,7 +1273,7 @@ function courseBack() { // the wrong move goes back; then the help it earned sho
   rewindMove();
   ptint = null; selected = -1;
   hint = courseHint();
-  persist();
+  if (!persist()) return;
   computeLegal();
   renderBoard({ animate: true }); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
   announce(helpText());
@@ -1292,7 +1295,7 @@ function finishLine() {
 function courseHelp() {
   const C = game.cs;
   if (game.result || !isPlayerTurn() || viewPly !== null) return;
-  if (C.kind === 'drill' && C.help < 2) { C.help++; game.hints++; missLine(); persist(); }
+  if (C.kind === 'drill' && C.help < 2) { C.help++; game.hints++; missLine(); if (!persist()) return; }
   hint = courseHint();
   renderBoard(); renderStatus(); renderButtons();
   announce(`Hint: ${helpText()}`);
@@ -1394,7 +1397,7 @@ function renderCourses() {
 }
 // Leaving the Courses screen for the board: over Home, Home closes too.
 function fromCourses(go) { closeSub(false); if (homeOpen) closeHome(go); else go(); }
-const resumeCourse = () => { const go = () => { if (!coursed()) { const s = store.loadGame('course').game; if (s) { adopt(s); announce(courseIntro()); } } }; if (homeOpen) closeHome(go); else go(); };
+const resumeCourse = () => { const go = () => { if (!coursed()) { const s = store.adoptGame('course').game; if (s) { adopt(s); announce(courseIntro()); } } }; if (homeOpen) closeHome(go); else go(); };
 const M = LOOK.motion;
 document.documentElement.style.setProperty('--mark', LOOK.plan.mark);
 const motion = () => !reducedMotion.matches;
@@ -2163,11 +2166,11 @@ function closeHome(then = null) {
   analyse();
 }
 // The Continue cards: the game (on screen, or saved while a puzzle is on screen) and the puzzle (on screen, or saved).
-const resumeGame = () => closeHome(() => { if (aside()) { const { game: g } = store.loadGame(); if (g) adopt(g); } });
+const resumeGame = () => closeHome(() => { if (aside()) { const { game: g } = store.adoptGame(); if (g) adopt(g); } });
 const resumePuzzle = () => closeHome(() => { if (!puzzled()) startPuzzles(); });
 const storySaved = () => store.loadGame('story-game').game;
 function resumeStory() { // from Home or the ladder: back to the Story game, on screen or saved
-  const go = () => { if (!story() || past()) { const g = storySaved(); if (g) adopt(g); } };
+  const go = () => { if (!story() || past()) { const g = store.adoptGame('story-game').game; if (g) adopt(g); } };
   closeScene(); closeSub(false);
   if (homeOpen) closeHome(go); else { go(); closeHome(); }
 }
@@ -2910,31 +2913,30 @@ function checkForUpdate() {
 }
 
 // ---------------------------------------------------------------- lifecycle (interruptions)
+function adoptFromTab(stored) {
+  if (sheetOpen === 'sheet-over' || sheetOpen === 'sheet-report') closeSheet(false);
+  adopt(stored);
+}
+
 function resync() {
   // Another tab (or an earlier session) may have saved since we last looked.
   if (readOnly) return;
   if (past()) { analyse(); return; } // a reopened game is never saved: what's stored is another game
-  if (puzzled()) { // the puzzle key; a verdict on its way finishes first
-    if (judging) return;
-    const { game: s } = store.loadGame('puzzle');
-    if (s && (s.id !== game.id || s.moves.length !== game.moves.length || !!s.pz?.done !== !!game.pz.done)) adopt(s);
-    else if (!homeOpen) puzzleStep(); // re-arm a step lost while suspended
-    return;
-  }
-  if (coursed()) { // the course key
-    const { game: s } = store.loadGame('course');
-    if (s && (s.id !== game.id || s.moves.length !== game.moves.length || !!s.cs?.done !== !!game.cs.done)) adopt(s);
-    else if (!homeOpen) courseStep(); // re-arm a step lost while suspended
-    return;
-  }
-  const { game: stored, newer } = store.loadGame(saveKey());
+  if (judging) return; // never adopt over an unjudged puzzle move
+  const { game: stored, newer, changed } = store.adoptGame(saveKey());
   if (newer) { goReadOnly(); return; }
-  if (stored && game && stored.id === game.id && stored.moves.length === game.moves.length && !!stored.result === !!game.result) {
-    if (!engine.pending && !thinking) maybeEngineMove(); // a search lost while suspended
-    analyse();
+  // A departure can write identical data at a higher revision. Keep selection and searches
+  // in that case. For a real edit, even at the same ply, adopt cancels work for the old line.
+  if (stored && (!game || (changed && JSON.stringify(stored) !== JSON.stringify(game)))) {
+    adoptFromTab(stored);
     return;
   }
-  if (stored) adopt(stored);
+  if (puzzled()) { if (!homeOpen) puzzleStep(); return; }
+  if (coursed()) { if (!homeOpen) courseStep(); return; }
+  if (game && stored) {
+    if (!engine.pending && !thinking) maybeEngineMove();
+    analyse();
+  }
 }
 
 function onVisible() {
@@ -3233,16 +3235,16 @@ function boot() {
   wire();
   exposeForTests();
   $('about-version').textContent = VERSION.startsWith('__') ? 'dev' : VERSION;
-  const { game: saved, newer } = store.loadGame();
+  const { game: saved, newer } = store.adoptGame();
   if (newer) goReadOnly();
   // Skip the opening slide-in on launch.
   document.documentElement.classList.add('booting');
   // Puzzles (§22): a puzzle in progress resumes exactly where it was; with puzzles chosen, Home opens on that tab.
-  const pzSaved = settings.mode === 'puzzle' ? store.loadGame('puzzle').game : null;
+  const pzSaved = settings.mode === 'puzzle' ? store.adoptGame('puzzle').game : null;
   // Story (§24): the Story game resumes the same way; once it's over, launch opens Home.
-  const stSaved = settings.mode === 'story' ? storySaved() : null;
+  const stSaved = settings.mode === 'story' ? store.adoptGame('story-game').game : null;
   // Courses (§32): the line in progress resumes; with none, Home opens on its Courses tab (§34). A Story with no game opens on Story.
-  const csSaved = settings.mode === 'course' ? store.loadGame('course').game : null;
+  const csSaved = settings.mode === 'course' ? store.adoptGame('course').game : null;
   if (pzSaved && pzSaved.pz && !pzSaved.pz.done) { adopt(pzSaved); if (game.moves.length) announce(puzzleIntro()); } // else the first move announces it
   else if (stSaved) { adopt(stSaved); if (stSaved.result) openHome(false); else if (!stSaved.moves.length) say(opp().lines.hi); }
   else if (csSaved && csSaved.cs && !csSaved.cs.done) { adopt(csSaved); announce(courseIntro()); }

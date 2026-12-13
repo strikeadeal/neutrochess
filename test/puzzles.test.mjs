@@ -299,14 +299,14 @@ test('the puzzle in progress has its own key and revision guard; the game key is
   assert.equal(env.schema, 1);
   assert.deepEqual(b.loadGame('puzzle').game, PUZ);
   // A stale tab can't overwrite a newer puzzle; it gets it back to adopt.
-  b.loadGame('puzzle'); a.loadGame('puzzle');
+  b.adoptGame('puzzle'); a.adoptGame('puzzle');
   assert.ok(b.saveGame({ ...PUZ, moves: ['h8g8', 'b1b8'] }, 'puzzle').ok);
   const r = a.saveGame({ ...PUZ, id: 'p-2' }, 'puzzle');
   assert.equal(r.reason, 'conflict');
   assert.deepEqual(r.current.moves, ['h8g8', 'b1b8']);
   // The two keys keep separate revisions: saving one never makes the other look stale.
   const c = createStore(ls, 'C');
-  c.loadGame(); c.loadGame('puzzle');
+  c.adoptGame(); c.adoptGame('puzzle');
   assert.ok(c.saveGame({ id: 'g2', moves: [] }).ok);
   assert.ok(c.saveGame(PUZ, 'puzzle').ok);
   assert.ok(c.saveGame({ id: 'g2', moves: ['d2d4'] }).ok);
