@@ -8,7 +8,7 @@
 | 2 | Fixed | [#55](https://github.com/strikeadeal/neutrochess/pull/55) | Checking… has no fill. The bar follows review in games played with it on. |
 | 3 | Fixed | [#54](https://github.com/strikeadeal/neutrochess/pull/54), [#56](https://github.com/strikeadeal/neutrochess/pull/56) | First retry checked early, progress and waiting reason shown. Completed checks survive relaunch. |
 | 4 | Fixed | [#57](https://github.com/strikeadeal/neutrochess/pull/57) | Report names the matched line and links to its course. |
-| 5 | Open | — | N1 covers counters and divergent moves at the same ply. |
+| 5 | Fixed | [#58](https://github.com/strikeadeal/neutrochess/pull/58) | Returning tabs adopt counters, replacement lines and results. Previews grant no write access. |
 | 6 | Open | — | N2 concerns a sibling tab activating an update. |
 | 7 | Open | — | Home region name for finished games. |
 | 8 | Open | — | Rematch after Random. |

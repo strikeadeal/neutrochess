@@ -187,7 +187,7 @@ test('Undo, another tab finishing a different line and Play here cannot reuse th
   await expect(page.locator('#btn-try')).toBeHidden();
 });
 
-test('the previous release reopens the saved check and keeps history intact', async ({ page, context }) => {
+for (const release of ['b73a20f', 'd1220f1']) test(`${release} reopens the saved check and keeps history intact`, async ({ page, context }) => {
   const id = await resignQueenGame(page);
   await kept(page, id);
   const snapshot = await page.evaluate(() => ({ ...localStorage }));
@@ -195,7 +195,7 @@ test('the previous release reopens the saved check and keeps history intact', as
   const url = 'http://localhost:4185/neutrochess/';
   let server;
   try {
-    execSync(`git archive b73a20f src tools | tar -x -C ${dir}`);
+    execSync(`git archive ${release} src tools | tar -x -C ${dir}`);
     execSync(`node ${join(dir, 'tools/build.mjs')}`);
     server = spawn(process.execPath, [join(dir, 'tools/serve.mjs'), '4185'], { stdio: 'ignore' });
     await expect.poll(() => fetch(url).then(r => r.ok, () => false)).toBe(true);
@@ -208,6 +208,23 @@ test('the previous release reopens the saved check and keeps history intact', as
     expect(await old.evaluate(() => window.__asks || [])).toEqual([]);
     expect(await raw(old, ['history'])).toEqual([snapshot['neutrochess:v1:history']]);
     await old.close();
+
+    // Carry the same history alongside a live replacement line, saved by this build.
+    await page.click('#over-rematch');
+    await move(page, 'e2', 'e4');
+    await expect.poll(async () => (await stored(page)).data.moves.length, { timeout: 30000 }).toBe(2);
+    await page.click('#btn-undo');
+    await page.click('#btn-hint');
+    await expect.poll(async () => (await stored(page)).data.hints, { timeout: 30000 }).toBe(1);
+    await move(page, 'd2', 'd4');
+    await expect.poll(async () => (await stored(page)).data.moves.length, { timeout: 30000 }).toBe(2);
+    const live = await page.evaluate(() => ({ ...localStorage }));
+    const resumed = await context.newPage();
+    await resumed.addInitScript(data => Object.assign(localStorage, data), live);
+    await resumed.goto(url);
+    expect(await resumed.evaluate(() => window.__nc.pgn())).toContain('Hints: 1, takebacks: 1} 1. d4');
+    expect(await raw(resumed, ['history'])).toEqual([snapshot['neutrochess:v1:history']]);
+    await resumed.close();
   } finally {
     server?.kill();
     rmSync(dir, { recursive: true, force: true });

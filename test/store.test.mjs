@@ -19,12 +19,12 @@ test('game round-trips and survives a reload', () => {
 test('a stale tab cannot overwrite a newer save; it gets the current state back', () => {
   const ls = fakeLS();
   const a = createStore(ls, 'A'), b = createStore(ls, 'B');
-  a.saveGame({ moves: [] }); a.loadGame(); b.loadGame();
+  a.saveGame({ moves: [] }); a.adoptGame(); b.adoptGame();
   assert.ok(b.saveGame({ moves: ['e2e4'] }).ok);          // B moves on
   const r = a.saveGame({ moves: ['d2d4'] });               // A still thinks rev 1
   assert.equal(r.ok, false); assert.equal(r.reason, 'conflict');
   assert.deepEqual(r.current, { moves: ['e2e4'] });
-  a.loadGame();                                            // A adopts, then can write
+  a.adoptGame();                                            // A adopts, then can write
   assert.ok(a.saveGame({ moves: ['e2e4', 'e7e5'] }).ok);
 });
 
@@ -213,7 +213,7 @@ test('a schema-3 save that is not a Story game is treated as newer and never ove
 test('a stale tab cannot overwrite a newer Story game; it gets the current one back', () => {
   const ls = fakeLS();
   const a = createStore(ls, 'A'), b = createStore(ls, 'B');
-  a.saveGame(storyGame({ moves: [] }), 'story-game'); a.loadGame('story-game'); b.loadGame('story-game');
+  a.saveGame(storyGame({ moves: [] }), 'story-game'); a.adoptGame('story-game'); b.adoptGame('story-game');
   assert.ok(b.saveGame(storyGame({ moves: ['e2e4'] }), 'story-game').ok);
   const r = a.saveGame(storyGame({ moves: ['d2d4'] }), 'story-game');
   assert.equal(r.reason, 'conflict');
@@ -286,4 +286,30 @@ test('a schema-4 save that is not a game against the computer, or a schema-5 one
   ls.setItem('neutrochess:v1:story-game', JSON.stringify({ schema: 5, rev: 1, tab: 'X', data: { id: 'z', opp: 'femi', moves: [] } }));
   assert.equal(s.loadGame('story-game').newer, true);
   assert.equal(s.saveGame(storyGame({ opp: 'femi' }), 'story-game').reason, 'newer-schema');
+});
+
+test('a preview cannot authorize a stale write in any game slot', () => {
+  const ls = fakeLS(), a = createStore(ls, 'A'), b = createStore(ls, 'B');
+  for (const key of ['game', 'story-game', 'puzzle', 'course']) {
+    const first = { id: key, moves: [], hints: 0 };
+    assert.ok(b.saveGame(first, key).ok);
+    a.adoptGame(key);
+    assert.ok(a.saveGame({ ...first, hints: 1 }, key).ok);
+    assert.equal(b.loadGame(key).game.hints, 1);
+    assert.equal(b.saveGame(first, key).reason, 'conflict', key);
+    assert.equal(a.loadGame(key).game.hints, 1);
+  }
+});
+
+test('writers that picked the same revision are still distinct', () => {
+  const ls = fakeLS(), a = createStore(ls, 'A');
+  const key = a.key('game'), game = { id: 'g', moves: [], hints: 0 };
+  assert.ok(a.saveGame(game).ok);
+  const other = { ...JSON.parse(ls.getItem(key)), tab: 'B', data: { ...game, hints: 1 } };
+  ls.setItem(key, JSON.stringify(other));
+  assert.equal(a.saveGame(game).reason, 'conflict');
+  const snapshot = a.adoptGame();
+  assert.equal(snapshot.changed, true);
+  assert.equal(snapshot.game.hints, 1);
+  assert.ok(a.saveGame(snapshot.game).ok);
 });

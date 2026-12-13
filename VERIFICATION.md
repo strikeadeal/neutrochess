@@ -2,6 +2,32 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Stale tabs, 13 December 2026 (rank 5, [#58](https://github.com/strikeadeal/neutrochess/pull/58))
+
+**Browser checks.** Both Finding 5 reproductions failed on d1220f1 in Chromium and WebKit. Both passed after the fix. The regressions also cover a suspended tab missing storage events, a rejected Undo after another finish of the same game, and a real Stockfish reply held until a different position at the same ply took its place. The previous release d1220f1 and b73a20f both opened the updated live game with a hint and takeback, reopened a completed check without another search and preserved the raw recent-games key.
+
+WebKit trace with two tabs. Each cell shows the slot revision and PGN fragment. A changed the game while B was open. After B woke it left via about:blank, saving on hide and pagehide. A fresh page then loaded the slot.
+
+| Stage | Before | After |
+|---|---|---|
+| Both open | r1 `{Hints: 0, takebacks: 0} *` | r1 `{Hints: 0, takebacks: 0} *` |
+| A asks for help | r2 `{Hints: 1, takebacks: 0} *` | r2 `{Hints: 1, takebacks: 0} *` |
+| B wakes | r2 `{Hints: 0, takebacks: 0} *` | r2 `{Hints: 1, takebacks: 0} *` |
+| Relaunch | r4 `{Hints: 0, takebacks: 0} *` | r4 `{Hints: 1, takebacks: 0} *` |
+| Both open another game | r1 `{Hints: 0, takebacks: 0} 1. e4 e5 *` | r1 `{Hints: 0, takebacks: 0} 1. e4 e5 *` |
+| A takes back and replaces | r4 `{Hints: 0, takebacks: 1} 1. d4 d5 *` | r4 `{Hints: 0, takebacks: 1} 1. d4 d5 *` |
+| B wakes | r4 `{Hints: 0, takebacks: 0} 1. e4 e5 *` | r4 `{Hints: 0, takebacks: 1} 1. d4 d5 *` |
+| Relaunch | r6 `{Hints: 0, takebacks: 0} 1. e4 e5 *` | r6 `{Hints: 0, takebacks: 1} 1. d4 d5 *` |
+
+[WebKit screenshots](review/2026-12-play/fixes/5/) at 393×852, 59/34 insets, scale 2 show B’s board and the hint count on resignation after relaunch. For the visible hint comparison both tabs started after 1. e4 e5.
+
+**Timing.** Linux WebKit restricted to two CPUs, 12 wakes per case, integer milliseconds. Median first h2 tap handling stayed at 1 ms in both cases. Unchanged visibility handling stayed at 0 ms median, 1 ms maximum. For alternating equal-length lines the old code skipped the rebuild (0 ms median, 23 ms maximum). Restoring the correct board took 1 ms median, 2 ms maximum. This proxy cannot reproduce A16 scheduling or measure the installed display’s 120 Hz presentation.
+
+**On the installed iPhone 14 Pro**
+- Open a site link from Notes or Messages while the app is installed. Does iOS open Safari with separate storage or ever show two copies of the app?
+- In two Safari tabs, ask for a hint, undo and choose another opening in one. Return to the other, close it and reopen. Check the line and PGN counters.
+- Lock during the computer’s reply and during the post-game check. Check that one reply lands on the right line and the check resumes.
+
 ## Course line in the report, 13 December 2026 (rank 4, [#57](https://github.com/strikeadeal/neutrochess/pull/57))
 
 **Browser checks.** The original Finding 4 failed on b8cbbd7 in WebKit. The Margit game showed “Opening: Nimzo-Indian Defence”. The regression now checks the exact Queen’s Gambit Declined line, the course action, accessible name, 28 px layout and destination. Chromium and WebKit also passed the Italian match, opposite-side guidance and no-match cases. [WebKit before and after](review/2026-12-play/fixes/4/) at 393×852 with 59/34 insets and scale 2 show default text and the scrolled report at 28 px.

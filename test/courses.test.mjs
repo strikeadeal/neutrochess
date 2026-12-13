@@ -261,7 +261,7 @@ test('the learn or drill in progress has the game\'s revision guard: a stale tab
   const ls = fakeLS(), a = createStore(ls, 'A'), b = createStore(ls, 'B');
   const g = (moves) => ({ id: 'cs1', mode: 'course', color: 'w', fen: START_FEN, moves, result: null, cs: { course: 'italian', line: 'giuoco', kind: 'drill' } });
   assert.ok(a.saveGame(g([]), 'course').ok);
-  b.loadGame('course');
+  b.adoptGame('course');
   assert.ok(b.saveGame(g(['e2e4', 'e7e5']), 'course').ok);
   const r = a.saveGame(g(['e2e4']), 'course');
   assert.equal(r.reason, 'conflict');

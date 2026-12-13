@@ -4,7 +4,7 @@
 // - schema: data format version. Code that finds a NEWER schema refuses to write (an old tab
 //   left open after an update can never clobber newer saves).
 // - rev/tab: optimistic concurrency. A tab may only overwrite the game if the stored revision is
-//   the one it last saw (or wrote). Otherwise another tab moved on; the caller adopts that state.
+//   the one it last adopted (or wrote). Otherwise another tab moved on; the caller adopts that state.
 // Records are a map keyed by game id and merged, so two tabs can't lose each other's results.
 //
 // A two-player game (mode 'duo', DECISIONS §21) is saved with envelope schema 2. Code from before pass-and-play only
@@ -38,7 +38,7 @@ const PREFIX = 'neutrochess:v1:';
 const MAX_RECORDS = 500;
 
 export function createStore(ls = globalThis.localStorage, tab = Math.random().toString(36).slice(2, 10)) {
-  const seenRev = {}; // per key: the revision this tab last saw or wrote
+  const adopted = {}; // per game slot, including the writer in case two tabs used the same revision number
   const read = (key) => {
     try { return JSON.parse(ls.getItem(PREFIX + key)); } catch { return null; }
   };
@@ -50,28 +50,34 @@ export function createStore(ls = globalThis.localStorage, tab = Math.random().to
   // anything else there is from a version this code doesn't know.
   const newerGame = (env) => newer(env) || (!!env && env.schema > BASE && !(env.data && env.data.mode === MODE_OF[env.schema]));
 
+  const matches = (key, env) => adopted[key]?.rev === (env.rev || 0) && adopted[key].tab === env.tab;
+  function readGame(key, adopt) {
+    const env = read(key);
+    if (!env || newerGame(env)) return { game: null, newer: newerGame(env) };
+    const rev = env.rev || 0, changed = !matches(key, env);
+    if (adopt) adopted[key] = { rev, tab: env.tab };
+    return { game: env.data, rev, changed };
+  }
+
   return {
     tab,
     key: (k) => PREFIX + k,
 
-    // key: 'game', 'puzzle' for the puzzle in progress, or 'story-game' for the Story game in progress.
-    loadGame(key = 'game') {
-      const env = read(key);
-      if (!env || newerGame(env)) return { game: null, newer: newerGame(env) };
-      seenRev[key] = env.rev || 0;
-      return { game: env.data, rev: seenRev[key] };
-    },
+    // Previews never advance the write guard. Only take authority when installing the returned
+    // state (or explicitly replacing the slot with a new game).
+    loadGame: (key = 'game') => readGame(key, false),
+    adoptGame: (key = 'game') => readGame(key, true),
 
     // Returns { ok } or { ok: false, reason: 'newer-schema' | 'conflict' | 'storage', current }
     saveGame(game, key = 'game') {
       const env = read(key);
       if (newerGame(env)) return { ok: false, reason: 'newer-schema' };
-      if (env && (env.rev || 0) !== (seenRev[key] || 0) && env.tab !== tab) return { ok: false, reason: 'conflict', current: env.data };
+      if (env && !matches(key, env)) return { ok: false, reason: 'conflict', current: env.data };
       const rev = (env ? env.rev || 0 : 0) + 1;
       const added = !!game && ADDED.has(game.opp);
       const schema = (game && { duo: DUO_SCHEMA, story: added ? ADDED_STORY_SCHEMA : STORY_SCHEMA }[game.mode]) || (added ? ADDED_SCHEMA : BASE);
       if (!write(key, { schema, rev, tab, at: Date.now(), data: game })) return { ok: false, reason: 'storage' };
-      seenRev[key] = rev;
+      adopted[key] = { rev, tab };
       return { ok: true };
     },
 
