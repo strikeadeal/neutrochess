@@ -1,0 +1,3 @@
+- region "Last game":
+  - heading "Last game" [level=2]
+  - button "Back to your last game, against Pip. You lost.": You v Pip Last game · You lost · 2 moves

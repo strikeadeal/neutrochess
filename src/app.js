@@ -2421,6 +2421,10 @@ function renderResume() {
   if (cards.some((c, i) => now[i] !== c)) $('resume-title').after(...cards);
   const shown = [...$('resume').querySelectorAll('.resume-card:not([hidden])')];
   shown.forEach((el, i) => el.classList.toggle('rest', i > 0)); // a line between rows, not above the first
+  // A live computer or two-player game sits above this region in the featured slot.
+  const finished = g?.result || sg?.result || pz?.pz.done || cl?.cs.done;
+  const heading = shown.length === 1 && shown[0] === cg ? 'Last game' : finished ? 'Recent activity' : 'In progress';
+  if ($('resume-title').textContent !== heading) $('resume-title').textContent = heading;
   $('resume').hidden = !shown.length;
 }
 // An open Home after another tab saved, or on return to the app (DECISIONS §25): only Home's rows are redrawn, so the
