@@ -1,5 +1,20 @@
 # NeutroChess play review · 13 December 2026
 
+## Implementation status
+
+| Rank | Status | PR | Notes |
+|---|---|---|---|
+| 1 | Fixed | [#54](https://github.com/strikeadeal/neutrochess/pull/54) | Records reopens recent games and keeps finished checks. |
+| 2 | Fixed | [#55](https://github.com/strikeadeal/neutrochess/pull/55) | Checking… has no fill. The bar follows review in games played with it on. |
+| 3 | Partial | [#54](https://github.com/strikeadeal/neutrochess/pull/54) | Completed checks survive relaunch. First wait and dimmed Try again remain. |
+| 4 | Open | — | Name the matched line and its course. |
+| 5 | Open | — | N1 covers counters and divergent moves at the same ply. |
+| 6 | Open | — | N2 concerns a sibling tab activating an update. |
+| 7 | Open | — | Home region name for finished games. |
+| 8 | Open | — | Rematch after Random. |
+
+The play notes below describe the original build.
+
 ## Summary
 
 I played every mode through the interface in Playwright WebKit at 393×852 with the iPhone 14 Pro's 59/34 pt insets, touch only: seven computer games from Pip to Neutro, a two-player game to mate, Story into the second room, ten puzzles, a course line learnt and drilled, and the lifecycle cases (kill, second tab, offline, an update mid-game). The core is solid. Nothing I did lost a move in a single tab, crashed, or left a dead button.
