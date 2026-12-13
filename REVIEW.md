@@ -11,7 +11,7 @@
 | 5 | Fixed | [#58](https://github.com/strikeadeal/neutrochess/pull/58) | Returning tabs adopt counters, replacement lines and results. Previews grant no write access. |
 | 6 | Fixed | [#59](https://github.com/strikeadeal/neutrochess/pull/59) | The waiting worker checks for other app windows before automatic or manual restart. |
 | 7 | Fixed | [#60](https://github.com/strikeadeal/neutrochess/pull/60) | Home names the region from the activities shown. |
-| 8 | Open | — | Rematch after Random. |
+| 8 | Fixed | [#61](https://github.com/strikeadeal/neutrochess/pull/61) | Random rematches alternate and name the next colour. |
 
 The play notes below describe the original build.
 

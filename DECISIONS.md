@@ -166,6 +166,10 @@ All three drop material less often than humans of their rating, and the queen fo
 
 ## Casual play, two players and set positions
 
+**Random rematch plan (rank 8).** Rematch currently draws again because it passes Random back through game setup. Alternate from the actual colour for computer rematches, keeping Random for new games. Verify both starting colours and leave fixed colours, Story and two players alone.
+
+**Random rematch decision.** A fresh game draws once. For Rematch, derive the other side from the game’s actual colour and use it for both the button and the new board. This works for reopened results too. The existing `chose` field stays Random, so a fresh game still draws. Saving a planned colour would add state that could disagree with a reopened game. Showing a fresh draw on the button would still allow repeats. Fixed colours, imported starting positions, two-player swaps and Story retries keep their own rules.
+
 **Casual computer play (§5–§7).** Pick a colour or Random. Hint gives the engine's best move. Undo takes back your move and the reply, cancels pending search, and can reopen a finished game and remove its record. Both are unlimited and counted in the result and PGN: limits punish learners and protect nothing. Resign asks first. Online play and time controls were left out because they need their own rules, lifecycle and test surface.
 
 **Two players (§21).** Play on one phone, with a turn to the next player by default. The turn waits for the piece to land and a short pause, and a tap finishes it immediately and plays on the settled board. Reduce Motion swaps sides with a short fade. A fixed board with Flip is available and the highlighted panel and status say who moves. Rematch swaps colours with names attached to people. Names are optional, trimmed, capped, rendered as text and escaped in PGN. The keyboard fields and scroll reset protect the standalone layout. A handover screen would cost a tap every move for a board both players can see. Face-to-face was rejected on a phone: half the controls and small text would face the wrong player.

@@ -606,9 +606,10 @@ const fromOf = (start) => (start ? { fen: start.fen, moves: [...start.moves], fr
 const startOf = (g) => (g.from ? { by: g.from.by, fen: g.fen, moves: g.moves.slice(0, g.from.ply) } : null);
 const fromText = () => (game.from ? ` from move ${pos.full}, ${COLOUR[pos.side].toLowerCase()} to move` : '');
 
-function newGame(oppId, chose, start = null) {
+// Random draws once per fresh start. Rematches keep the preference but swap the actual side.
+const rematchColor = g => g.chose === 'r' ? (g.color === 'w' ? 'b' : 'w') : g.color;
+function newGame(oppId, chose, start = null, color = chose === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : chose) {
   cancelEngine();
-  const color = chose === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : chose;
   const g = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     opp: oppId, color, chose, ...fromOf(start), result: null, hints: 0, undos: 0, startedAt: Date.now(), endedAt: null,
@@ -2790,8 +2791,9 @@ function fillGameOver() {
   const o = opp(), t = resultText(), oc = outcome();
   const st = story(), p = st && storyData(), mine = st && isBeaten(p, o.id) && p.beaten[o.id].gid === game.id && rungIndex(o.id) === nextRung(p) - 1; // mine: this game moved you up (not a passed plate filled)
   $('over-new').textContent = st ? 'The ladder' : 'New opponent';
-  $('over-rematch').textContent = !st ? 'Rematch' : mine ? 'Continue' : `${isBeaten(p, o.id) ? 'Play again' : 'Try again'} as ${colourFor(p) === 'w' ? 'White' : 'Black'}`;
-  $('over-rematch').setAttribute('aria-label', !st ? 'Rematch' : mine ? `Continue the story` : $('over-rematch').textContent);
+  const rematch = game.chose === 'r' ? `Rematch as ${rematchColor(game) === 'w' ? 'White' : 'Black'}` : 'Rematch';
+  $('over-rematch').textContent = !st ? rematch : mine ? 'Continue' : `${isBeaten(p, o.id) ? 'Play again' : 'Try again'} as ${colourFor(p) === 'w' ? 'White' : 'Black'}`;
+  $('over-rematch').setAttribute('aria-label', mine ? 'Continue the story' : $('over-rematch').textContent);
   $('over-avatar').innerHTML = avatarSvg(o);
   $('over-say').textContent = o.lines[oc === 'win' ? 'lose' : oc === 'loss' ? 'win' : 'draw'];
   $('over-title').textContent = t.title;
@@ -3048,7 +3050,7 @@ function wire() {
     if (story()) { const p = storyData(); if (isBeaten(p, game.opp) && p.beaten[game.opp].gid === game.id) continueStory(); else { closeSheet(false); newStory(game.opp); } return; }
     closeSheet(false);
     const g = game;
-    whenFree(duo() ? () => newDuo({ w: g.players.b, b: g.players.w }, g.chose, startOf(g)) : () => newGame(g.opp, g.chose || g.color, startOf(g)));
+    whenFree(duo() ? () => newDuo({ w: g.players.b, b: g.players.w }, g.chose, startOf(g)) : () => newGame(g.opp, g.chose || g.color, startOf(g), rematchColor(g)));
   });
   $('over-new').addEventListener('click', () => (story() ? openLadder() : openHome(true, duo() ? 'duo' : 'solo'))); // New opponent: Computer
   $('over-share').addEventListener('click', shareGame);

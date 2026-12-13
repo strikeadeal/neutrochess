@@ -370,3 +370,42 @@ test('the shared PGN, checkmate: "normal", and a strict reader replays it to the
   expect(text.replace(/\s+/g, ' ')).toContain('2. g4 Qh4# {You lost, by checkmate.} 0-1');
   expect((await readBack(page, text)).error).toMatch(/already over there: checkmate/); // every move read, and the last one mates
 });
+
+test('Finding 8: Random alternates over four rematches and stays Random for a new game', async ({ page }) => {
+  await seed(page, null);
+  await page.addInitScript(() => { Math.random = () => 0.25; }); // a fresh draw always picks White
+  await page.goto('./');
+  await startGame(page, 'Pip', 'Random');
+  await page.addStyleTag({ content: 'html{font-size:28px!important}' });
+  await waitState(page, 'player');
+  expect((await stored(page)).data.color).toBe('w');
+  for (const color of ['b', 'w', 'b', 'w']) {
+    await page.click('#btn-resign');
+    await page.click('#resign-confirm');
+    const label = color === 'w' ? 'Rematch as White' : 'Rematch as Black';
+    await expect(page.locator('#over-rematch')).toHaveText(label);
+    await noClipping(page, '#sheet-over');
+    await page.getByRole('button', { name: label, exact: true }).click();
+    expect((await stored(page)).data).toMatchObject({ color, chose: 'r', opp: 'pip', result: null });
+    await waitState(page, 'player');
+  }
+  await page.click('#btn-options');
+  await page.click('#opt-home');
+  await page.click('#tab-solo');
+  await expect(page.locator('#color-pick [data-color="r"]')).toHaveAttribute('aria-checked', 'true');
+  const previous = (await stored(page)).data.id;
+  await page.click('#play');
+  const fresh = (await stored(page)).data;
+  expect(fresh.id).not.toBe(previous);
+  expect(fresh).toMatchObject({ chose: 'r', color: 'w' });
+});
+
+test('a chosen computer colour stays fixed on Rematch', async ({ page }) => {
+  await seed(page, savedGame({ chose: 'b', color: 'b', moves: ['e2e4'] }));
+  await page.goto('./');
+  await page.click('#btn-resign');
+  await page.click('#resign-confirm');
+  await expect(page.locator('#over-rematch')).toHaveAccessibleName('Rematch');
+  await page.click('#over-rematch');
+  expect((await stored(page)).data).toMatchObject({ color: 'b', chose: 'b', result: null });
+});
