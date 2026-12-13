@@ -432,7 +432,7 @@ test('keyboard and VoiceOver paths: tabs and choices by arrow keys, activation b
   await page.click('#go-records');
   await expect(page.locator('#records')).toHaveAttribute('aria-modal', 'true');
   await expect(page.locator('#records h2')).toHaveText('Records');
-  await expect(page.locator('#records h3')).toHaveText(['Against the computer', 'Story', 'Puzzles', 'Two players']);
+  await expect(page.locator('#records h3')).toHaveText(['Recent games', 'Against the computer', 'Story', 'Puzzles', 'Two players']);
   await expect(page.locator('#records th[scope="col"]')).toHaveCount(8); // two tables, four columns each
   await expect(page.locator('#records th[scope="row"]')).toHaveCount(13); // the eleven, then Ines and Emil
 });
