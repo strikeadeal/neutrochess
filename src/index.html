@@ -268,8 +268,8 @@
     <div class="list">
       <button class="row" id="opt-flip"><span>Flip board</span></button>
       <label class="row toggle" id="opt-turn-row" hidden><span>Turn the board<small>To the player to move, after each move</small></span><input type="checkbox" id="opt-turn" role="switch"></label>
-      <button class="row" id="opt-share"><span>Share game (PGN)</span></button>
-      <button class="row" id="opt-report"><span>Game report</span></button>
+      <button class="row" id="opt-share" aria-labelledby="opt-share-name" aria-describedby="opt-share-why"><span id="opt-share-name">Share game (PGN)</span><small class="row-why" id="opt-share-why"></small></button>
+      <button class="row" id="opt-report" aria-labelledby="opt-report-name" aria-describedby="opt-report-why"><span id="opt-report-name">Game report</span><small class="row-why" id="opt-report-why"></small></button>
     </div>
     <h3 class="list-head" id="opt-settings-head">Settings</h3>
     <!-- One settings list: it lives here while Options is open, and in the Settings screen while that is open -->

@@ -1,0 +1,90 @@
+// Before/after captures for the December 2026 iPhone design review's fixes (REVIEW.md). Playwright WebKit at 393x852
+// (iPhone 14 Pro) with its 59/34 pt insets, default and large text (28 px root), scale 2. Dev-only.
+//   node tools/build.mjs && DIST=dist node tools/serve.mjs 4275 &      (and the build before, on another port)
+//   BASE_URL=http://localhost:4275/neutrochess/ node tools/design-fix-shots.mjs --rank=2 --out=review/2026-12-design/fixes/2/after
+import { webkit } from 'playwright';
+import { mkdirSync } from 'node:fs';
+import { RUNGS } from '../src/story.js';
+import { COURSES, readLine } from '../src/course.js';
+
+const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=')[1] || d;
+const rank = arg('rank', '2'), out = arg('out', `review/2026-12-design/fixes/${rank}`), only = arg('only', '');
+const base = process.env.BASE_URL || 'http://localhost:4275/neutrochess/';
+mkdirSync(out, { recursive: true });
+
+const env = (data, schema = 1) => JSON.stringify({ schema, rev: 1, tab: 'seed', at: 0, data });
+const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const now = Date.now(), DAY = 864e5;
+const game = (extra) => ({ id: 'g-shot', opp: 'femi', color: 'w', chose: 'w', fen: START, moves: [], result: null, hints: 0, undos: 0, startedAt: now, endedAt: null, feedback: false, evalBar: true, ...extra });
+const solo = (extra) => env(game(extra), ['femi', 'margit', 'joon'].includes(extra?.opp ?? 'femi') ? 4 : 1); // the three added opponents' games are schema 4
+const duo = (extra) => env({ id: 'd-shot', mode: 'duo', players: { w: 'Steve', b: 'Bob' }, chose: 'w', fen: START, moves: [], result: null, hints: 0, undos: 0, hintsBy: [0, 0], undosBy: [0, 0], startedAt: now, endedAt: null, ...extra }, 2);
+const settings = (extra) => env({ sound: false, oppAdded: 'femi', color: 'w', feedback: false, evalBar: true, names: ['Steve', 'Bob'], ...extra });
+
+// IMG_8267.png: Story at rung 11 against Dr. Ofori, a puzzle in progress, a course due, ten rungs climbed.
+const beaten = Object.fromEntries(RUNGS.slice(0, 10).map((r, i) => [r.id, { at: i + 1, gid: `seed-${r.id}`, ladder: RUNGS.length }]));
+const seen = { prologue: 1, ch0: 1, ch1: 1, ch2: 1, ...Object.fromEntries(RUNGS.flatMap((r) => [[`intro:${r.id}`, 1], [`onward:${r.id}`, 1]])) };
+const ofori = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5a4', 'g8f6', 'e1g1', 'f8e7', 'f1e1', 'b7b5', 'a4b3', 'd7d6', 'c2c3', 'e8g8', 'h2h3', 'c6a5', 'b3c2', 'c7c5', 'd2d4', 'd8c7', 'b1d2', 'c5d4'];
+const P = { id: 'Pkr3J', fen: '1r4k1/r4ppp/BR3b2/8/b4NP1/7P/5P2/2R3K1 b - - 0 28', line: ['b8b6', 'c1c8', 'f6d8', 'c8d8', 'a4e8', 'd8e8'], rating: 1418, themes: ['backRankMate', 'mate', 'mateIn3', 'middlegame'] };
+const BUSY = {
+  story: env({ beaten, seen, last: 'b' }),
+  'story-game': env({ id: 's-ofori', mode: 'story', opp: 'ofori', color: 'w', chose: 'w', fen: START, moves: ofori, result: null, hints: 0, undos: 0, startedAt: 0, endedAt: null, feedback: false }, 3),
+  puzzle: env({ id: 'pz-shot', mode: 'puzzle', color: 'b', fen: P.fen, moves: [], result: null, hints: 0, undos: 0, startedAt: now, endedAt: null,
+    pz: { id: P.id, line: P.line, rating: P.rating, themes: P.themes, open: null, daily: null, rated: true, help: 0, failed: false, done: null, shown: false, delta: null, streak: 0, fb: null } }),
+};
+const ITALIAN_IMPORT = 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4';
+
+const it = COURSES.find((c) => c.id === 'italian'), giuoco = readLine(it, it.lines[0]);
+const DRILL = env({ id: 'c-shot', mode: 'course', color: 'w', fen: giuoco.fen, moves: giuoco.uci.slice(0, 6), result: null, hints: 0, undos: 0, startedAt: now, endedAt: null,
+  cs: { course: 'italian', line: it.lines[0].id, kind: 'drill', uci: giuoco.uci, queue: [], help: 0, missed: false, done: false, fb: null } });
+const BB4 = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'b1c3', 'g8f6', 'f1b5', 'f8b4']; // IMG_8273.png and IMG_8274.png: Femi after 4…Bb4
+
+const wait = (p, ms = 450) => p.waitForTimeout(ms);
+const toHome = async (p) => { await p.click('#btn-options'); await wait(p); await p.click('#opt-home'); await p.waitForSelector('#home.open'); await wait(p, 600); };
+const options = async (p) => { await p.click('#btn-options'); await wait(p, 500); };
+const optionsEnd = async (p) => { await options(p); await p.locator('#sheet-options').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await wait(p, 250); };
+const finished = async (p) => { await p.click('#continue-game'); await wait(p, 900); if (await p.locator('#sheet-over.open').count()) { await p.click('#over-board'); await wait(p, 400); } await options(p); };
+const noEngine = async (p) => p.route('**/stockfish/**', (r) => r.abort()); // the computer's reply never comes: the board stays untouched
+
+// [file, what is saved, how to get there, before the page loads]
+const RANKS = {
+  2: [
+    ['54-zero', { ...BUSY, game: solo({}), settings: settings() }, toHome],
+    ['zero-alone', { game: solo({}), settings: settings() }, toHome],
+    ['zero-black', { game: solo({ color: 'b', chose: 'b' }), settings: settings({ color: 'b' }) }, toHome, noEngine],
+    ['zero-import', { game: solo({ fen: ITALIAN_IMPORT, from: { by: 'fen', ply: 0 } }), settings: settings() }, toHome],
+    ['zero-duo', { game: duo({}), settings: settings() }, toHome],
+    ['played', { ...BUSY, game: solo({ moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'b1c3', 'g8f6', 'f1b5', 'f8b4'] }), settings: settings() }, toHome],
+    ['lone-result', { game: solo({ moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6'], result: { result: '0-1', reason: 'resign' }, endedAt: now - DAY }), settings: settings() }, async () => {}],
+  ],
+  3: [
+    ['83-no-moves', { game: solo({}), settings: settings() }, options],
+    ['53-live-options', { game: solo({ moves: BB4 }), settings: settings() }, options],
+    ['99-options-end', { game: solo({ moves: BB4 }), settings: settings() }, optionsEnd],
+    ['37-finished', { game: solo({ moves: BB4, result: { result: '0-1', reason: 'resign' }, endedAt: now }), settings: settings() }, finished],
+    ['107-duo-options', { game: duo({}), settings: settings() }, options],
+    ['106-practice-options', { puzzle: BUSY.puzzle, settings: settings({ mode: 'puzzle' }) }, options],
+    ['drill-options', { course: DRILL, settings: settings({ mode: 'course' }) }, options],
+  ],
+};
+
+const browser = await webkit.launch();
+for (const large of [false, true]) {
+  for (const [name, seed, action, setup] of RANKS[rank]) {
+    if (only && !name.includes(only)) continue;
+    const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+    const page = await ctx.newPage();
+    const items = Object.entries(seed).map(([k, v]) => `localStorage.setItem('neutrochess:v1:${k}', ${JSON.stringify(v)});`).join('');
+    await page.addInitScript(`if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.clear(); ${items} }`);
+    if (large) await page.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html{font-size:28px!important}'; document.head.append(s); }); });
+    if (setup) await setup(page);
+    await page.goto(`${base}?debugsafe=59,34`);
+    await wait(page, 1100);
+    await action(page);
+    await wait(page, 500);
+    const file = `${out}/393${large ? '-large' : ''}-${name}.jpg`;
+    await page.screenshot({ path: file, type: 'jpeg', quality: 90 });
+    await ctx.close();
+    console.log(file);
+  }
+}
+await browser.close();
