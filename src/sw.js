@@ -15,8 +15,17 @@ self.addEventListener('activate', (e) => {
   })());
 });
 
-// The page decides when to switch versions (never mid-game).
-self.addEventListener('message', (e) => { if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); });
+// A waiting worker controls no pages yet. Count the old release's windows too,
+// including hidden ones. An old page can send the original unqualified request.
+self.addEventListener('message', (e) => {
+  if (e.data?.type !== 'SKIP_WAITING' || e.source?.type !== 'window') return;
+  e.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const app = windows.filter((w) => w.url.startsWith(self.registration.scope));
+    if (app.length === 1 && app[0].id === e.source.id) await self.skipWaiting();
+    else e.source.postMessage({ type: 'UPDATE_BLOCKED', manual: !!e.data.manual });
+  })());
+});
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;

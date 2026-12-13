@@ -2871,6 +2871,11 @@ async function registerSW() {
   try {
     swReg = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
   } catch { return; }
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data?.type === 'UPDATE_BLOCKED' && e.data.manual && e.source === swReg.waiting) {
+      toast('Close other NeutroChess tabs, then tap Update ready again.', 5000);
+    }
+  });
   const onWaiting = () => {
     if (!swReg.waiting || !navigator.serviceWorker.controller) return;
     updateWaiting = true;
@@ -2902,7 +2907,7 @@ function applyUpdateIfWaiting(force = false) {
     hasGame: !!game, finished: !!game?.result, plies: game?.moves.length ?? 0,
     homeOpen, storyCardOpen: !!scene,
   })) return;
-  swReg.waiting.postMessage({ type: 'SKIP_WAITING' });
+  swReg.waiting.postMessage({ type: 'SKIP_WAITING', manual: force });
 }
 
 let lastUpdateCheck = 0;
@@ -2944,6 +2949,7 @@ function onVisible() {
   resumeAudio();
   resync();
   if (homeOpen) refreshResume(); // a suspended page can miss another tab's storage events
+  applyUpdateIfWaiting(); // a sibling may have closed while we were away
   checkForUpdate();
 }
 

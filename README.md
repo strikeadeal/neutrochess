@@ -106,7 +106,7 @@ It also runs in a normal Safari tab.
 
 If you play in two Safari tabs, the returning tab picks up the saved moves, hints, takebacks and result. A move that conflicts with a newer save is discarded and you’ll see “Updated from another window”.
 
-**Updates:** after a new version is deployed, the installed app downloads it in the background the next time it's opened or brought to the front. It switches over between games and never interrupts a game in progress. If you want it straight away, tap **Options → Update ready** (also in Home → **Settings**, which shows a dot when one is waiting).
+**Updates:** after a new version is deployed, the installed app downloads it in the background the next time it's opened or brought to the front. It switches over between games and never interrupts a game in progress. If you want it straight away, tap **Options → Update ready** (also in Home → **Settings**, which shows a dot when one is waiting). If you have more than one NeutroChess tab open in Safari, close the others before restarting. This keeps a game or plan in another tab from being interrupted.
 
 ## Run it locally
 
