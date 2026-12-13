@@ -243,7 +243,7 @@ The design follows the familiar layout of mobile chess apps, but it doesn't use 
 
 ## Evaluation
 
-Turn on Evaluation bar in Computer setup for a White-side Stockfish score during play. It can reveal mistakes by either side. The game report graph works even with the bar off. Tap anywhere along it to review a position and use the move controls to step precisely.
+Turn on Evaluation bar in Computer setup for a Stockfish score from White’s perspective during play and when reviewing that game. While the position is being scored, you’ll see **Checking…** in place of the coloured bar. It can reveal mistakes by either side. The game report graph works even with the bar off. Tap anywhere along it to review a position and use the move controls to step precisely.
 
 ## What's next, and what was left out
 

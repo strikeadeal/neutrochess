@@ -263,22 +263,26 @@ function trimAnalysis() { // after undo: the scores for positions that no longer
 }
 const barGame = () => game?.evalBar === true && !story() && !duo() && !lesson();
 function renderEvaluation() {
-  const el = $('evaluation'), show = barGame() && !game.result && !trying;
+  const el = $('evaluation'), show = barGame() && !trying;
   const reviewing = !!game?.result && !lesson() && !trying;
-  const reviewScore = reviewing ? reviewOf()?.evals[shownPly()] : null;
-  $('review-score').textContent = reviewScore == null ? '' :
-    'Evaluation: ' + evaluation(reviewScore, moverAt(shownPly())).description;
+  const ply = reviewing ? shownPly() : viewPly ?? game?.moves.length;
+  const a = show || reviewing ? analysisOf() : null;
+  const score = a?.evals[ply] ?? a?.ahead?.get(ply)?.score;
+  const e = score == null ? null : evaluation(score, moverAt(ply));
+  const name = 'Evaluation: ' + (e?.description ?? (a?.fails > 2 ? 'unavailable' : 'checking'));
+  // In review the board already describes the position. Expose the score there only.
+  const description = reviewing && e ? name : '';
+  if ($('review-score').textContent !== description) $('review-score').textContent = description;
   if (!show && el.hidden) return;
   el.hidden = !show;
   document.documentElement.classList.toggle('with-eval', show);
   if (!show) return;
-  const a = analysisOf(), ply = viewPly ?? game.moves.length;
-  const score = a?.evals[ply] ?? a?.ahead?.get(ply)?.score;
-  const e = score == null ? null : evaluation(score, moverAt(ply));
   el.dataset.ply = ply;
   el.dataset.label = e?.label ?? (a?.fails > 2 ? '—' : '…');
-  el.style.setProperty('--fill', e ? e.fill * 100 + '%' : '0%');
-  el.setAttribute('aria-label', 'Evaluation: ' + (e?.description ?? (a?.fails > 2 ? 'unavailable' : 'checking')));
+  if (e) el.style.setProperty('--fill', e.fill * 100 + '%');
+  else el.style.removeProperty('--fill');
+  el.setAttribute('aria-label', name);
+  el.setAttribute('aria-hidden', description ? 'true' : 'false');
 }
 
 function analyse() {

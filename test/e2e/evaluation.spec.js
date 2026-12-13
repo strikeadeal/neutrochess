@@ -76,6 +76,7 @@ test('graph tap and accessible stepping select the exact position', async ({ pag
   await expect(page.locator('#status')).toHaveText('Move 2 of 4');
   await page.click('#next-move');
   await expect(page.locator('#status')).toHaveText('Move 3 of 4');
+  await expect(page.locator('#evaluation')).toBeHidden(); // no opt-in
 });
 
 test('switching off applies to the next game and stays off', async ({ page }) => {
@@ -102,4 +103,49 @@ test('mate in one, help disclosure and exact graph endpoints', async ({ page }) 
   await expect(page.locator('#status')).toHaveText('Move 0 of 7');
   await page.locator('#next-move').press('Enter');
   await expect(page.locator('#moves [aria-current=true]')).toHaveAttribute('data-ply','1');
+});
+
+test('Finding 2: a pending position has no painted score', async ({ page }) => {
+  await seed(page, savedGame({ evalBar: true }));
+  await page.goto('./');
+  const bar = page.locator('#evaluation');
+  await expect(bar).toHaveAttribute('data-label', /[0-9]/, { timeout: 30000 });
+  await bar.evaluate(el => {
+    window.pending = [];
+    new MutationObserver(() => {
+      if (el.dataset.label === '…') window.pending.push({
+        fill: el.style.getPropertyValue('--fill'),
+        image: getComputedStyle(el).backgroundImage,
+        name: el.getAttribute('aria-label'),
+      });
+    }).observe(el, { attributes: true });
+  });
+  await move(page, 'e2', 'e4');
+  await expect(bar).toHaveAttribute('data-ply', '2', { timeout: 30000 });
+  await expect(bar).toHaveAttribute('data-label', /[0-9]/, { timeout: 30000 });
+  const pending = await page.evaluate(() => window.pending);
+  expect(pending.length).toBeGreaterThan(0);
+  for (const state of pending) expect(state).toEqual({ fill: '', image: 'none', name: 'Evaluation: checking' });
+});
+
+test('Finding 2: review follows the selected ply, including mate and the final board', async ({ page }) => {
+  await seed(page, savedGame({ evalBar: true, moves: ['f2f3', 'e7e5', 'g2g4', 'd8h4'],
+    result: { result: '0-1', reason: 'checkmate' }, endedAt: Date.now() }));
+  await page.goto('./');
+  await page.click('#continue-game');
+  await page.click('#btn-options');
+  await page.click('#opt-report');
+  await expect(page.locator('#trace')).toHaveAttribute('points', /1000,97/, { timeout: 30000 });
+  await page.locator('#graph').tap();
+  const bar = page.locator('#evaluation');
+  await expect(bar).toBeVisible();
+  await expect(bar).toHaveAttribute('data-ply', '2');
+  await expect(bar).toHaveAttribute('data-label', /\d\.\d\d/);
+  for (const [ply, label, description] of [[3, '−M1', 'Black mates in 1'], [4, '−M', 'Black wins by checkmate']]) {
+    await page.click('#next-move');
+    await expect(bar).toHaveAttribute('data-ply', String(ply));
+    await expect(bar).toHaveAttribute('data-label', label);
+    await expect(bar).toHaveAttribute('aria-hidden', 'true'); // one accessible score, on the board
+    await expect(page.locator('#board')).toHaveAccessibleDescription(new RegExp(description));
+  }
 });
