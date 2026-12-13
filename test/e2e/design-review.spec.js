@@ -82,7 +82,7 @@ test('Home before move one: the featured board invites the first move with its s
   await expect(page.locator('#next-game .rc-title')).toHaveText('New game vs Rosa');
   await expect(page.locator('#next-game .rc-sub')).toHaveText('White · Feedback off'); // what a new game would be
   await expect(page.locator('#continue-story')).toBeVisible(); await expect(page.locator('#continue-puzzle')).toBeVisible();
-  await feature.click(); // the same route: back to that board
+  await feature.focus(); await page.keyboard.press('Enter'); // the same route, by keyboard: back to that board
   await onBoard(page);
   // A move made: Continue, with the move number.
   await move(page, 'e2', 'e4');
