@@ -2,6 +2,16 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Course line in the report, 13 December 2026 (rank 4, [#57](https://github.com/strikeadeal/neutrochess/pull/57))
+
+**Browser checks.** The original Finding 4 failed on b8cbbd7 in WebKit. The Margit game showed “Opening: Nimzo-Indian Defence”. The regression now checks the exact Queen’s Gambit Declined line, the course action, accessible name, 28 px layout and destination. Chromium and WebKit also passed the Italian match, opposite-side guidance and no-match cases. [WebKit before and after](review/2026-12-play/fixes/4/) at 393×852 with 59/34 insets and scale 2 show default text and the scrolled report at 28 px.
+
+**Approximate timing.** Playwright WebKit 2359 on two CPUs (`taskset -c 0,1`), production builds, the same 14 plies against Margit. Measure click timestamp through the handler for Options → Game report and the first tap on the course link, excluding presentation. An initial 12 taps per path gave medians within 1 ms. Repeated in blocks of 15 in order main, PR, PR, main. Across 30 taps per path per build, median report time was 24 → 21.5 ms and course time 23 → 21.5 ms. Worst times were 106 → 28 and 33 → 26 ms respectively. Runner variation limits the comparison. This is not calibrated A16 timing.
+
+**On the installed iPhone 14 Pro**
+
+- [ ] At your largest text size, check the line and course read distinctly, VoiceOver names both, and Start review remains reachable. Tap the link to open the named course.
+
 ## Post-game check, 13 December 2026 (rank 3, [#56](https://github.com/strikeadeal/neutrochess/pull/56))
 
 **Browser checks.** On b73a20f the new WebKit regression heard only “Try again” while its comparison was held at the worker boundary. Check the visible reason, accessible name, original button when enabled and the comparison order. The history cases cover relaunch without another engine request, Undo, adopting a changed line with the same id, Play here and the previous release reading a finished check. [WebKit screenshots](review/2026-12-play/fixes/3/) show progress, the pending missed chance and the confirmed move at 393×852, simulated 59/34 insets, scale 2.

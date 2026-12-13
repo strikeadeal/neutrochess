@@ -320,19 +320,50 @@ test('Play here from the end of a line: a game against Home\'s opponent, not rec
   await expect(page.locator('#over-stats')).toContainText('From a set position, not recorded');
 });
 
-test('the game report names a game\'s opening when a course has it, and opens that course', async ({ page }) => {
+test('Finding 4: the game report names the line you played, not the course as your opening', async ({ page }) => {
+  // Seeded (the moves of a game played against Margit in this review, then resigned): a Queen's Gambit Declined that
+  // never had …Bb4. The review's course link matches the Nimzo-Indian course's "3.Nf3: a Queen's Gambit Declined" line.
+  const moves = 'd2d4 d7d5 g1f3 g8f6 c2c4 e7e6 b1c3 f8e7 c1g5 e8g8 e2e3 h7h6 g5h4 b8d7'.split(' ');
+  await seed(page, savedGame({ opp: 'margit', color: 'b', chose: 'b', moves, result: { result: '1-0', reason: 'resign' }, endedAt: Date.now() }));
+  await page.goto('./');
+  await page.click('#continue-game');
+  await page.click('#show-result');
+  await page.click('#over-review');
+  await expect(page.locator('#report-course')).toBeVisible({ timeout: 30000 });
+  await expect(page.locator('#report-course-name')).toHaveText('3.Nf3: a Queen’s Gambit Declined');
+  await expect(page.locator('#report-course-sub')).toHaveText('Open the Nimzo-Indian Defence course');
+  await expect(page.locator('#report-course')).toHaveAccessibleName('Course line: 3.Nf3: a Queen’s Gambit Declined. Open the Nimzo-Indian Defence course.');
+  await page.evaluate(() => { document.documentElement.style.fontSize = '28px'; });
+  await page.locator('#report-course').scrollIntoViewIfNeeded();
+  await noClipping(page, '#sheet-report');
+  await page.tap('#report-course');
+  await expect(page.locator('#courses-title')).toHaveText('Nimzo-Indian Defence');
+});
+
+test('the report names the matched Italian line and opens its course', async ({ page }) => {
   const moves = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'g8f6', 'd2d3', 'f8c5', 'e1g1', 'd7d6', 'c2c3', 'a7a6'];
   await seed(page, savedGame({ moves, color: 'w', result: { result: '1-0', reason: 'resign' }, endedAt: 1 }), settings({ mode: 'solo' }));
   await page.goto('./');
   await page.click('#continue-game');
   await page.click('#btn-options'); await page.click('#opt-report');
   await expect(page.locator('#report-course')).toBeVisible();
-  await expect(page.locator('#report-course-name')).toHaveText('Opening: Italian Game');
-  await expect(page.locator('#report-course-sub')).toHaveText('Open the course');
+  await expect(page.locator('#report-course-name')).toHaveText('Two Knights: 4.d3');
+  await expect(page.locator('#report-course-sub')).toHaveText('Open the Italian Game course');
   await page.click('#report-course');
   await expect(page.locator('#courses')).toHaveClass(/open/);
   await expect(page.locator('#courses-title')).toHaveText('Italian Game');
   await expect(page.locator('#courses [data-back]')).toHaveAttribute('aria-label', 'Back to game');
+});
+
+test('the report says which side the course teaches when you played the other side', async ({ page }) => {
+  await seed(page, savedGame({ color: 'b', moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'g8f6'],
+    result: { result: '1-0', reason: 'resign' }, endedAt: 1 }));
+  await page.goto('./');
+  await page.click('#continue-game');
+  await page.click('#btn-options');
+  await page.click('#opt-report');
+  await expect(page.locator('#report-course-sub')).toHaveText('Open the Italian Game course (for White)');
+  await expect(page.locator('#report-course')).toHaveAccessibleName(/Italian Game course \(for White\)/);
 });
 
 test('a game that leaves the courses, or starts from a set position, gets no link', async ({ page }) => {

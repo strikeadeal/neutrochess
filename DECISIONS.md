@@ -231,6 +231,10 @@ A clean solve adds a streak and a win; the nudge alone counts as half and holds 
 
 **More material and saved progress.** New lines go after existing ones and keep their ids. A previously finished course keeps that achievement and shows its new work. Each row gives its own due count first and displays a check when nothing is due. Dates are unnecessary because the state comes from the learner's lines. The game report links only opening matches from a normal start, taking the deepest matching position within the opening, including transpositions, with a tie in favour of the player's side. Putting the link on every book move would repeat it in a bubble that isn't a control. The course screen names the scope of its pinned action. A course end can start an unrecorded game with Play here.
 
+**Plan for the report link (13 December, rank 4).** Reproduce the Margit transposition. Check which line the existing matcher returns. Use its title and name the course separately in both the visible text and the accessible name. Keep the course destination and the indication of whose side it teaches. Verify the link, large text, and the first tap after opening the report.
+
+**Report link decision.** The Margit game reached the position in “3.Nf3: a Queen’s Gambit Declined” by playing Nf3 on move two. The old label discarded the matched line id and called the whole game a Nimzo-Indian. Use the original line title so the player can find it in the course. VoiceOver introduces it as “Course line”. A visible prefix wrapped the title and pushed the link below the fold on the target phone. The action underneath names the course and still gives its side for two players or a player on the other side. The accessible name includes both. Keep the existing position match, side preference and course destination. No opening classifier, new book data or special case for one transposition.
+
 <a id="review"></a>
 
 ## Review, feedback and trying again

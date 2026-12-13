@@ -491,13 +491,18 @@ function fillReport() {
       : 'Accuracy is how close each side\'s moves came to the engine\'s, out of 100.';
   $('report-rows').innerHTML = `<tr class="acc"><th scope="row">Accuracy</th><td>${done ? pct(acc[me]).replace('%', '') : '…'}</td><td>${done ? pct(acc[me ^ 1]).replace('%', '') : '…'}</td></tr>`
     + CATEGORIES.map((k) => `<tr><th scope="row">${kicon(k)}${KIND[k][0]}</th><td>${count(k, me)}</td><td>${count(k, me ^ 1)}</td></tr>`).join('');
-  // The game's opening, when a course has it (§32): the deepest position of the first 30 plies that's on a course line.
-  const f = game.fen === START_FEN ? findCourse(game.moves, 30, duo() ? null : game.color) : null, c = f && courseById(f.course), rc = $('report-course');
-  rc.hidden = !c;
-  if (!c) return;
-  const sub = !duo() && game.color === c.side ? 'Open the course' : `Open the course (it teaches ${sideName(c)}’s side)`;
-  $('report-course-name').textContent = `Opening: ${c.name}`; $('report-course-sub').textContent = sub;
-  rc.dataset.course = c.id; rc.setAttribute('aria-label', `Opening: ${c.name}. ${sub}.`);
+  // Transpositions can reach a line taught in a course named for a different opening.
+  const match = game.fen === START_FEN && findCourse(game.moves, 30, duo() ? null : game.color);
+  const c = match && courseById(match.course), line = c && lineById(c, match.line);
+  const link = $('report-course');
+  link.hidden = !line;
+  if (!line) return;
+  const side = duo() || game.color !== c.side ? ` (for ${sideName(c)})` : '';
+  const action = `Open the ${c.name} course${side}`;
+  $('report-course-name').textContent = line.name;
+  $('report-course-sub').textContent = action;
+  link.dataset.course = c.id;
+  link.setAttribute('aria-label', `Course line: ${line.name}. ${action}.`);
 }
 function startReview() { // your first key moment, else the game's first, else the first move
   closeSheet(false);
