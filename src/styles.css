@@ -223,6 +223,9 @@ svg { display: block; }
 .action svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .action:active:not(:disabled) { color: var(--text); background: rgba(255, 255, 255, 0.05); }
 .action:disabled { opacity: 0.35; }
+#btn-try:has(#try-check:not([hidden])) { opacity: 1; }
+#btn-try:has(#try-check:not([hidden])) svg { display: none; }
+#try-check { color: var(--accent); font-size: 11px; }
 .action[aria-pressed="true"] { color: var(--accent); }
 .action.busy svg { animation: pulse var(--busy) infinite alternate; }
 .badge { position: absolute; top: 10px; left: calc(50% + 10px); width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }

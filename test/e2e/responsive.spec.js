@@ -714,7 +714,7 @@ test('See the board and Result answer at once, during post-game analysis (thrott
   expect(m.maxGap).toBeLessThan(GAP_BUDGET);
 });
 
-// DECISIONS §28: Try again. Its checks run in the coach's worker after the review, and an attempt is judged in the engine's;
+// DECISIONS §28: Try again. The first check can overlap scoring. An attempt gets the opponent worker to itself.
 // meanwhile taps answer at once, and the attempt's own tap is handled without a long task.
 test('Try again: the checks and an attempt\'s judging never block taps (throttled CPU)', async ({ page, browserName }) => {
   await page.addInitScript(probe);

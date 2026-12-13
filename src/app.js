@@ -252,7 +252,14 @@ let trying = null; // Try again (§28): { k, pos, best, played, bestSan, playedS
 const analysisOf = () => (analysis && game && analysis.gid === game.id ? analysis : null);
 const reviewOf = () => (game && game.result ? analysisOf() : null);
 const reviewDone = (a = reviewOf()) => !!a && a.evals.length > game.moves.length;
-function stopAnalysis() { if (analysis) { analysis.busy = false; analysis.epoch++; } coach.cancel(); }
+function stopAnalysis() {
+  if (analysis) {
+    if (analysis.early) engine.cancel();
+    analysis.early = analysis.busy = false;
+    analysis.epoch++;
+  }
+  coach.cancel();
+}
 function trimAnalysis() { // after undo: the scores for positions that no longer exist
   const a = analysisOf(), n = game.moves.length;
   stopAnalysis();
@@ -290,7 +297,8 @@ function analyse() {
   const a = analysisOf() || (analysis = { gid: game.id, evals: [], best: [], better: [], second: [], book: [], info: [], busy: false, epoch: 0, fails: 0, checked: {} });
   const i = a.evals.length, n = game.moves.length;
   if (a.busy || a.fails > 2) return; // running, or given up
-  if (i > n) { verify(a); return; } // up to date
+  if (game.result) verify(a);
+  if (i > n) return; // up to date
   // On resume or fast play, check the board first, then consume that answer in order.
   const jump = barGame() && !game.result && i < n && !a.ahead?.has(n);
   const target = jump ? n : i;
@@ -334,18 +342,30 @@ function analyse() {
       setTimeout(analyse, 1000);
     });
 }
-// Try again (DECISIONS §28): once the review is done, each of your Mistakes, Blunders and Missed chances is scored again,
-// the move played and the engine's, each by a search of its own at the puzzles' budget (§22's judge). Try again is offered
-// where the mistake stands (a.checked[k]: { best, sb }, or null where it doesn't).
+// The first confirmed retry should not wait for the last score. After play the opponent worker
+// is free until a retry is offered. Keep the coach's sequential scoring pass independent.
 const ERRORS = ['mistake', 'miss', 'blunder'];
+const ownMove = k => duo() || moverAt(k - 1) === playerSide();
+const candidate = (a, k) => a.best[k - 1] && ownMove(k) && ERRORS.includes(markAt(k)?.kind);
 function verify(a) {
-  if (!game.result || readOnly) return;
-  const k = 1 + sans.findIndex((_, j) => !(j + 1 in a.checked) && a.best[j] && (duo() || moverAt(j) === playerSide()) && ERRORS.includes(markAt(j + 1)?.kind));
-  if (!k) { keepScores(a); return; }
-  const best = a.best[k - 1], epoch = a.epoch, live = () => analysis === a && a.epoch === epoch;
-  const done = (s) => { if (!live()) return; a.busy = false; a.checked[k] = s && confirmed(s[0], s[1]) ? { best, sb: s[1] } : null; renderButtons(); analyse(); };
-  a.busy = true;
-  coach.search({ game: a.gid + ':review', fen: game.fen, moves: game.moves.slice(0, k - 1), opts: { judge: [game.moves[k - 1], best] } }, 10000)
+  if (a.early || a.kept) return;
+  const early = !reviewDone(a);
+  if (early && (engine.pending || Object.values(a.checked).some(Boolean))) return;
+  const k = 1 + sans.findIndex((_, j) => !(j + 1 in a.checked) && candidate(a, j + 1));
+  if (!k) { if (!early) keepScores(a); return; }
+  const best = a.best[k - 1], epoch = a.epoch;
+  const done = (s) => {
+    if (analysis !== a || a.epoch !== epoch) return;
+    if (early) a.early = false;
+    else a.busy = false;
+    a.checked[k] = s && confirmed(s[0], s[1]) ? { best, sb: s[1] } : null;
+    renderButtons();
+    analyse();
+  };
+  if (early) a.early = true;
+  else a.busy = true;
+  const worker = early ? engine : coach;
+  worker.search({ game: a.gid + ':review', fen: game.fen, moves: game.moves.slice(0, k - 1), opts: { judge: [game.moves[k - 1], best] } }, 10000)
     .then((r) => done(r.scores), () => done(null));
 }
 const retryAt = (ply) => (!trying && ply && reviewOf()?.checked[ply]) || null;
@@ -428,8 +448,13 @@ function renderFeedback() {
 function showMark(ply) {
   const b = $('moves').querySelector(`[data-ply="${ply}"]`);
   if (b) { b.innerHTML = sanHtml(ply); b.setAttribute('aria-label', plyText(ply)); } // in place: keeps focus and scroll
-  renderButtons(); renderStatus();
-  if (shownPly() === ply) renderArrow();
+  // A score elsewhere on a finished line changes only the move list and key-moment shortcut.
+  if (game.result && shownPly() !== ply) {
+    if (KEY.includes(markAt(ply)?.kind)) $('next-mark').hidden = false;
+  } else {
+    renderButtons(); renderStatus();
+    if (shownPly() === ply) renderArrow();
+  }
   if (ply === ratePly && !game.result && markAt(ply)) { ratePly = 0; announce(plyText(ply)); }
   if (sheetOpen === 'sheet-over') fillMarks();
   if (sheetOpen === 'sheet-report') fillReport();
@@ -439,7 +464,11 @@ const pct = (x) => (x == null ? '–' : `${x.toFixed(1)}%`);
 function fillMarks() {
   const a = reviewOf();
   if (readOnly || (a && a.fails > 2)) { $('over-marks').textContent = ''; return; }
-  if (!reviewDone(a)) { $('over-marks').textContent = 'Checking the game for key moments…'; return; }
+  if (!reviewDone(a)) {
+    const percent = Math.floor(100 * (a?.evals.length ?? 0) / (sans.length + 1));
+    $('over-marks').textContent = `Checking the game for key moments… ${percent}%`;
+    return;
+  }
   const acc = accuracies();
   $('over-marks').textContent = duo() ? `Accuracy: ${nameOf(WHITE)} ${pct(acc[WHITE])}, ${nameOf(BLACK)} ${pct(acc[BLACK])}.`
     : `Accuracy: you ${pct(acc[playerSide()])}, ${opp().name} ${pct(acc[playerSide() ^ 1])}.`;
@@ -1724,7 +1753,13 @@ function renderButtons() {
   // Story (§24): club rules, so no Hint or Undo at all (a button that never works would be a dead one).
   $('btn-undo').hidden = ls || story() || past() || planning; $('btn-next').hidden = !ls || planning; $('btn-erase').hidden = !planning;
   $('btn-hint').hidden = story() || (cz ? C.done : !pz && !!game?.result); $('btn-try').hidden = ls || !game?.result; // after the game, Try again takes Hint's place (§28)
-  $('btn-try').disabled = !trying && !retryAt(viewPly);
+  const retry = $('btn-try'), a = reviewOf();
+  retry.disabled = !trying && !retryAt(viewPly);
+  const checking = !trying && viewPly && a && a.fails <= 2 && !(viewPly in a.checked) && ownMove(viewPly)
+    && (viewPly >= a.evals.length || candidate(a, viewPly));
+  $('try-check').hidden = !checking;
+  if (checking) retry.setAttribute('aria-label', 'Try again, checking this move');
+  else retry.removeAttribute('aria-label');
   $('btn-resign').disabled = !live || !!game.result;
   $('btn-solution').disabled = !live || !pz || viewPly !== null;
   $('btn-retry').disabled = !live;

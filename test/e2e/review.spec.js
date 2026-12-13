@@ -36,7 +36,7 @@ test(`after the game: every move gets a category, the report shows accuracy, key
   await waitState(page, 'player');
   await move(page, 'a3', 'c4');
   await expect(page.locator('#sheet-over')).toHaveClass(/open/, { timeout: 10000 });
-  await expect(page.locator('#over-marks')).toHaveText('Checking the game for key moments…');
+  await expect(page.locator('#over-marks')).toHaveText(/^Checking the game for key moments… [1-9]\d?%$/);
   const t0 = Date.now();
   await expect(page.locator('#over-marks')).toHaveText(/^Accuracy: you \d+\.\d%, Dr\. Ofori \d+\.\d%\.$/, { timeout: 90000 });
   console.log(`[${browserName}] analysed ${G3.length + 1} positions in ${((Date.now() - t0) / 1000).toFixed(1)} s (from the result card opening)`);
