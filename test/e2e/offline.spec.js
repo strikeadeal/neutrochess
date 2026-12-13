@@ -1,7 +1,10 @@
 // Offline launch and the update flow, against the real service worker.
 import { test as base, expect } from '@playwright/test';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { seed, savedGame, duoGame, move, waitState, moves, stored } from './helpers.js';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execSync, spawn } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { seed, savedGame, duoGame, sq, move, waitState, moves, stored } from './helpers.js';
 import { Position } from '../../src/chess.js';
 
 // All update scenarios run against the built site, one worker at a time. Each staged
@@ -245,4 +248,120 @@ test('an update never interrupts a puzzle in progress; it installs on Next, stra
   expect(next.pz.id).not.toBe('Pkr3J');
   expect((await page.evaluate(() => window.__nc.puzzle())).id).toBe(next.pz.id);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('neutrochess:v1:puzzles')).data.att.Pkr3J[1])).toBe(0);
+});
+
+const workers = page => page.evaluate(async () => {
+  const reg = await navigator.serviceWorker.getRegistration('/neutrochess/');
+  return [reg.active?.state, reg.waiting?.state ?? null, (await caches.keys()).sort()];
+});
+
+// WebKit can leave the reloading document's worker object at "activating".
+// Read the registration from a fresh same-origin document outside the app scope.
+async function activated(page, target) {
+  const observer = await page.context().newPage();
+  try {
+    await observer.goto(new URL('/observer', page.url()).href);
+    await expect.poll(() => workers(observer)).toEqual(['activated', null, ['neutrochess-' + target]]);
+  } finally {
+    await observer.close();
+  }
+}
+
+test('Finding 6: neither Home nor a manual restart can reload a sibling Story plan', async ({ page, context, browserName, stageRelease }) => {
+  const story = await context.newPage();
+  await story.goto('./');
+  let navigations = 0;
+  story.on('framenavigated', () => navigations++);
+  await controlled(story);
+  await page.goto('./');
+  await controlled(page);
+  await expect(page.locator('#home')).toHaveClass(/open/);
+  const first = await version(page), next = 'feedc0de99';
+  await page.evaluate(() => {
+    window.blocked = [];
+    navigator.serviceWorker.addEventListener('message', e => {
+      if (e.data?.type === 'UPDATE_BLOCKED') window.blocked.push(e.data.manual);
+    });
+  });
+  await story.click('#tab-story');
+  await story.click('#play');
+  await story.click('#beat-skip');
+  await story.click('#beat-next');
+  await waitState(story, 'player');
+  await move(story, 'e2', 'e4');
+  await waitState(story, 'player');
+  await story.click('#btn-plan');
+  await sq(story, 'd4').click();
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('neutrochess:v1:story-game')).data);
+  const position = await saved();
+  expect(position.moves).toHaveLength(2);
+  // A frozen tab cannot answer messages. It must still prevent activation.
+  const session = browserName === 'chromium' ? await context.newCDPSession(story) : null;
+  await session?.send('Page.setWebLifecycleState', { state: 'frozen' });
+  await stageRelease(first, next);
+  await expect.poll(() => page.evaluate(() => window.blocked), { timeout: 15000 }).toContain(false);
+  await page.click('#go-settings');
+  await page.click('#opt-update');
+  await expect(page.locator('#toast.show')).toContainText('Close other NeutroChess tabs');
+  expect(await workers(page)).toEqual(['activated', 'installed', [first, next].sort().map(v => 'neutrochess-' + v)]);
+  await session?.send('Page.setWebLifecycleState', { state: 'active' });
+  expect(navigations).toBe(0);
+  await expect(story.locator('#btn-plan')).toHaveAttribute('aria-pressed', 'true');
+  await expect(sq(story, 'd4')).toHaveAttribute('aria-label', /marked/);
+  expect(await saved()).toEqual(position);
+
+  // Once the busy client leaves, returning to the idle one can finish activation.
+  await story.close();
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(page.locator('#about-version')).toHaveText(next, { timeout: 15000 });
+  await activated(page, next);
+  expect(await saved()).toEqual(position);
+});
+
+test('a live game upgrades from #58, then the next release can replace this worker', async ({ page, context, browserName }) => {
+  const dir = mkdtempSync(join(tmpdir(), 'nc-upgrade-'));
+  const url = 'http://localhost:4189/neutrochess/';
+  const game = savedGame({ moves: ['e2e4', 'e7e5'] });
+  let server;
+  try {
+    execSync(`git archive 801566d src tools | tar -x -C ${dir}`);
+    execSync(`node ${join(dir, 'tools/build.mjs')}`);
+    server = spawn(process.execPath, [join(dir, 'tools/serve.mjs'), '4189'], { stdio: 'ignore' });
+    await expect.poll(() => fetch(url).then(r => r.ok, () => false)).toBe(true);
+    await seed(page, game);
+    await page.goto(url);
+    await controlled(page);
+    const old = await version(page);
+    const expected = (await stored(page)).data;
+    const site = join(dir, 'dist');
+    cpSync('dist', site, { recursive: true });
+    const current = /const VERSION = '([^']+)'/.exec(readFileSync(join(site, 'app.js'), 'utf8'))[1];
+    expect(current).not.toBe(old);
+    for (const target of [current, 'next000006']) {
+      if (target !== current) {
+        for (const name of ['app.js', 'sw.js']) {
+          const path = join(site, name);
+          writeFileSync(path, readFileSync(path, 'utf8').replaceAll(current, target));
+        }
+      }
+      await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+      await page.click('#btn-options');
+      await expect(page.locator('#opt-update')).toBeVisible({ timeout: 15000 });
+      expect((await workers(page))[1]).toBe('installed');
+      await page.click('#opt-update');
+      await expect(page.locator('#about-version')).toHaveText(target, { timeout: 15000 });
+      await waitState(page, 'player');
+      await activated(page, target);
+      expect((await stored(page)).data).toEqual(expected);
+    }
+    if (browserName === 'chromium') {
+      await context.setOffline(true);
+      await page.reload();
+      await waitState(page, 'player');
+      expect(await moves(page)).toEqual(['e4', 'e5']);
+    }
+  } finally {
+    server?.kill();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

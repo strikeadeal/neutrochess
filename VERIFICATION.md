@@ -2,6 +2,25 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Updates across windows, 13 December 2026 (rank 6, [#59](https://github.com/strikeadeal/neutrochess/pull/59))
+
+**Browser checks.** The original Finding 6 reloaded Story on 801566d in Chromium and WebKit. Both kept the same document after the fix. The regression uses two controlled pages at the Pages subpath, the real worker and a release staged by Home. Chromium freezes Story before the update and thaws it after the manual request. WebKit leaves both pages open.
+
+| Stage | Worker and cache | Story |
+|---|---|---|
+| Before, Home finds feedc0de99 | fb67031ade replaced, only the new cache remains | 1 navigation after launch, 2 plies, Plan gone |
+| After, Home finds feedc0de99 and taps Update ready | 9faeaa28ce active, successor installed and waiting, both caches present | 0 navigations, same saved game, 2 plies and d4 marked |
+| Story closes, Home returns to foreground | feedc0de99 activated, no waiting worker, only its cache remains | Saved position unchanged |
+
+The separate upgrade test builds 801566d, installs this release, then stages a successor with a new version stamp. Both manual restarts preserve the full saved 1. e4 e5 game. A fresh same-origin page reads the final registration because WebKit can leave the reloaded document’s worker object reporting “activating”. Chromium also reopens the final position offline. Playwright WebKit cannot emulate offline reload. Existing cases cover first launch, Story cards, live puzzles, finished games at Home and explicit restart.
+
+[WebKit screenshots](review/2026-12-play/fixes/6/) at 393×852 with 59/34 insets and scale 2 show Story and the sibling that started at Home. Before the fix both reopened on the board. Afterward Settings explains why the restart waits. With Linux WebKit restricted to two CPUs, the first h2 tap after the update request took 2 ms before and 1 ms after, from pointer timestamp to document handler. Median over 12 taps was 1 ms both times. This is a scheduling proxy, with no A16 calibration or physical ProMotion measurement.
+
+**On the installed iPhone 14 Pro**
+- During a real Pages update mid-game, check for no automatic reload. Options should show Update ready and an explicit restart should resume the position.
+- Open a site link from Notes or Messages. Does it open separate Safari storage or a second copy of the app?
+- In two Safari tabs sharing storage, leave Story with d4 marked and return to Home in the other. Check the plan after backgrounding. Close the other tab and confirm a restart still works offline once the update is ready.
+
 ## Stale tabs, 13 December 2026 (rank 5, [#58](https://github.com/strikeadeal/neutrochess/pull/58))
 
 **Browser checks.** Both Finding 5 reproductions failed on d1220f1 in Chromium and WebKit. Both passed after the fix. The regressions also cover a suspended tab missing storage events, a rejected Undo after another finish of the same game, and a real Stockfish reply held until a different position at the same ply took its place. The previous release d1220f1 and b73a20f both opened the updated live game with a hint and takeback, reopened a completed check without another search and preserved the raw recent-games key.
