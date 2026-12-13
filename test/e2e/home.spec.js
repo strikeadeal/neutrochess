@@ -88,9 +88,10 @@ test('first launch: Home says what you can do, settings and records work before 
   // Records, before any game.
   await page.click('#go-records');
   await expect(page.locator('#records-body')).toContainText('No games finished yet.');
-  await expect(page.locator('#records section:first-child tbody tr')).toHaveCount(11); // against the computer: the eleven
-  await expect(page.locator('#records section:nth-child(2) tbody tr')).toHaveCount(2); // Story (§24): the captain and the champion
-  await expect(page.locator('#records section:nth-child(2) .note')).toHaveText('Not started yet. Open Story on Home to begin.');
+  await expect(page.locator('#records section:first-child')).toContainText('Recent gamesYour finished games show here, to review again.'); // DECISIONS.md#history
+  await expect(page.locator('#records [aria-labelledby="rec-solo"] tbody tr')).toHaveCount(11); // against the computer: the eleven
+  await expect(page.locator('#records [aria-labelledby="rec-story"] tbody tr')).toHaveCount(2); // Story (§24): the captain and the champion
+  await expect(page.locator('#records [aria-labelledby="rec-story"] .note')).toHaveText('Not started yet. Open Story on Home to begin.');
   await expect(page.locator('#records-body .pz-big b')).toHaveText('1,200?');
   await expect(page.locator('#records-body')).toContainText('Games between two named players show here.');
   await page.keyboard.press('Escape'); // Escape is back, too

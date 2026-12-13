@@ -78,7 +78,7 @@ for (const [id, name, rating, level] of [['femi', 'Femi', 1200, '5a'], ['margit'
     await expect(page.locator('#plate-rec')).toHaveText('Your record: 1 loss');
     await page.click('#tab-home');
     await page.click('#go-records');
-    const row = page.locator('#records section:first-child tbody tr', { hasText: name });
+    const row = page.locator('#records [aria-labelledby="rec-solo"] tbody tr', { hasText: name });
     await expect(row.locator('th small')).toHaveText(`Rated ${rating}`);
     await expect(row.locator('td')).toHaveText(['0', '0', '1']);
   });
