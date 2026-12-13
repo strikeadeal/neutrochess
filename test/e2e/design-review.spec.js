@@ -1,7 +1,7 @@
 // The design review (Design Review.md, DECISIONS §38): each action says what it does before you tap it. Its "checks
 // for a revision" are the first three tests; the rest are its other findings.
 import { test, expect } from '@playwright/test';
-import { seed, savedGame, duoGame, waitState } from './helpers.js';
+import { seed, savedGame, duoGame, waitState, move, START } from './helpers.js';
 import { COURSES } from '../../src/course.js';
 import { RUNGS } from '../../src/story.js';
 
@@ -60,6 +60,57 @@ test('a two-player game in progress: Home\'s button continues it, named by the p
   await onBoard(page);
   expect(await stored(page)).toMatchObject({ mode: 'duo', moves: ['e2e4'] });
 });
+
+// REVIEW.md 2026-12 design rank 2: an untouched board is a first move to make, not a save; New game shows its set-up.
+test('Home before move one: the featured board invites the first move with its seat and turn, and never says Continue', async ({ page }) => {
+  const feature = page.locator('#home-feature #continue-game'), meta = feature.locator('.rc-meta'), title = feature.locator('.rc-title');
+  const P = { id: 'Pkr3J', fen: '1r4k1/r4ppp/BR3b2/8/b4NP1/7P/5P2/2R3K1 b - - 0 28', line: ['b8b6', 'c1c8'], rating: 1418, themes: ['mate'] };
+  const busy = { // a Story game and a puzzle in progress beside it, as in IMG_8267.png
+    'neutrochess:v1:story-game': env({ id: 's-pip', mode: 'story', opp: 'pip', color: 'w', chose: 'w', fen: START, moves: ['e2e4', 'e7e5'], result: null, hints: 0, undos: 0, startedAt: 0, endedAt: null }, 3),
+    'neutrochess:v1:puzzle': env({ id: 'pz', mode: 'puzzle', color: 'b', fen: P.fen, moves: [], result: null, hints: 0, undos: 0, startedAt: 0, endedAt: null,
+      pz: { id: P.id, line: P.line, rating: P.rating, themes: P.themes, open: null, daily: null, rated: true, help: 0, failed: false, done: null, shown: false, delta: null, streak: 0, fb: null } }),
+  };
+  await page.route('**/stockfish/**', (r) => r.abort()); // the computer never replies, so Black's board stays untouched
+  await seed(page, savedGame({ opp: 'rosa', color: 'w', moves: [] }), { ...SET({ opp: 'rosa', color: 'w' }), ...busy });
+  await page.goto('./');
+  await waitState(page, 'player');
+  await homeQuietly(page);
+  await expect(title).toHaveText('Play Rosa');
+  await expect(meta).toHaveText('White · Your move');
+  await expect(feature).toHaveAttribute('aria-label', 'Play Rosa. White · Your move.'); // visible and spoken agree
+  await expect(page.locator('#home')).not.toContainText('Not started · Your move');
+  await expect(page.locator('#next-game .rc-title')).toHaveText('New game vs Rosa');
+  await expect(page.locator('#next-game .rc-sub')).toHaveText('White · Feedback off'); // what a new game would be
+  await expect(page.locator('#continue-story')).toBeVisible(); await expect(page.locator('#continue-puzzle')).toBeVisible();
+  await feature.click(); // the same route: back to that board
+  await onBoard(page);
+  // A move made: Continue, with the move number.
+  await move(page, 'e2', 'e4');
+  await homeQuietly(page);
+  await expect(title).toHaveText('Continue vs Rosa');
+  await expect(meta).toHaveText('Move 1 · Rosa to move');
+});
+
+for (const [name, game, setup, want] of [
+  ['as Black, with the computer to move', savedGame({ opp: 'rosa', color: 'b', chose: 'b' }), { color: 'b' }, ['Play Rosa', '', 'Black · Rosa to move', 'Black · Feedback off']],
+  ['an imported position', savedGame({ opp: 'rosa', fen: 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', from: { by: 'fen', ply: 0 } }), {}, ['Play Rosa', 'Imported position', 'White · Your move', 'White · Feedback off']],
+  ['a Play here game, before its first new move', savedGame({ opp: 'rosa', moves: ['e2e4', 'e7e5'], from: { by: 'review', ply: 2 } }), {}, ['Play Rosa', 'Set position', 'White · Your move', 'White · Feedback off']],
+  ['two players', duoGame({ players: { w: 'Ada', b: 'Ben' } }), { names: ['Ada', 'Ben'] }, ['Play Ada v Ben', '', 'Ada moves first as White', 'White · Feedback off']],
+]) {
+  test(`Home before move one, ${name}`, async ({ page }) => {
+    await page.route('**/stockfish/**', (r) => r.abort());
+    await seed(page, game, SET({ opp: 'rosa', color: 'w', ...setup }));
+    await page.goto('./');
+    await expect(page.locator('#home')).not.toHaveClass(/open/);
+    await homeQuietly(page);
+    const card = page.locator('#home-feature #continue-game');
+    await expect(card.locator('.rc-title')).toHaveText(want[0]);
+    await expect(card.locator('.rc-kick')).toHaveText(want[1]);
+    await expect(card.locator('.rc-meta')).toHaveText(want[2]);
+    await expect(card).toHaveAttribute('aria-label', `${want[0]}. ${want[1] ? `${want[1]}. ` : ''}${want[2]}.`);
+    await expect(page.locator('#next-game .rc-sub')).toHaveText(want[3]);
+  });
+}
 
 test('today\'s puzzle done and another unfinished: Continue names that puzzle, whatever the next puzzle\'s settings', async ({ page }) => {
   const d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
