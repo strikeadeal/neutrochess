@@ -1,0 +1,37 @@
+import { open, log, shot, URL, wait, text, visible, saved, waitState, tapMove, think, st, playOut, replies, overCard } from './h.mjs';
+log('## Session 5: Neutro as Black (strong), no help; reply times; resign; Play here from an earlier move; Records');
+const { browser, context, page } = await open({ storage: 'tools/review-play/out/state-after-pip.json' });
+await page.goto(URL); await page.waitForSelector('#home.open'); await wait(page, 500);
+await page.tap('#tab-solo'); await wait(page, 300);
+await page.locator('.opp-card', { hasText: 'Neutro' }).tap(); await wait(page, 200);
+log('Neutro plate:', (await text(page, '#opp-plate')).replace(/\n+/g, ' / '));
+await page.locator('#color-pick button', { hasText: 'Black' }).tap();
+// the previous game left feedback+eval on; switch both off
+if (await page.isChecked('#home-feedback')) await page.tap('#home-feedback');
+if (await page.isChecked('#home-eval')) await page.locator('#home-eval').tap();
+log('play:', (await text(page, '#play')).replace(/\n/g, ' / '));
+const tStart = Date.now();
+await page.tap('#play');
+log('confirm sheet?', await page.locator('.sheet.open').evaluateAll((e) => e.map((x) => x.id)));
+await waitState(page, ['player'], 60000);
+log('Neutro first move (book) landed after', Date.now() - tStart, 'ms');
+replies.length = 0;
+await playOut(page, { level: 7, limit: 16 });
+log('Neutro replies (ms) over 16 moves:', replies.join(','));
+await shot(page, '42-neutro-midgame');
+await page.tap('#btn-resign'); await wait(page, 500);
+log('resign sheet:', (await text(page, '#sheet-resign')).replace(/\n+/g, ' / '));
+await page.tap('#resign-confirm');
+log('card:', await overCard(page));
+await shot(page, '43-neutro-resigned');
+// step back 6 plies in the move list and Play here
+await page.tap('#over-new').catch(() => {});
+await wait(page, 600);
+log('after New opponent: home open', await page.locator('#home.open').count(), 'tab', await page.locator('[role=tab][aria-selected=true]').first().innerText());
+await page.tap('#go-records').catch(async () => { await page.tap('#tab-home'); await wait(page, 300); await page.tap('#go-records'); });
+await wait(page, 600);
+log('Records:', (await text(page, '#records-body')).replace(/\n+/g, ' | ').slice(0, 500));
+await shot(page, '44-records');
+await context.storageState({ path: 'tools/review-play/out/state-after-neutro.json' });
+await browser.close();
+process.exit(0);

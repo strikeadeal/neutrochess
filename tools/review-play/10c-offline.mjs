@@ -1,0 +1,32 @@
+import { webkit } from '@playwright/test';
+import { execSync, spawn } from 'node:child_process';
+import { sq, log, shot, wait, text, think, tapMove } from './h.mjs';
+const url = 'http://localhost:4291/neutrochess/?debugsafe=59,34';
+log('## Session 10c: offline: install online, then the server is killed (WebKit cannot reload under setOffline), relaunch and play');
+const browser = await webkit.launch();
+const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+let p = await ctx.newPage();
+await p.goto(url); await p.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 20000 });
+await p.waitForTimeout(4000);
+log('caches', JSON.stringify(await p.evaluate(() => caches.keys())));
+try { execSync('pkill -f "serve.mjs 4291"'); } catch {}
+await p.close(); p = await ctx.newPage();
+const t0 = Date.now();
+await p.goto(url); await p.waitForSelector('#home.open', { timeout: 20000 });
+log('relaunch with the server down: Home in', Date.now() - t0, 'ms');
+await p.tap('#tab-solo'); await p.tap('#play'); await p.waitForFunction(() => document.body.dataset.state === 'player', null, { timeout: 20000 });
+await p.tap(sq('e2')); await p.tap(sq('e4'));
+const ok = await p.waitForFunction(() => JSON.parse(localStorage.getItem('neutrochess:v1:game')).data.moves.length === 2, null, { timeout: 30000 }).then(() => true).catch(() => false);
+log('offline: computer replied?', ok);
+await p.tap('#btn-hint'); await p.waitForTimeout(2500); log('offline hint arrow drawn?', await p.locator('#arrows *').count() > 0);
+await p.tap('#btn-options'); await p.waitForTimeout(400); await p.tap('#opt-home'); await p.waitForTimeout(500);
+await p.tap('#tab-puzzle'); await p.tap('#play'); await p.waitForTimeout(2500);
+const pz = await p.evaluate(() => window.__nc.puzzle());
+log('offline puzzle loaded?', !!pz, pz && pz.id);
+if (pz) { await p.waitForFunction(() => document.body.dataset.state === 'player', null, { timeout: 20000 }); const q = await p.evaluate(() => window.__nc.puzzle()); const bad = await think(q.fen, q.moves, 1); await tapMove(p, bad); await p.waitForTimeout(2500); log('offline puzzle verdict:', (await text(p, '#feedback')).replace(/\n/g, ' ')); }
+await shot(p, '94-offline-puzzle-verdict');
+await p.tap('#btn-options'); await p.waitForTimeout(400); await p.tap('#opt-home'); await p.waitForTimeout(500);
+await p.tap('#tab-courses'); await p.tap('#play'); await p.waitForTimeout(1500);
+log('offline course loaded?', !!(await p.evaluate(() => window.__nc.course())));
+await browser.close();
+spawn(process.execPath, ['tools/serve.mjs', '4291'], { env: { ...process.env, DIST: process.cwd() + '/tools/review-play/out/dist-upd/' }, detached: true, stdio: 'ignore' }).unref();
