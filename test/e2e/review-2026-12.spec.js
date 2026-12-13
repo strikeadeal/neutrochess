@@ -28,7 +28,7 @@ const controlled = (page) => page.waitForFunction(() => navigator.serviceWorker.
 const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('neutrochess:v1:game')).data);
 const atPly = (page, n) => page.waitForFunction((n) => JSON.parse(localStorage.getItem('neutrochess:v1:game'))?.data.moves.length === n && document.body.dataset.state === 'player', n, { timeout: 30000 });
 
-test('Finding 6 (N1): a second tab leaving keeps a hint the first tab counted', async ({ context }) => {
+test('Finding 5 (N1): a second tab leaving keeps a hint the first tab counted', async ({ context }) => {
   const A = await context.newPage(), B = await context.newPage();
   await A.goto('./');
   await startGame(A);
@@ -42,7 +42,7 @@ test('Finding 6 (N1): a second tab leaving keeps a hint the first tab counted', 
   expect((await stored(A)).hints, 'the hint A counted is still counted').toBe(1);
 });
 
-test('Finding 6 (N1): a stale tab coming back from the background does not replace your moves with its own line', async ({ context }) => {
+test('Finding 5 (N1): a stale tab coming back from the background does not replace your moves with its own line', async ({ context }) => {
   const A = await context.newPage(), B = await context.newPage();
   await A.goto('./');
   await startGame(A);
@@ -61,7 +61,7 @@ test('Finding 6 (N1): a stale tab coming back from the background does not repla
   expect((await stored(A)).moves.join(' '), 'the saved game is still the one A played').toBe(mine);
 });
 
-test('Finding 7 (N2): an idle Home tab activating an update does not reload a live Story game in another tab', async ({ context, stageRelease }) => {
+test('Finding 6 (N2): an idle Home tab activating an update does not reload a live Story game in another tab', async ({ context, stageRelease }) => {
   const A = await context.newPage();
   await A.goto('./'); await controlled(A);
   const B = await context.newPage();
@@ -125,7 +125,7 @@ test('Finding 4: the game report names the line you played, not the course as yo
   await expect(page.locator('#report-course')).toContainText('Queen’s Gambit Declined');
 });
 
-test('Finding 9: Home does not file a finished game under "In progress" for VoiceOver', async ({ page }) => {
+test('Finding 7: Home does not file a finished game under "In progress" for VoiceOver', async ({ page }) => {
   await seed(page, savedGame({ opp: 'pip', moves: ['f2f3', 'e7e5', 'g2g4', 'd8h4'], result: { result: '0-1', reason: 'checkmate' }, endedAt: Date.now() }));
   await page.goto('./');
   await expect(page.locator('#home.open')).toBeVisible();
