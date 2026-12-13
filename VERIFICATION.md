@@ -2,6 +2,27 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Evaluation while waiting and in review, 13 December 2026 (rank 2, [#55](https://github.com/strikeadeal/neutrochess/pull/55))
+
+**Browser checks.** On eb4f980 both new WebKit cases failed. A move produced a gradient with both stops at 0%, and tapping the graph left the bar hidden. The fixes passed both cases and the original Finding 2 from 797714d in Chromium and Playwright WebKit. The tests inspect the computed gradient while waiting, step through Black mating in one and checkmate, and check the board description. A game with no bar setting still reviews without a bar. [Before and after](review/2026-12-play/fixes/2/) show waiting, settled, mate in one and review at 393×852 with 59/34 simulated insets and device scale 2. For the waiting capture only, the Stockfish script request was held until the screenshot.
+
+**Approximate timing.** Linux Playwright WebKit 2359, production builds at the same dimensions and insets, `taskset -c 0,1`. This limits parallelism. WebKit has no calibrated A16 throttle. Used the bar-on path of `tools/evaluation-perf.mjs` for both builds, including the four-ply review. Six Aiko replies after Nf3, sound off and pacing fixed. Times in ms.
+
+| Measure | eb4f980 | #55 |
+|---|---:|---:|
+| Reply median / max | 502 / 515 | 502 / 502 |
+| Frame median / p95 / max over first 350 ms | 16 / 32 / 130 (110 frames) | 16 / 21 / 40 (124 frames) |
+| Slide frame median / p95 / max | 16 / 36 / 104 (50 frames) | 16 / 20 / 40 (61 frames) |
+| First graph tap median / p95 / max, 10 taps | 10 / 25 / 25 | 13 / 20 / 20 |
+| Repeat, 30 taps per build | 12 / 15 / 26 | 12 / 18 / 18 |
+
+The first baseline move run overlapped the end of screenshot collection. Treat the high outlier with caution. Graph taps measure click timestamp through the handler, excluding presentation. Repeated in blocks of 15 in the order PR, main, main, PR. The repeated median matched and the tail varied in both directions. No consistent slowdown appeared. Neither run establishes frame delivery on ProMotion.
+
+**On the installed iPhone 14 Pro**
+
+- [ ] Play ten moves against Margit with Evaluation bar on at 60 and 120 Hz. Check that Checking… reads clearly without a dark flash or a jump in board size. Note how long it lasts on the A16.
+- [ ] Tap the report graph and step both ways. With VoiceOver, check the board gives the selected score once on demand and stays quiet as scores arrive.
+
 ## Recent games, 13 December 2026 ([DECISIONS.md](DECISIONS.md#history))
 
 ### Browser checks
