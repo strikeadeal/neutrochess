@@ -231,6 +231,8 @@ A clean solve adds a streak and a win; the nudge alone counts as half and holds 
 
 **More material and saved progress.** New lines go after existing ones and keep their ids. A previously finished course keeps that achievement and shows its new work. Each row gives its own due count first and displays a check when nothing is due. Dates are unnecessary because the state comes from the learner's lines. The game report links only opening matches from a normal start, taking the deepest matching position within the opening, including transpositions, with a tie in favour of the player's side. Putting the link on every book move would repeat it in a bubble that isn't a control. The course screen names the scope of its pinned action. A course end can start an unrecorded game with Play here.
 
+**Plan for the report link (13 December, rank 4).** Reproduce the Margit transposition. Check which line the existing matcher returns. Use its title and name the course separately in both the visible text and the accessible name. Keep the course destination and the indication of whose side it teaches. Verify the link, large text, and the first tap after opening the report.
+
 <a id="review"></a>
 
 ## Review, feedback and trying again
