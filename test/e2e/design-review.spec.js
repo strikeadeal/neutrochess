@@ -466,3 +466,33 @@ for (const large of [false, true]) {
     await expect(page.locator('#tab-duo .seat-name')).toHaveText('2 players');
   });
 }
+
+// Rank 10 (IMG_8273.png, W51, W65): at rest, no move or move number is cut by the list's edges, and the current move's
+// chip is whole. Walking back through a long game puts the cut at every offset.
+const edges = (page) => page.evaluate(() => {
+  const ol = document.getElementById('moves'), b = ol.getBoundingClientRect(), x = (r, at) => r.left < at - 0.5 && r.right > at + 0.5;
+  const shown = [...ol.querySelectorAll('.num, .san')].filter((e) => getComputedStyle(e).opacity !== '0');
+  const cut = shown.filter((e) => { const r = e.getBoundingClientRect(); return x(r, b.left) || x(r, b.right); }).map((e) => e.textContent);
+  const c = ol.querySelector('[aria-current="true"]')?.getBoundingClientRect();
+  return { cut, whole: !c || (c.left >= b.left - 0.5 && c.right <= b.right + 0.5) };
+});
+test('the move list: no token cut at its edges at rest, live or reviewing, and the current move stays whole', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  const moves = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5a4', 'g8f6', 'e1g1', 'f8e7', 'f1e1', 'b7b5', 'a4b3', 'd7d6', 'c2c3', 'e8g8', 'h2h3', 'c6a5', 'b3c2', 'c7c5', 'd2d4', 'd8c7'];
+  await seed(page, savedGame({ opp: 'femi', moves }), SET({ evalBar: true }));
+  await page.goto('./?debugsafe=59,34');
+  await waitState(page, 'player');
+  const states = [];
+  for (let i = 0; i <= moves.length; i++) {
+    if (i) { await page.click('#prev-move'); await page.waitForTimeout(120); }
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    states.push({ i, ...(await edges(page)) });
+  }
+  expect(states.filter((s) => s.cut.length || !s.whole)).toEqual([]);
+  // The player's own scroll shows every token at once; a cut token is never hidden while focused.
+  await page.locator('#moves').evaluate((e) => { e.scrollLeft += 23; });
+  await expect(page.locator('#moves .cut')).toHaveCount(0);
+  await page.keyboard.press('Tab');
+  const hidden = await page.locator('#moves .cut').evaluateAll((els) => els.filter((e) => e.matches(':focus-visible') && getComputedStyle(e).opacity === '0').length);
+  expect(hidden).toBe(0);
+});

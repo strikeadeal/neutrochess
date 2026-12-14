@@ -191,6 +191,7 @@ Deliver one PR with 393×852 WebKit evidence at 59/34 insets and 17/28 px roots.
 | 7 | Fixed | [#68](https://github.com/strikeadeal/neutrochess/pull/68) | Seven phase- or event-specific result lines replaced with in-voice lines true for any result of that kind, including Ofori’s “I’ll take the point. Another game?”. Factual verdict unchanged; a unit test guards the wording. |
 | 8 | Fixed | [#69](https://github.com/strikeadeal/neutrochess/pull/69) | With a puzzle saved, the settings heading reads “For your next puzzle” and the pinned button names the saved puzzle’s goal and side; its rating stays in the spoken name. Daily row and layout unchanged; no second start button. |
 | 9 | Fixed | [#70](https://github.com/strikeadeal/neutrochess/pull/70) | Rows say “Original lines learnt · N new” or “All N lines learnt”, with due only at the right edge; the pinned button’s course is marked “Up next” with a short brass rule; a course opened from a report marks the matched line “From your game” for that visit. Order and destinations unchanged. |
+| 10 | Fixed | [#71](https://github.com/strikeadeal/neutrochess/pull/71) | At rest the move list shows the token cut on its left whole when nothing whole is pushed out; otherwise only cut tokens are hidden until the list moves. A focused token always shows; scrolling, taps and the brass chip unchanged. |
 
 ## Paired capture index
 

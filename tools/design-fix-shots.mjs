@@ -135,6 +135,14 @@ const RANKS = {
     ['101-link', { game: QGD, settings: settings() }, report('Accuracy is', true)],
     ['102-course', { game: QGD, settings: settings() }, async (p) => { await report('Accuracy is', true)(p); await p.click('#report-course'); await wait(p, 700); }],
   ],
+  10: [ // IMG_8273.png and W51: Femi after 4…Bb4, live; W65 a missed chance selected in review; W80 the board flipped
+    ['51-femi', { game: solo({ moves: BB4 }), settings: settings() }, async () => {}],
+    ['65-miss', { game: OFORI, settings: settings() }, async (p) => { await report('Accuracy is')(p); await p.click('#report-start'); await wait(p, 700); await p.click('#moves [data-ply="5"]'); await wait(p, 700); }],
+    ['80-flipped', { game: solo({ moves: BB4 }), settings: settings({ flip: true }) }, async () => {}],
+    // Linux fonts cut the cited positions only inside the 18 px fade; a longer game shows a visible fragment, live and in review.
+    ['long-live', { game: solo({ moves: ofori.slice(0, 22) }), settings: settings() }, async () => {}],
+    ['long-review', { game: solo({ moves: ofori.slice(0, 22) }), settings: settings() }, async (p) => { for (let i = 0; i < 7; i++) { await p.click('#prev-move'); await wait(p, 150); } }],
+  ],
 };
 
 const browser = await webkit.launch();

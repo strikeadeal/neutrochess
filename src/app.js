@@ -1835,7 +1835,29 @@ function renderMoves() {
     const cur = ol.querySelector('[aria-current="true"]');
     if (viewPly === null) ol.scrollLeft = ol.scrollWidth;
     else if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
+    tidyMoves(true);
   });
+}
+// Rank 10: at rest, no token is cut by the list's edges. The one cut on the left is shown whole if nothing already whole
+// (the current move included) is pushed out; any token still cut is hidden (.cut) until the list scrolls. A focused token always shows (styles.css).
+let movesRest = -1, movesIdle = 0;
+function tidyMoves(shift) {
+  const ol = $('moves'), box = ol.getBoundingClientRect(), L = box.left, R = box.right;
+  for (const e of ol.querySelectorAll('.cut')) e.classList.remove('cut');
+  const toks = [...ol.querySelectorAll('.num, .san')], rs = toks.map((e) => e.getBoundingClientRect());
+  const crosses = (r, x) => r.left < x - 0.5 && r.right > x + 0.5;
+  const i = rs.findIndex((r) => crosses(r, L));
+  if (shift && i >= 0) {
+    // Only if every token now whole stays whole (the current move among them): never trade one cut for another.
+    const d = L + parseFloat(getComputedStyle(ol).paddingLeft) - rs[i].left, last = Math.max(...rs.filter((r) => r.right <= R + 0.5).map((r) => r.right));
+    if (last + d <= R + 0.5) { ol.scrollLeft -= d; return tidyMoves(false); }
+  }
+  rs.forEach((r, k) => {
+    if (!crosses(r, L) && !crosses(r, R)) return;
+    toks[k].classList.add('cut');
+    if (crosses(r, R) && toks[k - 1]?.classList.contains('num')) toks[k - 1].classList.add('cut'); // no number left without its move
+  });
+  movesRest = ol.scrollLeft;
 }
 
 const VALUES = [0, 1, 3, 3, 5, 9];
@@ -3099,6 +3121,12 @@ function wire() {
   $('over-share').addEventListener('click', shareGame);
 
   $('moves').addEventListener('click', (e) => { const b = e.target.closest('.san'); if (b) setView(+b.dataset.ply); });
+  $('moves').addEventListener('scroll', (e) => { // the player's own scroll: every token shows, and the edges are tidied once it stops
+    if (Math.abs(e.target.scrollLeft - movesRest) < 1) return;
+    movesRest = -1;
+    for (const c of e.target.querySelectorAll('.cut')) c.classList.remove('cut');
+    clearTimeout(movesIdle); movesIdle = setTimeout(() => tidyMoves(false), 150);
+  }, { passive: true });
   $('prev-move').addEventListener('click', () => setView((viewPly === null ? game.moves.length : viewPly) - 1));
   $('next-move').addEventListener('click', () => { if (viewPly !== null) setView(viewPly + 1); });
   $('return-live').addEventListener('click', () => setView(Infinity));
