@@ -326,3 +326,19 @@ test('only principle sessions require the new course save format', () => {
   assert.ok(old.loadGame('course').newer);
   assert.equal(old.saveGame({}, 'course').reason, 'newer-schema');
 });
+
+import { createStore as createV6Store } from './fixtures/store-v6.js';
+
+test('games without takebacks survive an older client that would offer Undo', () => {
+  for (const opp of ['pip', 'femi']) {
+    const ls = fakeLS(), current = createStore(ls, 'current'), old = createV6Store(ls, 'old');
+    const g = soloGame(opp, { takebacks: false });
+    assert.ok(current.saveGame(g).ok);
+    assert.equal(JSON.parse(ls.getItem(current.key('game'))).schema, 7);
+    assert.equal(old.loadGame().newer, true);
+    assert.equal(old.saveGame(soloGame(opp)).reason, 'newer-schema');
+    assert.deepEqual(current.loadGame().game, g);
+    assert.ok(current.saveGame({ ...g, takebacks: true }).ok);
+    assert.equal(old.loadGame().game.takebacks, true);
+  }
+});

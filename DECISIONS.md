@@ -176,6 +176,10 @@ All three drop material less often than humans of their rating, and the queen fo
 
 ## Casual play, two players and set positions
 
+**Takebacks ([#76](https://github.com/strikeadeal/neutrochess/pull/76)).** Computer remembers “Takebacks” alongside Move feedback and Evaluation bar. The switches share a row when there is room so Import stays visible. At large text sizes each gets its own row. Takebacks start on to preserve existing play. With them off, the start button says “Takebacks off”. Each new computer game takes the current choice, including a rematch, import or Play here. Off hides Undo and blocks the action even after the result. Hint and move history still work.
+
+Rejected: reading the live preference during play (would let a player reverse the rule after a mistake), hiding the button alone (would leave the action available), and using the old save format for games with Takebacks off (older builds would allow Undo).
+
 **Random rematch plan (rank 8).** Rematch currently draws again because it passes Random back through game setup. Alternate from the actual colour for computer rematches, keeping Random for new games. Verify both starting colours and leave fixed colours, Story and two players alone.
 
 **Random rematch decision.** A fresh game draws once. For Rematch, derive the other side from the game’s actual colour and use it for both the button and the new board. This works for reopened results too. The existing `chose` field stays Random, so a fresh game still draws. Saving a planned colour would add state that could disagree with a reopened game. Showing a fresh draw on the button would still allow repeats. Fixed colours, imported starting positions, two-player swaps and Story retries keep their own rules.
@@ -331,13 +335,13 @@ Keep #54’s completed check with the game in history. A partial check could be 
 
 | Key | Contents |
 |---|---|
-| `game` | Normal shared slot for solo (schema 1) or two players (schema 2). A solo game against Femi, Margit or Joon is schema 4. Older code refuses a two-player save instead of treating it as solo. |
+| `game` | Normal shared slot for solo (schema 1) or two players (schema 2). A solo game against Femi, Margit or Joon is schema 4. Takebacks off uses schema 7 against any computer opponent so older builds refuse the save. A missing `takebacks` means on. Older code refuses a two-player save instead of treating it as solo. |
 | `story-game`, `story` | Story game (schema 3, mode `story`; schema 5 against Femi, Margit or Joon) and progress (schema 1). Finishing or reopening a finished game settles progress by game id, so interruption between the writes and repeat settlement are safe. A win settled since the three were added carries `ladder: 13` ([Story](#story)). |
 | `puzzle`, `puzzles` | Puzzle in progress and first attempts by id plus daily results by date. Rating and streaks are recomputed. |
 | `course`, `courses` | Opening and legacy line saves keep schema 1 and their saved moves. A principle session uses schema 6 so older clients leave it alone. It stores the board order, stage, choices, feedback and missed boards in `cs.plan`. Progress keeps schema 1, keyed by course and lesson. Old `plans/rook`, `plans/wing` and `plans/tempo` records remain separate. |
 | `records`, `duo-records` | Separate maps of game id to result, each capped at 500. |
 | `history` | Recent finished games, whole, with their review scores once checked: a map of game id to `{ at, g, s? }`, merged like records, capped at the newest 50 ([Recent games](#history)). |
-| `settings`, `view` | Set-up, preferences and what to resume. The old independent view key is kept for rollback. |
+| `settings`, `view` | Set-up, preferences including optional `takebacks` (default true), and what to resume. The old independent view key is kept for rollback. |
 
 **Games against the three added opponents ([why](#added)).** The release before them falls back to Pip for an id it doesn't know, so it would have played a saved game against Femi as Pip. Their games are saved one schema up for their kind, which that release already refuses to load and goes read-only rather than overwrite: 4 for a solo game (above its 3; schema 4 must be solo and 5 must be Story here, or the save is newer still), 5 for a Story game. Games against everyone else keep their schemas, so existing saves load unchanged both ways. The last opponent picked is kept in `settings.opp` only when the previous release knows them; a new one goes in `settings.oppAdded`, so the release before keeps offering its own last pick. (Accepted: a pick made in the release before after that doesn't clear `oppAdded`, so this release opens on the new opponent again.) Records and progress stay schema 1: that release lists its own opponents and merges the maps, keeping entries it doesn't know. The release before is built from its commit in `added-old.spec.js` and in a unit test (`test/fixtures/store-v3.js`).
 

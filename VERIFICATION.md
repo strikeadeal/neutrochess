@@ -2,6 +2,21 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Takebacks against the computer, 14 December 2026 ([#76](https://github.com/strikeadeal/neutrochess/pull/76))
+
+**Browser checks.** Chromium and Linux WebKit passed `takebacks.spec.js` and `takebacks-old.spec.js`. Takebacks started on. Switching off survived reload, kept Hint available and blocked Undo even through a direct click event and after resignation. Switching back on left the resumed game alone and allowed Undo in the rematch. Games from before the switch kept Undo. The previous app refused to overwrite a game with Takebacks off. Both Computer layout checks in `design-review.spec.js` passed. See [before and after](review/takebacks/) at 393×852 with simulated insets and normal and 28 px text.
+
+The first timing runs caught a failure returning from Two players. The shared colour picker now moves back before the switch group, covered by the Computer → 2 players → Computer check. With WebKit on two CPUs (`taskset -c 0,1`, `tools/polish-perf.mjs`, a proxy, not A16 or ProMotion), median/p95 in ms on main `494d2d4` and this branch were 2/10 and 2/10 for 53 taps, 16/30 and 16/32 for slide frames, and 16/19 and 16/19 for move frames.
+
+**Automated checks.** All 160 unit tests passed. The focused Playwright run passed 12/12 checks, six per browser including the two-player PGN check. No threshold or retry policy changed.
+
+**On the installed iPhone 14 Pro**
+
+- [ ] Open online to pick up the update. Resume a computer game started before the update and check Undo still works after a move.
+- [ ] In Computer, turn Takebacks off by tapping its label. Start a game and play a move. Hint should work and Undo should be absent.
+- [ ] In Airplane Mode, quit and reopen. Check the same position returns without Undo. Turn Takebacks on in Computer, start a fresh game and check Undo takes back both moves.
+- [ ] With VoiceOver, check the switch announces its purpose and state. At large Dynamic Type, scroll to all three switches and Import a position and check the start button stays reachable.
+
 ## Middlegame Principles, 14 December 2026
 
 **Browser checks.** The five new course scenarios passed in Chromium and Linux WebKit on the production build at the Pages subpath. They covered playing both colours, two ways to activate a rook, a wrong move, three hint levels, a clean review, shuffled challenge scoring and targeted reviews, and finishing a legacy save without new credit. At 393×852 with 59/34 pt insets the board stayed full width. At 375×667 with a 28 px text root the choices scrolled without moving the board and kept 44 px touch targets. See [Home](docs/home.jpg) and [a plan choice](docs/middlegame.jpg).
