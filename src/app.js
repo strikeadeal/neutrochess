@@ -2621,11 +2621,9 @@ function renderRecords() {
   $('records-body').innerHTML = `
     <section aria-labelledby="rec-past"><h3 class="rec-head" id="rec-past">Recent games</h3>${pastList()}</section>
     <section aria-labelledby="rec-solo"><h3 class="rec-head" id="rec-solo">Against the computer</h3>
-      <p class="note">${games ? `${plural(games, 'game')}, ${plural(wins, 'win')}.` : 'No games finished yet.'}</p>
-      <table class="rec-table">${head}<tbody>${rows}</tbody></table></section>
+      ${folded(games ? `${plural(games, 'game')}, ${plural(wins, 'win')}.` : 'No games finished yet.', `<table class="rec-table">${head}<tbody>${rows}</tbody></table>`, !games)}</section>
     <section aria-labelledby="rec-story"><h3 class="rec-head" id="rec-story">Story</h3>
-      <p class="note">${climb}</p>
-      <table class="rec-table">${head}<tbody>${storyRows}</tbody></table></section>
+      ${folded(climb, `<table class="rec-table">${head}<tbody>${storyRows}</tbody></table>`, STORY_CAST.every((o) => !wdl(o.id, recs).n))}</section>
     <section aria-labelledby="rec-pz"><h3 class="rec-head" id="rec-pz">Puzzles</h3>
       <div class="pz-card"><p class="pz-big"><b>${pr.rating.toLocaleString('en')}${pr.provisional ? '?' : ''}</b><span>Puzzle rating</span></p>
       <div class="pz-stats"><p><b>${pr.streak}</b><span>Streak</span></p><p><b>${pr.best}</b><span>Best</span></p><p><b>${pr.solved}</b><span>Solved</span></p></div></div>
@@ -2633,6 +2631,9 @@ function renderRecords() {
     <section aria-labelledby="rec-duo"><h3 class="rec-head" id="rec-duo">Two players</h3>
       ${duoRows ? `<ul class="h2h-list">${duoRows}</ul>` : '<p class="note">Games between two named players show here.</p>'}</section>`;
 }
+// A section's line over its table; with no games yet, the line is a summary that opens the table of zeros (rank 11).
+const folded = (line, table, empty) => (empty ? `<details class="note rec-fold"><summary>${line}</summary>${table}</details>` : `<p class="note">${line}</p>${table}`);
+const CHEV = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 // Recent games (DECISIONS.md#history): every finished game, newest first, each a button that reopens it. The five latest
 // show; the rest fold away, so the tables below stay near the top.
 function pastList() {
@@ -2644,7 +2645,8 @@ function pastList() {
     const when = new Date(g.endedAt || 0).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
     const facts = [resultWord(g), plural(Math.ceil(g.moves.length / 2), 'move'), g.mode === 'story' ? 'Story' : g.from ? 'From a set position' : '', when].filter(Boolean);
     const label = `${duoGame ? who : `Your game against ${name}`}: ${facts.join(', ')}.`;
-    return `<li><button class="past" data-past="${esc(id)}" aria-label="${esc(label)}"><b>${esc(who)}</b><small>${esc(facts.join(' · '))}</small></button></li>`;
+    // Rank 11: Home's chevron says the row opens; the date and time stay on one line ("PM" never alone).
+    return `<li><button class="past" data-past="${esc(id)}" aria-label="${esc(label)}"><span class="past-text"><b>${esc(who)}</b><small>${esc(facts.slice(0, -1).map((f) => `${f} · `).join(''))}<span class="when">${esc(when)}</span></small></span>${CHEV}</button></li>`;
   };
   const [top, rest] = [list.slice(0, 5), list.slice(5)];
   return `<ul class="past-list">${top.map(row).join('')}</ul>`

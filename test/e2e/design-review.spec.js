@@ -496,3 +496,32 @@ test('the move list: no token cut at its edges at rest, live or reviewing, and t
   const hidden = await page.locator('#moves .cut').evaluateAll((els) => els.filter((e) => e.matches(':focus-visible') && getComputedStyle(e).opacity === '0').length);
   expect(hidden).toBe(0);
 });
+
+// Rank 11 (W21, W96–98): Recent games rows show they open, a date never breaks, and an empty Records leads with its line.
+test('Records: recent rows carry a chevron and keep their date whole; tables with no games fold behind their line', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  const games = {};
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(Date.now() - (i + 1) * 864e5); d.setHours(22, 54, 0, 0);
+    const g = savedGame({ id: `h${i}`, opp: 'priya', moves: ['f2f3', 'e7e5', 'g2g4', 'd8h4'], result: { result: '0-1', reason: 'checkmate' }, endedAt: +d });
+    games[g.id] = { at: g.endedAt, g };
+  }
+  await seed(page, null, { ...SET(), 'neutrochess:v1:history': env({ games }) });
+  await big(page);
+  await page.goto('./');
+  await page.click('#go-records');
+  const rows = page.locator('#records-body .past');
+  await expect(rows).toHaveCount(7);
+  await expect(page.locator('#records-body .past .chev')).toHaveCount(7); // Earlier games' rows too
+  await expect(rows.first()).toHaveAccessibleName(/^Your game against Priya: You lost, 2 moves, /); // names unchanged
+  for (const box of await page.locator('#records-body .past-list:not(.past-more *) .when').evaluateAll((els) => els.map((e) => e.getClientRects().length))) expect(box).toBe(1); // one line each
+  // With no games against the computer or in Story, each table folds behind its line, closed, every row still there.
+  const solo = page.locator('[aria-labelledby="rec-solo"] details');
+  await expect(solo.locator('summary')).toHaveText('No games finished yet.');
+  await expect(solo).not.toHaveAttribute('open', '');
+  await expect(page.locator('[aria-labelledby="rec-solo"] tbody tr')).toHaveCount(11);
+  await expect(page.locator('[aria-labelledby="rec-solo"] table')).toBeHidden();
+  await solo.locator('summary').click();
+  await expect(page.locator('[aria-labelledby="rec-solo"] table')).toBeVisible();
+  await expect(page.locator('[aria-labelledby="rec-story"] details summary')).toHaveText('Not started yet. Open Story on Home to begin.');
+});

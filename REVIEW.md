@@ -192,6 +192,7 @@ Deliver one PR with 393×852 WebKit evidence at 59/34 insets and 17/28 px roots.
 | 8 | Fixed | [#69](https://github.com/strikeadeal/neutrochess/pull/69) | With a puzzle saved, the settings heading reads “For your next puzzle” and the pinned button names the saved puzzle’s goal and side; its rating stays in the spoken name. Daily row and layout unchanged; no second start button. |
 | 9 | Fixed | [#70](https://github.com/strikeadeal/neutrochess/pull/70) | Rows say “Original lines learnt · N new” or “All N lines learnt”, with due only at the right edge; the pinned button’s course is marked “Up next” with a short brass rule; a course opened from a report marks the matched line “From your game” for that visit. Order and destinations unchanged. |
 | 10 | Fixed | [#71](https://github.com/strikeadeal/neutrochess/pull/71) | At rest the move list shows the token cut on its left whole when nothing whole is pushed out; otherwise only cut tokens are hidden until the list moves. A focused token always shows; scrolling, taps and the brass chip unchanged. |
+| 11 | Fixed | [#72](https://github.com/strikeadeal/neutrochess/pull/72) | Recent games rows end with Home’s chevron and keep date and time on one line; with no games, the computer and Story tables fold behind their section lines. Names, order and records unchanged. The “1 day” quick win (W98) was already on main. |
 
 ## Paired capture index
 
