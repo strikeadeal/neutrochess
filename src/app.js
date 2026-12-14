@@ -2234,6 +2234,8 @@ const wdl = (opp, recs = Object.values(store.loadRecords())) => {
 };
 const recText = (r) => (r.n ? `${plural(r.w, 'win')}, ${plural(r.d, 'draw')}, ${plural(r.l, 'loss', 'losses')}` : 'Not played yet'); // for VoiceOver
 
+// Your computer set-up in a few words, under Home's Play and its New game row (the spoken names say it in full).
+const quickSetup = () => `${{ w: 'White', b: 'Black', r: 'Random colour' }[homeColor]} · Feedback ${settings.feedback ? 'on' : 'off'}`;
 const setupSub = () => (settings.evalBar ? 'Evaluation on · ' : '') + `Move feedback ${settings.feedback ? 'on' : 'off'}`;
 const puzzleChoice = () => `${{ easier: 'Easier', normal: 'Normal', harder: 'Harder' }[settings.pdiff] || 'Normal'} · ${PRACTICE[settings.ptheme] ? PRACTICE[settings.ptheme][0] : 'any theme'}`;
 // The start button says what it starts, and under that the choices it starts it with. On Home: the game in progress
@@ -2260,8 +2262,7 @@ function renderStart() {
     }
   }
   $('play-label').textContent = featureStart ? `Play ${o.name}` : label;
-  $('play-sub').textContent = featureStart
-    ? `${homeColor === 'r' ? 'Random colour' : colour} · ${settings.feedback ? 'Feedback on' : 'Feedback off'}` : sub;
+  $('play-sub').textContent = featureStart ? quickSetup() : sub;
   $('play').setAttribute('aria-label', `${label}. ${sub}.`);
   // The colour control's label names who it's for.
   $('color-label').textContent = homeMode === 'duo' ? `${p1} plays` : 'You play';
@@ -2381,12 +2382,17 @@ function renderResume() {
     const you = g.mode === 'duo' ? `${(g.players && g.players['wb'[p.side]]) || COLOUR[p.side]} to move` : p.side === (g.color === 'w' ? WHITE : BLACK) ? 'Your move' : `${opponentById(g.opp).name} to move`;
     const res = g.result && resultWord(g);
     const kick = g.result ? 'Last game' : 'Your game', title = g.mode === 'duo' ? who : `against ${who}`;
-    const meta = g.result ? `${res} · ${Math.ceil(n / 2)} moves` : n ? `Move ${no} · ${you}` : `Not started · ${you}`;
-    fillResume(cg, g, p, kick, g.mode === 'duo' ? who : `You v ${who}`, meta, g.result ? `Back to your last game, ${title}. ${res}.` : `Continue ${g.mode === 'duo' ? '' : 'your game '}${title}. ${meta}.`);
+    // Untouched (REVIEW.md 2026-12 design rank 2): no move made since the board was set up. It invites the first move with
+    // the real seat and turn, and names an imported start, so it never reads as a second save beside New game.
+    const fresh = !g.result && n <= (g.from ? g.from.ply : 0), set = g.from && (g.from.by === 'fen' || g.from.by === 'pgn' ? 'Imported position' : 'Set position');
+    const seat = g.mode === 'duo' ? `${(g.players && g.players['wb'[p.side]]) || COLOUR[p.side]} moves first as ${COLOUR[p.side]}` : `${COLOUR[g.color === 'w' ? WHITE : BLACK]} · ${you}`;
+    const meta = g.result ? `${res} · ${Math.ceil(n / 2)} moves` : fresh ? seat : `Move ${no} · ${you}`;
+    const verb = fresh ? `Play ${who}` : g.mode === 'duo' ? `Continue ${who}` : `Continue vs ${who}`;
+    fillResume(cg, g, p, kick, g.mode === 'duo' ? who : `You v ${who}`, meta, g.result ? `Back to your last game, ${title}. ${res}.` : fresh ? `${verb}. ${set ? `${set}. ` : ''}${meta}.` : `Continue ${g.mode === 'duo' ? '' : 'your game '}${title}. ${meta}.`);
     if (!g.result) {
-      gameNow = [`Continue ${title}`, meta];
-      cg.querySelector('.rc-title').textContent = g.mode === 'duo' ? `Continue ${who}` : `Continue vs ${who}`;
-      cg.querySelector('.rc-kick').textContent = '';
+      gameNow = [fresh ? verb : `Continue ${title}`, meta];
+      cg.querySelector('.rc-title').textContent = verb;
+      cg.querySelector('.rc-kick').textContent = fresh && set ? set : '';
     }
   }
   const pz = puzzled() ? game : (() => { const s = store.loadGame('puzzle').game; return s && s.pz && !s.pz.done ? s : null; })();
@@ -2472,7 +2478,7 @@ function renderHub() {
   if (gameNow) {
     const o = opponentById(homeOpp), face = ng.querySelector('.nc-face');
     if (face.dataset.k !== o.id) { face.innerHTML = `<span class="avatar">${avatarSvg(o)}</span>`; face.dataset.k = o.id; }
-    fillNext(ng, `New game against ${o.name}`, `Computer · ${homeColor === 'r' ? 'random colour' : `as ${{ w: 'White', b: 'Black' }[homeColor]}`} · ${setupSub()}`, `New game vs ${o.name}`, '');
+    fillNext(ng, `New game against ${o.name}`, `Computer · ${homeColor === 'r' ? 'random colour' : `as ${{ w: 'White', b: 'Black' }[homeColor]}`} · ${setupSub()}`, `New game vs ${o.name}`, quickSetup());
   }
   ns.hidden = storyInProgress() || complete(sp);
   if (!ns.hidden) {
