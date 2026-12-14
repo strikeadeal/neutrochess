@@ -37,7 +37,7 @@ See [how the app works now](DECISIONS.md), the [original decision log](DECISIONS
 - **Options:**
   - **Home** (to start something new, or go to a puzzle) and **Records**;
   - flip the board and hear which colour is at the bottom with VoiceOver;
-  - share the game as PGN, with the standard seven tags and a standard Termination. How the game ended, in words, is a comment just before the result (DECISIONS.md §30);
+  - share the game as PGN (after the first move; Share and Game report say when they become available), with the standard seven tags and a standard Termination. How the game ended, in words, is a comment just before the result (DECISIONS.md §30);
   - sound;
   - legal-move hints;
   - choose the square colours from **Sage**, **Walnut** and **Slate**;

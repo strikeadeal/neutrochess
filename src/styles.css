@@ -34,6 +34,7 @@
   --hair: rgba(255, 249, 228, 0.11);
   --text: #f3f1ea;
   --text-dim: #c6c2b7;
+  --text-off: #a39e92; /* a command that can't be used yet: 5.4:1 on the sheet, clearly below --text-dim */
   --accent: #f5bf60;
   --accent-ink: #231a07;
   --danger: #c4432f;
@@ -276,6 +277,9 @@ svg { display: block; }
 .list { display: flex; flex-direction: column; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: var(--space); min-height: 3.1em; padding: var(--step); border-bottom: 1px solid var(--hair); width: 100%; text-align: left; font-size: var(--body); }
 .row.accent { color: var(--accent); font-weight: 650; }
+.row:disabled { color: var(--text-off); }
+.row-why { flex: none; margin-left: auto; white-space: nowrap; font-size: var(--caption); color: var(--text-off); }
+.row-why:empty { display: none; }
 .list > .row:last-child { border-bottom: 0; } /* a line between rows, not under the last one */
 .toggle input {
   appearance: none; -webkit-appearance: none; width: 51px; height: 31px; border-radius: 16px; background: #807c73; position: relative; margin: 0; flex: none; transition: background var(--fade-time);

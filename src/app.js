@@ -2773,8 +2773,10 @@ function fillOptions() {
   $('opt-turn-row').hidden = !duo();
   $('opt-turn').checked = settings.turn;
   $('opt-flip').disabled = !game;
-  $('opt-share').disabled = !game || !game.moves.length || lesson();
-  $('opt-report').disabled = !game || !game.result || readOnly || lesson();
+  // Unavailable commands stay in place, disabled, and say when they'll work (REVIEW.md 2026-12 design rank 3).
+  const unless = (id, why) => { $(id).disabled = !!why; $(`${id}-why`).textContent = why; };
+  unless('opt-share', lesson() ? 'Games only' : !game?.moves.length ? 'After a move' : '');
+  unless('opt-report', lesson() ? 'Games only' : readOnly ? 'After a reload' : !game?.result ? 'After the game' : '');
 }
 
 function fillGameOver() {

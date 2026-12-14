@@ -112,6 +112,68 @@ for (const [name, game, setup, want] of [
   });
 }
 
+// REVIEW.md 2026-12 design rank 3: a command that can't work yet looks unavailable and says when it will.
+const optRow = async (page, id) => page.locator(`#${id}`).evaluate((b) => {
+  const lum = (c) => { const [r, g, bl] = c.match(/\d+(\.\d+)?/g).slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; };
+  const ink = lum(getComputedStyle(b).color), bg = lum(getComputedStyle(document.getElementById('sheet-options')).backgroundColor);
+  const why = document.getElementById(`${b.id}-why`);
+  return { disabled: b.disabled, why: why.textContent, shown: why.getClientRects().length > 0, contrast: (Math.max(ink, bg) + 0.05) / (Math.min(ink, bg) + 0.05), h: b.getBoundingClientRect().height };
+});
+async function expectOptions(page, want) {
+  await page.click('#btn-options');
+  await expect(page.locator('#sheet-options')).toHaveClass(/open/);
+  for (const [id, why] of Object.entries(want)) {
+    const r = await optRow(page, id), name = { 'opt-share': 'Share game (PGN)', 'opt-report': 'Game report' }[id];
+    expect(r, id).toMatchObject({ disabled: !!why, why, shown: !!why });
+    expect(r.h, id).toBeGreaterThanOrEqual(44);
+    expect(r.contrast, `${id} ink`).toBeGreaterThanOrEqual(why ? 4.5 : 10); // readable when off, and visibly not the enabled ink
+    if (why) expect(r.contrast, `${id} ink`).toBeLessThan(7);
+    const button = page.getByRole('button', { name, exact: true }); // the name is the command alone; the reason is its description
+    await expect(button).toHaveAttribute('aria-describedby', `${id}-why`);
+    if (why) await expect(button).toBeDisabled(); else await expect(button).toBeEnabled();
+  }
+}
+
+test('Options: Share and Game report look unavailable until they work, and say when', async ({ page }) => {
+  await seed(page, savedGame({ opp: 'rosa' }), SET({ opp: 'rosa' }));
+  await page.goto('./');
+  await waitState(page, 'player');
+  await expectOptions(page, { 'opt-share': 'After a move', 'opt-report': 'After the game' }); // untouched
+  await page.locator('#sheet-options [data-close]').click();
+  await move(page, 'e2', 'e4');
+  await expectOptions(page, { 'opt-share': '', 'opt-report': 'After the game' }); // live
+  await page.locator('#sheet-options [data-close]').click();
+  await page.click('#btn-resign'); await page.click('#resign-confirm');
+  await expect(page.locator('#sheet-over')).toHaveClass(/open/);
+  await page.click('#over-board');
+  await expectOptions(page, { 'opt-share': '', 'opt-report': '' }); // finished: the report opens
+  await page.click('#opt-report');
+  await expect(page.locator('#sheet-report')).toHaveClass(/open/);
+});
+
+test('Options, reopened from Records, two players, a puzzle and a drill: each row says why it is off', async ({ page }) => {
+  const done = savedGame({ id: 'g-old', opp: 'rosa', moves: ['e2e4', 'e7e5'], result: { result: '0-1', reason: 'resign' }, endedAt: Date.now() });
+  await seed(page, duoGame({ players: { w: 'Ada', b: 'Ben' } }), { ...SET(), 'neutrochess:v1:history': env({ games: { 'g-old': { at: Date.now(), g: done } } }) });
+  await page.goto('./');
+  await waitState(page, 'player');
+  await expectOptions(page, { 'opt-share': 'After a move', 'opt-report': 'After the game' }); // two players, untouched
+  await page.click('#opt-records');
+  await page.locator('#records .past').first().click(); // reopened: history, with its report
+  await expect(page.locator('#sheet-over')).toHaveClass(/open/);
+  await page.click('#over-board');
+  await expectOptions(page, { 'opt-share': '', 'opt-report': '' });
+  await page.locator('#sheet-options [data-close]').click();
+  // A puzzle and a course line are practice, not games.
+  await page.click('#btn-options'); await page.click('#opt-home');
+  await page.click('#tab-puzzle'); await page.click('#play');
+  await expect(page.locator('#home')).not.toHaveClass(/open/);
+  await expectOptions(page, { 'opt-share': 'Games only', 'opt-report': 'Games only' });
+  await page.click('#opt-home');
+  await page.click('#tab-courses'); await page.click('[data-course="italian"]'); await page.click('#courses-play');
+  await expect(page.locator('#courses')).not.toHaveClass(/open/);
+  await expectOptions(page, { 'opt-share': 'Games only', 'opt-report': 'Games only' });
+});
+
 test('today\'s puzzle done and another unfinished: Continue names that puzzle, whatever the next puzzle\'s settings', async ({ page }) => {
   const d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const P = { id: 'Pkr3J', fen: '1r4k1/r4ppp/BR3b2/8/b4NP1/7P/5P2/2R3K1 b - - 0 28', line: ['b8b6', 'c1c8', 'f6d8', 'c8d8', 'a4e8', 'd8e8'], rating: 1418, themes: ['backRankMate', 'mate', 'mateIn3', 'middlegame'] };

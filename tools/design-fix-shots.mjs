@@ -5,6 +5,7 @@
 import { webkit } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { RUNGS } from '../src/story.js';
+import { COURSES, readLine } from '../src/course.js';
 
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=')[1] || d;
 const rank = arg('rank', '2'), out = arg('out', `review/2026-12-design/fixes/${rank}`), only = arg('only', '');
@@ -32,8 +33,16 @@ const BUSY = {
 };
 const ITALIAN_IMPORT = 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4';
 
+const it = COURSES.find((c) => c.id === 'italian'), giuoco = readLine(it, it.lines[0]);
+const DRILL = env({ id: 'c-shot', mode: 'course', color: 'w', fen: giuoco.fen, moves: giuoco.uci.slice(0, 6), result: null, hints: 0, undos: 0, startedAt: now, endedAt: null,
+  cs: { course: 'italian', line: it.lines[0].id, kind: 'drill', uci: giuoco.uci, queue: [], help: 0, missed: false, done: false, fb: null } });
+const BB4 = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'b1c3', 'g8f6', 'f1b5', 'f8b4']; // IMG_8273.png and IMG_8274.png: Femi after 4…Bb4
+
 const wait = (p, ms = 450) => p.waitForTimeout(ms);
 const toHome = async (p) => { await p.click('#btn-options'); await wait(p); await p.click('#opt-home'); await p.waitForSelector('#home.open'); await wait(p, 600); };
+const options = async (p) => { await p.click('#btn-options'); await wait(p, 500); };
+const optionsEnd = async (p) => { await options(p); await p.locator('#sheet-options').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await wait(p, 250); };
+const finished = async (p) => { await p.click('#continue-game'); await wait(p, 900); if (await p.locator('#sheet-over.open').count()) { await p.click('#over-board'); await wait(p, 400); } await options(p); };
 const noEngine = async (p) => p.route('**/stockfish/**', (r) => r.abort()); // the computer's reply never comes: the board stays untouched
 
 // [file, what is saved, how to get there, before the page loads]
@@ -46,6 +55,15 @@ const RANKS = {
     ['zero-duo', { game: duo({}), settings: settings() }, toHome],
     ['played', { ...BUSY, game: solo({ moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'b1c3', 'g8f6', 'f1b5', 'f8b4'] }), settings: settings() }, toHome],
     ['lone-result', { game: solo({ moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6'], result: { result: '0-1', reason: 'resign' }, endedAt: now - DAY }), settings: settings() }, async () => {}],
+  ],
+  3: [
+    ['83-no-moves', { game: solo({}), settings: settings() }, options],
+    ['53-live-options', { game: solo({ moves: BB4 }), settings: settings() }, options],
+    ['99-options-end', { game: solo({ moves: BB4 }), settings: settings() }, optionsEnd],
+    ['37-finished', { game: solo({ moves: BB4, result: { result: '0-1', reason: 'resign' }, endedAt: now }), settings: settings() }, finished],
+    ['107-duo-options', { game: duo({}), settings: settings() }, options],
+    ['106-practice-options', { puzzle: BUSY.puzzle, settings: settings({ mode: 'puzzle' }) }, options],
+    ['drill-options', { course: DRILL, settings: settings({ mode: 'course' }) }, options],
   ],
 };
 
