@@ -336,8 +336,8 @@ test('an open Home follows the game on screen when another tab moves in it, fini
   await page.click('#over-new');
   await page.locator('.opp-card', { hasText: 'Rosa' }).click();
   await page.click('#play');
-  await expect(card.locator('.rc-title')).toHaveText('Continue vs Rosa');
-  await expect(card.locator('.rc-meta')).toHaveText('Not started · Your move');
+  await expect(card.locator('.rc-title')).toHaveText('Play Rosa'); // untouched: an invitation, not a save to continue
+  await expect(card.locator('.rc-meta')).toHaveText('White · Your move');
   expect(b.errors).toEqual([]);
 });
 

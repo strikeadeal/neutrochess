@@ -2,6 +2,12 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Home before move one, 13 December 2026 (design review rank 2, [#63](https://github.com/strikeadeal/neutrochess/pull/63))
+
+**Browser checks.** IMG_8267's state (Femi as White, no move, Story and a puzzle alongside) reproduced on 8309447 in WebKit: "Continue vs Femi / Not started · Your move" above "New game vs Femi". The featured board now reads "Play Femi / White · Your move", Black reads "Black · Femi to move", two players read "Play Ada v Ben / Ada moves first as White", and imported or Play here starts add "Imported position" or "Set position" above. The New game row says the next set-up ("White · Feedback off"). Visible and spoken names agree. Enter on the card returns to the same board; after e2-e4 it reads "Continue vs Rosa / Move 1 · Rosa to move". Five new tests in `design-review.spec.js` fail on main and pass in Chromium and WebKit. [WebKit before and after](review/2026-12-design/fixes/2/) at 393×852 with 59/34 insets, 17 and 28 px roots. With WebKit restricted to two CPUs, `polish-perf.mjs` taps took 2 ms median and 10–11 ms p95, as on main; this is a proxy, not A16 or ProMotion.
+
+**On the installed iPhone 14 Pro.** Repeat IMG_8267.png by returning through Options before White moves. Compare ordinary touch, keyboard and VoiceOver focus. Check that the ivory ring tracks the correct element, and that cancellation restores focus without scroll jumps. Listen for "Play Femi. White · Your move." and check the New game row's set-up line fits at your text size.
+
 ## Random rematches, 13 December 2026 (rank 8, [#61](https://github.com/strikeadeal/neutrochess/pull/61))
 
 **Browser checks.** A deterministic draw of White reproduced the repeat on 190f23f in Chromium and WebKit. The same draw now gives White, Black, White, Black, White over the initial game and four rematches. The visible and accessible button names agree with the next board, including at 28 px. Home keeps Random selected. A fixed Black game stays Black. The older-release test reopens a completed check and a live Random rematch as Black, with the same moves and unchanged recent-games key.

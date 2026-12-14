@@ -183,6 +183,7 @@ Deliver one PR with 393×852 WebKit evidence at 59/34 insets and 17/28 px roots.
 
 | Rank | Status | PR | Notes |
 |---|---|---|---|
+| 2 | Fixed | [#63](https://github.com/strikeadeal/neutrochess/pull/63) | Untouched games read "Play …" with seat and turn; imports and Play here say so; New game row shows the next set-up. No save change. |
 
 ## Paired capture index
 
