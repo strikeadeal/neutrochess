@@ -318,7 +318,7 @@ for (const large of [false, true]) {
     await page.click('#tab-courses');
     await expect(page.locator('#course-status')).toHaveText('7 lines due across all courses.');
     const row = (id) => page.locator(`[data-course="${id}"]`);
-    for (const [id, n, prog] of [['scotch', 3, 'Complete · 3 lines added · 3 due'], ['italian', 3, 'Complete · 3 lines added · 3 due'], ['caro', 1, '1 of 6 lines learnt · 1 due']]) {
+    for (const [id, n, prog] of [['scotch', 3, 'Original lines learnt · 3 new · 3 due'], ['italian', 3, 'Original lines learnt · 3 new · 3 due'], ['caro', 1, '1 of 6 lines learnt · 1 due']]) {
       await expect(row(id).locator('.rung-next')).toHaveText(`${n} due`);
       await expect(row(id).locator('.rung-won')).toHaveCount(0); // work due outranks a finished course's check
       await expect(row(id)).not.toHaveClass(/climbed/);
@@ -327,7 +327,12 @@ for (const large of [false, true]) {
     }
     await expect(row('london').locator('.rung-won')).toHaveCount(1); // finished, nothing due: the check, and Complete
     await expect(row('london')).toHaveClass(/climbed/);
-    await expect(row('london').locator('.cr-prog')).toHaveText('Complete');
+    await expect(row('london').locator('.cr-prog')).toHaveText('All 6 lines learnt');
+    // Rank 9 (IMG_8272.png): the course the pinned button drills is marked, once, without repeating its count.
+    await expect(page.locator('#course-setup .cr-mark')).toHaveCount(1);
+    await expect(row('scotch').locator('.cr-mark')).toHaveText('Up next');
+    await expect(row('scotch')).toHaveAccessibleName(/^Up next\. Scotch Gambit, /);
+    await expect(page.locator('#course-setup')).not.toContainText(/Complete/);
     // One edge: the counts' right sides line up (to the pixel), down the whole list.
     const rights = await page.locator('#course-setup .rung-next').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().right)));
     expect(rights).toHaveLength(3);
