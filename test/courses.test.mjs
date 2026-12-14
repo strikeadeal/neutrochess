@@ -8,12 +8,13 @@ import { inBook, ANALYSE } from '../src/engine.js';
 import { classify, moveInfo, MATE } from '../src/review.js';
 import { nodeEngine } from '../tools/sf-node.mjs';
 import {
-  COURSES, parseLine, readLine, lineKey, markLearnt, markMissed, markClean, lineState, courseProgress, drillQueue, nextStep,
+  COURSES, legacyPlans, parseLine, readLine, lineKey, markLearnt, markMissed, markClean, lineState, courseProgress, drillQueue, nextStep,
   dueText, findCourse, moveText, DAY, DAYS,
 } from '../src/course.js';
 import { createStore } from '../src/store.js';
 import { createStore as createV2Store } from './fixtures/store-v2.js'; // store.js as it shipped before Story
 
+const lineCourses = [...COURSES.filter(c => c.kind === 'opening'), legacyPlans];
 const fakeLS = () => {
   const m = new Map();
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), map: m };
@@ -56,7 +57,7 @@ async function faults(uci, side, fen = START_FEN) {
 
 test('every course line is legal, has no game-ending position on the way, and its notes belong to moves', () => {
   let lines = 0, notes = 0;
-  for (const c of COURSES) {
+  for (const c of lineCourses) {
     assert.ok(['w', 'b'].includes(c.side) && ['opening', 'middlegame'].includes(c.kind) && c.lines.length >= 3, c.id);
     for (const l of c.lines) {
       const r = parseLine(l.pgn, l.fen); // throws on an illegal move or a note with no move before it
@@ -84,7 +85,7 @@ test('every course line is legal, has no game-ending position on the way, and it
 });
 
 test('a course never asks for two different moves in the same position, and no line repeats another', () => {
-  for (const c of COURSES) {
+  for (const c of lineCourses) {
     const mine = new Map(), seen = new Set();
     for (const l of c.lines) {
       const r = readLine(c, l), p = new Position(r.fen), key = r.uci.join(' ');
@@ -101,7 +102,7 @@ test('a course never asks for two different moves in the same position, and no l
 
 test('every move of every line passes the review: nothing worse than an Inaccuracy, and never one by the side the course teaches', { timeout: 600000 }, async () => {
   const report = [];
-  for (const c of COURSES) for (const l of c.lines) {
+  for (const c of lineCourses) for (const l of c.lines) {
     const r = readLine(c, l), bad = await faults(r.uci, c.side, r.fen);
     report.push(`${c.id}/${l.id}: ${(await categories(r.uci, r.fen)).join(' ')}`);
     assert.deepEqual(bad, [], `${c.id}/${l.id}`);
@@ -191,11 +192,11 @@ test('what to drill: due lines, most overdue first; with nothing due, every lear
 // every one's moves, so an edit to any of them fails here. Notes and summaries may change; they aren't in the digest.
 const FIRST = 'italian/giuoco italian/d6 italian/two-knights london/e6 london/c5 london/bf5 london/kid scotch/c3 scotch/dxc3 scotch/nf6 caro/classical caro/advance caro/exchange caro/two-knights nimzo/e3 nimzo/qc2 nimzo/a3 nimzo/qgd kid/classical kid/samisch kid/four-pawns kid/fianchetto plans/rook plans/wing plans/tempo';
 test('the lines a course first had keep their ids, order and moves; added lines come after them', () => {
-  const first = COURSES.flatMap((c) => c.lines.filter((l) => !l.added).map((l) => ({ c, l })));
+  const first = lineCourses.flatMap((c) => c.lines.filter((l) => !l.added).map((l) => ({ c, l })));
   assert.equal(first.map(({ c, l }) => lineKey(c.id, l.id)).join(' '), FIRST);
   const moves = first.map(({ c, l }) => `${lineKey(c.id, l.id)}:${readLine(c, l).uci.join(' ')}`).join('\n');
   assert.equal(createHash('sha256').update(moves).digest('hex').slice(0, 16), '1de94efe01982779');
-  for (const c of COURSES) assert.ok(c.lines.findIndex((l) => l.added) === -1 || c.lines.slice(c.lines.findIndex((l) => l.added)).every((l) => l.added), `${c.id}: added lines come last, so the first lines keep their numbers`);
+  for (const c of lineCourses) assert.ok(c.lines.findIndex((l) => l.added) === -1 || c.lines.slice(c.lines.findIndex((l) => l.added)).every((l) => l.added), `${c.id}: added lines come last, so the first lines keep their numbers`);
 });
 
 test('a course finished before lines were added keeps its check; the added lines are new, and Learn takes them next', () => {
@@ -282,6 +283,25 @@ test('the store as it shipped before Story ignores the course keys, and its save
   assert.ok(old.saveSettings({ ...old.loadSettings(), sound: false }));
   assert.deepEqual([ls.getItem('neutrochess:v1:course'), ls.getItem('neutrochess:v1:courses')], before);
   assert.deepEqual(createStore(ls, 'NEW2').loadSettings(), { mode: 'course', course: 'caro', sound: false }, 'older code keeps the new fields');
+});
+
+test('principle positions are distinct, balanced and every credited move passes review', { timeout: 120000 }, async () => {
+  const course = COURSES.find(c => c.id === 'plans');
+  const boards = course.lines.flatMap(l => l.boards);
+  assert.equal(boards.length, 30);
+  assert.equal(new Set(boards.map(b => b.fen.split(' ')[0])).size, 30);
+  assert.equal(boards.filter(b => b.fen.includes(' w ')).length, 15);
+  for (const b of boards) {
+    const p = new Position(b.fen);
+    assert.equal(p.fen(), b.fen);
+    assert.equal(p.status(), null);
+    assert.equal(b.choices.length, 3);
+    assert.ok(b.clue && Object.keys(b.moves).length);
+    for (const [u, why] of Object.entries(b.moves)) {
+      assert.ok(p.moveFromUci(u) && why, b.fen + u);
+      assert.deepEqual(await faults([u], b.fen.split(' ')[1], b.fen), [], b.fen);
+    }
+  }
 });
 
 test('the course index knows every line, and each course\'s key moves lead into all its lines', () => {

@@ -2,6 +2,21 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Middlegame Principles, 14 December 2026
+
+**Browser checks.** The five new course scenarios passed in Chromium and Linux WebKit on the production build at the Pages subpath. They covered playing both colours, two ways to activate a rook, a wrong move, three hint levels, a clean review, shuffled challenge scoring and targeted reviews, and finishing a legacy save without new credit. At 393×852 with 59/34 pt insets the board stayed full width. At 375×667 with a 28 px text root the choices scrolled without moving the board and kept 44 px touch targets. See [Home](docs/home.jpg) and [a plan choice](docs/middlegame.jpg).
+
+Chromium reloaded a lesson offline and continued into Play here. Playwright WebKit reports an internal error if offline emulation is on during reload. I also shut down the local server after the service worker took control, reloaded in WebKit, played the guided bishop move and reached the next position from cache.
+
+**Automated checks.** All 159 unit tests passed, including Stockfish review of the 58 credited moves in 30 distinct positions. The throttled Chromium Courses screen check passed with one worker. The separate two-player handover timing check missed its frame budget on both the branch and the unchanged starting commit `cc64f29` (33.4 ms p95 on both).
+
+**On the installed iPhone 14 Pro.**
+
+1. Open the installed app online to pick up the release. Check that Home still shows your opening progress and Courses lists Middlegame Principles. If an old middlegame line was in progress, finish it and check that the new lessons start fresh.
+2. Open Think like your opponent. Play g3 and tap Next. Check that Black faces you and that the board, choices and bottom actions clear the Dynamic Island and home indicator. Increase Dynamic Type and scroll the choices. Try selecting a plan and moving a piece using VoiceOver.
+3. During Apply, choose a plan, turn on Airplane Mode, close the app from the app switcher and reopen it from the Home Screen. Check that the same board and prompt return. Move either rook to d1 and check that the explanation matches your rook. Try Play here and wait for a computer reply.
+4. Use Hint in an exercise and finish the lesson. Check that the missed position returns for review. Solve it without help. After mastering all six lessons, check the shuffled challenge, its five-of-six pass threshold and the topics suggested for review.
+
 ## Recent games as something to open, 14 December 2026 (design review rank 11, [#72](https://github.com/strikeadeal/neutrochess/pull/72))
 
 **Browser checks.** With seven losses to Priya at 10:54 PM, main reproduced W96 at 28 px: no sign the rows open, and "PM" alone on a line ("Dec 9, 10:54 / PM"). Now every row, Earlier games included, ends with Home's chevron, and the date and time stay together on one line. Accessible names are unchanged ("Your game against Priya: You lost, 2 moves, …"), and so is the five-then-Earlier split. In an empty Records (W21), the Recent games line leads, and the computer and Story tables of zeros fold behind their lines ("No games finished yet.", "Not started yet. Open Story on Home to begin."). These open to the full tables; with games played, both show as before (W98). A new test in `design-review.spec.js` fails on main and passes in Chromium and WebKit. The first-launch test now finds the Story line as the summary. [WebKit before and after](review/2026-12-design/fixes/11/) at 393×852 with 59/34 insets, 17 and 28 px roots, for W21, W60, W96, W97 and W98 (W61, the reopened result, is unchanged). REVIEW's "1 day" quick win for W98 was already on main. In WebKit on two CPUs, opening Records with 30 recent games took 19–20 ms median to the next frame, against 18–20 on main; a proxy, not A16 or ProMotion.

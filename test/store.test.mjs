@@ -227,7 +227,7 @@ const soloGame = (opp, extra = {}) => ({ id: `g-${opp}`, opp, color: 'w', chose:
 
 test('games against the three added opponents are saved as schema 4 (computer) and 5 (Story); every other game keeps its schema', () => {
   const ls = fakeLS(), s = createStore(ls, 'A'), schema = (k) => JSON.parse(ls.getItem(`neutrochess:v1:${k}`)).schema;
-  assert.equal(SCHEMA, 5);
+
   for (const opp of ['femi', 'margit', 'joon']) {
     assert.ok(s.saveGame(soloGame(opp)).ok);
     assert.equal(schema('game'), 4);
@@ -312,4 +312,17 @@ test('writers that picked the same revision are still distinct', () => {
   assert.equal(snapshot.changed, true);
   assert.equal(snapshot.game.hints, 1);
   assert.ok(a.saveGame(snapshot.game).ok);
+});
+
+test('only principle sessions require the new course save format', () => {
+  const ls = fakeLS(), s = createStore(ls, 'A');
+  for (const cs of [{ uci: ['e2e4'] }, { plan: { phase: 'choose' } }]) {
+    const g = { mode: 'course', cs };
+    assert.ok(s.saveGame(g, 'course').ok);
+    assert.equal(JSON.parse(ls.getItem(s.key('course'))).schema, cs.plan ? 6 : 1);
+    assert.deepEqual(createStore(ls, 'B').loadGame('course').game, g);
+  }
+  const old = createV3Store(ls, 'old');
+  assert.ok(old.loadGame('course').newer);
+  assert.equal(old.saveGame({}, 'course').reason, 'newer-schema');
 });

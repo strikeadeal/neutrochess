@@ -1,10 +1,11 @@
 // Courses (DECISIONS §32): the courses, reading their lines, and the drill schedule. No DOM and no engine:
 // unit-tested in Node (test/courses.test.mjs also checks every move with the review's engine and categories).
 //
-// A course is a few lines for one side. A line is move text with notes in braces, each note about the move just before
-// it, and `end`, what to remember. `fen` (optional) starts a line from a position: the hook for middlegame and endgame
-// courses later. `key` is the course's defining moves, shown on the Courses screen.
+// An opening course is a few lines for one side. A line is move text with notes in braces, each note about the move just before
+// it, and `end`, what to remember. `fen` (optional) starts a line from a position: used by the legacy lessons.
+// `key` is the course's defining moves, shown on the Courses screen.
 import { Position, START_FEN } from './chess.js';
+import { plans } from './principles.js';
 
 export const COURSES = [
   {
@@ -308,7 +309,12 @@ Ne7 {The knight heads for the kingside.} 9.Ne1 {White’s knight is on its way t
       },
     ],
   },
-  {
+  plans,
+];
+
+// Only used to finish saves from the former three-line course. The original
+// keys never count toward mastery of the new lessons.
+export const legacyPlans = {
     id: 'plans', kind: 'middlegame', side: 'w', name: 'Middlegame Plans', topic: 'Piece activity and pawn breaks',
     about: 'Find a plan after the Italian Game, the King’s Indian and the London System.',
     lines: [
@@ -348,8 +354,7 @@ Ne7 {The knight heads for the kingside.} 9.Ne1 {White’s knight is on its way t
         end: 'Gain time by making a threat. Ne4 brought the knight to the centre and attacked the queen.',
       },
     ],
-  },
-];
+};
 
 export const courseById = (id) => COURSES.find((c) => c.id === id) || null;
 export const lineById = (c, id) => (c && c.lines.find((l) => l.id === id)) || null;
