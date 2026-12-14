@@ -2274,7 +2274,7 @@ function renderStart() {
   const colour = { w: 'White', b: 'Black', r: 'a random colour' }[homeColor], pz = homeMode === 'puzzle' && puzzleSaved();
   const [label, sub] = homeMode === 'story' ? storyFoot() : homeMode === 'course' ? courseFoot()
     : homeMode === 'puzzle'
-    ? (pz ? ['Continue the puzzle', `Rated ${pz.pz.rating} · ${COLOUR[pz.color === 'w' ? WHITE : BLACK]} to play`] : pzFail ? ['Try again', 'Puzzles couldn’t be loaded'] : ['Start a puzzle', puzzleChoice()])
+    ? (pz ? ['Continue the puzzle', `${goalOf({ ...pz.pz, fen: pz.fen })} · ${COLOUR[pz.color === 'w' ? WHITE : BLACK]} to play`] : pzFail ? ['Try again', 'Puzzles couldn’t be loaded'] : ['Start a puzzle', puzzleChoice()])
     : homeMode === 'duo' ? [`Play ${p1} v ${b || 'Player 2'}`, homeColor === 'r' ? 'Colours drawn at random' : `${homeColor === 'w' ? p1 : b || 'Player 2'} moves first as White`]
       : homeMode === 'home' && gameNow ? gameNow // the game in progress; a new one is its own row in Up next
       : [`Play ${o.name} ${homeColor === 'r' ? 'with a random colour' : `as ${colour}`}`, setupSub()];
@@ -2292,7 +2292,9 @@ function renderStart() {
   }
   $('play-label').textContent = featureStart ? `Play ${o.name}` : label;
   $('play-sub').textContent = featureStart ? quickSetup() : sub;
-  $('play').setAttribute('aria-label', `${label}. ${sub}.`);
+  $('play').setAttribute('aria-label', pz ? `${label}, rated ${pz.pz.rating}. ${sub}.` : `${label}. ${sub}.`);
+  // Rank 8: with a puzzle saved, the settings are for the one after it, not for what the pinned button continues.
+  $('pz-next-head').textContent = pz ? 'For your next puzzle' : 'Next puzzle';
   // The colour control's label names who it's for.
   $('color-label').textContent = homeMode === 'duo' ? `${p1} plays` : 'You play';
 }

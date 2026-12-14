@@ -189,6 +189,7 @@ Deliver one PR with 393×852 WebKit evidence at 59/34 insets and 17/28 px roots.
 | 5 | Fixed | [#66](https://github.com/strikeadeal/neutrochess/pull/66) | Home stays until a puzzle exists; Start becomes Try again and the puzzle rows say why, announced once. Next no longer counts a miss when the set can't load. No save change. |
 | 6 | Fixed | [#67](https://github.com/strikeadeal/neutrochess/pull/67) | Unchecked counts show a dash read as “not checked”; partial counts say their reach; the plot hint appears with a trace; a finished report names its biggest swing among the key moments. No new analysis. |
 | 7 | Fixed | [#68](https://github.com/strikeadeal/neutrochess/pull/68) | Seven phase- or event-specific result lines replaced with in-voice lines true for any result of that kind, including Ofori’s “I’ll take the point. Another game?”. Factual verdict unchanged; a unit test guards the wording. |
+| 8 | Fixed | [#69](https://github.com/strikeadeal/neutrochess/pull/69) | With a puzzle saved, the settings heading reads “For your next puzzle” and the pinned button names the saved puzzle’s goal and side; its rating stays in the spoken name. Daily row and layout unchanged; no second start button. |
 
 ## Paired capture index
 
