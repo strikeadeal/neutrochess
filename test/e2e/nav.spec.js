@@ -90,7 +90,8 @@ test('your last computer set-up is 1 tap from Home, whatever you did last; a rem
   await page.click('#next-puzzle'); // today's is done: the row starts the next puzzle
   await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Puzzle');
   await homeQuietly(page);
-  await expect(page.locator('#play-label')).toHaveText('Continue against Aiko');
+  await expect(page.locator('#play-label')).toHaveText('Continue vs Aiko');
+  await expect(page.locator('#continue-game:visible .rc-title')).toHaveText('Continue vs Aiko');
   await expect(page.locator('#next-game .rc-title')).toHaveText('New game vs Aiko');
   // Finished: the result card's Rematch, and at launch Home's button.
   await page.click('#continue-game'); await onBoard(page);
