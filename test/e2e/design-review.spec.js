@@ -276,9 +276,12 @@ test('today\'s puzzle done and another unfinished: Continue names that puzzle, w
   await expect(page.locator('#continue-puzzle .rc-meta')).toHaveText('White to play'); // Home's row
   await page.click('#tab-puzzle');
   await expect(page.locator('#pz-daily-sub')).toHaveText(/^Done today/); // the daily row keeps its own state
-  await expect(page.locator('#pz-next-head')).toHaveText('Next puzzle');
+  // Rank 8 (IMG_8271.png): the settings are for the puzzle after this one; the button names the saved puzzle's goal and side.
+  await expect(page.locator('#pz-next-head')).toHaveText('For your next puzzle');
   await expect(page.locator('#pz-next-head + .pz-theme #pz-theme')).toHaveCount(1); // the heading is over the settings
-  const named = 'Continue the puzzle. Rated 1418 · White to play.';
+  await expect(page.locator('#play-sub')).toHaveText('Mate in 3 · White to play');
+  await expect(page.locator('#play-sub')).not.toContainText('Rated');
+  const named = 'Continue the puzzle, rated 1418. Mate in 3 · White to play.'; // the rating stays in the spoken name
   await expect(page.locator('#play')).toHaveAttribute('aria-label', named);
   await page.locator('#diff-pick button', { hasText: 'Harder' }).click();
   await page.selectOption('#pz-theme', 'fork');
@@ -287,6 +290,15 @@ test('today\'s puzzle done and another unfinished: Continue names that puzzle, w
   await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Puzzle');
   expect(await stored(page, 'puzzle')).toMatchObject({ id: 'pz-left', fen: P.fen, pz: { id: P.id, rating: 1418 } }); // the position it named
   expect(await stored(page, 'settings')).toMatchObject({ pdiff: 'harder', ptheme: 'fork' });
+});
+
+test('no puzzle saved: the settings head is "Next puzzle" and Start names them', async ({ page }) => {
+  await seed(page, null, SET({ pdiff: 'harder' }));
+  await page.goto('./');
+  await page.click('#tab-puzzle');
+  await expect(page.locator('#pz-next-head')).toHaveText('Next puzzle');
+  await expect(page.locator('#play-label')).toHaveText('Start a puzzle');
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Start a puzzle. Harder · any theme.');
 });
 
 // Courses: the Scotch Gambit and the Italian, each finished before its three new lines (§36), with three due (the
