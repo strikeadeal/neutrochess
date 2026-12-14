@@ -65,6 +65,7 @@ const report = (until, end) => async (p) => {
   await wait(p, 600);
   if (end) { await p.locator('#sheet-report .report-body').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await wait(p, 300); }
 };
+const finishedOver = async (p) => { await p.click('#continue-game'); await wait(p, 1200); if (!(await p.locator('#sheet-over.open').count())) await p.click('#show-result'); await wait(p, 700); }; // the result card, the opponent's line above it
 const stuckEngine = async (p) => p.route('**/stockfish/**', () => {}); // the worker never arrives: the check waits
 const noEngine = async (p) => p.route('**/stockfish/**', (r) => r.abort()); // the computer's reply never comes: the board stays untouched
 
@@ -112,6 +113,11 @@ const RANKS = {
     ['72-failed', { game: OFORI, settings: settings() }, report('couldn'), async (p) => p.route('**/stockfish/**', (r) => r.abort())],
     ['62-swing', { game: OFORI, settings: settings() }, report('Accuracy is')],
     ['63-summary', { game: OFORI, settings: settings() }, report('Accuracy is', true)],
+  ],
+  7: [ // W60–61 and W34: results reopened from Home, the opponent's line above the verdict
+    ['61-ofori-resigned', { game: OFORI, settings: settings() }, finishedOver],
+    ['femi-resigned', { game: solo({ moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6'], result: { result: '0-1', reason: 'resign' }, endedAt: now }), settings: settings() }, finishedOver],
+    ['34-femi-mated', { game: solo({ moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6', 'h5f7'], result: { result: '1-0', reason: 'checkmate' }, endedAt: now }), settings: settings() }, finishedOver],
   ],
 };
 

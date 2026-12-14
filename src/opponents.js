@@ -21,29 +21,29 @@ export const OPPONENTS = [
   {
     id: 'priya', name: 'Priya', level: 4, thinkMs: 650, rating: 800, blurb: 'Club newcomer. Punishes loose pieces.',
     look: { bg: '#b39ddb', skin: '#a86f4c', shirt: '#2d3a6b', hair: 'long', hairColor: '#1d1512', glasses: true },
-    lines: { hi: 'Watch your pieces.', win: 'Careful with those loose pieces.', lose: 'Well played. I missed that.', draw: 'Fair result.' },
+    lines: { hi: 'Watch your pieces.', win: 'Every piece counts. Good game.', lose: 'Well played. I missed that.', draw: 'Fair result.' },
   },
   {
     id: 'tomasz', name: 'Tomasz', level: 5, thinkMs: 600, rating: 1100, blurb: 'Patient and positional. Likes long games.', style: { aggression: 0.8 },
     look: { bg: '#5fb3a1', skin: '#efc3a0', shirt: '#7a4b8c', hair: 'short', hairColor: '#8a5a2b', beard: '#7a4e25' },
-    lines: { hi: 'No rush. Let’s build.', win: 'Slow and steady.', lose: 'Impressive. You earned that.', draw: 'A balanced game.' },
+    lines: { hi: 'No rush. Let’s build.', win: 'No hurry. Same time tomorrow?', lose: 'Impressive. You earned that.', draw: 'A balanced game.' },
   },
   // Added later (DECISIONS.md#added), between Tomasz and Aiko. Saved games against them carry a newer envelope (store.js), so the release
   // before them, which doesn't know their ids, refuses those games instead of playing them as Pip.
   {
     id: 'femi', name: 'Femi', level: '5a', thinkMs: 575, rating: 1200, blurb: 'Gambit player. Gives a pawn to get at your king.', style: { aggression: 1.4 },
     look: { bg: '#9ccc65', skin: '#6b4430', shirt: '#3949ab', hair: 'twists', hairColor: '#1a1210' },
-    lines: { hi: 'Free pawn. Take it if you dare.', win: 'Worth every pawn.', lose: 'Fine. Next time I sacrifice two.', draw: 'Huh. Nobody got mated.' },
+    lines: { hi: 'Free pawn. Take it if you dare.', win: 'Fortune favours the bold!', lose: 'Fine. Next time I gamble twice as hard.', draw: 'Huh. Nobody got mated.' },
   },
   {
     id: 'margit', name: 'Margit', level: '5b', thinkMs: 550, rating: 1300, blurb: 'Solid as a wall. Waits for you to overreach.', style: { aggression: 0.7 },
     look: { bg: '#e6a65d', skin: '#efd2bd', shirt: '#5b7d6a', hair: 'crop', hairColor: '#dcd8d2', collar: true, earrings: '#f4efe4' },
-    lines: { hi: 'Take your time. I have all evening.', win: 'You pushed. I waited.', lose: 'You found the way in. Well done.', draw: 'Nobody broke through. Fair.' },
+    lines: { hi: 'Take your time. I have all evening.', win: 'The wall holds. Another game?', lose: 'You found the way in. Well done.', draw: 'Nobody broke through. Fair.' },
   },
   {
     id: 'joon', name: 'Joon', level: '5c', thinkMs: 525, rating: 1400, blurb: 'Knows his openings. Careful from move one.',
     look: { bg: '#7e86d6', skin: '#eccaa6', shirt: '#c94c3f', hair: 'swoop', hairColor: '#15131a', hood: true },
-    lines: { hi: 'I prepared for this.', win: 'Just like the book said.', lose: 'That wasn’t in my notes. Good game.', draw: 'Balanced, as theory predicts.' },
+    lines: { hi: 'I prepared for this.', win: 'Preparation pays. Good game.', lose: 'That wasn’t in my notes. Good game.', draw: 'Balanced, as theory predicts.' },
   },
   {
     id: 'aiko', name: 'Aiko', level: 6, thinkMs: 500, rating: 1500, blurb: 'Sharp tactician. Sees forks you don’t.', style: { aggression: 1.3 },
@@ -53,7 +53,7 @@ export const OPPONENTS = [
   {
     id: 'ofori', name: 'Dr. Ofori', level: 7, thinkMs: 400, rating: 2000, blurb: 'Endgame specialist. Converts small edges.',
     look: { bg: '#a3a85a', skin: '#6e4632', shirt: '#e9e2d0', hair: 'grey', hairColor: '#d8d6d0', glasses: true, beard: '#cfcdc6' },
-    lines: { hi: 'Every pawn matters.', win: 'The endgame rarely forgives.', lose: 'Excellent technique. Congratulations.', draw: 'A well-fought draw.' },
+    lines: { hi: 'Every pawn matters.', win: 'I’ll take the point. Another game?', lose: 'You earned that. Congratulations.', draw: 'A draw. I’ll accept that.' },
   },
   {
     id: 'neutro', name: 'Neutro', level: 8, thinkMs: 300, rating: 2700, blurb: 'Deep openings, then full-strength Stockfish.',
