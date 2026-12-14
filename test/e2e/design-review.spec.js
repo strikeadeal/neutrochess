@@ -174,6 +174,56 @@ test('Options, reopened from Records, two players, a puzzle and a drill: each ro
   await expectOptions(page, { 'opt-share': 'Games only', 'opt-report': 'Games only' });
 });
 
+// REVIEW.md 2026-12 design rank 5 (W73, W78): without the puzzle set, Start used to close Home onto an empty game.
+test('Puzzles, the set unreachable: Home stays, Start becomes Try again and says why, and a tap that reaches it starts', async ({ page }) => {
+  let block = true;
+  await page.route('**/puzzles.txt', (r) => (block ? r.abort() : r.continue()));
+  await seed(page, null, SET());
+  await page.goto('./');
+  await page.click('#tab-puzzle');
+  await page.click('#play');
+  await expect(page.locator('#play-label')).toHaveText('Try again');
+  await expect(page.locator('#play-sub')).toHaveText('Puzzles couldn’t be loaded');
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Try again. Puzzles couldn’t be loaded.');
+  await expect(page.locator('#announcer')).toHaveText('Puzzles couldn’t be loaded. Try again.'); // polite, once
+  await expect(page.locator('#pz-daily-sub')).toHaveText('Couldn’t load. Tap to try again.');
+  await page.waitForTimeout(2600); // longer than a toast: nothing has gone
+  await expect(page.locator('#home')).toHaveClass(/open/);
+  await expect(page.locator('#play-label')).toHaveText('Try again');
+  await expect(page.locator('#play')).toBeFocused(); // where the tap was
+  expect(await page.evaluate(() => localStorage.getItem('neutrochess:v1:puzzle'))).toBeNull(); // no empty game saved
+  block = false;
+  await page.click('#play');
+  await expect(page.locator('#home')).not.toHaveClass(/open/);
+  await waitState(page, 'player');
+  expect(JSON.parse(await page.evaluate(() => localStorage.getItem('neutrochess:v1:puzzle'))).data.pz.id).toBeTruthy();
+});
+
+test('Puzzles, the set unreachable from Home\'s row: the row says why and Home stays', async ({ page }) => {
+  await page.route('**/puzzles.txt', (r) => r.abort());
+  await seed(page, null, SET());
+  await page.goto('./');
+  await page.click('#next-puzzle');
+  await expect(page.locator('#next-puzzle .rc-sub')).toHaveText('Couldn’t load. Tap to try again.');
+  await expect(page.locator('#next-puzzle')).toHaveAttribute('aria-label', /Puzzles couldn’t be loaded\. Tap to try again\.$/);
+  await expect(page.locator('#home')).toHaveClass(/open/);
+});
+
+test('Puzzles, the set unreachable for Next: the puzzle on the board stays, and isn\'t counted as left', async ({ page }) => {
+  const P = { id: 'Pkr3J', fen: '1r4k1/r4ppp/BR3b2/8/b4NP1/7P/5P2/2R3K1 b - - 0 28', line: ['b8b6', 'c1c8', 'f6d8', 'c8d8', 'a4e8', 'd8e8'], rating: 1418, themes: ['mate'] };
+  await page.route('**/puzzles.txt', (r) => r.abort());
+  await seed(page, null, { ...SET({ mode: 'puzzle' }), 'neutrochess:v1:puzzle': env({ id: 'pz-on', mode: 'puzzle', color: 'w', fen: P.fen, moves: ['b8b6', 'c1c8'], result: null, hints: 0, undos: 0, startedAt: 0, endedAt: null,
+    pz: { id: P.id, line: P.line, rating: P.rating, themes: P.themes, open: null, daily: null, rated: true, help: 0, failed: false, done: null, shown: false, delta: null, streak: 0, fb: null } }) });
+  await page.goto('./');
+  await waitState(page, 'player');
+  await page.click('#btn-next');
+  await expect(page.locator('#toast')).toHaveText('Puzzles couldn’t be loaded. Try again.');
+  const saved = await page.evaluate(() => ({ g: JSON.parse(localStorage.getItem('neutrochess:v1:puzzle')).data, d: localStorage.getItem('neutrochess:v1:puzzles') }));
+  expect(saved.g.id).toBe('pz-on');
+  expect(saved.g.pz.failed).toBe(false);
+  expect(saved.d && JSON.parse(saved.d).data.att?.[P.id]).toBeFalsy();
+});
+
 test('today\'s puzzle done and another unfinished: Continue names that puzzle, whatever the next puzzle\'s settings', async ({ page }) => {
   const d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const P = { id: 'Pkr3J', fen: '1r4k1/r4ppp/BR3b2/8/b4NP1/7P/5P2/2R3K1 b - - 0 28', line: ['b8b6', 'c1c8', 'f6d8', 'c8d8', 'a4e8', 'd8e8'], rating: 1418, themes: ['backRankMate', 'mate', 'mateIn3', 'middlegame'] };

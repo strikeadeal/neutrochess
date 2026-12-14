@@ -54,6 +54,8 @@ for (const [c, n] of [['italian', 3], ['london', 1], ['scotch', 3]]) COURSES.fin
 // puts Import 31 pt lower than Linux WebKit does; this puts it within 3 pt of the phone).
 const phoneBreaks = async (p) => p.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#opponents{padding-bottom:13px}#plate-blurb{min-height:2.6em}'; document.head.append(s); }));
 const CLUB = { records: env({ games: won }), courses: env({ lines }), story: BUSY.story };
+const noSet = async (p) => p.route('**/puzzles.txt', (r) => r.abort()); // W73/W78: the puzzle set can't be fetched
+const tapThen = (sel, ms, id = 'puzzle') => async (p) => { if (id) { await p.click(`#tab-${id}`); await wait(p, 400); } await p.click(sel); await wait(p, ms); };
 const noEngine = async (p) => p.route('**/stockfish/**', (r) => r.abort()); // the computer's reply never comes: the board stays untouched
 
 // [file, what is saved, how to get there, before the page loads]
@@ -88,6 +90,12 @@ const RANKS = {
     ['puzzles', { ...CLUB, ...BUSY, settings: settings() }, tab('puzzle')],
     ['ladder', { ...CLUB, settings: settings() }, async (p) => { await tab('story')(p); await p.click('#go-ladder'); await wait(p, 600); }],
     ['course', { ...CLUB, settings: settings() }, async (p) => { await tab('courses')(p); await p.click('button[data-course="scotch"]'); await wait(p, 600); }],
+  ],
+  5: [
+    ['73-start-fail', {}, tapThen('#play', 700), noSet],
+    ['78-start-fail-later', {}, tapThen('#play', 3200), noSet],
+    ['daily-fail', {}, tapThen('#pz-daily', 3200), noSet],
+    ['home-row-fail', {}, tapThen('#next-puzzle', 3200, 'home'), noSet],
   ],
 };
 

@@ -845,6 +845,7 @@ function whenFree(go) {
 // { san, kind, ok, back })}. The opponent's moves come from the line. The engine is asked only about a move the line
 // doesn't have: in the worker, as an ordinary request with the usual stale-reply checks and watchdog.
 let puzzleSet = null, setLoading = null; // src/puzzles.txt, parsed; fetched when the Puzzles tab is first shown
+let pzFail = false;            // the set couldn't be fetched for a new puzzle: Home stays up and its puzzle controls say so
 let ptimer = 0;                // the puzzle's next step (a move from the line, or taking a move back)
 let judging = null;            // a move waiting for the engine's verdict
 let ptint = null;              // { sq, ok }: your last move's square, tinted right or wrong
@@ -857,7 +858,7 @@ const PZ = LOOK.puzzle;
 function loadPuzzles() {
   return (setLoading ||= fetch('puzzles.txt')
     .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
-    .then((t) => (puzzleSet = parseSet(t)))
+    .then((t) => { pzFail = false; return (puzzleSet = parseSet(t)); })
     .catch(() => { setLoading = null; return null; }));
 }
 const puzzleData = () => store.load('puzzles');
@@ -892,20 +893,29 @@ async function startPuzzles(src = null) {
 
 // Start, Continue or the puzzle of the day on Home: Home stays up until the set is there (it's normally fetched while
 // the tab is shown), so the board never shows an empty position first.
+// Without the set a new puzzle can't start (REVIEW.md 2026-12 design rank 5): Home stays as it was, Start becomes Try
+// again and the puzzle rows say why, until a tap fetches it. Continue needs only its save.
 function fromHome(src = null) {
-  (puzzleSet ? Promise.resolve() : loadPuzzles()).then(() => { if (homeOpen) closeHome(() => startPuzzles(src)); });
+  (puzzleSet ? Promise.resolve(puzzleSet) : loadPuzzles()).then((set) => {
+    if (!homeOpen) return;
+    pzFail = !set && (!!src || !puzzleSaved());
+    if (!pzFail) { closeHome(() => startPuzzles(src)); return; }
+    renderStart();
+    if (homeMode === 'puzzle') renderPuzzleHome(); else if (homeMode === 'home') refreshResume();
+    announce('Puzzles couldn’t be loaded. Try again.');
+  });
 }
 
 // The next puzzle (Next, Start): near your rating plus the difficulty, in the theme, unseen first; or today's.
 // Leaving one you've started (a move or a hint) counts as a miss.
 async function nextPuzzle(src = null) {
-  if (puzzled() && !game.pz.done && !game.pz.failed && (game.pz.help || game.moves.length > 1)) { game.pz.failed = true; recordAttempt(0); persist(); }
   const token = ++nextToken, set = puzzleSet || (await loadPuzzles());
   if (token !== nextToken) return; // tapped again meanwhile
   const data = puzzleData(), att = data.att || {};
   const p = set && (src === 'daily' ? dailyPuzzle(set)
     : pickPuzzle(set, { rating: puzzleProgress(data).rating, difficulty: settings.pdiff, theme: settings.ptheme, seen: (id) => id in att, not: puzzled() ? game.pz.id : null }));
-  if (!p) { toast('Puzzles couldn’t be loaded. Try again.'); return; }
+  if (!p) { toast('Puzzles couldn’t be loaded. Try again.'); return; } // this puzzle stays, and isn't counted as left
+  if (puzzled() && !game.pz.done && !game.pz.failed && (game.pz.help || game.moves.length > 1)) { game.pz.failed = true; recordAttempt(0); persist(); }
   startPuzzle(p, { daily: src === 'daily' ? dateKey() : null, rated: !(p.id in att) });
 }
 
@@ -1098,7 +1108,7 @@ function renderPuzzleHome() {
   $('pz-rating').textContent = pr.rating.toLocaleString('en') + (pr.provisional ? '?' : '');
   $('pz-streak').textContent = pr.streak; $('pz-best').textContent = pr.best; $('pz-solved').textContent = pr.solved;
   $('pz-daily-sub').textContent = pr.dailyDone ? `Done today${pr.dailyRun > 1 ? ` · ${pr.dailyRun} days in a row` : ''}`
-    : pr.dailyRun === 1 ? 'Keep yesterday’s streak going' : pr.dailyRun ? `${pr.dailyRun} days in a row` : 'A new one every day';
+    : pzFail ? 'Couldn’t load. Tap to try again.' : pr.dailyRun === 1 ? 'Keep yesterday’s streak going' : pr.dailyRun ? `${pr.dailyRun} days in a row` : 'A new one every day';
   $('pz-daily').classList.toggle('done', pr.dailyDone);
   $('pz-daily-board').hidden = !dailyKey; // today's puzzle on the board, once the set is here
   $('pz-daily').setAttribute('aria-label', `Puzzle of the day. ${$('pz-daily-sub').textContent}.`);
@@ -1106,7 +1116,7 @@ function renderPuzzleHome() {
   if (!sel.options.length) sel.innerHTML = '<option value="any">Any theme</option>' + Object.entries(PRACTICE).map(([k, [name]]) => `<option value="${k}">${name}</option>`).join('');
   sel.value = PRACTICE[settings.ptheme] ? settings.ptheme : 'any';
   for (const b of $('diff-pick').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.diff === settings.pdiff));
-  setTimeout(() => loadPuzzles().then(() => { dailyBoards(); if (homeOpen && homeMode === 'puzzle') $('pz-daily-board').hidden = !dailyKey; }), 300); // in the background, so Start has it
+  if (!pzFail) setTimeout(() => loadPuzzles().then(() => { dailyBoards(); if (homeOpen && homeMode === 'puzzle') $('pz-daily-board').hidden = !dailyKey; }), 300); // in the background, so Start has it (after a failure, only a tap retries)
 }
 
 // ---------------------------------------------------------------- courses (DECISIONS §32)
@@ -2137,6 +2147,7 @@ function closeAllSheets() { closeSheet(false); }
 // got. Records and Settings are screens of their own, over Home or, from Options, straight over the game.
 // tab: which of the six to show; Home by default.
 function openHome(focus = true, tab = null) {
+  pzFail = false; // a fresh visit fetches the set quietly again
   closeSheet(false);
   closeScene(false);
   closeSub(false);
@@ -2245,7 +2256,7 @@ function renderStart() {
   const colour = { w: 'White', b: 'Black', r: 'a random colour' }[homeColor], pz = homeMode === 'puzzle' && puzzleSaved();
   const [label, sub] = homeMode === 'story' ? storyFoot() : homeMode === 'course' ? courseFoot()
     : homeMode === 'puzzle'
-    ? (pz ? ['Continue the puzzle', `Rated ${pz.pz.rating} · ${COLOUR[pz.color === 'w' ? WHITE : BLACK]} to play`] : ['Start a puzzle', puzzleChoice()])
+    ? (pz ? ['Continue the puzzle', `Rated ${pz.pz.rating} · ${COLOUR[pz.color === 'w' ? WHITE : BLACK]} to play`] : pzFail ? ['Try again', 'Puzzles couldn’t be loaded'] : ['Start a puzzle', puzzleChoice()])
     : homeMode === 'duo' ? [`Play ${p1} v ${b || 'Player 2'}`, homeColor === 'r' ? 'Colours drawn at random' : `${homeColor === 'w' ? p1 : b || 'Player 2'} moves first as White`]
       : homeMode === 'home' && gameNow ? gameNow // the game in progress; a new one is its own row in Up next
       : [`Play ${o.name} ${homeColor === 'r' ? 'with a random colour' : `as ${colour}`}`, setupSub()];
@@ -2491,8 +2502,9 @@ function renderHub() {
     const daily = !pr.dailyDone && puzzleSet && dailyPuzzle(puzzleSet);
     if (daily) dailyBoards();
     np.querySelector('.thumb').hidden = !daily; np.querySelector('.nc-face').hidden = !!daily;
-    fillNext(np, pr.dailyDone ? 'Start a puzzle' : 'Puzzle of the day', pr.dailyDone ? `Puzzles · ${puzzleChoice()}` : daily ? `Puzzles · ${goalOf(daily)} · ${solverColour(daily)} to play` : 'Puzzles · A new one every day', pr.dailyDone ? 'Start a puzzle' : 'Daily puzzle', daily ? goalOf(daily) : '');
-    if (!puzzleSet && homeOpen) setTimeout(() => loadPuzzles().then(() => { if (homeOpen && puzzleSet) refreshResume(); }), 300); // in the background
+    if (pzFail) fillNext(np, pr.dailyDone ? 'Start a puzzle' : 'Puzzle of the day', 'Puzzles couldn’t be loaded. Tap to try again', pr.dailyDone ? 'Start a puzzle' : 'Daily puzzle', 'Couldn’t load. Tap to try again.');
+    else fillNext(np, pr.dailyDone ? 'Start a puzzle' : 'Puzzle of the day', pr.dailyDone ? `Puzzles · ${puzzleChoice()}` : daily ? `Puzzles · ${goalOf(daily)} · ${solverColour(daily)} to play` : 'Puzzles · A new one every day', pr.dailyDone ? 'Start a puzzle' : 'Daily puzzle', daily ? goalOf(daily) : '');
+    if (!puzzleSet && !pzFail && homeOpen) setTimeout(() => loadPuzzles().then(() => { if (homeOpen && puzzleSet) refreshResume(); }), 300); // in the background
   }
   const hc = !courseInProgress() && hubCourse(cd, now);
   nc.hidden = !hc;
