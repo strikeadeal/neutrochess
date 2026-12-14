@@ -2,6 +2,23 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Home directions, 14 December 2026 ([#77](https://github.com/strikeadeal/neutrochess/pull/77))
+
+**Browser checks.** [Comparison, tap counts, timing and 56 captures](review/home-directions/COMPARISON.md) against main `6a28919`. Playwright WebKit, 393×852, 59/34 pt insets, default text. Each prototype and main passed a separate walkthrough of all four resumes, replacement cancellation, the six tabs and both header tools. Across 13 states per prototype at default and 28 px root, the probe found no horizontal scroll, undersized Home hub buttons or visible action titles missing at the start of accessible names. It checked DOM attributes and dimensions, not speech.
+
+With WebKit on two CPUs (`taskset -c 0,1`, a proxy, not A16 or ProMotion), median time to the first frame that could receive a Records tap was 324 ms on main, 320 ms on A, 364 ms on B and 331 ms on C. After returning from a game, the same tap took 7, 11, 8 and 7 ms respectively to open Records in the DOM. See the linked comparison for methods and ranges.
+
+**Automated checks.** 160 unit tests passed. The first run of the Home tap check on unchanged main overlapped the suite and captures. Chromium exceeded the 100 ms answer budget at 190 ms. The local full run stopped after 85 Chromium passes to isolate timings. On isolated runs, the first-tap and idle check in `responsive.spec.js` passed on each of main, A, B and C in Chromium and WebKit (8 passes). No thresholds or retry settings changed. The full browser suites run on the docs PR. No app change or rank fix ships. No saved data changes.
+
+**On the installed iPhone 14 Pro**
+
+The three branches are outside the Pages deployment. These checks need a build of the chosen direction.
+
+- [ ] Return via Options → Home and tap Records immediately. Check the first tap opens it and the last control scrolls clear of the bar.
+- [ ] With VoiceOver, visit the saved region with live, finished and mixed saves. Check the heading and the start of each button name against its label.
+- [ ] Increase Dynamic Type and turn on Reduce Motion. Reach all four saves, the new game and each tab.
+- [ ] Update online with a game saved. Reopen offline, resume each activity and cancel replacing the game. Confirm the original position remains.
+
 ## Takebacks against the computer, 14 December 2026 ([#76](https://github.com/strikeadeal/neutrochess/pull/76))
 
 **Browser checks.** Chromium and Linux WebKit passed `takebacks.spec.js` and `takebacks-old.spec.js`. Takebacks started on. Switching off survived reload, kept Hint available and blocked Undo even through a direct click event and after resignation. Switching back on left the resumed game alone and allowed Undo in the rematch. Games from before the switch kept Undo. The previous app refused to overwrite a game with Takebacks off. Both Computer layout checks in `design-review.spec.js` passed. See [before and after](review/takebacks/) at 393×852 with simulated insets and normal and 28 px text.
