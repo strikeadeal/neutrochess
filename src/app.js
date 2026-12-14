@@ -2614,6 +2614,15 @@ function renderResume() {
     cards.splice(cards.indexOf(cg), 1);
     if (cg.parentNode !== $('home-feature')) $('home-feature').prepend(cg);
   }
+  for (const row of [cg, cs, cp, cc]) {
+    if (row.hidden) continue;
+    const title = row.querySelector('.rc-title').textContent;
+    const label = row.getAttribute('aria-label');
+    if (!label.startsWith(title)) {
+      const description = row === cp ? label.slice(label.indexOf('rated')) : [row.querySelector('.rc-kick').textContent, row.querySelector('.rc-meta').textContent].filter(Boolean).join('. ');
+      row.setAttribute('aria-label', title + '. ' + description);
+    }
+  }
   const now = $('resume').querySelectorAll('.resume-card');
   if (cards.some((c, i) => now[i] !== c)) $('resume-title').after(...cards);
   const shown = [...$('resume').querySelectorAll('.resume-card:not([hidden])')];
@@ -2658,7 +2667,7 @@ function dailyBoards() { // today's puzzle as you'll see it (after the opponent'
 }
 function fillNext(el, title, sub, shortTitle = title, detail = sub) {
   el.querySelector('.rc-title').textContent = shortTitle; el.querySelector('.rc-sub').textContent = detail;
-  el.setAttribute('aria-label', `${title}. ${sub}.`);
+  el.setAttribute('aria-label', shortTitle + '. ' + sub + (el.id === 'next-story' || el.id === 'next-course' ? '. ' + title : '') + '.');
 }
 function renderHub() {
   const now = Date.now(), sp = storyData(), next = nextRung(sp), pr = puzzleProgress(puzzleData()), cd = courseData();
@@ -2682,7 +2691,7 @@ function renderHub() {
     if (daily) dailyBoards();
     np.querySelector('.thumb').hidden = !daily; np.querySelector('.nc-face').hidden = !!daily;
     if (pzFail) fillNext(np, pr.dailyDone ? 'Start a puzzle' : 'Puzzle of the day', 'Puzzles couldn’t be loaded. Tap to try again', pr.dailyDone ? 'Start a puzzle' : 'Daily puzzle', 'Couldn’t load. Tap to try again.');
-    else fillNext(np, pr.dailyDone ? 'Start a puzzle' : 'Puzzle of the day', pr.dailyDone ? `Puzzles · ${puzzleChoice()}` : daily ? `Puzzles · ${goalOf(daily)} · ${solverColour(daily)} to play` : 'Puzzles · A new one every day', pr.dailyDone ? 'Start a puzzle' : 'Daily puzzle', daily ? goalOf(daily) : '');
+    else fillNext(np, pr.dailyDone ? 'Start a puzzle' : 'Puzzle of the day', pr.dailyDone ? `Puzzles · ${puzzleChoice()}` : daily ? `Puzzles · ${goalOf(daily)} · ${solverColour(daily)} to play` : 'Puzzles · A new one every day', pr.dailyDone ? 'Start a puzzle' : 'Daily puzzle', daily ? goalOf(daily) : pr.dailyDone ? puzzleChoice() : 'A new one every day');
     if (!puzzleSet && !pzFail && homeOpen) setTimeout(() => loadPuzzles().then(() => { if (homeOpen && puzzleSet) refreshResume(); }), 300); // in the background
   }
   const hc = !courseInProgress() && hubCourse(cd, now);
@@ -2694,8 +2703,16 @@ function renderHub() {
     fillNext(nc, label, `Courses · ${sub}`, `${step.kind === 'learn' ? 'Learn' : c === plans ? 'Review' : 'Drill'} ${c.name}`,
       step.kind === 'learn' ? lineById(c, step.lines[0]).name : `${plural(step.lines.length, c === plans ? 'review' : 'line')} due`);
   }
-  $('up-next').hidden = ng.hidden && ns.hidden && np.hidden && nc.hidden;
+  $('up-next').hidden = ns.hidden && np.hidden && nc.hidden;
   const recs = Object.values(store.loadRecords()), ps = COURSES.map((c) => courseProgress(cd, c, now)), sum = (k) => ps.reduce((a, p) => a + p[k], 0);
+  // The last unpaired table spans both columns. #play is moved by renderStart afterwards.
+  const tables = [gameNow ? $('continue-game') : $('play'),
+    ...$('resume').querySelectorAll('button:not([hidden])'),
+    ...$('up-next').querySelectorAll('button:not([hidden])')];
+  tables.forEach((table, i) => table.classList.toggle('wide', i === tables.length - 1 && i % 2 === 0));
+  const reviews = $('reviews');
+  reviews.hidden = !sum('due');
+  reviews.textContent = plural(sum('due'), 'review') + ' due across courses';
   const stats = [
     [pr.rating.toLocaleString('en') + (pr.provisional ? '?' : ''), 'Puzzle rating', 'puzzle'],
     [`${complete(sp) ? RUNGS.length : next}/${RUNGS.length}`, 'Rungs', 'story'],
