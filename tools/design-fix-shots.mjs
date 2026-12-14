@@ -43,6 +43,17 @@ const toHome = async (p) => { await p.click('#btn-options'); await wait(p); awai
 const options = async (p) => { await p.click('#btn-options'); await wait(p, 500); };
 const optionsEnd = async (p) => { await options(p); await p.locator('#sheet-options').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await wait(p, 250); };
 const finished = async (p) => { await p.click('#continue-game'); await wait(p, 900); if (await p.locator('#sheet-over.open').count()) { await p.click('#over-board'); await wait(p, 400); } await options(p); };
+const scrollEnd = async (p) => { await p.locator('#home .screen-scroll:visible').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await wait(p, 300); };
+const tab = (id, end) => async (p) => { await p.click(`#tab-${id}`); await wait(p, 400); if (end) await scrollEnd(p); };
+// IMG_8268.png: Femi chosen, nine of eleven beaten, two wins and a loss against her. IMG_8272.png: courses with lines due.
+const won = {}; ['pip', 'rosa', 'marco', 'priya', 'tomasz', 'margit', 'aiko', 'ofori', 'femi', 'femi'].forEach((opp, i) => { won[`w${i}`] = { opp, res: 'win', color: 'w', plies: 40, at: now - (20 - i) * DAY }; });
+won.l0 = { opp: 'femi', res: 'loss', color: 'w', plies: 40, at: now - DAY };
+const lines = {};
+for (const [c, n] of [['italian', 3], ['london', 1], ['scotch', 3]]) COURSES.find((x) => x.id === c).lines.slice(0, n).forEach((l) => { lines[`${c}/${l.id}`] = { learnt: now - 9 * DAY, box: 2, due: now - DAY, done: now - 8 * DAY, drills: 3, misses: 1, at: now - 2 * DAY }; });
+// The phone's line breaks, which Linux fonts don't make: "Dr. Ofori" on two lines and Femi's blurb on two (IMG_8268.png
+// puts Import 31 pt lower than Linux WebKit does; this puts it within 3 pt of the phone).
+const phoneBreaks = async (p) => p.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#opponents{padding-bottom:13px}#plate-blurb{min-height:2.6em}'; document.head.append(s); }));
+const CLUB = { records: env({ games: won }), courses: env({ lines }), story: BUSY.story };
 const noEngine = async (p) => p.route('**/stockfish/**', (r) => r.abort()); // the computer's reply never comes: the board stays untouched
 
 // [file, what is saved, how to get there, before the page loads]
@@ -64,6 +75,19 @@ const RANKS = {
     ['107-duo-options', { game: duo({}), settings: settings() }, options],
     ['106-practice-options', { puzzle: BUSY.puzzle, settings: settings({ mode: 'puzzle' }) }, options],
     ['drill-options', { course: DRILL, settings: settings({ mode: 'course' }) }, options],
+  ],
+  4: [
+    ['68-computer', { ...CLUB, settings: settings() }, tab('solo')],
+    ['68-computer-phone-breaks', { ...CLUB, settings: settings() }, tab('solo'), phoneBreaks],
+    ['06-computer-end', { ...CLUB, settings: settings() }, tab('solo', true)],
+    ['72-courses', { ...CLUB, settings: settings() }, tab('courses')],
+    ['11-courses-end', { ...CLUB, settings: settings() }, tab('courses', true)],
+    ['home', { ...CLUB, ...BUSY, settings: settings() }, tab('home')],
+    ['duo', { ...CLUB, settings: settings() }, tab('duo')],
+    ['story', { ...CLUB, settings: settings() }, tab('story')],
+    ['puzzles', { ...CLUB, ...BUSY, settings: settings() }, tab('puzzle')],
+    ['ladder', { ...CLUB, settings: settings() }, async (p) => { await tab('story')(p); await p.click('#go-ladder'); await wait(p, 600); }],
+    ['course', { ...CLUB, settings: settings() }, async (p) => { await tab('courses')(p); await p.click('button[data-course="scotch"]'); await wait(p, 600); }],
   ],
 };
 
