@@ -482,16 +482,34 @@ function fillReport() {
     const kind = markAt(k)?.kind, side = counts[moverAt(k - 1)];
     if (kind) side[kind] = (side[kind] || 0) + 1;
   }
-  const count = (kind, side) => counts[side][kind] || 0;
-  $('trace').setAttribute('points', (a?.evals ?? []).map((score, i) =>
-    (1000 * i / (sans.length || 1)) + ',' + (3 + 94 * evaluation(score, moverAt(i)).y)).join(' '));
+  // REVIEW.md 2026-12 design rank 6: a count is only a result for moves that have been checked. None checked: "not
+  // checked", never 0. Some: the status says how far the counts reach.
+  const n = sans.length, failed = readOnly || (a && a.fails > 2), checked = done ? n : a ? Math.max(0, Math.min(a.evals.length - 1, n)) : 0;
+  const unknown = '<span aria-hidden="true">–</span><span class="sr-only">not checked</span>';
+  const count = (kind, side) => (checked ? counts[side][kind] || 0 : unknown);
+  const ys = (a?.evals ?? []).map((score, i) => 3 + 94 * evaluation(score, moverAt(i)).y);
+  $('trace').setAttribute('points', ys.map((y, i) => (1000 * i / (n || 1)) + ',' + y).join(' '));
+  const traced = ys.length > 1; // the plot's hint and baseline only once there's a line to read
+  $('graph').classList.toggle('bare', !traced);
+  $('graph-help').textContent = traced ? 'White above · Black below · Tap to review' : failed ? 'No evaluation for this game' : 'The evaluation draws here as moves are checked';
   $('report-me').textContent = duo() ? nameOf(WHITE) : 'You';
   $('report-opp').textContent = duo() ? nameOf(BLACK) : opp().name;
-  $('report-status').textContent = readOnly || (a && a.fails > 2) ? 'The game couldn\'t be checked. Try again later.'
-    : !done ? `Checking move ${Math.min(a ? a.evals.length : 0, sans.length)} of ${sans.length}…`
+  const reach = `The counts cover moves 1–${checked}.`;
+  $('report-status').textContent = failed ? (checked && checked < n ? `The game couldn't be fully checked. ${reach} Try again later.` : 'The game couldn\'t be checked. Try again later.')
+    : !done ? `Checking move ${checked + 1} of ${n}…${checked ? ` ${reach}` : ''}`
       : 'Accuracy is how close each side\'s moves came to the engine\'s, out of 100.';
-  $('report-rows').innerHTML = `<tr class="acc"><th scope="row">Accuracy</th><td>${done ? pct(acc[me]).replace('%', '') : '…'}</td><td>${done ? pct(acc[me ^ 1]).replace('%', '') : '…'}</td></tr>`
+  const score = (side) => (done && !failed ? pct(acc[side]).replace('%', '') : failed ? unknown : '<span aria-hidden="true">…</span><span class="sr-only">checking</span>');
+  $('report-rows').innerHTML = `<tr class="acc"><th scope="row">Accuracy</th><td>${score(me)}</td><td>${score(me ^ 1)}</td></tr>`
     + CATEGORIES.map((k) => `<tr><th scope="row">${kicon(k)}${KIND[k][0]}</th><td>${count(k, me)}</td><td>${count(k, me ^ 1)}</td></tr>`).join('');
+  // The plot's biggest swing, named: the key moment where the line moves most (W62). Nothing new is analysed.
+  let swing = 0, at = 0;
+  if (done && !failed) for (const k of keyMoments()) { const d = Math.abs(ys[k] - ys[k - 1]); if (d > swing) { swing = d; at = k; } }
+  const sw = $('graph-key'), mk = at && markAt(at), by = at && moverAt(at - 1), white = at && ((at - 1 + startSide()) & 1) === 0;
+  sw.hidden = !mk;
+  if (mk) { // the move stays in one piece ("2…Qg5"), whatever wraps
+    const ref = document.createElement('span'); ref.className = 'nowrap'; ref.textContent = `${moveNo(at - 1)}${white ? '.' : '…'}${sans[at - 1]}`;
+    sw.replaceChildren('Biggest swing: ', ref, `, ${duo() ? `${nameOf(by)}’s` : by === me ? 'your' : `${opp().name}’s`} ${KIND[mk.kind][0].toLowerCase()}`);
+  }
   // Transpositions can reach a line taught in a course named for a different opening.
   const match = game.fen === START_FEN && findCourse(game.moves, 30, duo() ? null : game.color);
   const c = match && courseById(match.course), line = c && lineById(c, match.line);
