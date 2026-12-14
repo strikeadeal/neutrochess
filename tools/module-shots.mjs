@@ -57,6 +57,9 @@ const tab = (id) => async (p) => { await p.click(`#tab-${id}`); await wait(p, 30
 
 // [file, what is saved, how to get there]
 const SHOTS = [
+  // --polish --only=takebacks --out=review/takebacks/{before,after}
+  ['takebacks-setup', { ...RETURNING, settings: settings({ takebacks: false }) }, async p => { await tab('solo')(p); await scrollEnd(p); }],
+  ['takebacks-game', { settings: settings({ mode: 'solo' }), game: before ? game : env({ ...JSON.parse(game).data, takebacks: false }, 7) }, async () => {}],
   ['01-first-launch', {}, async () => {}],
   ['02-home-everything-in-progress', { ...ALL, settings: settings() }, toHome],
   ['03-home-everything-in-progress-end', { ...ALL, settings: settings() }, async (p) => { await toHome(p); await scrollEnd(p); }],

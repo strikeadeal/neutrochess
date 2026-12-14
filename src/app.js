@@ -66,7 +66,7 @@ const store = createStore();
 // module on Home doesn't change it (§37). names: two-player names (Player 1, Player 2); turn: the board turns to the player to move.
 // Puzzles (§22): mode 'puzzle' is that Home tab (and what to resume at launch); pdiff and ptheme choose the next puzzle.
 // Courses (§32): mode 'course' resumes the line in progress at launch (Home's Puzzles tab has Courses); course: the last one opened.
-const settings = { sound: true, legal: true, theme: 'sage', flip: false, opp: 'pip', color: 'w', feedback: false, evalBar: false, mode: 'solo', names: ['', ''], turn: true, pdiff: 'normal', ptheme: 'any', ...store.loadSettings() };
+const settings = { sound: true, legal: true, theme: 'sage', flip: false, opp: 'pip', color: 'w', feedback: false, evalBar: false, takebacks: true, mode: 'solo', names: ['', ''], turn: true, pdiff: 'normal', ptheme: 'any', ...store.loadSettings() };
 let game = null;          // persisted: { id, opp, color, chose, fen, moves[], result, hints, undos, startedAt, endedAt, feedback? }
                           // two-player (§21): { id, mode: 'duo', players: { w, b }, chose, fen, moves[], result, hints, undos, hintsBy, undosBy, ... }
                           // a puzzle (§22, saved in its own key): { id, mode: 'puzzle', color (the solver), fen, moves[], result, pz: {...} }
@@ -634,7 +634,7 @@ function newGame(oppId, chose, start = null, color = chose === 'r' ? (Math.rando
   const g = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     opp: oppId, color, chose, ...fromOf(start), result: null, hints: 0, undos: 0, startedAt: Date.now(), endedAt: null,
-    feedback: !!settings.feedback, evalBar: settings.evalBar === true,
+    feedback: !!settings.feedback, evalBar: settings.evalBar === true, takebacks: settings.takebacks !== false,
   };
   rememberOpp(oppId);
   settings.color = chose; settings.flip = false; settings.mode = 'solo';
@@ -779,8 +779,9 @@ function recordResult() {
   else store.updateRecords((recs) => { recs[g.id] = { opp: g.opp, res: outcome(), color: g.color, plies: g.moves.length, at: g.endedAt }; });
 }
 
+const takebacksOff = () => game?.takebacks === false && !game.mode;
 function canUndo() {
-  if (!game || readOnly || lesson() || story() || past()) return false; // a Story game: club rules (§24); a reopened game is history
+  if (!game || readOnly || lesson() || story() || past() || takebacksOff()) return false; // a Story game: club rules (§24); a reopened game is history
   const floor = game.from ? game.from.ply : 0; // a game from a set position starts there (§26)
   if (duo()) return game.moves.length > floor; // two players: the last move, whoever made it
   for (let i = floor; i < game.moves.length; i++) if (moverAt(i) === playerSide()) return true;
@@ -1864,6 +1865,7 @@ function renderSeats() {
   root.classList.toggle('principle', inPrinciple());
   $('btn-plan').querySelector('span').textContent = inPrinciple() ? 'Draw' : 'Plan';
   root.classList.toggle('story', story());
+  root.classList.toggle('no-takebacks', takebacksOff());
   root.classList.toggle('boss', story() && rungIndex(game.opp) === BOSS); // the last door (§24): a darker table behind Neutro
 }
 
@@ -1911,7 +1913,7 @@ function renderButtons() {
   $('btn-resign').hidden = ls || !!game?.result; $('btn-solution').hidden = !pz || !!P.done; $('btn-retry').hidden = !cz && (!pz || !P.done);
   $('btn-here').hidden = cz ? !C.done : pz || !game?.result; $('btn-here').disabled = !canPlayHere(); // once the game is over, Play here takes Resign's place (§26)
   // Story (§24): club rules, so no Hint or Undo at all (a button that never works would be a dead one).
-  $('btn-undo').hidden = ls || story() || past() || planning; $('btn-next').hidden = !ls || planning; $('btn-erase').hidden = !planning;
+  $('btn-undo').hidden = ls || story() || past() || takebacksOff() || planning; $('btn-next').hidden = !ls || planning; $('btn-erase').hidden = !planning;
   $('btn-hint').hidden = story() || (cz ? C.done : !pz && !!game?.result); $('btn-try').hidden = ls || !game?.result; // after the game, Try again takes Hint's place (§28)
   const retry = $('btn-try'), a = reviewOf();
   retry.disabled = !trying && !retryAt(viewPly);
@@ -2417,8 +2419,9 @@ const wdl = (opp, recs = Object.values(store.loadRecords())) => {
 const recText = (r) => (r.n ? `${plural(r.w, 'win')}, ${plural(r.d, 'draw')}, ${plural(r.l, 'loss', 'losses')}` : 'Not played yet'); // for VoiceOver
 
 // Your computer set-up in a few words, under Home's Play and its New game row (the spoken names say it in full).
-const quickSetup = () => `${{ w: 'White', b: 'Black', r: 'Random colour' }[homeColor]} · Feedback ${settings.feedback ? 'on' : 'off'}`;
-const setupSub = () => (settings.evalBar ? 'Evaluation on · ' : '') + `Move feedback ${settings.feedback ? 'on' : 'off'}`;
+const takebackNote = () => settings.takebacks === false ? ' · Takebacks off' : '';
+const quickSetup = () => `${{ w: 'White', b: 'Black', r: 'Random colour' }[homeColor]} · Feedback ${settings.feedback ? 'on' : 'off'}` + takebackNote();
+const setupSub = () => (settings.evalBar ? 'Evaluation on · ' : '') + `Move feedback ${settings.feedback ? 'on' : 'off'}` + takebackNote();
 const puzzleChoice = () => `${{ easier: 'Easier', normal: 'Normal', harder: 'Harder' }[settings.pdiff] || 'Normal'} · ${PRACTICE[settings.ptheme] ? PRACTICE[settings.ptheme][0] : 'any theme'}`;
 // The start button says what it starts, and under that the choices it starts it with. On Home: the game in progress
 // (§38), else your last computer set-up.
@@ -2493,10 +2496,11 @@ function renderHome() {
   // One colour control, one remembered choice: it sits in whichever panel needs it (move feedback is off in two-player games).
   const cf = $('color-field');
   if (isDuo && cf.parentNode !== $('duo-setup')) $('duo-setup').insertBefore(cf, $('duo-setup').querySelector('.toggle'));
-  else if (!isDuo && cf.parentNode !== $('solo-setup')) $('solo-setup').insertBefore(cf, $('home-fb-row'));
+  else if (!isDuo && cf.parentNode !== $('solo-setup')) $('solo-setup').querySelector('.computer-options').before(cf);
   if (isPz) renderPuzzleHome();
   $('name-1').value = settings.names[0]; $('name-2').value = settings.names[1];
   $('home-turn').checked = settings.turn;
+  $('home-takebacks').checked = settings.takebacks !== false;
   $('home-eval').checked = settings.evalBar === true;
   $('home-feedback').checked = settings.feedback;
   $('duo-h2h').textContent = homeHeadToHead();
@@ -3361,6 +3365,7 @@ function wire() {
   }
   $('home-turn').addEventListener('change', (e) => setTurn(e.target.checked));
   $('opt-turn').addEventListener('change', (e) => setTurn(e.target.checked));
+  $('home-takebacks').addEventListener('change', (e) => { settings.takebacks = e.target.checked; persistSettings(); renderStart(); });
   $('home-eval').addEventListener('change', (e) => { settings.evalBar = e.target.checked; persistSettings(); renderStart(); });
   $('home-feedback').addEventListener('change', (e) => { settings.feedback = e.target.checked; persistSettings(); renderStart(); });
 
