@@ -242,6 +242,40 @@ for (const large of [false, true]) {
   });
 }
 
+// REVIEW.md 2026-12 design rank 4: on the phone the fade over Computer's last row left only Import's letter tops.
+// Linux fonts break two lines fewer than the phone (IMG_8268.png), so the test adds those two lines back.
+test('Computer at 393×852 with the phone’s line breaks: Import’s title sits clear of the start button’s fade', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await seed(page, null, SET({ oppAdded: 'femi', color: 'w', feedback: false, evalBar: true }));
+  await page.goto('./?debugsafe=59,34');
+  await page.addStyleTag({ content: '#opponents{padding-bottom:13px}#plate-blurb{min-height:2.6em}' });
+  await page.click('#tab-solo');
+  await expect(page.locator('#go-import')).toBeVisible();
+  const m = await page.evaluate(() => {
+    const t = document.createRange(); t.selectNodeContents(document.querySelector('#go-import > span').firstChild);
+    const foot = document.querySelector('#home .home-foot').getBoundingClientRect(), play = document.getElementById('play').getBoundingClientRect();
+    return { title: t.getBoundingClientRect().bottom, foot: foot.top, play: play.top, h: play.height };
+  });
+  expect(m.play - m.foot, 'the fade').toBeLessThanOrEqual(16);
+  expect(m.title, 'Import’s title above the fade, bar its line spacing').toBeLessThanOrEqual(m.foot + 8);
+  expect(m.h).toBeGreaterThanOrEqual(52); // the pinned button keeps its size
+});
+
+test('Computer with large text: it scrolls, and its last row stops clear of the start button', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await seed(page, null, SET({ oppAdded: 'femi', color: 'w', feedback: false, evalBar: true }));
+  await page.goto('./?debugsafe=59,34');
+  await page.addStyleTag({ content: 'html{font-size:28px!important}' });
+  await page.click('#tab-solo');
+  const scroll = page.locator('#home .screen-scroll');
+  expect(await scroll.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true);
+  await scroll.evaluate((e) => { e.scrollTop = e.scrollHeight; });
+  const [r, foot] = await Promise.all([page.locator('#go-import').boundingBox(), page.locator('#home .home-foot').boundingBox()]);
+  expect(r.y + r.height).toBeLessThanOrEqual(foot.y);
+  await page.click('#go-import'); // the topmost thing at its centre
+  await expect(page.locator('#sheet-import')).toHaveClass(/open/);
+});
+
 test('Computer: the tick has a key, the record says whose, and the level is said once', async ({ page }) => {
   await seed(page, null, { ...SET({ opp: 'pip' }), 'neutrochess:v1:records': env({ games: { r1: { opp: 'pip', res: 'win', color: 'w', plies: 40, at: 1 }, r2: { opp: 'pip', res: 'loss', color: 'w', plies: 40, at: 2 } } }) });
   await page.goto('./');

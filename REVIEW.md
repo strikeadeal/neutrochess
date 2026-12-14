@@ -185,6 +185,7 @@ Deliver one PR with 393×852 WebKit evidence at 59/34 insets and 17/28 px roots.
 |---|---|---|---|
 | 2 | Fixed | [#63](https://github.com/strikeadeal/neutrochess/pull/63) | Untouched games read "Play …" with seat and turn; imports and Play here say so; New game row shows the next set-up. No save change. |
 | 3 | Fixed | [#64](https://github.com/strikeadeal/neutrochess/pull/64) | Disabled Options rows dim to new token `--text-off` and say when they work; same eligibility. |
+| 4 | Fixed | [#65](https://github.com/strikeadeal/neutrochess/pull/65) | The fade is now token `--fade` (16 px, every pinned start button); key and plate gaps tightened on Computer. Import's title clears the fade at the phone's line breaks (emulated in WebKit). |
 
 ## Paired capture index
 
