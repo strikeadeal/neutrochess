@@ -31,7 +31,7 @@ test('first launch: Home says what you can do, settings and records work before 
   await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#home-hub')).toHaveAttribute('role', 'tabpanel');
   await expect(page.locator('#up-next .next-card:visible .rc-title')).toHaveText(['Challenge Pip', 'Daily puzzle', 'Learn Italian Game']);
-  await expect(page.locator('#next-story')).toHaveAttribute('aria-label', 'Play Pip as White. Story · Rung 1 of 13.');
+  await expect(page.locator('#next-story')).toHaveAttribute('aria-label', 'Challenge Pip. Play Pip as White. Story · Rung 1 of 13.');
   await expect(page.locator('#stats li')).toHaveText(['1,200?Puzzle rating', '0/13Rungs', '0/11Opponents', /^0\/\d+Studied$/]);
   await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Pip as White. Move feedback off.'); // Home's button: your last computer set-up
   await expect(page.locator('#play')).toBeInViewport();
@@ -162,7 +162,7 @@ test('resuming is one tap from Home: a game, a puzzle, a finished game; Records 
   await page.click('#opt-home');
   await expect(page.locator('#home')).toHaveClass(/open/);
   await expect(page.locator('#continue-game')).toBeFocused(); // what's in progress comes first, for VoiceOver too
-  await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', 'Continue your game against Priya. Move 2 · Your move.');
+  await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', 'Continue vs Priya. Move 2 · Your move.');
   await expect(page.locator('#continue-game .rc-title')).toHaveText('Continue vs Priya');
   await expect(page.locator('#continue-game .thumb i')).toHaveCount(64);
   await expect(page.locator('#continue-game .thumb b')).toHaveCount(32);
@@ -193,7 +193,7 @@ test('resuming is one tap from Home: a game, a puzzle, a finished game; Records 
   await page.reload();
   await expect(page.locator('#home')).toHaveClass(/open/);
   await expect(page.locator('#continue-game .rc-kick')).toHaveText('Last game');
-  await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', /^Back to your last game, against Priya\. You lost\.$/);
+  await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', /^You v Priya\. Last game\. You lost · 2 moves\.$/);
   await expect(page.locator('.opp-card[aria-checked="true"]')).toHaveText('Priya'); // a rematch is one tap: Play
   await expect(page.locator('#play-label')).toHaveText('Play Priya');
   await page.click('#continue-game');
@@ -284,7 +284,7 @@ test('an open Home follows a Story game played in another tab: its card comes, k
   await expect(b.locator('#resume')).toHaveAccessibleName('In progress');
   await expect(card.locator('.rc-meta')).toHaveText('Move 2 · Your move');
   await expect(card.locator('.thumb i').nth(4 * 8 + 4).locator('.p-wp')).toHaveCount(1); // e4
-  await expect(card).toHaveAttribute('aria-label', 'Continue your Story game, against Pip, rung 1 of 13. Move 2 · Your move.');
+  await expect(card).toHaveAttribute('aria-label', 'You v Pip. Continue your Story game, rung 1 of 13. Move 2 · Your move.');
   await expect(b.locator('#next-story')).toBeHidden(); // the Story is in Continue now, not in Up next
   // Nothing else on that Home moved.
   await expect(marco).toHaveAttribute('aria-checked', 'true');
@@ -574,7 +574,7 @@ for (const how of ['touch', 'voiceover']) for (const reduced of [false, true]) {
       await play('e2', 'e4');
       await waitState(page, 'player', 30000);
       await home();
-      await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', `Continue your game against ${name}. Move 2 · Your move.`);
+      await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', `Continue vs ${name}. Move 2 · Your move.`);
       await act('#continue-game');
       await expect(page.locator('#home')).not.toHaveClass(/open/);
       expect((await moves(page)).length).toBe(2);
@@ -589,7 +589,7 @@ for (const how of ['touch', 'voiceover']) for (const reduced of [false, true]) {
     await waitState(page, 'player', 10000);
     await home();
     await expect(page.locator('#resume .resume-card:not([hidden])').first()).toHaveAttribute('id', 'continue-puzzle');
-    await expect(page.locator('#continue-puzzle')).toHaveAttribute('aria-label', /^Continue your puzzle, rated 451\./);
+    await expect(page.locator('#continue-puzzle')).toHaveAttribute('aria-label', /^Resume puzzle\. Rated 451\./);
     await act('#continue-game'); // the game behind the puzzle
     await expect(page.locator('#opp-name')).toHaveText('Neutro');
     await home();
@@ -645,7 +645,7 @@ test('Finding 7: Home does not file a finished game under "In progress" for Voic
   await expect(resume.getByRole('button', { name: /last game/i })).toHaveCount(0);
   const last = page.getByRole('region', { name: 'Last game', exact: true });
   await expect(last.getByRole('heading', { level: 2 })).toHaveText('Last game');
-  await expect(last.getByRole('button', { name: /last game, against Pip. You lost/ })).toBeVisible();
+  await expect(last.getByRole('button', { name: /Last game. You lost/ })).toBeVisible();
 
   // A live Story game joins the result, so the heading must fit both rows.
   const story = savedGame({ mode: 'story', moves: ['e2e4', 'e7e5'] });

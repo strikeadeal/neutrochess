@@ -19,9 +19,9 @@ test('a game in progress: Home\'s button continues it and New game is its own ro
   await homeQuietly(page);
   // One resume target, plus a separate action for replacing the game.
   await expect(page.locator('#play')).toBeHidden();
-  await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', 'Continue your game against Aiko. Move 2 · Your move.');
-  await expect(page.locator('#next-game')).toHaveAttribute('aria-label', 'New game against Aiko. Computer · as Black · Move feedback on.');
-  await expect(page.locator('#up-next .next-card:not([hidden])').first()).toHaveId('next-game');
+  await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', 'Continue vs Aiko. Move 2 · Your move.');
+  await expect(page.locator('#next-game')).toHaveAttribute('aria-label', 'New game vs Aiko. Computer · as Black · Move feedback on.');
+  await expect(page.locator('.tables + button')).toHaveId('next-game');
   // Continue: 1 tap, the same game.
   await page.click('#continue-game');
   await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Aiko');

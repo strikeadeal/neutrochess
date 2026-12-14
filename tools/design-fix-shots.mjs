@@ -4,6 +4,7 @@
 //   BASE_URL=http://localhost:4275/neutrochess/ node tools/design-fix-shots.mjs --rank=2 --out=review/2026-12-design/fixes/2/after
 import { webkit } from 'playwright';
 import { mkdirSync } from 'node:fs';
+import { dateKey } from '../src/puzzle.js';
 import { RUNGS } from '../src/story.js';
 import { COURSES, readLine } from '../src/course.js';
 
@@ -80,23 +81,23 @@ const stuckEngine = async (p) => p.route('**/stockfish/**', () => {}); // the wo
 const noEngine = async (p) => p.route('**/stockfish/**', (r) => r.abort()); // the computer's reply never comes: the board stays untouched
 
 // [file, what is saved, how to get there, before the page loads]
-// Home study. Use --rank=home against any of the four servers.
+// --rank=home --out=review/open-tables/{before,after} against each build.
 const open = async () => {};
 const RANKS = {
   home: [
-  ['first', {}, open],
-  ['zero', { ...CLUB, ...BUSY, game: solo({}), settings: settings() }, toHome],
-  ['single', { game: solo({moves:BB4}), settings:settings() }, toHome],
-  ['duo', { game:duo({moves:['e2e4','e7e5']}), settings:settings() }, toHome],
-  ['all', { ...CLUB, ...BUSY, game:solo({moves:BB4}), course:DRILL, settings:settings() }, toHome],
-  ['finished', { game:OFORI, settings:settings() }, open],
-  ['mixed', { ...CLUB, ...BUSY, game:OFORI, settings:settings({mode:'story'}) }, toHome],
-  ['failure', {}, tapThen('#next-puzzle',500,null), noSet],
-  ['next', { ...CLUB, settings:settings(), puzzles:env({att:{x:[1,1,1200]},daily:{[new Date().toISOString().slice(0,10)]:1}}) }, open],
-  ['import', { game:solo({fen:ITALIAN_IMPORT,from:{by:'fen',ply:0}}),settings:settings() }, toHome],
-  ['story', { ...CLUB, 'story-game':BUSY['story-game'],settings:settings({mode:'story'}) }, toHome],
-  ['course', { ...CLUB, course:DRILL, settings:settings({mode:'course'}) }, toHome],
-  ['puzzle', { puzzle:env({...JSON.parse(BUSY.puzzle).data,color:'w',moves:['b8b6']}),settings:settings({mode:'puzzle'}) }, toHome],
+    ['first', {}, open],
+    ['zero', { ...CLUB, ...BUSY, game: solo({}), settings: settings() }, toHome],
+    ['single', { game: solo({ moves: BB4 }), settings: settings() }, toHome],
+    ['duo', { game: duo({ moves: ['e2e4', 'e7e5'] }), settings: settings() }, toHome],
+    ['all', { ...CLUB, ...BUSY, game: solo({ moves: BB4 }), course: DRILL, settings: settings() }, toHome],
+    ['finished', { game: OFORI, settings: settings() }, open],
+    ['mixed', { ...CLUB, ...BUSY, game: OFORI, settings: settings({ mode: 'story' }) }, toHome],
+    ['failure', {}, tapThen('#next-puzzle', 500, null), noSet],
+    ['next', { ...CLUB, settings: settings(), puzzles: env({ att: { x: [1, 1, 1200] }, daily: { [dateKey()]: 1 } }) }, open],
+    ['import', { game: solo({ fen: ITALIAN_IMPORT, from: { by: 'fen', ply: 0 } }), settings: settings() }, toHome],
+    ['story', { ...CLUB, 'story-game': BUSY['story-game'], settings: settings({ mode: 'story' }) }, toHome],
+    ['course', { ...CLUB, course: DRILL, settings: settings({ mode: 'course' }) }, toHome],
+    ['puzzle', { puzzle: env({ ...JSON.parse(BUSY.puzzle).data, color: 'w', moves: ['b8b6'] }), settings: settings({ mode: 'puzzle' }) }, toHome],
   ],
   2: [
     ['54-zero', { ...BUSY, game: solo({}), settings: settings() }, toHome],
@@ -178,7 +179,7 @@ const RANKS = {
 };
 
 const browser = await webkit.launch();
-for (const large of rank === "home" ? [false] : [false, true]) {
+for (const large of [false, true]) {
   for (const [name, seed, action, setup] of RANKS[rank]) {
     if (only && !name.includes(only)) continue;
     const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
@@ -194,6 +195,12 @@ for (const large of rank === "home" ? [false] : [false, true]) {
     const file = `${out}/393${large ? '-large' : ''}-${name}.jpg`;
     await page.screenshot({ path: file, type: 'jpeg', quality: 90 });
     if (rank === 'home' && await page.locator('#home .screen-scroll').evaluate(e => e.scrollHeight > e.clientHeight + 1)) {
+      const scroll = page.locator('#home .screen-scroll');
+      if (await scroll.evaluate(e => e.scrollHeight > 2 * e.clientHeight)) {
+        await scroll.evaluate(e => { e.scrollTop = (e.scrollHeight - e.clientHeight) / 2; });
+        await wait(page, 300);
+        await page.screenshot({ path: file.replace('.jpg', '-middle.jpg'), type: 'jpeg', quality: 90 });
+      }
       await scrollEnd(page);
       await page.screenshot({ path: file.replace('.jpg', '-end.jpg'), type: 'jpeg', quality: 90 });
     }

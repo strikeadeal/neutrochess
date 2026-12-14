@@ -2,6 +2,31 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Open tables on Home, 14 December 2026 ([#78](https://github.com/strikeadeal/neutrochess/pull/78))
+
+**Browser checks.** [Before and after, IMG_8267 and tap counts](review/open-tables/) cover 13 states at default and 28 px root text, including the ends of scrolling screens (81 WebKit captures at 393×852, scale 2, 59/34 px safe areas). In the four-save example the daily puzzle, New game and the progress totals now fit above the tabs. With large text the tables stack. The actions take the same number of taps as main. In Chromium and WebKit, `open-tables.spec.js` checked ordering, targets, prefix labels, the review count, unchanged saves, two-player resume and puzzle retry. Focused cases in `home.spec.js`, `design-review.spec.js` and `nav.spec.js` checked first launch, all four returns, the last game, mixed headings, another tab's save, replacement and reflow. Both first-tap checks in `responsive.spec.js` passed, including idle Home.
+
+**Timing.** Linux WebKit on two CPUs (`taskset -c 0,1`, a proxy, not A16 or ProMotion), main `aeeda6f` then Open tables. In nine fresh contexts per build, `tools/direction-perf.mjs` measured the first frame where Records received a hit at its centre, then the time from click timestamp to the open Records panel in the DOM. Sound and service workers were off. Times in ms, median / maximum.
+
+| Measurement | Main | Open tables |
+|---|---:|---:|
+| Navigation to first tappable frame | 346 / 454 | 334 / 478 |
+| First Records tap on launch | 4 / 11 | 5 / 9 |
+| First Records tap after Options → Home | 7 / 10 | 9 / 11 |
+
+In `tools/polish-perf.mjs` the 53 mixed taps took 2 / 8 / 12 ms on main and 3 / 13 / 15 ms after (median / p95 / maximum). Slide frame intervals were 16 / 27 / 87 and 16 / 32 / 113 ms. Move intervals were 16 / 22 / 53 and 16 / 21 / 43 ms. The longer slide tail needs checking on the phone. Rank 13's transition is unchanged.
+
+**Automated checks.** 160 unit tests passed. Two focused runs passed 14 Chromium and 13 WebKit checks. Chromium decoded the four backgrounds offline. The existing WebKit offline reload skip remains because Playwright cannot emulate it there. The new retry check first expected “Puzzle” in both browsers. The daily opened correctly with “Puzzle of the day”, so the assertion now checks that title. Existing Home assertions changed only for names beginning with the visible title and New game following the gallery. The full suites run on the PR. No threshold or retry policy changed. No saved data changes.
+
+**On the installed iPhone 14 Pro**
+
+- [ ] Open from the Home Screen after the update. Check the old game, colour, opponent and feedback survive.
+- [ ] Return through Options → Home and tap Records immediately. Check the entrance, response and bar with Reduce Motion both off and on.
+- [ ] With several activities saved, return to each position in one tap. Cancel New game and check the previous moves remain.
+- [ ] Use VoiceOver headings with live, finished and mixed activities. Check In progress, Last game and Recent activity, then swipe through the buttons in row order.
+- [ ] Raise Dynamic Type. Scroll to the end and back, checking long names, all reviews, the island and the home indicator.
+- [ ] Relaunch in Airplane Mode after the updated cache installs. Check all four scenes, resume and play the daily.
+
 ## Home directions, 14 December 2026 ([#77](https://github.com/strikeadeal/neutrochess/pull/77))
 
 **Browser checks.** [Comparison, tap counts, timing and 56 captures](review/home-directions/COMPARISON.md) against main `6a28919`. Playwright WebKit, 393×852, 59/34 pt insets, default text. Each prototype and main passed a separate walkthrough of all four resumes, replacement cancellation, the six tabs and both header tools. Across 13 states per prototype at default and 28 px root, the probe found no horizontal scroll, undersized Home hub buttons or visible action titles missing at the start of accessible names. It checked DOM attributes and dimensions, not speech.
