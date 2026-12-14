@@ -13,7 +13,7 @@ A chess game for iPhone that you install from Safari. Play eleven computer oppon
 
 Compare the [iPhone layouts before and after polish](review/polish/), including large text.
 
-See [how the app works now](DECISIONS.md), the [original decision log](DECISIONS-HISTORY.md), [open verification checks](VERIFICATION.md) and [past verification runs](VERIFICATION-HISTORY.md).
+See [how the app works now](DECISIONS.md), the [original decision log](DECISIONS-HISTORY.md), [open verification checks](VERIFICATION.md), [past verification runs](VERIFICATION-HISTORY.md) and [how changes are made and documented](AGENTS.md).
 
 ## How to play
 
