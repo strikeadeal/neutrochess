@@ -224,6 +224,47 @@ test('Puzzles, the set unreachable for Next: the puzzle on the board stays, and 
   expect(saved.d && JSON.parse(saved.d).data.att?.[P.id]).toBeFalsy();
 });
 
+// REVIEW.md 2026-12 design rank 6 (W70–72, W62): a count is a result only for moves that were checked.
+const QUEEN_GAME = () => savedGame({ opp: 'ofori', moves: ['d2d3', 'e7e5', 'g1f3', 'd8g5', 'a2a3', 'g5g6'], result: { result: '0-1', reason: 'resign' }, endedAt: Date.now() });
+async function openReport(page) {
+  await page.goto('./');
+  await page.click('#continue-game');
+  if (await page.locator('#sheet-over.open').count()) await page.click('#over-review');
+  else { await page.click('#btn-options'); await page.click('#opt-report'); }
+  await expect(page.locator('#sheet-report')).toHaveClass(/open/);
+}
+const cells = (page) => page.locator('#report-rows td').allTextContents();
+for (const [name, route, status, help] of [
+  ['while nothing is checked yet', (r) => {}, 'Checking move 1 of 6…', 'The evaluation draws here as moves are checked'],
+  ['when the game couldn\'t be checked', (r) => r.abort(), 'The game couldn\'t be checked. Try again later.', 'No evaluation for this game'],
+]) {
+  test(`Game report ${name}: no zeros, no plot hint, and the rows say not checked`, async ({ page }) => {
+    await page.route('**/stockfish/**', route);
+    await seed(page, QUEEN_GAME(), SET());
+    await openReport(page);
+    await expect(page.locator('#report-status')).toHaveText(status, { timeout: 30000 });
+    await expect(page.locator('#graph-help')).toHaveText(help);
+    await expect(page.locator('#graph')).toHaveClass(/bare/);
+    await expect(page.locator('#graph-key')).toBeHidden();
+    const c = await cells(page);
+    expect(c.slice(2).every((t) => t === '–not checked'), c.join('|')).toBe(true); // shown as a dash, spoken as "not checked"
+    expect(c.slice(0, 2)).toEqual(status.startsWith('Checking') ? ['…checking', '…checking'] : ['–not checked', '–not checked']);
+    await page.click('#report-start'); // review without scores still works
+    await expect(page.locator('#sheet-report')).not.toHaveClass(/open/);
+  });
+}
+
+test('Game report, checked: counts are numbers, the plot has its hint, and its biggest swing is named', async ({ page }) => {
+  await seed(page, QUEEN_GAME(), SET());
+  await openReport(page);
+  await expect(page.locator('#report-status')).toHaveText(/^Accuracy is how close/, { timeout: 90000 });
+  await expect(page.locator('#graph')).not.toHaveClass(/bare/);
+  await expect(page.locator('#graph-help')).toHaveText('White above · Black below · Tap to review');
+  await expect(page.locator('#graph-key')).toHaveText('Biggest swing: 2…Qg5, Dr. Ofori’s blunder'); // the hung queen
+  const c = await cells(page);
+  expect(c.slice(2).every((t) => /^\d+$/.test(t)), c.join('|')).toBe(true);
+});
+
 test('today\'s puzzle done and another unfinished: Continue names that puzzle, whatever the next puzzle\'s settings', async ({ page }) => {
   const d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const P = { id: 'Pkr3J', fen: '1r4k1/r4ppp/BR3b2/8/b4NP1/7P/5P2/2R3K1 b - - 0 28', line: ['b8b6', 'c1c8', 'f6d8', 'c8d8', 'a4e8', 'd8e8'], rating: 1418, themes: ['backRankMate', 'mate', 'mateIn3', 'middlegame'] };

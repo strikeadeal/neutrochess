@@ -56,6 +56,16 @@ const phoneBreaks = async (p) => p.addInitScript(() => document.addEventListener
 const CLUB = { records: env({ games: won }), courses: env({ lines }), story: BUSY.story };
 const noSet = async (p) => p.route('**/puzzles.txt', (r) => r.abort()); // W73/W78: the puzzle set can't be fetched
 const tapThen = (sel, ms, id = 'puzzle') => async (p) => { if (id) { await p.click(`#tab-${id}`); await wait(p, 400); } await p.click(sel); await wait(p, ms); };
+// W62/W70–72: a finished game against Dr. Ofori with a blunder in it, its report checking, failed and complete.
+const OFORI = solo({ opp: 'ofori', moves: ['d2d3', 'e7e5', 'g1f3', 'd8g5', 'a2a3', 'g5g6'], result: { result: '0-1', reason: 'resign' }, endedAt: now });
+const report = (until, end) => async (p) => {
+  await p.click('#continue-game'); await wait(p, 900);
+  if (await p.locator('#sheet-over.open').count()) await p.click('#over-review'); else { await options(p); await p.click('#opt-report'); }
+  if (until) await p.waitForFunction((t) => document.getElementById('report-status').textContent.includes(t), until, { timeout: 60000 });
+  await wait(p, 600);
+  if (end) { await p.locator('#sheet-report .report-body').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await wait(p, 300); }
+};
+const stuckEngine = async (p) => p.route('**/stockfish/**', () => {}); // the worker never arrives: the check waits
 const noEngine = async (p) => p.route('**/stockfish/**', (r) => r.abort()); // the computer's reply never comes: the board stays untouched
 
 // [file, what is saved, how to get there, before the page loads]
@@ -96,6 +106,12 @@ const RANKS = {
     ['78-start-fail-later', {}, tapThen('#play', 3200), noSet],
     ['daily-fail', {}, tapThen('#pz-daily', 3200), noSet],
     ['home-row-fail', {}, tapThen('#next-puzzle', 3200, 'home'), noSet],
+  ],
+  6: [
+    ['71-pending', { game: OFORI, settings: settings() }, report('Checking'), stuckEngine],
+    ['72-failed', { game: OFORI, settings: settings() }, report('couldn'), async (p) => p.route('**/stockfish/**', (r) => r.abort())],
+    ['62-swing', { game: OFORI, settings: settings() }, report('Accuracy is')],
+    ['63-summary', { game: OFORI, settings: settings() }, report('Accuracy is', true)],
   ],
 };
 
