@@ -1,5 +1,7 @@
 # Three ways Home could work
 
+**Outcome.** The player chose [B, Open tables](../open-tables/). The original recommendation and captures follow.
+
 **Recommend A, the match.** In the installed example the player has to distinguish an untouched board from another start against Femi. A gives the saved position the only board, keeps the seat and turn beside Play and puts the replacement action below the other activities. With four saves, all four returns still fit above the bar. B makes more sense for a player who recognises positions faster than names. C is the strongest invitation to practise.
 
 [A b4021c5](https://github.com/strikeadeal/neutrochess/commit/b4021c5), [B 387e4ed](https://github.com/strikeadeal/neutrochess/commit/387e4ed) and [C 24d3c40](https://github.com/strikeadeal/neutrochess/commit/24d3c40) branch from [main at 6a28919](https://github.com/strikeadeal/neutrochess/tree/6a28919). Only the study goes to main. No saved data changes.
@@ -14,7 +16,7 @@
 
 ## What changes
 
-| | [A · The match](https://github.com/strikeadeal/neutrochess/tree/home-direction-a) | [B · Open tables](https://github.com/strikeadeal/neutrochess/tree/home-direction-b) | [C · Today](https://github.com/strikeadeal/neutrochess/tree/home-direction-c) |
+| | [A · The match](https://github.com/strikeadeal/neutrochess/tree/b4021c5f59fc8c8a9f70661f0de6a043fedb1d69) | [B · Open tables](https://github.com/strikeadeal/neutrochess/tree/home-direction-b) | [C · Today](https://github.com/strikeadeal/neutrochess/tree/24d3c408f78c80971cf2271790ebc1fd60faa407) |
 |---|---|---|---|
 | Idea | Give the current game the stage, then scan other saves and suggestions in two short lists. | Choose between playable positions on equal terms in a gallery. | Start with the day's practice, then return to the match and other saves. |
 | Best at | Recognising the right match and whose turn it is. The board gives way to a portrait on a fresh start. | Comparing several positions at once. A fifth choice spans both columns. | Seeing the actual daily position, the course step and the next challenge before deciding what to do. |

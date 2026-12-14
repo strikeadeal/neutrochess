@@ -114,7 +114,7 @@ test('from Home: the Puzzles module, Start, the opponent\'s move first, a solve 
   await expect(page.locator('#play-label')).toHaveText('Start a puzzle');
   await expect(page.locator('#play-sub')).toHaveText('Normal · any theme');
   await expect(page.locator('#continue-puzzle')).toBeHidden(); // no puzzle to go back to
-  await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', /^Continue your game against Rosa\. Move 2 · Your move\.$/); // the game in progress is one tap away
+  await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', /^Continue vs Rosa\. Move 2 · Your move\.$/); // the game in progress is one tap away
   await page.click('#play');
   await expect(page.locator('#home')).not.toHaveClass(/open/);
   await yourMove(page);
@@ -313,8 +313,8 @@ test('quitting and resuming mid-puzzle: a reload, a reply that was due, Home and
   // Both are in progress: the puzzle on screen comes first, the game second.
   await expect(page.locator('#resume .resume-card:not([hidden])')).toHaveCount(1);
   await expect(page.locator('#resume .resume-card:not([hidden])').first()).toHaveAttribute('id', 'continue-puzzle');
-  await expect(page.locator('#continue-puzzle')).toHaveAttribute('aria-label', /^Continue your puzzle, rated \d+\. Mate in 3/);
-  await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', /^Continue your game against Pip\./);
+  await expect(page.locator('#continue-puzzle')).toHaveAttribute('aria-label', /^Resume puzzle\. Rated \d+\. Mate in 3/);
+  await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', /^Continue vs Pip\./);
   await page.click('#tab-puzzle');
   await expect(page.locator('#play-label')).toHaveText('Continue the puzzle');
   await page.click('#tab-home');

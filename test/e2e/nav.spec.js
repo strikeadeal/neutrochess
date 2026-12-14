@@ -90,7 +90,8 @@ test('your last computer set-up is 1 tap from Home, whatever you did last; a rem
   await page.click('#next-puzzle'); // today's is done: the row starts the next puzzle
   await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Puzzle');
   await homeQuietly(page);
-  await expect(page.locator('#play-label')).toHaveText('Continue against Aiko');
+  await expect(page.locator('#play-label')).toHaveText('Continue vs Aiko');
+  await expect(page.locator('#continue-game:visible .rc-title')).toHaveText('Continue vs Aiko');
   await expect(page.locator('#next-game .rc-title')).toHaveText('New game vs Aiko');
   // Finished: the result card's Rematch, and at launch Home's button.
   await page.click('#continue-game'); await onBoard(page);
@@ -263,7 +264,7 @@ test('Courses: the next step is 1 tap from Home and 3 from a game; a chosen line
   await waitState(page, 'player');
   const t = counter(page);
   await t('#btn-options'); await t('#opt-home');
-  await expect(page.locator('#next-course')).toHaveAttribute('aria-label', 'Drill 1 Italian Game line. Courses · Due for a drill · most overdue first.');
+  await expect(page.locator('#next-course')).toHaveAttribute('aria-label', 'Drill Italian Game. 1 line due. Due for a drill · most overdue first.');
   await t('#next-course');
   await onBoard(page); await expect(page.locator('#opp-rating')).toHaveText('Drill');
   expect(await page.evaluate(() => window.__nc.course())).toMatchObject({ course: 'italian', line: 'giuoco', kind: 'drill' });
