@@ -188,6 +188,7 @@ Deliver one PR with 393×852 WebKit evidence at 59/34 insets and 17/28 px roots.
 | 4 | Fixed | [#65](https://github.com/strikeadeal/neutrochess/pull/65) | The fade is now token `--fade` (16 px, every pinned start button); key and plate gaps tightened on Computer. Import's title clears the fade at the phone's line breaks (emulated in WebKit). |
 | 5 | Fixed | [#66](https://github.com/strikeadeal/neutrochess/pull/66) | Home stays until a puzzle exists; Start becomes Try again and the puzzle rows say why, announced once. Next no longer counts a miss when the set can't load. No save change. |
 | 6 | Fixed | [#67](https://github.com/strikeadeal/neutrochess/pull/67) | Unchecked counts show a dash read as “not checked”; partial counts say their reach; the plot hint appears with a trace; a finished report names its biggest swing among the key moments. No new analysis. |
+| 7 | Fixed | [#68](https://github.com/strikeadeal/neutrochess/pull/68) | Seven phase- or event-specific result lines replaced with in-voice lines true for any result of that kind, including Ofori’s “I’ll take the point. Another game?”. Factual verdict unchanged; a unit test guards the wording. |
 
 ## Paired capture index
 
