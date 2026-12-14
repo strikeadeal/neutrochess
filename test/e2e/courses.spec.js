@@ -35,7 +35,7 @@ test('open a course, learn a line, drill it, get corrected, finish, and see the 
   await expect(page.locator('#home')).toHaveClass(/open/);
   await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true'); // launch opens Home (§37)
   await page.click('#tab-courses'); // Courses is its own module (§34, §37)
-  await expect(page.locator('#course-status')).toHaveText('7 courses. Learn a line, then drill it.');
+  await expect(page.locator('#course-status')).toHaveText('7 courses. Learn openings or practise planning.');
   await expect(page.locator('#course-list .rung-name')).toHaveText(['Italian Game', 'London System', 'Scotch Gambit', 'Caro-Kann Defence', 'Nimzo-Indian Defence', 'King’s Indian Defence']);
   await page.click('[data-course="italian"]');
   await expect(page.locator('#courses')).toHaveClass(/open/);
@@ -409,43 +409,141 @@ test('reduced motion, and the keys a line doesn\'t have: no Undo, Resign or engi
   expect(await page.evaluate(() => localStorage.getItem('neutrochess:v1:game'))).toBeNull();
 });
 
-test('Middlegame Plans starts from a set board, resumes, drills and continues into a game', async ({ page }) => {
+test('Middlegame Principles: learn both sides, resume offline, accept alternatives and play here', async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
   await seed(page, null, settings({ mode: 'course', opp: 'rosa' }));
-  await page.goto('./');
+  await page.goto('./?debugsafe=59,34');
   await page.click('#tab-courses');
   await page.click('[data-course="plans"]');
-  await expect(page.locator('#courses-title')).toHaveText('Middlegame Plans');
-  await expect(page.locator('#courses-body .line-item')).toHaveCount(3);
-  await page.click('[data-line="rook"]');
-  const start = await cs(page);
-  expect(start.fen).toContain(' w - - 4 12');
-  await expect(page.locator('#course-note')).toContainText('Rfe1');
-  await playRight(page);
-  await expect.poll(async () => (await cs(page)).moves.length).toBe(2);
-  await page.reload();
-  await expect.poll(async () => (await cs(page))?.moves).toEqual(['f1e1', 'd5b6']);
-  await playLine(page);
+  await expect(page.locator('#courses-title')).toHaveText('Middlegame Principles');
+  await expect(page.locator('[data-line="mixed"]')).toBeDisabled();
+  await page.click('[data-line="threats"]');
+  await expect(page.locator('#course-note')).toContainText('d1');
+  const board = await page.locator('#board').boundingBox();
+  expect(board.width).toBeGreaterThan(392);
+  await tap(page, 'g2'); await tap(page, 'g3');
   await page.click('#btn-next');
-  await expect(page.locator('#opp-rating')).toHaveText('Drill');
-  expect((await cs(page)).fen).toBe(start.fen);
-  await playLine(page);
-  expect((await progress(page)).lines['plans/rook'].done).toBeGreaterThan(0);
+  expect((await cs(page)).flipped).toBe(true);
+  await expect(page.locator('[data-option]')).toHaveCount(3);
+  expect(await page.locator('#board').boundingBox()).toEqual(board);
+  await page.click('[data-option="0"]');
+  await page.click('#btn-next');
+  await page.click('[data-option="0"]');
+  await page.waitForFunction(() => navigator.serviceWorker.controller);
+  // WebKit's offline emulation breaks reload itself (see offline.spec.js).
+  if (browserName !== 'webkit') await page.context().setOffline(true);
+  await page.reload();
+  if (browserName === 'webkit') await page.context().setOffline(true);
+  await expect(page.locator('#course-note')).toContainText('central queen');
+  await tap(page, 'a1'); await tap(page, 'd1');
+  await expect(page.locator('#course-note')).toContainText('a-rook');
+  await page.click('#btn-next');
+  await page.click('[data-option="0"]');
+  await tap(page, 'd5'); await tap(page, 'd1');
+  await expect(page.locator('#course-note')).toContainText('Remember this');
+  expect((await progress(page)).lines['plans/threats'].done).toBeGreaterThan(0);
   await page.click('#btn-here');
   await expect(page.locator('#opp-name')).toHaveText('Rosa');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('neutrochess:v1:game')).data);
-  expect(saved).toMatchObject({ fen: start.fen, from: { by: 'course', ply: 13 } });
+  expect(saved).toMatchObject({ color: 'b', from: { by: 'course', ply: 1 } });
 });
 
-for (const [line, first, count] of [['wing', 'a1c1', 11], ['tempo', 'f2f4', 14]]) {
-  test(`Middlegame Plans: play through ${line} from its own position`, async ({ page }) => {
-    await seed(page, null, settings({ mode: 'course' }));
-    await page.goto('./');
-    await page.click('#tab-courses');
-    await page.click('[data-course="plans"]');
-    await page.click(`[data-line="${line}"]`);
-    expect((await cs(page)).uci[0]).toBe(first);
-    await playLine(page);
-    expect((await cs(page)).moves).toHaveLength(count);
-    await expect(page.locator('#course-note')).toContainText('Remember');
-  });
-}
+test('a hint and a miss survive a reload, then a clean review earns mastery', async ({ page }) => {
+  await seed(page, null, settings({ mode: 'course' }));
+  await page.goto('./');
+  await page.click('#tab-courses');
+  await page.click('[data-course="plans"]');
+  await page.click('[data-line="threats"]');
+  await tap(page, 'h2'); await tap(page, 'h3');
+  await expect(page.locator('#course-note')).toContainText('controls h2');
+  await tap(page, 'g1'); await tap(page, 'f1');
+  await page.click('#btn-next');
+  await page.click('[data-option="2"]');
+  await page.click('#btn-hint');
+  expect((await cs(page)).hint).toBeNull();
+  await page.click('#btn-hint');
+  expect((await cs(page)).hint.to).toBe(-1);
+  await page.click('#btn-hint');
+  expect((await cs(page)).hint.to).toBeGreaterThanOrEqual(0);
+  await page.reload();
+  expect((await cs(page)).plan.missed).toEqual([0, 1]);
+  await page.click('[data-option="0"]');
+  for (const u of ['f1d1', 'd5d1']) {
+    await page.click('#btn-next');
+    await page.click('[data-option="0"]');
+    await tap(page, u.slice(0, 2)); await tap(page, u.slice(2));
+  }
+  await expect(page.locator('#course-note')).toContainText('Review due');
+  await page.click('#btn-next');
+  await page.click('#courses-play');
+  expect((await cs(page)).plan.order).toEqual([0, 1]);
+  for (const u of ['g2g3', 'g7g6']) {
+    await page.click('[data-option="0"]');
+    await tap(page, u.slice(0, 2)); await tap(page, u.slice(2));
+    if (u === 'g2g3') await page.click('#btn-next');
+  }
+  await expect(page.locator('#course-note')).toContainText('Lesson mastered');
+  expect((await progress(page)).lines['plans/threats'].box).toBe(1);
+});
+
+test('mixed challenge keeps its order and score and sends missed principles back for review', async ({ page }) => {
+  const { mixed, principles } = await import('../../src/principles.js');
+  const lines = Object.fromEntries(principles.map(l => ['plans/' + l.id, { learnt: 1, done: 2, due: 9e12, box: 1, drills: 1, misses: 0 }]));
+  await seed(page, null, { ...settings({ mode: 'course' }), 'neutrochess:v1:courses': env({ lines }) });
+  await page.goto('./');
+  await page.click('#tab-courses');
+  await page.click('[data-course="plans"]');
+  await page.click('[data-line="mixed"]');
+  const order = (await cs(page)).plan.order;
+  await page.click('[data-option="1"]');
+  await page.reload();
+  expect((await cs(page)).plan.order).toEqual(order);
+  for (const [i, n] of order.entries()) {
+    if (i) await page.click('#btn-next');
+    await expect(page.locator('#feedback')).toContainText('What’s the plan?');
+    await page.click('[data-option="0"]');
+    const u = Object.keys(mixed.boards[n].moves)[0];
+    await tap(page, u.slice(0, 2)); await tap(page, u.slice(2));
+  }
+  await expect(page.locator('#course-note')).toContainText('5/6 · Challenge passed');
+  await expect(page.locator('#course-note')).toContainText(principles[order[0]].name);
+  const saved = (await progress(page)).lines;
+  expect(saved['plans/mixed'].done).toBeGreaterThan(0);
+  expect(saved['plans/' + principles[order[0]].id].box).toBe(0);
+});
+
+test('an old Middlegame Plans lesson can finish without awarding new credit', async ({ page }) => {
+  const { legacyPlans, readLine } = await import('../../src/course.js');
+  const { fen, uci } = readLine(legacyPlans, legacyPlans.lines[0]);
+  const old = savedGame({ mode: 'course', fen, moves: uci.slice(0, -1),
+    cs: { course: 'plans', line: 'rook', kind: 'learn', uci, queue: [], help: 0, missed: false, done: false } });
+  await seed(page, null, { ...settings({ mode: 'course' }), 'neutrochess:v1:course': env(old) });
+  await page.goto('./');
+  await playLine(page);
+  await page.click('#btn-next');
+  await expect(page.locator('#courses-title')).toHaveText('Middlegame Principles');
+  await expect(page.locator('#courses-body .ladder-status')).toContainText('0 of 7');
+  expect((await progress(page)).lines['plans/rook'].learnt).toBeGreaterThan(0);
+});
+
+test('Middlegame layouts keep touch targets and a stable board with large text', async ({ page }) => {
+  await seed(page, null, settings({ mode: 'course' }));
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('./?debugsafe=20,0');
+  await page.addStyleTag({ content: 'html { font-size: 28px !important }' });
+  await page.click('#tab-courses');
+  await page.click('[data-course="plans"]');
+  await noClipping(page, '#courses');
+  await page.click('[data-line="activity"]');
+  const board = await page.locator('#board').boundingBox();
+  await tap(page, 'c1'); await tap(page, 'a3');
+  await page.click('#btn-next');
+  await noClipping(page, '#course-note');
+  for (const b of await page.locator('[data-option]').all()) {
+    await b.scrollIntoViewIfNeeded();
+    expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  }
+  expect(await page.locator('#board').boundingBox()).toEqual(board);
+  await page.click('[data-option="0"]');
+  await expect(page.locator('#course-note')).toContainText('b7');
+});

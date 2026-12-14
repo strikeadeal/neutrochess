@@ -32,7 +32,7 @@ test('first launch: Home says what you can do, settings and records work before 
   await expect(page.locator('#home-hub')).toHaveAttribute('role', 'tabpanel');
   await expect(page.locator('#up-next .next-card:visible .rc-title')).toHaveText(['Challenge Pip', 'Daily puzzle', 'Learn Italian Game']);
   await expect(page.locator('#next-story')).toHaveAttribute('aria-label', 'Play Pip as White. Story · Rung 1 of 13.');
-  await expect(page.locator('#stats li')).toHaveText(['1,200?Puzzle rating', '0/13Rungs', '0/11Opponents', /^0\/\d+Lines$/]);
+  await expect(page.locator('#stats li')).toHaveText(['1,200?Puzzle rating', '0/13Rungs', '0/11Opponents', /^0\/\d+Studied$/]);
   await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Pip as White. Move feedback off.'); // Home's button: your last computer set-up
   await expect(page.locator('#play')).toBeInViewport();
   // The Computer module: the eleven opponents a radio group, all visible at once.
