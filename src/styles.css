@@ -192,6 +192,7 @@ svg { display: block; }
 .moves .san { height: 44px; padding: 0 3px; font-size: 15px; font-weight: 600; color: #d9d5cb; }
 .moves .san span { display: inline-block; padding: var(--step) 7px; border-radius: 8px; }
 .moves .san[aria-current="true"] span { background: var(--selected); color: var(--accent); }
+.moves .cut:not(:focus-visible) { opacity: 0; } /* a token cut by the list's edge, at rest (rank 10); focus always shows */
 .moves .empty { color: var(--text-dim); font-size: 14px; }
 .moves .mk { color: var(--k); margin-left: 1px; } /* review glyphs: !! ! ?! ? × ?? */
 /* Move categories (DECISIONS §19): cool for the good ones, warm for the errors. */
