@@ -170,7 +170,7 @@ test('existing progress is kept: a finished course shows its new lines, and a dr
   const it = page.locator('[data-course="italian"]');
   await expect(it).toHaveClass(/climbed/);
   await expect(it.locator('.rung-won')).toHaveCount(1);
-  await expect(it.locator('.cr-prog')).toHaveText('Complete · 3 lines added');
+  await expect(it.locator('.cr-prog')).toHaveText('Original lines learnt · 3 new'); // rank 9: learnt, with the new lines counted
   await expect(page.locator('[data-course="caro"] .cr-prog')).toHaveText('1 of 6 lines learnt');
   await expect(page.locator('[data-course="kid"] .cr-prog')).toHaveText('1 of 6 lines learnt');
   await it.click();
@@ -338,6 +338,19 @@ test('Finding 4: the game report names the line you played, not the course as yo
   await noClipping(page, '#sheet-report');
   await page.tap('#report-course');
   await expect(page.locator('#courses-title')).toHaveText('Nimzo-Indian Defence');
+  // Rank 9 (W102): the matched line is marked for this visit; the button and the order stay the course's own.
+  const qgd = page.locator('#courses-body [data-line]', { hasText: '3.Nf3: a Queen’s Gambit Declined' });
+  await expect(page.locator('#courses-body .cr-mark')).toHaveCount(1);
+  await expect(qgd.locator('.cr-mark')).toHaveText('From your game');
+  await expect(qgd).toHaveAccessibleName(/^From your game\. 3\.Nf3: a Queen’s Gambit Declined\. /);
+  await expect(page.locator('#courses-body .rung-name').first()).toHaveText('Rubinstein: 4.e3');
+  await expect(page.locator('#courses-play-label')).toHaveText('Learn · Rubinstein: 4.e3');
+  await page.click('#courses [data-back]');
+  await page.click('#btn-options'); await page.click('#opt-home');
+  await page.click('#tab-courses');
+  await page.click('[data-course="nimzo"]');
+  await expect(page.locator('#courses-title')).toHaveText('Nimzo-Indian Defence');
+  await expect(page.locator('#courses-body .cr-mark')).toHaveCount(0); // that visit only
 });
 
 test('the report names the matched Italian line and opens its course', async ({ page }) => {

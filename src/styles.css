@@ -702,6 +702,8 @@ button.rung:active { opacity: .8; }
 .rung-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .rung-name { font-size: 1.03em; font-weight: 650; line-height: 1.22; overflow-wrap: anywhere; }
 .rung-text small { font-size: var(--caption); color: var(--text-dim); }
+.cr-mark { font: var(--label); color: var(--accent); } /* which row a pinned button or a game points at: a short brass rule, as under the current tab */
+.cr-mark::before { content: ""; display: inline-block; width: 1em; height: 3px; margin-right: 6px; border-radius: 3px; background: currentColor; vertical-align: middle; }
 .rung.climbed { box-shadow: var(--edge); }
 .rung.climbed .rung-no { color: var(--accent); }
 .rung-won { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45); }

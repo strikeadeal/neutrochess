@@ -520,7 +520,7 @@ function fillReport() {
   const action = `Open the ${c.name} course${side}`;
   $('report-course-name').textContent = line.name;
   $('report-course-sub').textContent = action;
-  link.dataset.course = c.id;
+  link.dataset.course = c.id; link.dataset.line = line.id;
   link.setAttribute('aria-label', `Course line: ${line.name}. ${action}.`);
 }
 function startReview() { // your first key moment, else the game's first, else the first move
@@ -1143,7 +1143,7 @@ function renderPuzzleHome() {
 // progress), queue (the drill's lines still to come), help (0; 1: the piece is lit; 2: the move is drawn), missed (a wrong
 // move or a hint in this drill, recorded the moment it happens), done, fb (your last move: { san, ok }) }. The opponent's
 // moves come from the line, with the puzzles' timing; nothing asks the engine. Progress is the 'courses' key (store.update).
-let cview = null, coursesFrom = 'Home', coursesGo = null; // the Courses screen: the course open on it, and what its button starts
+let cview = null, cmatch = null, coursesFrom = 'Home', coursesGo = null; // the Courses screen: the course open on it, and what its button starts
 const courseData = () => store.load('courses');
 const mineAt = (n) => moverAt(n) === playerSide();
 const wrongOn = () => { const n = game.moves.length; return n > 0 && game.moves[n - 1] !== game.cs.uci[n - 1]; }; // a wrong move, waiting to go back
@@ -1348,8 +1348,9 @@ function coursePlayHere() {
 }
 
 // ---- the Courses screen: one course with its lines (the list is Home's Courses tab, §34). Over Home, or over the game after a drill.
-function openCourses(id = null) {
+function openCourses(id = null, line = null) {
   cview = courseById(id) ? id : courseTarget().id;
+  cmatch = line; // the line a game's report matched: marked for this visit only (rank 9)
   if (settings.course !== cview) { settings.course = cview; persistSettings(); }
   coursesFrom = homeOpen ? MODULE[homeMode] : 'Game';
   openSub('courses');
@@ -1381,16 +1382,18 @@ function courseFoot() { const [label, sub, go] = stepOf(courseTarget(), courseDa
 // Home's Courses tab: what's due, and the courses, each opening its lines on the Courses screen.
 function renderCourseHome() {
   const data = courseData(), now = Date.now(), ps = COURSES.map((c) => courseProgress(data, c, now)), sum = (k) => ps.reduce((a, p) => a + p[k], 0);
+  const next = courseTarget(data, now).id; // the course the pinned button starts (rank 9)
   $('course-status').textContent = sum('due') ? `${plural(sum('due'), 'line')} due across all courses.` : sum('learnt') ? `${sum('learnt')} of ${sum('lines')} lines learnt. Nothing due today.` : `${COURSES.length} courses. Learn a line, then drill it.`;
   const rowsFor = (kind) => COURSES.filter((x) => x.kind === kind).map((x) => {
     const p = ps[COURSES.indexOf(x)], moves = courseDescription(x);
     // The right edge is what's due, on every row with work due; a course finished before (§36) says so in its detail
     // and keeps its check and brass edge only while nothing is due.
     const due = p.due ? ` · ${p.due} due` : '', won = (p.complete || p.earlier) && !p.due;
-    const prog = p.complete ? 'Complete' : p.earlier ? `Complete · ${plural(x.lines.filter((l) => l.added).length, 'line')} added` : p.started ? `${p.learnt} of ${p.lines} lines learnt` : `${p.lines} lines · not started`;
-    return `<li><button class="rung course-row${won ? ' climbed' : ''}" data-course="${x.id}" aria-label="${x.name}, for ${sideName(x)}: ${moves}. ${prog}${due}.">`
+    // Learnt, not "Complete": what's due is a separate count, at the right edge (rank 9).
+    const prog = p.complete ? `All ${p.lines} lines learnt` : p.earlier ? `Original lines learnt · ${p.lines - p.learnt} new` : p.started ? `${p.learnt} of ${p.lines} lines learnt` : `${p.lines} lines · not started`;
+    return `<li><button class="rung course-row${won ? ' climbed' : ''}" data-course="${x.id}" aria-label="${x.id === next ? 'Up next. ' : ''}${x.name}, for ${sideName(x)}: ${moves}. ${prog}${due}.">`
       + `<span class="thumb" aria-hidden="true">${thumb(keyPosition(x).board, x.side === 'b')}</span>`
-      + `<span class="rung-text"><span class="rung-name">${x.name}</span><small>${sideName(x)} · ${moves}</small><small class="cr-prog">${prog}</small></span>`
+      + `<span class="rung-text">${x.id === next ? '<span class="cr-mark" aria-hidden="true">Up next</span>' : ''}<span class="rung-name">${x.name}</span><small>${sideName(x)} · ${moves}</small><small class="cr-prog">${prog}</small></span>`
       + (p.due ? `<b class="rung-next" aria-hidden="true">${p.due} due</b>` : won ? '<i class="rung-won" aria-hidden="true"></i>' : '') + '</button></li>';
   }).join('');
   $('course-list').innerHTML = rowsFor('opening');
@@ -1410,8 +1413,8 @@ function renderCourses() {
     const st = lineState(data, lineKey(c.id, l.id), now), r = readLine(c, l), mine = courseCount({ fen: r.fen, color: c.side, cs: { uci: r.uci } }, 0)[1];
     const small = st.state === 'new' ? `New · ${plural(mine, 'move')} to learn` : !st.done ? 'Played through · drill it to learn it'
       : st.state === 'due' ? 'Learnt · due for a drill' : `Learnt · next drill ${dueText(st.due, now)}`;
-    return `<li class="line-item"><button class="rung${st.done ? ' climbed' : ''}" data-line="${l.id}" aria-label="${l.name}. ${small}. ${st.state === 'new' ? 'Learn it' : 'Drill it'}.">`
-      + `<span class="rung-no" aria-hidden="true">${i + 1}</span><span class="rung-text"><span class="rung-name">${l.name}</span><small>${small}</small></span>`
+    return `<li class="line-item"><button class="rung${st.done ? ' climbed' : ''}" data-line="${l.id}" aria-label="${l.id === cmatch ? 'From your game. ' : ''}${l.name}. ${small}. ${st.state === 'new' ? 'Learn it' : 'Drill it'}.">`
+      + `<span class="rung-no" aria-hidden="true">${i + 1}</span><span class="rung-text">${l.id === cmatch ? '<span class="cr-mark" aria-hidden="true">From your game</span>' : ''}<span class="rung-name">${l.name}</span><small>${small}</small></span>`
       + (st.state === 'due' ? '<b class="rung-next" aria-hidden="true">Due</b>' : st.done ? '<i class="rung-won" aria-hidden="true"></i>' : '') + '</button>'
       + (st.state === 'new' ? '' : `<button class="relearn" data-learn="${l.id}" aria-label="Learn ${l.name} again">Learn again</button>`) + '</li>';
   }).join('');
@@ -3054,7 +3057,7 @@ function wire() {
     const kind = b.dataset.learn || lineState(courseData(), lineKey(c.id, id)).state === 'new' ? 'learn' : 'drill';
     fromCourses(() => startLine(c.id, id, kind));
   });
-  $('report-course').addEventListener('click', () => { closeSheet(false); openCourses($('report-course').dataset.course); });
+  $('report-course').addEventListener('click', () => { closeSheet(false); openCourses($('report-course').dataset.course, $('report-course').dataset.line); });
   $('continue-game').addEventListener('click', resumeGame);
   $('continue-puzzle').addEventListener('click', resumePuzzle);
   $('opt-flip').addEventListener('click', () => { closeSheet(); flipBoard(); });
