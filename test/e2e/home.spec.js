@@ -91,7 +91,7 @@ test('first launch: Home says what you can do, settings and records work before 
   await expect(page.locator('#records section:first-child')).toContainText('Recent gamesYour finished games show here, to review again.'); // DECISIONS.md#history
   await expect(page.locator('#records [aria-labelledby="rec-solo"] tbody tr')).toHaveCount(11); // against the computer: the eleven
   await expect(page.locator('#records [aria-labelledby="rec-story"] tbody tr')).toHaveCount(2); // Story (§24): the captain and the champion
-  await expect(page.locator('#records [aria-labelledby="rec-story"] .note')).toHaveText('Not started yet. Open Story on Home to begin.');
+  await expect(page.locator('#records [aria-labelledby="rec-story"] summary') /* rank 11: the line opens its table */).toHaveText('Not started yet. Open Story on Home to begin.');
   await expect(page.locator('#records-body .pz-big b')).toHaveText('1,200?');
   await expect(page.locator('#records-body')).toContainText('Games between two named players show here.');
   await page.keyboard.press('Escape'); // Escape is back, too

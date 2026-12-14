@@ -60,6 +60,14 @@ const tapThen = (sel, ms, id = 'puzzle') => async (p) => { if (id) { await p.cli
 const OFORI = solo({ opp: 'ofori', moves: ['d2d3', 'e7e5', 'g1f3', 'd8g5', 'a2a3', 'g5g6'], result: { result: '0-1', reason: 'resign' }, endedAt: now });
 // W101–102: a Queen's Gambit Declined played as Black against Margit, matched to the Nimzo-Indian course's 3.Nf3 line.
 const QGD = solo({ opp: 'margit', color: 'b', chose: 'b', moves: 'd2d4 d7d5 g1f3 g8f6 c2c4 e7e6 b1c3 f8e7 c1g5 e8g8 e2e3 h7h6 g5h4 b8d7'.split(' '), result: { result: '1-0', reason: 'resign' }, endedAt: now });
+// W96–98: seven games lost to Priya, a day apart at 10:54 PM local time; W60 with the resigned Ofori game newest.
+const HIST = (top) => {
+  const games = {};
+  for (let i = 0; i < 7; i++) { const d = new Date(now - (i + 1) * DAY); d.setHours(22, 54, 0, 0); const g = game({ id: `h${i}`, opp: 'priya', moves: ['f2f3', 'e7e5', 'g2g4', 'd8h4'], result: { result: '0-1', reason: 'checkmate' }, endedAt: +d }); games[g.id] = { at: g.endedAt, g }; }
+  if (top) games[top.id] = { at: now, g: { ...top, endedAt: now } };
+  return env({ games });
+};
+const records = (then) => async (p) => { await p.click('#go-records'); await wait(p, 600); if (then) await then(p); };
 const report = (until, end) => async (p) => {
   await p.click('#continue-game'); await wait(p, 900);
   if (await p.locator('#sheet-over.open').count()) await p.click('#over-review'); else { await options(p); await p.click('#opt-report'); }
@@ -126,6 +134,13 @@ const RANKS = {
     ['57-rating', { ...BUSY, settings: settings({ pdiff: 'harder' }) }, async (p) => { await tab('puzzle')(p); await p.click('#puzzle-setup summary'); await wait(p, 300); await scrollEnd(p); }],
     ['09-puzzles', { settings: settings({ pdiff: 'harder' }) }, tab('puzzle')],
     ['104-puzzle-start', { ...BUSY, settings: settings({ pdiff: 'harder' }) }, tapThen('#play', 1500)],
+  ],
+  11: [ // W21 empty Records; W22/W96 seven losses to Priya at 10:54 PM, five showing; W97 the rest unfolded; W98 the end; W60 a resignation on top
+    ['21-empty', {}, records()],
+    ['96-recent', { ...CLUB, history: HIST(), settings: settings() }, records()],
+    ['97-earlier', { ...CLUB, history: HIST(), settings: settings() }, records(async (p) => { await p.click('.past-more summary'); await wait(p, 300); })],
+    ['98-records-end', { ...CLUB, history: HIST(), settings: settings() }, records(async (p) => { await p.locator('#records-body').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await wait(p, 300); })],
+    ['60-history', { ...CLUB, history: HIST(OFORI.data), settings: settings() }, records()],
   ],
   9: [ // IMG_8272.png and W10–11: courses finished before their added lines, with lines due; W38–39 a course and a drill; W101–102 a game's course line
     ['72-courses', { ...CLUB, settings: settings() }, tab('courses')],
