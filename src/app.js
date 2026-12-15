@@ -2436,6 +2436,8 @@ function renderStart() {
       : [`Play ${o.name} ${homeColor === 'r' ? 'with a random colour' : `as ${colour}`}`, setupSub()];
   const play = $('play'), foot = $('home').querySelector('.home-foot');
   const featureStart = homeMode === 'home' && !gameNow;
+  // Home's portrait always starts the computer set-up. In the footer Play follows the tab.
+  play.dataset.mode = featureStart ? 'solo' : homeMode;
   const parent = featureStart ? $('home-feature') : foot;
   if (play.parentNode !== parent) parent.append(play);
   foot.hidden = homeMode === 'home';
@@ -2489,6 +2491,7 @@ function renderHome() {
   }
   const panels = { home: 'home-hub', solo: 'solo-setup', duo: 'duo-setup', story: 'story-setup', puzzle: 'puzzle-setup', course: 'course-setup' };
   for (const [m, id] of Object.entries(panels)) $(id).hidden = m !== homeMode;
+  $('go-import').dataset.mode = homeMode;
   $('go-import').hidden = homeMode !== 'solo' && !isDuo; // a game against the computer or between two players
   if (homeMode === 'home') { renderResume(); renderHub(); if (headStale) fitHead(); } // a forced layout, so only when needed
   if (homeMode === 'story') renderStoryHome();
@@ -2576,6 +2579,8 @@ function renderResume() {
     const verb = fresh ? `Play ${who}` : g.mode === 'duo' ? `Continue ${who}` : `Continue vs ${who}`;
     const title = g.result ? (g.mode === 'duo' ? who : `You v ${who}`) : verb;
     const kick = g.result ? 'Last game' : fresh && set ? set : '';
+    // The shared game slot keeps its own mode, even for a result or a save from another tab.
+    cg.dataset.mode = g.mode === 'duo' ? 'duo' : 'solo';
     fillResume(cg, g, p, kick, title, meta, (kick ? kick + '. ' : '') + meta);
     if (!g.result) gameNow = [verb, meta];
   } else cg.hidden = true;

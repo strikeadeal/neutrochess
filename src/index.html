@@ -98,26 +98,26 @@
         <section role="region" id="resume" aria-labelledby="resume-title" hidden>
           <h2 class="sr-only" id="resume-title">In progress</h2>
           <button class="resume-card" id="continue-game" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"><span class="rc-kick"></span><span class="rc-meta"></span></span></span></button>
-          <button class="resume-card" id="continue-story" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"><span class="rc-kick"></span><span class="rc-meta"></span></span></span></button>
-          <button class="resume-card" id="continue-course" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"><span class="rc-kick"></span><span class="rc-meta"></span></span></span></button>
-          <button class="resume-card" id="continue-puzzle" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"><span class="rc-kick"></span><span class="rc-meta"></span></span></span></button>
+          <button class="resume-card" id="continue-story" data-mode="story" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"><span class="rc-kick"></span><span class="rc-meta"></span></span></span></button>
+          <button class="resume-card" id="continue-course" data-mode="course" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"><span class="rc-kick"></span><span class="rc-meta"></span></span></span></button>
+          <button class="resume-card" id="continue-puzzle" data-mode="puzzle" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"><span class="rc-kick"></span><span class="rc-meta"></span></span></span></button>
         </section>
         <section role="region" id="up-next" aria-labelledby="next-title" hidden>
           <h2 class="sr-only" id="next-title">Up next</h2>
-          <button class="next-card" id="next-story" hidden><span class="nc-face" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"></span></span></button>
-          <button class="next-card" id="next-puzzle" hidden><span class="thumb" aria-hidden="true" hidden></span><span class="nc-face nc-art" aria-hidden="true"><i class="pc-ico" data-piece="wn"></i><i class="kdot k-best"><svg viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></svg></i></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"></span></span></button>
-          <button class="next-card" id="next-course" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"></span></span></button>
+          <button class="next-card" id="next-story" data-mode="story" hidden><span class="nc-face" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"></span></span></button>
+          <button class="next-card" id="next-puzzle" data-mode="puzzle" hidden><span class="thumb" aria-hidden="true" hidden></span><span class="nc-face nc-art" aria-hidden="true"><i class="pc-ico" data-piece="wn"></i><i class="kdot k-best"><svg viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></svg></i></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"></span></span></button>
+          <button class="next-card" id="next-course" data-mode="course" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"></span></span></button>
         </section>
       </div>
-      <button class="next-card" id="next-game" hidden><span class="nc-face" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"></span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="next-card" id="next-game" data-mode="solo" hidden><span class="nc-face" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"></span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       <section class="hub-sec" aria-labelledby="progress-title">
         <h2 class="hub-head" id="progress-title">Progress</h2>
-        <p id="reviews" hidden></p>
+        <p id="reviews" data-mode="course" hidden></p>
         <ul class="stats" id="stats"></ul>
       </section>
       </div>
 
-      <div class="panel" id="solo-setup" role="tabpanel" aria-labelledby="tab-solo">
+      <div class="panel" id="solo-setup" data-mode="solo" role="tabpanel" aria-labelledby="tab-solo">
         <div class="mode-head">
           <h2 class="mod-title" id="solo-title">Computer</h2>
         </div>
@@ -143,7 +143,7 @@
         </div>
       </div>
 
-      <div class="panel" id="duo-setup" role="tabpanel" aria-labelledby="tab-duo" hidden>
+      <div class="panel" id="duo-setup" data-mode="duo" role="tabpanel" aria-labelledby="tab-duo" hidden>
         <div class="mode-head">
           <h2 class="mod-title" id="duo-title">Two players</h2>
         </div>
@@ -157,7 +157,7 @@
         <p class="note"><strong>Pass the phone after each move.</strong> Each player gets a hint count, a takeback count and an accuracy score.</p>
       </div>
 
-      <div class="panel" id="puzzle-setup" role="tabpanel" aria-labelledby="tab-puzzle" hidden>
+      <div class="panel" id="puzzle-setup" data-mode="puzzle" role="tabpanel" aria-labelledby="tab-puzzle" hidden>
         <div class="mode-head">
           <h2 class="mod-title" id="puzzle-title">Puzzles</h2>
         </div>
@@ -185,7 +185,7 @@
           <p>Find the best move; the opponent's replies play by themselves. A clean solve raises your rating. A wrong move, a hint that shows the piece or the move, or the solution lowers it. The first hint, a nudge, costs half. Only your first try at a puzzle counts.</p>
         </details>
       </div>
-      <div class="panel" id="story-setup" role="tabpanel" aria-labelledby="tab-story" hidden>
+      <div class="panel" id="story-setup" data-mode="story" role="tabpanel" aria-labelledby="tab-story" hidden>
         <div class="mode-head">
           <h2 class="mod-title" id="story-mod-title">Story</h2>
           <p class="ladder-status" id="story-status"></p>
@@ -196,7 +196,7 @@
         <button class="pz-daily" id="go-ladder"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v20M18 2v20M6 5h12M6 10h12M6 15h12M6 20h12"/></svg><span>The Ladder<small>All thirteen rungs. Replay anyone you’ve beaten.</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
 
-      <div class="panel" id="course-setup" role="tabpanel" aria-labelledby="tab-courses" hidden>
+      <div class="panel" id="course-setup" data-mode="course" role="tabpanel" aria-labelledby="tab-courses" hidden>
         <div class="mode-head">
           <h2 class="mod-title" id="course-title">Courses</h2>
           <p class="ladder-status" id="course-status"></p>

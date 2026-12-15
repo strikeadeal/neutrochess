@@ -30,6 +30,7 @@ test('the first four tables fit in pairs and the daily can be retried in place',
   await page.goto(url);
   await page.tap('#next-puzzle');
   await expect(page.locator('#next-puzzle')).toContainText('Tap to try again');
+  await expect(page.locator('#next-puzzle')).toHaveCSS('background-color', 'rgb(73, 49, 21)');
   await checkTables(page, ['play', 'next-story', 'next-puzzle', 'next-course']);
   const rects = await page.locator('.tables button:visible').evaluateAll(els => els.map(e => e.getBoundingClientRect()));
   expect(rects[0].right).toBeLessThan(rects[1].left);
@@ -66,6 +67,11 @@ test('all four saves, a separate daily and review total, then one column at 28 p
   await checkTables(page, ['continue-game', 'continue-story', 'continue-puzzle', 'continue-course', 'next-puzzle']);
   await expect(page.getByRole('region', { name: 'In progress' }).getByRole('button')).toHaveCount(3);
   await expect(page.locator('#reviews')).toHaveText('1 review due across courses');
+  await expect(page.locator('#reviews')).toHaveCSS('color', 'rgb(118, 197, 255)');
+  for (const [card, tab] of Object.entries({ game: 'solo', story: 'story', puzzle: 'puzzle', course: 'courses' })) {
+    const shade = await page.locator('#tab-' + tab).evaluate(t => getComputedStyle(t).getPropertyValue('--shade').trim());
+    expect(await page.locator('#continue-' + card).evaluate(t => getComputedStyle(t).getPropertyValue('--shade').trim())).toBe(shade);
+  }
   const daily = await page.locator('#next-puzzle').boundingBox();
   expect(daily.width).toEqual((await page.locator('.tables').boundingBox()).width);
   expect(daily.y + daily.height).toBeLessThan((await page.locator('#next-game').boundingBox()).y);

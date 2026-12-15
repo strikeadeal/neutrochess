@@ -489,8 +489,8 @@ svg { display: block; }
    suggestions. Keep their named regions and DOM order through reflow. */
 #home {
   --floor: #101925; --bar: #111d2c; --bg: #152130; --surface: #1c2a3c; --rim: #0c141f;
-  --text: #fff4da; --text-dim: #d3d0c6; --accent: #ffd48c;
-  --hair: #d8e6ff26; --edge: inset 0 0 0 1px var(--hair); --selection: inset 0 0 0 1.5px var(--accent);
+  --text: #fff4da; --text-dim: #d3d0c6; --brass: #ffd48c; --accent: var(--brass);
+  --hair: #d8e6ff26; --edge: inset 0 0 0 1px var(--hair);
   color: var(--text);
 }
 #home .screen-scroll:has(#home-hub:not([hidden])) { padding-bottom: 16px; }
@@ -500,10 +500,19 @@ svg { display: block; }
 #home-hub button:focus-visible { outline-offset: -3px; }
 .tables { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin-bottom: 14px; }
 .tables > :is(#home-feature,section) { display: contents; }
-#solo-setup, #duo-setup, .tables :is(#continue-game,#play) { --shade: #512619; --edge-colour: #bf7752; --scene: url(table-game.webp); }
-#story-setup, .tables :is(#continue-story,#next-story) { --shade: #243a2e; --edge-colour: #8ca075; --scene: url(table-story.webp); }
-#puzzle-setup, .tables :is(#continue-puzzle,#next-puzzle) { --shade: #493115; --edge-colour: #bc904a; --scene: url(table-puzzle.webp); }
-#course-setup, .tables :is(#continue-course,#next-course) { --shade: #192e47; --edge-colour: #517c99; --scene: url(table-course.webp); }
+/* One palette for a mode's tables, set-up, shared actions and tab.
+   Keep the board, sheets and completion marks independent of these colours. */
+#home [data-mode="solo"]   { --accent: #ff9279; --shade: #512619; --scene: url(table-game.webp); }
+#home [data-mode="duo"]    { --accent: #c5a5ff; --shade: #382552; --scene: url(table-game.webp); }
+#home [data-mode="story"]  { --accent: #6cdaa2; --shade: #183d30; --scene: url(table-story.webp); }
+#home [data-mode="puzzle"] { --accent: #ffd15a; --shade: #493115; --scene: url(table-puzzle.webp); }
+#home [data-mode="course"] { --accent: #76c5ff; --shade: #192e47; --scene: url(table-course.webp); }
+#home [data-mode] {
+  --selection: inset 0 0 0 1.5px var(--accent);
+  --edge-colour: color-mix(in srgb, var(--accent) 74%, var(--shade));
+  --selected: var(--shade);
+}
+#home :is(.climb .done, .rung-won, .rung.climbed .rung-no) { --accent: var(--brass); }
 #home-hub .tables button {
   display: flex; position: relative; flex-direction: column; align-items: flex-start; min-width: 0;
   min-height: 183px; padding: 14px 12px 70px; gap: 4px; text-align: left; color: #fff8ec;
@@ -527,7 +536,7 @@ svg { display: block; }
 #home-hub.busy .tables button { min-height: 164px; padding: 10px 11px 66px; }
 #home-hub .tables button.wide {
   grid-column: 1 / -1; padding: 12px 23% 12px 72px; min-height: 80px; justify-content: center;
-  background: linear-gradient(90deg,var(--shade) 55%,transparent), var(--scene) right center / 52% auto no-repeat, var(--shade);
+  background: linear-gradient(90deg,var(--shade) 68%,transparent), var(--scene) right center / 52% auto no-repeat, var(--shade);
 }
 .tables .wide :is(.thumb,.feature-face,.nc-face) { top: calc(50% - 23px); bottom: auto; }
 @container (width < 19em) {
@@ -536,11 +545,11 @@ svg { display: block; }
 }
 #next-game {
   display: flex; align-items: center; gap: var(--space); width: 100%; text-align: left;
-  border-radius: var(--radius); border: 1px solid #e7c48378; padding: 9px 14px; margin-bottom: 16px; background: #ffda8f0a;
+  border-radius: var(--radius); border: 1px solid var(--edge-colour); padding: 9px 14px; margin-bottom: 16px; background: var(--shade);
 }
 #next-game .nc-face { width: 36px; height: 36px; }
 #next-game .rc-text { flex: 1; }
-#next-game .chev { width: 16px; color: var(--accent); }
+#next-game .chev { width: 16px; stroke: var(--accent); }
 .rc-text { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .rc-title { font-weight: 650; line-height: 1.22; }
 .rc-sub { font-size: var(--caption); line-height: 1.3; color: var(--text-dim); }
@@ -567,7 +576,7 @@ svg { display: block; }
 .mode-head {
   display: flex; flex-direction: column; justify-content: center; gap: 5px;
   min-height: 104px; margin: 8px 0 14px; padding: 14px 16px; border-radius: var(--radius);
-  background: linear-gradient(90deg, var(--shade) 24%, transparent 90%),
+  background: linear-gradient(90deg, var(--shade) 40%, transparent 96%),
     var(--scene) right 60% / 76% auto no-repeat, var(--shade);
   box-shadow: inset 0 0 0 1px var(--edge-colour);
 }
@@ -587,15 +596,19 @@ svg { display: block; }
   .mode-head, #solo-setup .mode-head { background-image: linear-gradient(90deg, var(--shade) 35%, #0c121d99), var(--scene); background-size: auto, cover; }
 }
 
-/* Keep the six fixed-size labels and full-width tap targets. The selected
-   symbol has a brass outline and a darker field behind it, including on Home. */
+/* Tint the shared knight for Two players. Only the artwork takes the blend. */
+#duo-setup .mode-head, #home-hub .tables [data-mode="duo"] { background-blend-mode: normal, luminosity; }
+
+/* Icons retain their mode colour. The capsule and label mark selection,
+   while keyboard focus surrounds the whole tab. */
 .tabbar { flex: none; position: relative; padding: 0 var(--safe-r) var(--safe-b) var(--safe-l); background: var(--bar); border-top: 1px solid var(--hair); }
 #mode-pick { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
 #mode-pick [role="tab"] { position: relative; min-width: 0; min-height: 56px; padding: 5px 1px 6px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; color: var(--text-dim); font-size: 11px; font-weight: 650; line-height: 1.1; text-align: center; }
 #mode-pick [role="tab"]:active { background: rgba(255, 255, 255, 0.05); }
 #mode-pick [role="tab"]:focus-visible { outline-offset: -3px; }
 #mode-pick [aria-selected="true"] { color: var(--accent); }
-#mode-pick [aria-selected="true"] .seat-art { background: #493924; box-shadow: inset 0 0 0 1px #e1b467; }
+#mode-pick [aria-selected="true"] .seat-art { background: var(--shade, #493924); box-shadow: var(--selection); }
+#mode-pick [data-mode]:not(#tab-home) .seat-art { color: var(--accent); }
 .seat-art { flex: none; display: grid; place-items: center; width: 44px; height: 29px; border-radius: 12px; }
 .seat-art .glyph { width: 22px; height: 22px; }
 .glyph { display: block; width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -606,7 +619,7 @@ svg { display: block; }
   display: flex; gap: 12px; align-items: center; margin: 16px 2px 8px;
   font: var(--label); font-size: .76em; letter-spacing: .1em; text-transform: uppercase; color: var(--accent);
 }
-#home .panel .rec-head::after { content: ""; flex: 1; height: 1px; background: #ffdeaa30; }
+#home .panel .rec-head::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: .22; }
 #story-room .rung { box-shadow: var(--edge); }
 #story-room .rung.next { background: var(--shade); box-shadow: var(--selection); }
 #story-room .rung-no { width: 1.3em; }
@@ -616,10 +629,11 @@ svg { display: block; }
 #go-ladder, #go-import, .pz-theme { box-shadow: var(--edge); }
 #home .home-foot { background: linear-gradient(transparent, var(--floor) var(--fade)); }
 #home .home-foot .primary {
-  background: linear-gradient(165deg, #ffdfa5, #f4bd67);
-  box-shadow: inset 0 1px #fff0c8, inset 0 -2px #bc8745;
+  color: var(--floor); background: var(--accent);
+  background-image: linear-gradient(165deg, #ffffff35, transparent 75%);
+  box-shadow: inset 0 1px #ffffff55, inset 0 -2px #0003;
 }
-#home .home-foot #play-sub { opacity: .85; }
+#home .home-foot #play-sub { opacity: 1; }
 #home .segmented { background: #0a121e; box-shadow: var(--edge); }
 #home .toggle input:not(:checked) { background: #657588; }
 #home .note { line-height: 1.4; }
@@ -639,7 +653,7 @@ svg { display: block; }
 .climb .ahead .avatar { opacity: .42; }
 .climb .ahead.boss .avatar { box-shadow: 0 0 0 1.5px var(--rim), 0 0 0 3px #6d8197; }
 
-/* Computer: all eleven opponents at a glance, in order of strength; the chosen one sits on a brass plate. Six across
+/* Computer: all eleven opponents at a glance, in order of strength; the chosen one sits on a coral plate. Six across
    (6 + 5), so the colour, feedback and import stay on the first screen at 393 x 852 as with eight; three across
    with large text. A third row of four pushed Move feedback under the start button. */
 .lineup { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(3.4em, 54px, 15%), 1fr)); gap: var(--step) 2px; }
@@ -666,7 +680,7 @@ svg { display: block; }
 .plate-blurb { margin: var(--step) 0 6px !important; font: italic 0.95em/1.3 var(--serif); text-wrap: balance; } /* no one-word last line */
 .plate-rec { font-size: var(--caption); color: var(--text-dim); font-variant-numeric: tabular-nums; }
 
-/* Choices: one look for every pick-one control. A brass inset stroke marks the choice. The ivory focus outline sits outside it. */
+/* Choice uses the local accent inside the button. The ivory focus outline sits outside it. */
 .field { margin: 0 0 12px; }
 .field-label { margin: 0 4px 6px; font-size: var(--caption); font-weight: 650; color: var(--text-dim); }
 .segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--step); padding: var(--step); border-radius: var(--radius); background: rgba(0, 0, 0, 0.25); box-shadow: var(--recess); }
@@ -731,7 +745,7 @@ details.note p { margin: 0 0 4px; }
 .pz-stats p { align-items: center; }
 .pz-stats b { font-size: 1.2em; font-weight: 700; font-variant-numeric: tabular-nums; }
 .pz-daily { width: 100%; margin-top: var(--gap); display: flex; align-items: center; justify-content: space-between; gap: var(--space); min-height: 3.6em; padding: 10px 16px; text-align: left; font-weight: 650; }
-#pz-daily { justify-content: flex-start; padding: 12px; background: #34291e; box-shadow: inset 0 0 0 1px var(--edge-colour); }
+#pz-daily { justify-content: flex-start; padding: 12px; background: var(--shade); box-shadow: inset 0 0 0 1px var(--edge-colour); }
 #pz-daily .thumb { width: 80px; height: 80px; }
 #pz-daily .pz-daily-text { font-size: 1.12em; }
 #pz-daily .pz-daily-text small { font-size: .74em; }
@@ -829,7 +843,7 @@ button.rung:active { opacity: .8; }
 .rung-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .rung-name { font-size: 1.03em; font-weight: 650; line-height: 1.22; overflow-wrap: anywhere; }
 .rung-text small { font-size: var(--caption); color: var(--text-dim); }
-.cr-mark { font: var(--label); color: var(--accent); } /* Short brass rule on the row a pinned button or a game points at. */
+.cr-mark { font: var(--label); color: var(--accent); } /* Short rule on the row a pinned button or a game points at. */
 .cr-mark::before { content: ""; display: inline-block; width: 1em; height: 3px; margin-right: 6px; border-radius: 3px; background: currentColor; vertical-align: middle; }
 .rung.climbed { box-shadow: var(--edge); }
 .rung.climbed .rung-no { color: var(--accent); }
