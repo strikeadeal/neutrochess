@@ -118,7 +118,9 @@
       </div>
 
       <div class="panel" id="solo-setup" role="tabpanel" aria-labelledby="tab-solo">
-        <h2 class="mod-title" id="solo-title">Computer</h2>
+        <div class="mode-head">
+          <h2 class="mod-title" id="solo-title">Computer</h2>
+        </div>
         <ul class="lineup" id="opponents" role="radiogroup" aria-label="Opponent"></ul>
         <p class="lineup-key" id="lineup-key" aria-hidden="true" hidden><span class="face"><i class="won"></i></span><span id="lineup-key-text"></span></p>
         <div class="plate" id="opp-plate">
@@ -142,20 +144,23 @@
       </div>
 
       <div class="panel" id="duo-setup" role="tabpanel" aria-labelledby="tab-duo" hidden>
-        <h2 class="mod-title" id="duo-title">Two players</h2>
+        <div class="mode-head">
+          <h2 class="mod-title" id="duo-title">Two players</h2>
+        </div>
         <div class="duo-card">
           <label class="name-field"><span>Player 1</span><input id="name-1" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" placeholder="Name (optional)"></label>
-          <span class="vs" aria-hidden="true">v</span>
           <label class="name-field"><span>Player 2</span><input id="name-2" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Name (optional)"></label>
           <p class="duo-h2h" id="duo-h2h"></p>
         </div>
         <!-- the colour field moves here from the Computer panel (one control, one remembered choice) -->
         <label class="row toggle"><span>Turn the board<small>The player to move sits at the bottom</small></span><input type="checkbox" id="home-turn" role="switch"></label>
-        <p class="note">Pass the phone after each move. Hints and takebacks are counted for each player, and after the game each gets an accuracy score.</p>
+        <p class="note"><strong>Pass the phone after each move.</strong> Each player gets a hint count, a takeback count and an accuracy score.</p>
       </div>
 
       <div class="panel" id="puzzle-setup" role="tabpanel" aria-labelledby="tab-puzzle" hidden>
-        <h2 class="mod-title" id="puzzle-title">Puzzles</h2>
+        <div class="mode-head">
+          <h2 class="mod-title" id="puzzle-title">Puzzles</h2>
+        </div>
         <div class="pz-card">
           <p class="pz-big"><b id="pz-rating">1200</b><span>Your puzzle rating</span></p>
           <div class="pz-stats">
@@ -181,24 +186,28 @@
         </details>
       </div>
       <div class="panel" id="story-setup" role="tabpanel" aria-labelledby="tab-story" hidden>
-        <h2 class="mod-title" id="story-mod-title">Story</h2>
-        <p class="ladder-status" id="story-status"></p>
+        <div class="mode-head">
+          <h2 class="mod-title" id="story-mod-title">Story</h2>
+          <p class="ladder-status" id="story-status"></p>
+        </div>
         <ol class="climb" id="story-climb" aria-hidden="true"></ol>
         <p class="note story-rules">Club rules: no takebacks, no hints, no move feedback.</p>
         <section class="room" aria-labelledby="story-room-title"><h3 class="rec-head" id="story-room-title"></h3><ul class="rungs" id="story-room"></ul></section>
-        <button class="pz-daily" id="go-ladder"><span>The Ladder<small>All thirteen rungs. Replay anyone you’ve beaten.</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button class="pz-daily" id="go-ladder"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v20M18 2v20M6 5h12M6 10h12M6 15h12M6 20h12"/></svg><span>The Ladder<small>All thirteen rungs. Replay anyone you’ve beaten.</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
 
       <div class="panel" id="course-setup" role="tabpanel" aria-labelledby="tab-courses" hidden>
-        <h2 class="mod-title" id="course-title">Courses</h2>
-        <p class="ladder-status" id="course-status"></p>
+        <div class="mode-head">
+          <h2 class="mod-title" id="course-title">Courses</h2>
+          <p class="ladder-status" id="course-status"></p>
+        </div>
         <h3 class="rec-head" id="cs-middlegame">Middlegame</h3>
         <ul class="courses-list" id="middlegame-list" aria-labelledby="cs-middlegame"></ul>
         <h3 class="rec-head" id="cs-openings">Openings</h3>
         <ul class="courses-list" id="course-list" aria-labelledby="cs-openings"></ul>
         <p class="note">Practise opening lines or choose a middlegame plan. Reviews return after 1, 3, 7, 14 and 30 days.</p>
       </div>
-      <button class="pz-daily" id="go-import"><span>Import a position<small>Paste a FEN or a PGN game</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="pz-daily" id="go-import"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 14v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/></svg><span>Import a position<small>Paste a FEN or a PGN game</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
     <div class="home-foot">
       <button class="primary" id="play"><span class="feature-face" aria-hidden="true"></span><span id="play-label">Play</span><small id="play-sub"></small></button>
@@ -206,12 +215,12 @@
     <nav class="tabbar" aria-labelledby="bar-title">
       <h2 class="sr-only" id="bar-title">Home and the ways to play</h2>
       <div id="mode-pick" role="tablist" aria-labelledby="bar-title">
-        <button role="tab" id="tab-home" data-mode="home" aria-controls="home-hub"><span class="seat-art" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg></span><span class="seat-name">Home</span><i class="badge" id="home-dot" hidden></i></button>
-        <button role="tab" id="tab-solo" data-mode="solo" aria-controls="solo-setup"><span class="seat-art" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="11.5" rx="1.5"/><path d="M8.5 20h7M12 16v4"/></svg></span><span class="seat-name">Computer</span></button>
-        <button role="tab" id="tab-duo" data-mode="duo" aria-controls="duo-setup"><span class="seat-art" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19.5c0-3.2 2.4-5.5 5.5-5.5s5.5 2.3 5.5 5.5"/><path d="M14.6 5.9a3 3 0 1 1 1.4 5.6M17 14.2c2.2.5 3.5 2.6 3.5 5.3"/></svg></span><span class="seat-name">2 players</span></button>
-        <button role="tab" id="tab-story" data-mode="story" aria-controls="story-setup"><span class="seat-art" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><path d="M7.5 3v18M16.5 3v18M7.5 7h9M7.5 12h9M7.5 17h9"/></svg></span><span class="seat-name">Story</span></button>
-        <button role="tab" id="tab-puzzle" data-mode="puzzle" aria-controls="puzzle-setup"><span class="seat-art" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><path d="M4.5 8.5h4a2.25 2.25 0 1 1 4.5 0h4v4a2.25 2.25 0 1 1 0 4.5v3.5h-12.5z"/></svg></span><span class="seat-name">Puzzles</span></button>
-        <button role="tab" id="tab-courses" data-mode="course" aria-controls="course-setup"><span class="seat-art" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><path d="M3.5 5.5c2.8-1.2 5.8-1.1 8.5.6 2.7-1.7 5.7-1.8 8.5-.6v13c-2.8-1.2-5.8-1.1-8.5.6-2.7-1.7-5.7-1.8-8.5-.6zM12 6.1v13"/></svg></span><span class="seat-name">Courses</span></button>
+        <button role="tab" id="tab-home" data-mode="home" aria-controls="home-hub"><span class="seat-art" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><path d="M2.5 10.5 12 2.8l9.5 7.7M5 9v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9"/></svg></span><span class="seat-name">Home</span><i class="badge" id="home-dot" hidden></i></button>
+        <button role="tab" id="tab-solo" data-mode="solo" aria-controls="solo-setup"><span class="seat-art" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 20.5h8M12 17v3.5M9 8l-2 2 2 2m6-4 2 2-2 2"/></svg></span><span class="seat-name">Computer</span></button>
+        <button role="tab" id="tab-duo" data-mode="duo" aria-controls="duo-setup"><span class="seat-art" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><circle cx="8.5" cy="7.8" r="3.5"/><path d="M2 20a6.5 6.5 0 0 1 13 0M15 4.6a3.4 3.4 0 0 1 0 6.6m2 2.6c3 .8 4.7 3 4.7 6.2"/></svg></span><span class="seat-name">2 players</span></button>
+        <button role="tab" id="tab-story" data-mode="story" aria-controls="story-setup"><span class="seat-art" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><path d="M4 3v5l2 2-1 10h14l-1-10 2-2V3h-4v3h-2V3h-4v3H8V3zM6 10h12m-8 10v-4a2 2 0 0 1 4 0v4"/></svg></span><span class="seat-name">Story</span></button>
+        <button role="tab" id="tab-puzzle" data-mode="puzzle" aria-controls="puzzle-setup"><span class="seat-art" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><path d="M4 5h5a2.6 2.6 0 1 1 5 0h4v5a2.6 2.6 0 1 1 0 5v5h-5a2.6 2.6 0 1 0-5 0H4v-5a2.6 2.6 0 1 0 0-5z"/></svg></span><span class="seat-name">Puzzles</span></button>
+        <button role="tab" id="tab-courses" data-mode="course" aria-controls="course-setup"><span class="seat-art" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><path d="M2.5 4.5c3.5-1 6.5-.7 9.5 1.3 3-2 6-2.3 9.5-1.3V19c-3.5-1-6.5-.7-9.5 1.3-3-2-6-2.3-9.5-1.3zM12 5.8v14.5"/></svg></span><span class="seat-name">Courses</span></button>
       </div>
     </nav>
   </section>
