@@ -8,13 +8,15 @@ Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 p
 
 **Automated checks.** All 160 unit tests passed. The new `table-modes.spec.js` and rank 15 case in `design-review.spec.js` failed as expected on main in Chromium (missing selection outline, floating v). Both passed in Chromium and WebKit alongside the Computer import check (eight passes). An earlier run flagged three compact switch descriptions in 1 px boxes in both browsers. The descriptions now stay within the labels and are visually hidden at normal size. The existing checks for tab icons, large text at SE and 393, and immediate taps and idle Home in `responsive.spec.js` passed in both browsers. No timing thresholds, retries, existing expectations or game logic changed. No saved data changes.
 
+The full local Chromium run passed 255 of 257 cases. The keyboard check passed on main and caught the new palette changing the ivory focus outline. The corrected build keeps the root focus colour and original selection fill. The unchanged test passed in Chromium and WebKit. The throttled two-player handover check recorded 102 ms input delay against 100 ms. On the follow-up run it missed the 17.5 ms frame budget with a 33.3 ms p95, also 33.3 ms on main. WebKit passed its handover check.
+
 **Timing.** Linux WebKit on two CPUs (`taskset -c 0,1`, `tools/polish-perf.mjs`, a proxy, not A16 or ProMotion). Milliseconds, median / p95 / maximum.
 
 | Measurement | Main | Five modes |
 |---|---:|---:|
-| 53 taps | 2 / 16 / 20 | 2 / 17 / 19 |
-| Slide frame intervals | 16 / 29 / 113 | 16 / 34 / 107 |
-| Move frame intervals | 16 / 19 / 33 | 16 / 18 / 82 |
+| 53 taps | 2 / 16 / 20 | 2 / 16 / 23 |
+| Slide frame intervals | 16 / 29 / 113 | 16 / 32 / 112 |
+| Move frame intervals | 16 / 19 / 33 | 16 / 19 / 38 |
 
 **On the installed iPhone 14 Pro**
 

@@ -33,6 +33,7 @@
   --bar: #262521;
   --hair: rgba(255, 249, 228, 0.11);
   --text: #f3f1ea;
+  --focus: var(--text); /* Keep the root ivory even where labels take a warmer colour. */
   --text-dim: #c6c2b7;
   --text-off: #a39e92; /* a command that can't be used yet: 5.4:1 on the sheet, clearly below --text-dim */
   --accent: #f5bf60;
@@ -91,7 +92,7 @@ body {
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; touch-action: manipulation; }
 button:disabled { cursor: default; }
 :focus { outline: none; }
-:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; } /* ivory: never mistaken for a selection, which is a brass fill (§23) */
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; } /* ivory: never mistaken for a selection, which is a brass fill (§23) */
 svg { display: block; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 [hidden] { display: none !important; }
@@ -488,7 +489,7 @@ svg { display: block; }
    suggestions. Keep their named regions and DOM order through reflow. */
 #home {
   --floor: #101925; --bar: #111d2c; --bg: #152130; --surface: #1c2a3c; --rim: #0c141f;
-  --text: #fff4da; --text-dim: #d3d0c6; --accent: #ffd48c; --selected: #443626;
+  --text: #fff4da; --text-dim: #d3d0c6; --accent: #ffd48c;
   --hair: #d8e6ff26; --edge: inset 0 0 0 1px var(--hair); --selection: inset 0 0 0 1.5px var(--accent);
   color: var(--text);
 }
@@ -572,8 +573,11 @@ svg { display: block; }
 }
 .mod-title { margin: 0; font: 700 var(--title)/1.1 var(--serif); letter-spacing: -.015em; }
 .mode-head .ladder-status { margin: 0; font: 600 .94em/1.32 system-ui, sans-serif; color: #fff6e3; }
-#solo-setup .mode-head { min-height: 62px; padding-block: 10px; margin-bottom: 8px; }
-#solo-setup .mode-head { background-image: linear-gradient(90deg, var(--shade) 42%, transparent 86%), var(--scene); background-size: auto, 58% auto; background-position: right 56%; }
+#solo-setup .mode-head {
+  min-height: 62px; padding-block: 10px; margin-bottom: 8px;
+  background-image: linear-gradient(90deg, var(--shade) 42%, transparent 86%), var(--scene);
+  background-size: auto, 58% auto; background-position: right 56%;
+}
 #story-setup .mode-head { background-position: right 74%; }
 #course-setup .mode-head { background-position: right 44%; }
 #home .panel { container-type: inline-size; overflow-wrap: anywhere; }
