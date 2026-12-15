@@ -8,6 +8,10 @@ Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 p
 
 **Automated checks.** All 160 unit tests passed. The focused run passed 12 cases in Chromium and the same 12 in WebKit. `mode-colours.spec.js` checks each palette through the interface and the shared game slot. `open-tables.spec.js` includes puzzle failure, reviews and four concurrent saves. `table-modes.spec.js` checks layout and unchanged saves. Two expectations changed on purpose. `design-review.spec.js` now expects five distinct mode icons, neutral inactive labels and one outlined selection. The keyboard check in `home.spec.js` expects the dark coral Computer choice and keeps the separate ivory focus ring. No timing threshold or retry policy changed. No saved data changes.
 
+The full local Chromium run passed 255 of 261 cases. The navigation check expected “Continue vs Aiko” while the game was still before move one (“Play Aiko”). It passed unchanged on main and the branch in isolation. Module switching recorded a 266.7 ms gap against 250 ms and Import took 52 ms against 50 ms. Both passed on main and the branch on the comparison run.
+
+Three other throttled checks missed their limits on both builds. Engine response was 102.4 ms and returning from Courses took 311.6 ms here against a 100 ms limit. On the first comparison main passed both, while the branch recorded 101.4 ms on engine response and a 315.8 ms Courses gap. Two alternating runs then measured 114.5 and 117.5 ms for engine response on main against 79.7 and 85.7 ms here. Courses passed twice on main and once here, then took 133.3 ms here. Four further Courses runs per build gave 82–114.3 ms on main and 72.4–98.1 ms here. Two-player handover frames had a 33.3 ms p95 against 17.5 ms, then 33.4 ms on main and 50 ms here. GitHub's Chromium job passed on `087ac32`. These variations limit conclusions about phone performance.
+
 **Timing.** Linux WebKit on two CPUs (`taskset -c 0,1`, `tools/polish-perf.mjs`, a proxy, not A16 or ProMotion). Milliseconds, median / p95 / maximum.
 
 | Measurement | Main | Mode colours |
