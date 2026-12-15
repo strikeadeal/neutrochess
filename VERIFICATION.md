@@ -10,13 +10,15 @@ Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 p
 
 The full local Chromium run passed 255 of 257 cases. The keyboard check passed on main and caught the new palette changing the ivory focus outline. The corrected build keeps the root focus colour and original selection fill. The unchanged test passed in Chromium and WebKit. The throttled two-player handover check recorded 102 ms input delay against 100 ms. On the follow-up run it missed the 17.5 ms frame budget with a 33.3 ms p95, also 33.3 ms on main. WebKit passed its handover check.
 
+GitHub's first Chromium run also found Import's title 12 px below the permitted limit with IMG_8268's extra line breaks. The same check passed on main and the first build locally. The shorter Computer header and smaller gaps moved the title up 38 px in the local comparison. A new 17 px case adds the beaten key and missed the limit on main by 4 px. It passed on the corrected build in both browsers alongside the original check, keyboard path and six-tab tests (10 passes).
+
 **Timing.** Linux WebKit on two CPUs (`taskset -c 0,1`, `tools/polish-perf.mjs`, a proxy, not A16 or ProMotion). Milliseconds, median / p95 / maximum.
 
 | Measurement | Main | Five modes |
 |---|---:|---:|
-| 53 taps | 2 / 16 / 20 | 2 / 16 / 23 |
-| Slide frame intervals | 16 / 29 / 113 | 16 / 32 / 112 |
-| Move frame intervals | 16 / 19 / 33 | 16 / 19 / 38 |
+| 53 taps | 2 / 16 / 20 | 2 / 16 / 20 |
+| Slide frame intervals | 16 / 29 / 113 | 16 / 33 / 168 |
+| Move frame intervals | 16 / 19 / 33 | 16 / 19 / 69 |
 
 **On the installed iPhone 14 Pro**
 

@@ -18,7 +18,7 @@ The installed screenshots show the same tabs in an earlier release. [IMG_8267](.
 
 | Installed | Before | After | Before, large | After, large |
 |---|---|---|---|---|
-| [![Installed Computer](../2026-12-design/IMG_8268.png)](../2026-12-design/IMG_8268.png) | [![Computer before](before/393-05-computer.jpg)](before/393-05-computer.jpg)<br>[End](before/393-05-computer-end.jpg) | [![Computer after](after/393-05-computer.jpg)](after/393-05-computer.jpg)<br>[End](after/393-05-computer-end.jpg) | [![Computer before, large text](before/393-large-05-computer.jpg)](before/393-large-05-computer.jpg)<br>[End](before/393-large-05-computer-end.jpg) | [![Computer after, large text](after/393-large-05-computer.jpg)](after/393-large-05-computer.jpg)<br>[Part 2](after/393-large-05-computer-part-2.jpg)<br>[End](after/393-large-05-computer-end.jpg) |
+| [![Installed Computer](../2026-12-design/IMG_8268.png)](../2026-12-design/IMG_8268.png) | [![Computer before](before/393-05-computer.jpg)](before/393-05-computer.jpg)<br>[End](before/393-05-computer-end.jpg) | [![Computer after](after/393-05-computer.jpg)](after/393-05-computer.jpg) | [![Computer before, large text](before/393-large-05-computer.jpg)](before/393-large-05-computer.jpg)<br>[End](before/393-large-05-computer-end.jpg) | [![Computer after, large text](after/393-large-05-computer.jpg)](after/393-large-05-computer.jpg)<br>[End](after/393-large-05-computer-end.jpg) |
 
 ## Two players
 

@@ -43,3 +43,25 @@ for (const size of ['default', 'large']) {
     expect(await saves()).toEqual(before);
   });
 }
+
+// Some runners wrap an extra name in the line-up. Reserve the two phone
+// line breaks from IMG_8268 even when the beaten key is also present.
+test('Computer at 17 px keeps Import in reach with the beaten key', async ({ page }) => {
+  const env = data => JSON.stringify({ schema: 1, rev: 1, data });
+  await seed(page, null, {
+    'neutrochess:v1:settings': env({ sound: false, oppAdded: 'femi', color: 'w', feedback: false, evalBar: true }),
+    'neutrochess:v1:records': env({ games: { win: { opp: 'pip', res: 'win', color: 'w', plies: 40, at: 1 } } }),
+  });
+  await page.goto('./?debugsafe=59,34');
+  await page.addStyleTag({ content: 'html{font-size:17px!important}#opponents{padding-bottom:13px}#plate-blurb{min-height:2.6em}' });
+  await page.tap('#tab-solo');
+  await expect(page.locator('#lineup-key')).toBeVisible();
+  const titleBottom = await page.locator('#go-import span').evaluate(el => {
+    const title = document.createRange();
+    title.selectNodeContents(el.firstChild);
+    return title.getBoundingClientRect().bottom;
+  });
+  expect(titleBottom).toBeLessThanOrEqual((await page.locator('#home .home-foot').boundingBox()).y + 8);
+  await page.tap('#go-import');
+  await expect(page.locator('#sheet-import')).toHaveClass(/open/);
+});
