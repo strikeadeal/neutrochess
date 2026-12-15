@@ -525,3 +525,28 @@ test('Records: recent rows carry a chevron and keep their date whole; tables wit
   await expect(page.locator('[aria-labelledby="rec-solo"] table')).toBeVisible();
   await expect(page.locator('[aria-labelledby="rec-story"] details summary')).toHaveText('Not started yet. Open Story on Home to begin.');
 });
+
+// Rank 15, IMG_8269. Two labelled seats, with the handover separate from the counts.
+test('Two players: seats pair or stack and passing the phone comes first', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await seed(page, null, SET({ names: ['Ada', 'Ben'], color: 'b' }));
+  await page.goto('./?debugsafe=59,34');
+  await page.tap('#tab-duo');
+  const a = page.getByRole('textbox', { name: 'Player 1' });
+  const b = page.getByRole('textbox', { name: 'Player 2' });
+  await expect(a).toHaveValue('Ada');
+  await expect(b).toHaveValue('Ben');
+  await expect(page.locator('.duo-card .vs')).toHaveCount(0);
+  const left = await a.boundingBox(), right = await b.boundingBox();
+  expect(left.y).toEqual(right.y);
+  expect(left.x + left.width).toBeLessThan(right.x);
+  const note = page.locator('#duo-setup .note');
+  await expect(note.locator('strong')).toHaveText('Pass the phone after each move.');
+  await expect(note).toContainText('Each player gets a hint count, a takeback count and an accuracy score.');
+  await page.addStyleTag({ content: 'html{font-size:28px!important}' });
+  const top = await a.boundingBox(), bottom = await b.boundingBox();
+  expect(top.y + top.height).toBeLessThan(bottom.y);
+  expect(top.width).toBeGreaterThan(left.width);
+  await b.fill('Maya');
+  await expect(page.locator('#play-sub')).toHaveText('Maya moves first as White');
+});

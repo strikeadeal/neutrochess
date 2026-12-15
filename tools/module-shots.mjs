@@ -6,6 +6,7 @@
 // Shots 12-19 are the three opponents added later (DECISIONS.md#added): --only=-added --out=review/opponents.
 // README home image: --polish --only=02-home-everything-in-progress --normal --out=<dir>.
 // --before: the build from before §37 (serve it with DIST=... on BASE_URL). Both builds are driven by the same ids.
+// --polish --tables --out=review/table-modes/after captures all six tabs and the ends of their scrolls.
 // --polish adds board, sheet and Story states in WebKit. See review/polish/README.md.
 import { savedGame, move, tap } from '../test/e2e/helpers.js';
 import { chromium, webkit } from '@playwright/test';
@@ -15,6 +16,7 @@ import { RUNGS } from '../src/story.js';
 
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=')[1] || d;
 const polish = process.argv.includes('--polish');
+const tables = process.argv.includes('--tables');
 const before = process.argv.includes('--before');
 const out = arg('out', polish ? 'review/polish-raw' : before ? 'review/modules/before' : 'review/modules/after');
 const only = arg('only', ''), scale = Number(arg('scale', 2)), sizes = process.argv.includes('--normal') ? [false] : [false, true];
@@ -105,8 +107,6 @@ if (polish) {
   const club = { story: env({ ...ladder, beaten: allBeaten, done: 1, seen: { ...ladder.seen, boss: 1, finale: 1, 'onward:neutro': 1 } }) };
   const mistake = board({ opp: 'ofori', moves: ['d2d3', 'e7e5', 'g1f3', 'd8g5', 'a2a3', 'g5g6'],
     result: { result: '0-1', reason: 'resign' }, endedAt: now });
-  // Omit the three extra line-up selections and duplicate Story tab from the opponent review.
-  SHOTS.splice(11, 4);
   SHOTS.push(
     ['21-empty', {}, click('go-records')],
     ['22-records', RETURNING, click('go-records')],
@@ -152,6 +152,9 @@ if (polish) {
 const browser = await (polish ? webkit : chromium).launch();
 for (const large of sizes) {
   for (const [name, seed, action] of SHOTS) {
+    // Select by name so adding examples cannot remove other tabs from the review.
+    if (polish && /-added-(computer|story$)/.test(name)) continue;
+    if (tables && !/^(01-|05-|07-|08-|09-|10-|takebacks-setup)/.test(name)) continue;
     if (only && !name.includes(only)) continue;
     const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: scale, isMobile: true, hasTouch: true });
     const page = await ctx.newPage();
@@ -164,6 +167,19 @@ for (const large of sizes) {
     if (polish) await wait(page, 500);
     const file = `${out}/393${large ? '-large' : ''}-${name}.jpg`;
     await page.screenshot({ path: file, type: 'jpeg', quality: polish ? 94 : 82 });
+    if (tables && name !== 'takebacks-setup') {
+      const sc = page.locator('#home .screen-scroll');
+      const distance = await sc.evaluate(el => el.scrollHeight - el.clientHeight);
+      if (distance > 1) {
+        const stops = Math.ceil(distance / (await sc.evaluate(el => el.clientHeight) - 24));
+        for (let i = 1; i <= stops; i++) {
+          await sc.evaluate((el, pos) => { el.scrollTop = pos; }, distance * i / stops);
+          await wait(page, 250);
+          const part = i === stops ? 'end' : 'part-' + (i + 1);
+          await page.screenshot({ path: file.replace('.jpg', '-' + part + '.jpg'), type: 'jpeg', quality: 94 });
+        }
+      }
+    }
     await ctx.close();
     console.log(file);
   }

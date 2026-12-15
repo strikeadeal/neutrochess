@@ -84,6 +84,10 @@ const noEngine = async (p) => p.route('**/stockfish/**', (r) => r.abort()); // t
 // --rank=home --out=review/open-tables/{before,after} against each build.
 const open = async () => {};
 const RANKS = {
+  15: [
+    ['69-seats', {}, tab('duo')],
+    ['69-seats-end', {}, tab('duo', true)],
+  ],
   home: [
     ['first', {}, open],
     ['zero', { ...CLUB, ...BUSY, game: solo({}), settings: settings() }, toHome],

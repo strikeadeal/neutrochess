@@ -33,6 +33,7 @@
   --bar: #262521;
   --hair: rgba(255, 249, 228, 0.11);
   --text: #f3f1ea;
+  --focus: var(--text); /* Keep the root ivory even where labels take a warmer colour. */
   --text-dim: #c6c2b7;
   --text-off: #a39e92; /* a command that can't be used yet: 5.4:1 on the sheet, clearly below --text-dim */
   --accent: #f5bf60;
@@ -91,7 +92,7 @@ body {
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; touch-action: manipulation; }
 button:disabled { cursor: default; }
 :focus { outline: none; }
-:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; } /* ivory: never mistaken for a selection, which is a brass fill (§23) */
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; } /* ivory: never mistaken for a selection, which is a brass fill (§23) */
 svg { display: block; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 [hidden] { display: none !important; }
@@ -426,8 +427,16 @@ svg { display: block; }
 .course-row .rung-text small { overflow-wrap: anywhere; }
 .course-row .cr-prog { color: var(--text); font-weight: 550; }
 .course-row .rung-next { color: var(--accent); background: var(--selected); }
-.courses-list .course-row { background: transparent; border-radius: 0; padding-inline: var(--step); }
-.courses-list li + li { border-top: 1px solid var(--hair); }
+.courses-list .course-row { box-shadow: var(--edge); padding: 11px 12px; }
+.courses-list li + li { margin-top: 7px; }
+.courses-list .course-row:has(.cr-mark) { background: var(--shade); box-shadow: inset 0 0 0 1.5px var(--edge-colour); }
+#course-setup .rung-next { background: var(--accent); color: var(--accent-ink); }
+@container (width < 19em) {
+  .courses-list .course-row { display: grid; grid-template-columns: 56px 1fr; gap: 10px; }
+  .courses-list .course-row .thumb { width: 56px; height: 56px; }
+  .courses-list .rung-text { grid-column: 1 / -1; grid-row: 2; }
+  .courses-list :is(.rung-next, .rung-won) { grid-column: 2; grid-row: 1; justify-self: end; }
+}
 .course-head { display: flex; align-items: center; gap: 14px; margin: 2px 4px 0; }
 .course-head .thumb { width: 4.6em; height: 4.6em; max-width: 92px; max-height: 92px; }
 .course-head p { margin: 0; }
@@ -478,21 +487,23 @@ svg { display: block; }
 .thumb i.d { background: var(--dark); }
 /* Open tables. The first move and the saved activities share one grid with
    suggestions. Keep their named regions and DOM order through reflow. */
-#home:has(#home-hub:not([hidden])) {
-  background: #101925; --bar: #101925; --text-dim: #d3d0c6; --accent: #ffd48c;
+#home {
+  --floor: #101925; --bar: #111d2c; --bg: #152130; --surface: #1c2a3c; --rim: #0c141f;
+  --text: #fff4da; --text-dim: #d3d0c6; --accent: #ffd48c;
+  --hair: #d8e6ff26; --edge: inset 0 0 0 1px var(--hair); --selection: inset 0 0 0 1.5px var(--accent);
+  color: var(--text);
 }
 #home .screen-scroll:has(#home-hub:not([hidden])) { padding-bottom: 16px; }
-#home-hub { color: #fff4da; overflow-wrap: anywhere; container-type: inline-size; }
 #home-hub .home-head { margin-bottom: 12px; border-bottom: 1px solid #eed3a535; }
 #home-hub .tool { color: var(--accent); }
 #home-hub button:active { opacity: .78; }
 #home-hub button:focus-visible { outline-offset: -3px; }
 .tables { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin-bottom: 14px; }
 .tables > :is(#home-feature,section) { display: contents; }
-.tables :is(#continue-game,#play) { --shade: #512619; --edge-colour: #bf7752; --scene: url(table-game.webp); }
-.tables :is(#continue-story,#next-story) { --shade: #243a2e; --edge-colour: #8ca075; --scene: url(table-story.webp); }
-.tables :is(#continue-puzzle,#next-puzzle) { --shade: #493115; --edge-colour: #bc904a; --scene: url(table-puzzle.webp); }
-.tables :is(#continue-course,#next-course) { --shade: #192e47; --edge-colour: #517c99; --scene: url(table-course.webp); }
+#solo-setup, #duo-setup, .tables :is(#continue-game,#play) { --shade: #512619; --edge-colour: #bf7752; --scene: url(table-game.webp); }
+#story-setup, .tables :is(#continue-story,#next-story) { --shade: #243a2e; --edge-colour: #8ca075; --scene: url(table-story.webp); }
+#puzzle-setup, .tables :is(#continue-puzzle,#next-puzzle) { --shade: #493115; --edge-colour: #bc904a; --scene: url(table-puzzle.webp); }
+#course-setup, .tables :is(#continue-course,#next-course) { --shade: #192e47; --edge-colour: #517c99; --scene: url(table-course.webp); }
 #home-hub .tables button {
   display: flex; position: relative; flex-direction: column; align-items: flex-start; min-width: 0;
   min-height: 183px; padding: 14px 12px 70px; gap: 4px; text-align: left; color: #fff8ec;
@@ -550,28 +561,70 @@ svg { display: block; }
 .stats b { font: 700 1.26em/1.1 var(--serif); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .stats span { font-size: 0.74em; line-height: 1.2; color: var(--text-dim); }
 
-/* Each module opens with its name, as Records and Settings do */
-.mod-title { margin: var(--space) 4px 12px; font: 700 var(--title)/1.15 var(--serif); letter-spacing: -0.01em; }
+/* Each set-up opens on the scene from its table. The game slot is
+   shared by Computer and Two players. Keep the short Computer header
+   clear of the portrait grid, even with the phone's extra line breaks. */
+.mode-head {
+  display: flex; flex-direction: column; justify-content: center; gap: 5px;
+  min-height: 104px; margin: 8px 0 14px; padding: 14px 16px; border-radius: var(--radius);
+  background: linear-gradient(90deg, var(--shade) 24%, transparent 90%),
+    var(--scene) right 60% / 76% auto no-repeat, var(--shade);
+  box-shadow: inset 0 0 0 1px var(--edge-colour);
+}
+.mod-title { margin: 0; font: 700 var(--title)/1.1 var(--serif); letter-spacing: -.015em; }
+.mode-head .ladder-status { margin: 0; font: 600 .94em/1.32 system-ui, sans-serif; color: #fff6e3; }
+#solo-setup .mode-head {
+  min-height: 56px; padding-block: 7px; margin-block: 6px;
+  background-image: linear-gradient(90deg, var(--shade) 42%, transparent 86%), var(--scene);
+  background-size: auto, 58% auto; background-position: right 56%;
+}
+#story-setup .mode-head { background-position: right 74%; }
+#course-setup .mode-head { background-position: right 44%; }
+#home .panel { container-type: inline-size; overflow-wrap: anywhere; }
+.mode-head :is(.mod-title, .ladder-status) { max-width: 72%; }
+@container (width < 19em) {
+  .mode-head :is(.mod-title, .ladder-status) { max-width: none; }
+  .mode-head, #solo-setup .mode-head { background-image: linear-gradient(90deg, var(--shade) 35%, #0c121d99), var(--scene); background-size: auto, cover; }
+}
 
-/* The bar (§37): Home and the five modules, on the game's own key bar. Its text is fixed, as iOS's tab bars and the game's
-   bar are: six names can't grow with large text and still fit; VoiceOver reads each in full. Six line glyphs in the text's
-   colour (design review, §38: no portrait or coloured star to compete); the chosen one is brass, name and glyph, with a
-   brass bar on its top edge: shape as well as colour. */
+/* Keep the six fixed-size labels and full-width tap targets. The selected
+   symbol has a brass outline and a darker field behind it, including on Home. */
 .tabbar { flex: none; position: relative; padding: 0 var(--safe-r) var(--safe-b) var(--safe-l); background: var(--bar); border-top: 1px solid var(--hair); }
 #mode-pick { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
-#mode-pick [role="tab"] { position: relative; min-width: 0; min-height: 56px; padding: 7px 1px 6px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; color: var(--text-dim); font-size: 11px; font-weight: 650; line-height: 1.1; text-align: center; }
+#mode-pick [role="tab"] { position: relative; min-width: 0; min-height: 56px; padding: 5px 1px 6px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; color: var(--text-dim); font-size: 11px; font-weight: 650; line-height: 1.1; text-align: center; }
 #mode-pick [role="tab"]:active { background: rgba(255, 255, 255, 0.05); }
 #mode-pick [role="tab"]:focus-visible { outline-offset: -3px; }
 #mode-pick [aria-selected="true"] { color: var(--accent); }
-#mode-pick [aria-selected="true"]::before { content: ""; position: absolute; top: -1px; left: 26%; right: 26%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
-.seat-art { flex: none; display: flex; align-items: center; justify-content: center; height: 28px; }
-.seat-art .glyph { width: 26px; height: 26px; }
+#mode-pick [aria-selected="true"] .seat-art { background: #493924; box-shadow: inset 0 0 0 1px #e1b467; }
+.seat-art { flex: none; display: grid; place-items: center; width: 44px; height: 29px; border-radius: 12px; }
+.seat-art .glyph { width: 22px; height: 22px; }
 .glyph { display: block; width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .pc-ico + .pc-ico { margin-left: -8px; }
 
 /* Story and Courses on Home (§34): where you are, then the plates or the courses, as on their own screens */
-#story-setup .room .rec-head { margin-top: 14px; }
-#course-setup .rec-head, #pz-next-head { margin: 14px 4px 6px; font-size: var(--caption); font-family: inherit; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-dim); }
+#home .panel .rec-head {
+  display: flex; gap: 12px; align-items: center; margin: 16px 2px 8px;
+  font: var(--label); font-size: .76em; letter-spacing: .1em; text-transform: uppercase; color: var(--accent);
+}
+#home .panel .rec-head::after { content: ""; flex: 1; height: 1px; background: #ffdeaa30; }
+#story-room .rung { box-shadow: var(--edge); }
+#story-room .rung.next { background: var(--shade); box-shadow: var(--selection); }
+#story-room .rung-no { width: 1.3em; }
+#story-room .rung.locked { color: #bbbfca; }
+#go-import .glyph, #go-ladder .glyph { flex: none; width: 24px; color: var(--accent); }
+#go-import span, #go-ladder span { flex: 1; }
+#go-ladder, #go-import, .pz-theme { box-shadow: var(--edge); }
+#home .home-foot { background: linear-gradient(transparent, var(--floor) var(--fade)); }
+#home .home-foot .primary {
+  background: linear-gradient(165deg, #ffdfa5, #f4bd67);
+  box-shadow: inset 0 1px #fff0c8, inset 0 -2px #bc8745;
+}
+#home .home-foot #play-sub { opacity: .85; }
+#home .segmented { background: #0a121e; box-shadow: var(--edge); }
+#home .toggle input:not(:checked) { background: #657588; }
+#home .note { line-height: 1.4; }
+#home .note summary { color: var(--accent); }
+
 #go-ladder { margin-top: 10px; }
 /* Story's hero (§37): the climb as thirteen portraits, Pip to Neutro, a gap at each room's door. Progress only (design
    review): beaten, a brass ring; passed (added below where you'd climbed, DECISIONS.md#added), in colour with a faint ring; the rest
@@ -590,7 +643,7 @@ svg { display: block; }
    (6 + 5), so the colour, feedback and import stay on the first screen at 393 x 852 as with eight; three across
    with large text. A third row of four pushed Move feedback under the start button. */
 .lineup { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(3.4em, 54px, 15%), 1fr)); gap: var(--step) 2px; }
-.opp-card { position: relative; width: 100%; min-height: 44px; padding: 6px 0 4px; display: flex; flex-direction: column; align-items: center; gap: 5px; border-radius: var(--radius); }
+.opp-card { position: relative; width: 100%; min-height: 44px; padding: 5px 0 2px; display: flex; flex-direction: column; align-items: center; gap: 5px; border-radius: var(--radius); }
 .opp-card .avatar { --av: 2.95em; max-width: 48px; max-height: 48px; box-shadow: var(--portrait); transition: transform var(--press-time); }
 .opp-card .nm { max-width: 100%; padding: 2px 4px; border-radius: 999px; font-size: 0.72em; font-weight: 650; line-height: 1.2; color: var(--text-dim); text-align: center; }
 .opp-card[aria-checked="true"] .avatar { box-shadow: 0 0 0 2px var(--rim), 0 0 0 4px var(--accent); }
@@ -605,11 +658,11 @@ svg { display: block; }
 .lineup-key { display: flex; align-items: center; justify-content: flex-end; gap: var(--gap); margin: 0 8px; font-size: var(--small); color: var(--text-dim); }
 .lineup-key .won { display: block; position: static; flex: none; }
 
-.plate { margin: 6px 0 8px; padding: 10px 16px; border-radius: var(--radius); background: var(--surface); }
+.plate { box-shadow: var(--edge); margin: 4px 0 6px; padding: 8px 16px; border-radius: var(--radius); background: var(--surface); }
 .plate p { margin: 0; }
 .plate-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--step) 10px; }
 #plate-name { font: 700 1.5em/1.1 var(--serif); letter-spacing: -0.01em; }
-.plate .chip { font-size: 0.72em; }
+.plate .chip { font-size: 0.72em; background: #0f1b2a; color: var(--accent); }
 .plate-blurb { margin: var(--step) 0 6px !important; font: italic 0.95em/1.3 var(--serif); text-wrap: balance; } /* no one-word last line */
 .plate-rec { font-size: var(--caption); color: var(--text-dim); font-variant-numeric: tabular-nums; }
 
@@ -635,21 +688,29 @@ svg { display: block; }
 /* Keep Import in reach at phone size. Leave full rows and descriptions at large text sizes. */
 .computer-options { container-type: inline-size; display: flex; flex-wrap: wrap; }
 @container (min-width: 19rem) {
-  .computer-options .toggle { width: 33.333%; flex-direction: column; justify-content: end; gap: 7px; text-align: center; padding: 6px 2px 10px; }
+  #solo-setup .field { margin-bottom: 0; }
+  .computer-options .toggle { position: relative; width: 33.333%; flex-direction: column; justify-content: end; gap: 5px; text-align: center; padding: 4px 2px 6px; }
   .computer-options .toggle span { min-height: 2.5em; display: grid; align-items: center; line-height: 1.2; text-wrap: balance; }
-  .computer-options .toggle small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .computer-options .toggle small { position: absolute; inset: 0; clip-path: inset(50%); }
 }
 
 /* Two players */
-.duo-card { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; padding: var(--space); border-radius: var(--radius); background: var(--surface); }
-.name-field { display: flex; flex-wrap: wrap; align-items: center; gap: var(--step) 12px; } /* the label above the field when both don't fit (large text) */
+.duo-card {
+  display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px;
+  margin: 0 0 16px; padding: 14px 12px; border-radius: var(--radius); background: var(--surface); box-shadow: var(--edge);
+}
+#duo-setup .note strong { display: block; margin-bottom: 3px; color: var(--text); }
+#duo-h2h { grid-column: 1 / -1; text-align: center; padding-top: 10px; border-top: 1px solid var(--hair); }
+@container (width < 21em) {
+  .duo-card { grid-template-columns: minmax(0,1fr); }
+}
+.name-field { display: flex; flex-direction: column; text-align: center; gap: 8px; }
 .name-field span { flex: none; min-width: 4.6em; white-space: nowrap; font-weight: 650; color: var(--text-dim); font-size: 0.9em; }
 .name-field input { /* 17 px or more: iOS zooms into a field with text under 16 px */
-  flex: 1 1 9em; min-width: 0; min-height: 46px; padding: 0 12px; border-radius: 12px; border: 0; font: inherit; font-size: max(17px, 1em); color: var(--text);
+  width: 100%; min-width: 0; min-height: 48px; text-align: center; padding: 0 6px; border-radius: 12px; border: 0; font: inherit; font-size: max(17px, 1em); color: var(--text);
   background: rgba(0, 0, 0, 0.28); box-shadow: var(--recess); -webkit-user-select: text; user-select: text;
 }
-.name-field input::placeholder { color: #8f8a7f; }
-.vs { align-self: center; font: italic 700 1em/1 var(--serif); color: var(--accent); }
+.name-field input::placeholder { color: #a4adbf; }
 .duo-h2h { margin: var(--step) 2px 0; font-weight: 650; color: var(--accent); font-variant-numeric: tabular-nums; }
 .duo-h2h:empty { display: none; }
 #duo-setup .toggle { border-bottom: 0; }
@@ -670,8 +731,18 @@ details.note p { margin: 0 0 4px; }
 .pz-stats p { align-items: center; }
 .pz-stats b { font-size: 1.2em; font-weight: 700; font-variant-numeric: tabular-nums; }
 .pz-daily { width: 100%; margin-top: var(--gap); display: flex; align-items: center; justify-content: space-between; gap: var(--space); min-height: 3.6em; padding: 10px 16px; text-align: left; font-weight: 650; }
-#pz-daily { justify-content: flex-start; }
-#pz-daily .thumb { width: 3.4em; height: 3.4em; max-width: 64px; max-height: 64px; }
+#pz-daily { justify-content: flex-start; padding: 12px; background: #34291e; box-shadow: inset 0 0 0 1px var(--edge-colour); }
+#pz-daily .thumb { width: 80px; height: 80px; }
+#pz-daily .pz-daily-text { font-size: 1.12em; }
+#pz-daily .pz-daily-text small { font-size: .74em; }
+#home .pz-card { background: transparent; padding: 2px 4px 10px; }
+#home .pz-stats { flex: 1 0 auto; justify-content: space-evenly; }
+@container (width < 19em) {
+  #home .pz-stats { flex-basis: 100%; }
+  #pz-daily { flex-wrap: wrap; }
+  #pz-daily .pz-daily-text { font-size: 1em; }
+  #pz-daily .thumb { width: 56px; height: 56px; }
+}
 .pz-daily-text { flex: 1; min-width: 0; }
 .pz-daily small { display: block; margin-top: 2px; font-size: var(--caption); font-weight: 500; color: var(--text-dim); }
 .pz-tick { flex: none; width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 2px #8c877c; }
@@ -758,7 +829,7 @@ button.rung:active { opacity: .8; }
 .rung-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .rung-name { font-size: 1.03em; font-weight: 650; line-height: 1.22; overflow-wrap: anywhere; }
 .rung-text small { font-size: var(--caption); color: var(--text-dim); }
-.cr-mark { font: var(--label); color: var(--accent); } /* which row a pinned button or a game points at: a short brass rule, as under the current tab */
+.cr-mark { font: var(--label); color: var(--accent); } /* Short brass rule on the row a pinned button or a game points at. */
 .cr-mark::before { content: ""; display: inline-block; width: 1em; height: 3px; margin-right: 6px; border-radius: 3px; background: currentColor; vertical-align: middle; }
 .rung.climbed { box-shadow: var(--edge); }
 .rung.climbed .rung-no { color: var(--accent); }

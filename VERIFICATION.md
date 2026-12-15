@@ -2,6 +2,34 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Open tables across the five modes and tab bar, 15 December 2026 (includes design review rank 15, [#79](https://github.com/strikeadeal/neutrochess/pull/79))
+
+**Browser checks.** [All six tabs beside IMG_8267–8272](review/table-modes/) and [empty seats](review/2026-12-design/fixes/15/) compare main `5160a9b` with this change at 393×852, scale 2, simulated 59/34 px safe areas, default and 28 px root text. Main reproduced the isolated v and single paragraph in IMG_8269. The two fields now sit side by side and stack at large text. The handover has its own line. The six labelled tabs keep the same positions. Import and The Ladder keep their one-tap routes.
+
+**Automated checks.** All 160 unit tests passed. The new `table-modes.spec.js` and rank 15 case in `design-review.spec.js` failed as expected on main in Chromium (missing selection outline, floating v). Both passed in Chromium and WebKit alongside the Computer import check (eight passes). An earlier run flagged three compact switch descriptions in 1 px boxes in both browsers. The descriptions now stay within the labels and are visually hidden at normal size. The existing checks for tab icons, large text at SE and 393, and immediate taps and idle Home in `responsive.spec.js` passed in both browsers. No timing thresholds, retries, existing expectations or game logic changed. No saved data changes.
+
+The full local Chromium run passed 255 of 257 cases. The keyboard check passed on main and caught the new palette changing the ivory focus outline. The corrected build keeps the root focus colour and original selection fill. The unchanged test passed in Chromium and WebKit. The throttled two-player handover check recorded 102 ms input delay against 100 ms. On the follow-up run it missed the 17.5 ms frame budget with a 33.3 ms p95, also 33.3 ms on main. WebKit passed its handover check.
+
+GitHub's first Chromium run also found Import's title 12 px below the permitted limit with IMG_8268's extra line breaks. The same check passed on main and the first build locally. The shorter Computer header and smaller gaps moved the title up 38 px in the local comparison. A new 17 px case adds the beaten key and missed the limit on main by 4 px. It passed on the corrected build in both browsers alongside the original check, keyboard path and six-tab tests (10 passes).
+
+**Timing.** Linux WebKit on two CPUs (`taskset -c 0,1`, `tools/polish-perf.mjs`, a proxy, not A16 or ProMotion). Milliseconds, median / p95 / maximum.
+
+| Measurement | Main | Five modes |
+|---|---:|---:|
+| 53 taps | 2 / 16 / 20 | 2 / 16 / 20 |
+| Slide frame intervals | 16 / 29 / 113 | 16 / 33 / 168 |
+| Move frame intervals | 16 / 19 / 33 | 16 / 19 / 69 |
+
+**On the installed iPhone 14 Pro**
+
+- [ ] Open the updated app and switch through all six tabs. Check one outlined icon, the Home update dot when available and clearance from the home indicator.
+- [ ] Tap each module's controls immediately after switching. Return via Options → Home and check Records answers at once.
+- [ ] Use VoiceOver to select tabs. Check the title, Computer switch explanations, name labels, first mover and due counts. The pictures should stay silent.
+- [ ] Set large Dynamic Type. Check that both names are editable, the full puzzle rating and counts fit, and the final course and Import scroll above Play.
+- [ ] Turn on Reduce Motion and move between the board and Home. Check the first tap and the absence of a slide.
+- [ ] Relaunch in Airplane Mode after the update. Check all four scenes and return to the same saved positions.
+
+
 ## Open tables on Home, 14 December 2026 ([#78](https://github.com/strikeadeal/neutrochess/pull/78))
 
 **Browser checks.** [Before and after, IMG_8267 and tap counts](review/open-tables/) cover 13 states at default and 28 px root text, including the ends of scrolling screens (81 WebKit captures at 393×852, scale 2, 59/34 px safe areas). In the four-save example the daily puzzle, New game and the progress totals now fit above the tabs. With large text the tables stack. The actions take the same number of taps as main. In Chromium and WebKit, `open-tables.spec.js` checked ordering, targets, prefix labels, the review count, unchanged saves, two-player resume and puzzle retry. Focused cases in `home.spec.js`, `design-review.spec.js` and `nav.spec.js` checked first launch, all four returns, the last game, mixed headings, another tab's save, replacement and reflow. Both first-tap checks in `responsive.spec.js` passed, including idle Home.
