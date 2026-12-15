@@ -56,7 +56,7 @@ test('first launch: Home says what you can do, settings and records work before 
   await page.locator('#home-feedback').check();
   await expect(page.locator('#play-label')).toHaveText('Play Tomasz with a random colour');
   await expect(page.locator('#play-sub')).toHaveText('Move feedback on');
-  await expect(page.locator('#tab-solo .seat-art .glyph')).toHaveCount(1); // the bar's glyphs are line drawings in the text's colour (§38)
+  await expect(page.locator('#tab-solo .seat-art .glyph')).toHaveCount(1); // the bar's glyphs are line drawings (§38)
 
   // Settings, before any game, from Home's header.
   await page.click('#tab-home');
@@ -414,7 +414,7 @@ test('keyboard and VoiceOver paths: tabs and choices by arrow keys, activation b
   await page.keyboard.press('Enter');
   await expect(page.locator('#color-pick [data-color="b"]')).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('#play-label')).toHaveText('Play Neutro as Black');
-  // The focus ring is ivory; a choice has a brass inset stroke. A focused option that isn't chosen has no fill.
+  // The focus ring is ivory; a choice has a mode-coloured inset stroke. A focused option that isn't chosen has no fill.
   await page.keyboard.press('Shift+Tab'); // keyboard focus: :focus-visible
   const look = await page.evaluate(() => {
     const f = document.activeElement, cs = getComputedStyle(f), chosen = getComputedStyle(document.querySelector('#color-pick [aria-checked="true"]'));
@@ -424,7 +424,7 @@ test('keyboard and VoiceOver paths: tabs and choices by arrow keys, activation b
   expect(look.focusOutline).toBe('rgb(243, 241, 234)');
   expect(look.focusWidth).toBe('3px');
   expect(look.focusFill).toBe('rgba(0, 0, 0, 0)');
-  expect(look.chosenFill).toBe('rgb(67, 57, 41)');
+  expect(look.chosenFill).toBe('rgb(81, 38, 25)');
   expect(look.edge).toContain('inset');
   expect(look.chosenOutline).toBe('none');
   // Headings and landmarks: the screen is a labelled dialog with a heading; Records and Settings have their own.

@@ -444,7 +444,7 @@ test('Two players: who moves first, under the button and for an imported positio
 });
 
 for (const large of [false, true]) {
-  test(`the bar: six line glyphs in the text's colour, one brass tab, every name on one line${large ? ' (large text)' : ''}`, async ({ page }) => {
+  test(`the bar: five distinct mode colours, one selected tab, every name on one line${large ? ' (large text)' : ''}`, async ({ page }) => {
     await seed(page, null, SET());
     if (large) await big(page);
     await page.goto('./');
@@ -452,13 +452,16 @@ for (const large of [false, true]) {
       await page.click(`#tab-${id}`);
       const tabs = await page.locator('#mode-pick [role="tab"]').evaluateAll((els) => els.map((t) => {
         const name = t.querySelector('.seat-name'), art = t.querySelector('.seat-art');
-        return { on: t.getAttribute('aria-selected') === 'true', colour: getComputedStyle(t).color, glyph: getComputedStyle(art.querySelector('.glyph')).stroke,
+        return { id: t.id, on: t.getAttribute('aria-selected') === 'true', outlined: getComputedStyle(art).boxShadow !== 'none',
+          colour: getComputedStyle(name).color, glyph: getComputedStyle(art.querySelector('.glyph')).stroke,
           only: art.children.length === 1 && art.firstElementChild.matches('svg.glyph'), lines: Math.round(name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight)) };
       }));
       expect(tabs.filter((t) => t.on)).toHaveLength(1);
+      expect(new Set(tabs.filter(t => t.id !== 'tab-home').map(t => t.glyph)).size).toBe(5);
       for (const t of tabs) {
         expect(t.only).toBe(true); // no portrait, no piece art, no coloured star
-        expect(t.glyph).toBe(t.colour); // the glyph is the name's colour: brass when chosen, dim when not
+        expect(t.outlined).toBe(t.on);
+        if (t.on) expect(t.glyph).toBe(t.colour);
         expect(t.lines).toBe(1);
       }
       expect(new Set(tabs.filter((t) => !t.on).map((t) => t.colour)).size).toBe(1);

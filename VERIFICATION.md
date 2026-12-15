@@ -2,6 +2,31 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## A colour for each mode, 15 December 2026 ([#80](https://github.com/strikeadeal/neutrochess/pull/80))
+
+**Browser checks.** [Six tabs and 16 Home states](review/mode-colours/) compare main `cddaa81` with the five colours at 393×852, scale 2, simulated 59/34 px safe areas, default and 28 px root text. On main, the new `mode-colours.spec.js` failed in Chromium on the inactive Computer icon (grey). The icon now stays coral. A violet game beside a coral start distinguishes resuming Two players from starting against the computer. The minimum calculated contrast across the five solid palettes was 7.80:1 on the bar, 5.87:1 for accent on shade, 8.12:1 for pinned text and 3.96:1 for the table edge against its shade. These figures exclude the illustration pixels and phone display conditions.
+
+**Automated checks.** All 160 unit tests passed. The focused run passed 12 cases in Chromium and the same 12 in WebKit. `mode-colours.spec.js` checks each palette through the interface and the shared game slot. `open-tables.spec.js` includes puzzle failure, reviews and four concurrent saves. `table-modes.spec.js` checks layout and unchanged saves. Two expectations changed on purpose. `design-review.spec.js` now expects five distinct mode icons, neutral inactive labels and one outlined selection. The keyboard check in `home.spec.js` expects the dark coral Computer choice and keeps the separate ivory focus ring. No timing threshold or retry policy changed. No saved data changes.
+
+**Timing.** Linux WebKit on two CPUs (`taskset -c 0,1`, `tools/polish-perf.mjs`, a proxy, not A16 or ProMotion). Milliseconds, median / p95 / maximum.
+
+| Measurement | Main | Mode colours |
+|---|---:|---:|
+| 53 taps | 3 / 23 / 38 | 3 / 20 / 30 |
+| Slide frame intervals | 16 / 33 / 185 | 16 / 33 / 174 |
+| Move frame intervals | 16 / 20 / 42 | 16 / 21 / 33 |
+
+Across nine launches on the same two CPUs, `tools/direction-perf.mjs` recorded a median 353 ms until Records was exposed to touch on main and 364 ms here. Median first response was 5 ms on both builds. After returning from a game the medians were 8 and 9 ms respectively. The first-tap and idle check in `responsive.spec.js` also passed in both browsers. Its first Records tap after returning answered in 32 ms in throttled Chromium and 9 ms in WebKit.
+
+**On the installed iPhone 14 Pro.** Physical display, touch, VoiceOver, Dynamic Type and the installed update remain untested.
+
+- [ ] Open the updated app with a saved game. Confirm the position and settings survive the update.
+- [ ] Leave a two-player game after one move. Check the violet game and coral New game side by side. Tap New game, cancel replacement, then resume the same position.
+- [ ] Tap each tab immediately after returning Home. Check the icon matches the set-up and action, with only one outline. Check contrast in daylight.
+- [ ] With VoiceOver, hear each tab name and selected state, then the saved game and its move. Double-tap to resume.
+- [ ] With large Dynamic Type, scroll to the last row in each set-up. Check the action, bar and home indicator leave it reachable.
+- [ ] After an online launch, reopen in aeroplane mode. Check the five colours, illustrated headers and saved positions remain available.
+
 ## Open tables across the five modes and tab bar, 15 December 2026 (includes design review rank 15, [#79](https://github.com/strikeadeal/neutrochess/pull/79))
 
 **Browser checks.** [All six tabs beside IMG_8267–8272](review/table-modes/) and [empty seats](review/2026-12-design/fixes/15/) compare main `5160a9b` with this change at 393×852, scale 2, simulated 59/34 px safe areas, default and 28 px root text. Main reproduced the isolated v and single paragraph in IMG_8269. The two fields now sit side by side and stack at large text. The handover has its own line. The six labelled tabs keep the same positions. Import and The Ladder keep their one-tap routes.
