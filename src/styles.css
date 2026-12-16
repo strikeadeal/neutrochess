@@ -451,6 +451,17 @@ svg { display: block; }
 #courses-play-sub { font-size: 0.74em; font-weight: 600; opacity: 0.72; }
 #courses-play-sub:empty { display: none; }
 #report-course { margin-top: var(--space); }
+/* An opening's "i" (DECISIONS → Courses): Home's quiet header tool, on the Back row, after the title in reading order */
+#courses .sub-head { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+#courses .back { justify-self: start; }
+#courses .sub-head h2 { grid-row: 2; grid-column: 1 / -1; }
+#course-info { grid-row: 1; grid-column: 2; margin-right: 4px; }
+#info-body { line-height: 1.4; }
+#info-body > .rec-head:first-child { margin-top: 2px; }
+#info-body p, #info-body li { margin: 0 4px 8px; text-wrap: pretty; }
+#info-body :is(ol, ul) { margin: 0; padding-left: min(1.6em, 30px); }
+#info-body .nw { white-space: nowrap; } /* "3…Nf6" and "c-pawns" stay on one line */
+#info-body li::marker { color: var(--accent); font-weight: 700; }
 
 /* ---------- Home, Records and Settings (DECISIONS §23) ---------- */
 /* The same room as the game: warm charcoal, quiet surfaces, brass for the one action that starts something and for
@@ -910,8 +921,8 @@ button.rung:active { opacity: .8; }
 }
 #evaluation::after { content: attr(data-label); background: #29292b; padding: 0 5px; border-radius: 3px; }
 #evaluation[data-label="…"]::after { content: "Checking…"; }
-#sheet-report { display: flex; flex-direction: column; overflow: hidden; }
-.report-body { overflow-y: auto; }
+#sheet-report, #sheet-info { display: flex; flex-direction: column; overflow: hidden; } /* a scrolling body over pinned buttons */
+.report-body, #info-body { overflow-y: auto; }
 #sheet-report .btn-pair { flex: none; }
 #graph { display: block; width: 100%; height: 76px; padding: 0; background: #19191b; color: white; border-radius: 6px; }
 #graph svg { width: 100%; height: 100%; display: block; }

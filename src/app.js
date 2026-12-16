@@ -1522,6 +1522,8 @@ function renderCourses() {
   back.querySelector('span').textContent = coursesFrom;
   back.setAttribute('aria-label', `Back to ${coursesFrom.toLowerCase()}`);
   $('courses-title').textContent = c.name;
+  $('course-info').hidden = !c.info; // an opening's "i" page; Middlegame Principles has none
+  $('course-info').setAttribute('aria-label', `About the ${c.name}`);
   const p = courseProgress(data, c, now), moves = courseDescription(c);
   const due = p.due ? ` ${plural(p.due, 'line')} due for a drill.` : '';
   const status = c === plans ? `${p.learnt} of 7 completed · ${plural(p.due, 'review')} due` : p.complete ? `Complete: all ${p.lines} lines learnt.${due}`
@@ -1545,6 +1547,19 @@ function renderCourses() {
   coursesGo = go;
   $('courses-play-label').textContent = label; $('courses-play-sub').textContent = sub;
   $('courses-play').setAttribute('aria-label', `${label}. ${sub}.`);
+}
+// An opening's "i" page (DECISIONS → Courses): a sheet over the course screen, so Close finds it exactly as it was.
+function openInfo() {
+  const nw = (t) => t.replace(/\S*…\S+|\b[a-h]-(?:file|pawn)s?\b/g, '<span class="nw">$&</span>'); // never break a move after its ellipsis, or "h-pawn"
+  const c = courseById(cview), i = c.info, item = ([lead, text]) => `<li><b>${nw(lead)}</b> ${nw(text)}</li>`;
+  $('info-title').textContent = c.name;
+  $('sheet-info').setAttribute('aria-label', `About the ${c.name}`); // named as the "i" that opened it
+  $('info-body').innerHTML = `<h3 class="rec-head">Overview</h3><p>${nw(i.overview)}</p>`
+    + `<h3 class="rec-head">Three principles</h3><ol>${i.principles.map(item).join('')}</ol>`
+    + `<h3 class="rec-head">Purpose</h3><p>${nw(i.purpose)}</p>`
+    + `<h3 class="rec-head">Middlegame themes</h3><ul>${i.themes.map(item).join('')}</ul>`;
+  $('info-body').scrollTop = 0;
+  openSheet('sheet-info');
 }
 // Leaving the Courses screen for the board: over Home, Home closes too.
 function fromCourses(go) { closeSub(false); if (homeOpen) closeHome(go); else go(); }
@@ -3231,6 +3246,7 @@ function wire() {
   $('course-setup').addEventListener('click', (e) => { const b = e.target.closest('button[data-course]'); if (b) openCourses(b.dataset.course); });
   $('continue-course').addEventListener('click', resumeCourse);
   $('courses-play').addEventListener('click', () => { const go = coursesGo; if (go) fromCourses(go); });
+  $('course-info').addEventListener('click', openInfo);
   $('courses-body').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;

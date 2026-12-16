@@ -11,6 +11,20 @@ export const COURSES = [
   {
     id: 'italian', kind: 'opening', side: 'w', name: 'Italian Game', key: 'e4 e5 Nf3 Nc6 Bc4',
     about: 'Put your bishop on c4, aiming at f7: the square next to Black’s king that only the king defends. Then build a centre with c3 and d4 and castle. For when Black answers 1.e4 with 1…e5, then 2…Nc6 or 2…Nf6.',
+    info: {
+      overview: 'The Italian Game starts 1.e4 e5 2.Nf3 Nc6 3.Bc4. Your bishop goes to c4, where it aims at f7: the square next to Black’s king that only the king defends. Then you build a centre with c3 and d4, and castle. The same plan works whether Black answers 3…Bc5 or 3…Nf6, and the course also meets 2…Nf6, the Petrov.',
+      principles: [
+        ['Aim at f7.', 'From c4 your bishop aims at f7 and watches d5. Keep it on that diagonal: against 6…Bb6 it steps back with 8.Bb3, where a later …d5 can’t hit it and it still aims at f7.'],
+        ['Build a centre with c3 and d4.', 'c3 prepares d4. When Black takes on d4, take back with the c-pawn: two pawns side by side on d4 and e4. Time d4 so it hits two things at once, the bishop on c5 and the pawn on e5.'],
+        ['Castle, and develop every piece.', 'In the 4.d3 lines you castle before c3 and d4. Your last knight comes out to c3 or d2, where it guards e4. In the …d6 line, 7.h3 first stops Black’s bishop pinning your knight from g4.'],
+      ],
+      purpose: 'Quick development and a pawn centre, with your king castled, so your pieces are ready when the centre opens. Against the Petrov the goals are the same: 5.d4, Bd3, castle, and Re1 against the knight on e4.',
+      themes: [
+        ['Pressure on d5.', 'In the Giuoco Piano, Black hits back with …d5. After the trades on d5, 10.Qb3 lines your queen up behind the bishop against the knight on d5, and attacks b7 as well.'],
+        ['An isolated d-pawn.', 'After those trades your pawn on d4 has no pawn beside it. The e-file is open for a rook, and Black blocks the pawn with a knight on d5, guarded again by …Nce7.'],
+        ['Space on the queenside.', 'Against 6…Bb6, 7.a4 gains space: a5 next would chase the bishop on b6. Then Bb3 and Nbd2, and d4 when you’re ready.'],
+      ],
+    },
     lines: [
       {
         id: 'giuoco', name: 'Giuoco Piano: c3 and d4',
@@ -66,6 +80,20 @@ Nc6 7.O-O {Castle.} Be7 8.Re1 {The rook joins the bishop against the knight on e
   {
     id: 'london', kind: 'opening', side: 'w', name: 'London System', key: 'd4 d5 Bf4',
     about: 'Play 1.d4 and bring your dark-squared bishop out to f4 before e3 shuts it in. Then the same set-up against almost anything: pawns on c3, d4 and e3, knights on d2 and f3, bishop on d3, and castle.',
+    info: {
+      overview: 'The London System is a set-up more than a sequence. Play 1.d4, bring your dark-squared bishop out with 2.Bf4, then build the same shape against almost anything: pawns on c3, d4 and e3, knights on d2 and f3, a bishop on d3, and castle. Because the plan rarely changes, there’s little to memorise.',
+      principles: [
+        ['Bishop out before e3.', 'Play Bf4 first, because a pawn on e3 would shut the bishop in behind it. Then e3 supports d4 and opens a path for your other bishop.'],
+        ['The triangle: c3, d4 and e3.', 'Your pawns on c3 and e3 both guard d4. When Black hits it with …c5, a pawn can take back on d4, so you keep a pawn in the centre.'],
+        ['Same pieces, same squares.', 'Knight to d2 first, where it watches e4 and c4. Then Ngf3, Bd3 aimed at h7, and castle. Against a King’s Indian set-up with …g6, Be2 is the calmer square for the bishop.'],
+      ],
+      purpose: 'Every piece out and d4 held by pawns, reached the same way against almost anything Black plays. From there you choose when to strike: e4 in the centre, or pressure on h7.',
+      themes: [
+        ['The e4 break.', 'Once your pieces are out, e4 strikes at d5. In the …Qb6 line it comes as 9.e4, with your knight on d2 backing it up.'],
+        ['Watch b2.', 'With your bishop on f4, nothing guards b2, and …Qb6 hits it. Meet the queen with Qb3. If …c4 then attacks your queen, trade on b6 when Black can only take back with the a-pawn, or step back to c2, where your queen still guards b2.'],
+        ['Kingside pressure.', 'Your bishop on d3 aims at h7, and so does the queen that takes back on d3 in the …Bf5 line. If Black swaps bishops on g3, take back with the h-pawn: it half-opens the h-file for a rook.'],
+      ],
+    },
     lines: [
       {
         id: 'e6', name: 'Against …d5 and …e6',
@@ -115,6 +143,20 @@ Bd7 9.e4 {Strike in the centre: e4 attacks the pawn on d5.}`,
   {
     id: 'scotch', kind: 'opening', side: 'w', name: 'Scotch Gambit', key: 'e4 e5 Nf3 Nc6 d4 exd4 Bc4',
     about: 'Strike at once with 3.d4, and when Black takes, develop instead of taking back: 4.Bc4 aims at f7. You can win the pawn back later, or offer a second one with c3 for quick development and open lines. For when Black answers 1.e4 with 1…e5, then 2…Nc6 or 2…Nf6.',
+    info: {
+      overview: 'The Scotch Gambit strikes at once with 3.d4. When Black takes, you don’t take back: 4.Bc4 develops and aims at f7, and the pawn on d4 can wait. You can win it back later, or offer a second pawn with 5.c3 for quick development and open lines. Against 2…Nf6, the Petrov, the course plays 3.d4 as well.',
+      principles: [
+        ['Develop first, take back later.', 'After 3…exd4, take the pawn back when that gains something: 8.cxd4 also attacks the bishop on c5, and 7.Nxd4 is safe once Bb5 pins the knight on c6 to Black’s king.'],
+        ['Kick the knight with e5.', 'When Black’s knight comes to f6, push e5: the knight has to move. If …d5 then hits your bishop, pin the knight on c6 with Bb5, or take en passant if the knight has already jumped to e4.'],
+        ['Checks gain time.', 'While Black’s king is still in the centre, look for checks and double attacks. Against 5…dxc3, 6.Bxf7+ drags the king out, and 7.Qd5+ checks and attacks the bishop on c5, which you then take with check.'],
+      ],
+      purpose: 'Get your pieces out fast and open lines while Black’s king is still in the centre, giving a pawn for time. In most of the course’s lines you win it back within a few moves, and in the f7 trick Black’s king also loses the right to castle.',
+      themes: [
+        ['The pin on c6.', 'Bb5 pins the knight to Black’s king. Trading on c6 leaves Black with doubled c-pawns, as 8.Bxc6 does in the 4…Nf6 line.'],
+        ['Kick the knight on e4.', 'Black’s knight often lands on e4. Attack it with pieces, as Nc3 and Qc2 do in the 5.c3 line, or with pawns: f3 kicks it, then f4 gains space and guards e5.'],
+        ['Open files and diagonals.', 'Against 3…exd4 in the Petrov, Re1+ gives check on the open e-file. Against 3…Nxe4, Qh5 lines your queen up with the bishop on d3 against h7.'],
+      ],
+    },
     lines: [
       {
         id: 'c3', name: 'Against 4…Bc5: 5.c3 and 6.e5',
@@ -170,6 +212,20 @@ d5 {Black hits your bishop.} 7.exd6 {Take en passant: your pawn captures the d-p
   {
     id: 'caro', kind: 'opening', side: 'b', name: 'Caro-Kann Defence', key: 'e4 c6',
     about: 'Answer 1.e4 with 1…c6, so that after …d5 you can take back on d5 with a pawn and keep one in the centre. Bring your light-squared bishop out before …e6 shuts it in. Solid, with simple plans.',
+    info: {
+      overview: 'The Caro-Kann answers 1.e4 with 1…c6, then …d5. The c-pawn backs up d5, so if White trades on d5 you take back with a pawn and keep one in the centre. Your light-squared bishop comes out before …e6, and the plans stay simple.',
+      principles: [
+        ['Challenge e4 with …d5.', 'Play …c6 first, so that d5 is backed by a pawn. Then meet each reply: take on e4 against 3.Nc3, take back with the c-pawn against 3.exd5, and against 3.e5, where the centre is blocked, hit it from the side.'],
+        ['Bishop out before …e6.', 'Bring your light-squared bishop to f5 or g4 first, because …e6 would shut it in. Once it’s out, …e6 backs up d5 and opens the way for your other bishop.'],
+        ['Hit d4.', 'When White’s pawn stands on e5, the pawn on d4 holds it up. …c5 attacks d4, and …Nc6 adds pressure. In the Advance, your other knight can come round by e7 to c6 as well.'],
+      ],
+      purpose: 'A pawn structure with no doubled or isolated pawns, simple development, and your light-squared bishop outside the pawn chain. You keep a pawn on d5 or take on e4, and when White’s pawns block the centre, …c5 hits them from the side.',
+      themes: [
+        ['Trade the bishop once it’s done its job.', 'Your light-squared bishop came out before …e6, so trading it is fine: …Bxd3 in the Classical, …Bxf3 in the Two Knights. Then …e6 and your other pieces follow.'],
+        ['The half-open c-file.', 'In the Exchange, once you take back on d5 with the c-pawn, there’s no pawn of yours on the c-file, so your rooks can use it. White has the e-file in the same way.'],
+        ['Answer a pawn push.', 'When White pushes a kingside pawn, stop it or hit back in the centre: …h5 holds the h-pawn after 6.h4 in the Classical, and …d4 kicks the knight on c3 after 6.g4.'],
+      ],
+    },
     lines: [
       {
         id: 'classical', name: 'Classical: 3.Nc3 dxe4',
@@ -219,6 +275,20 @@ Nxd4 {Trade knights.} 9.cxd4 Ne7 {Your other knight heads for c6, to hit d4 agai
   {
     id: 'nimzo', kind: 'opening', side: 'b', name: 'Nimzo-Indian Defence', key: 'd4 Nf6 c4 e6 Nc3 Bb4',
     about: 'Answer 1.d4 with 1…Nf6 and 2…e6. If White plays Nc3, pin it with …Bb4: a pinned knight can’t move, so it can’t fight for e4. Take on c3 when it doubles White’s pawns. If White plays Nf3 instead of Nc3, play …d5: a Queen’s Gambit Declined. Against the London’s 2.Bf4, play …d5 and …c5.',
+    info: {
+      overview: 'The Nimzo-Indian answers 1.d4 with 1…Nf6 and 2…e6. When White’s knight comes to c3, pin it with 3…Bb4: the pinned knight can’t move, so it can’t fight for e4. Against 3.Nf3 the course plays …d5, a Queen’s Gambit Declined, and against the London’s 2.Bf4, …d5 and …c5.',
+      principles: [
+        ['Pin, then take when it doubles the pawns.', 'Keep the pin until it pays to take. When a3 asks your bishop, take on c3: if a pawn takes back, White’s c-pawns are doubled. Against 4.Qc2 the queen takes back, but White has spent moves on the queen and the a-pawn.'],
+        ['Castle, then …d5 and …c5.', 'Castle early, claim the centre with …d5, and hit d4 from the side with …c5. …Nc6 adds more pressure on d4.'],
+        ['Take on c4 when it costs White a move.', 'Wait until White’s bishop has moved to d3, or the queen to c3, then play …dxc4: the piece that takes back has to move again.'],
+      ],
+      purpose: 'Fight for the centre, especially e4, with pieces as much as pawns. You give your bishop for the knight on c3, and in return White gets doubled c-pawns or loses time. Doubled pawns become your target.',
+      themes: [
+        ['Doubled c-pawns.', 'After the trade on c3 in the 4.a3 line, White’s pawns on c3 and c4 are a target: …c5 stops the c4 pawn advancing, and …b6 prepares your bishop on a6 against it.'],
+        ['Bishop for knight.', 'Taking on c3 gives White both bishops against your one. In return the knight that fought for e4 is gone, and if a pawn takes back, White’s c-pawns are doubled.'],
+        ['Your light-squared bishop.', 'With …b6 it comes to b7, on the long diagonal, as in the 3.Nf3 and London lines. In the 4.Qc2 line it can go to a6 instead, where it hits the queen on c4.'],
+      ],
+    },
     lines: [
       {
         id: 'e3', name: 'Rubinstein: 4.e3',
@@ -265,6 +335,20 @@ c5 {Hit d4.} 6.e3 Nc6 {More pressure on d4.} 7.Bd3 O-O 8.Ne2 b6 {Next …Ba6, ag
   {
     id: 'kid', kind: 'opening', side: 'b', name: 'King’s Indian Defence', key: 'd4 Nf6 c4 g6',
     about: 'Let White build a big centre, then attack it. Put your bishop on g7, castle, and strike with …e5 or …c5. When White closes the centre with d5, your play is on the kingside with …f5. For when White plays 1.d4, then 2.c4, 2.Nf3 or the London’s 2.Bf4.',
+    info: {
+      overview: 'The King’s Indian lets White build a big centre, then attacks it. Your bishop goes to g7, you castle, and …d6 prepares …e5 or …c5 against d4. When White closes the centre with d5, your play is on the kingside with …f5.',
+      principles: [
+        ['Bishop to g7, and castle.', '…g6 and …Bg7 put your bishop on the long diagonal, aimed at the centre. Castle early, behind it.'],
+        ['Let White build, then strike.', '…d6 guards e5 and prepares your own …e5 against d4. Against the Four Pawns and the London, …c5 hits d4 from the side instead.'],
+        ['When the centre closes, play …f5.', 'After d5, move a knight out of the f-pawn’s way, as …Nd7 and …Nh5 do, then …f5 attacks e4 and starts your play on the kingside.'],
+      ],
+      purpose: 'Counter-attack. Instead of holding the centre with pawns, you let White take it, then hit it with pawns and pieces. Against the quieter fianchetto and London set-ups, the same ideas put pressure on d4 and b2.',
+      themes: [
+        ['Play on the kingside.', 'Once the centre is closed, …f5 starts your play there, and a knight back on f6 adds pressure on e4. In the 2.Nf3 line, …a5 stops White’s b4 for now.'],
+        ['Pressure on e4.', 'In the Four Pawns, …c5 and …e6 open the centre. After the trades on d5, …Re8 and your knight both hit e4, and White must look after it.'],
+        ['d4 and b2.', 'Against the fianchetto, …Qb6 eyes d4 and b2. Against the London it hits b2, which the bishop on f4 no longer guards.'],
+      ],
+    },
     lines: [
       {
         id: 'classical', name: 'Classical: 5.Nf3 and 6.Be2',
