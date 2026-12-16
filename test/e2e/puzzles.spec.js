@@ -208,7 +208,7 @@ test('a wrong move: judged in the worker, named, tinted red, taken back, and cou
   await expect(page.locator('.sq.pz-no')).toHaveCount(0);
   await input(page, 'a5d5', 'click');
   await expect(page.locator('#feedback')).toContainText('Solved');
-  await expect(page.locator('#status')).toHaveText(/^Solved −\d+$/);
+  await expect(page.locator('#status')).toHaveText(/^First try missed · −\d+$/);
   d = await progress(page);
   expect(d.att.THANG[1]).toBe(0); // the first result stands
   expect(await judgeAsks(page)).toBe(1);
@@ -253,20 +253,23 @@ test('help: the nudge, the piece, the move and the solution, each announced and 
   await page.click('#btn-hint'); // the next move starts again from the piece (the nudge was already given)
   await expect(page.locator('.sq.hint')).toHaveAttribute('aria-label', /^a2, white rook/);
   await input(page, 'a2h2', 'click');
-  await expect(page.locator('#status')).toHaveText(/^Solved −\d+$/); // solved with the piece shown: a miss
+  await expect(page.locator('#status')).toHaveText(/^First try missed · −\d+$/); // solved with the piece shown: a miss
   expect((await progress(page)).att.TMAT2[1]).toBe(0);
   // Retry: the same puzzle again, unrated.
   await page.click('#btn-retry');
   await yourMove(page);
   expect((await puz(page)).rated).toBe(false);
   await solve(page, MATE2, 'click');
-  await expect(page.locator('#status')).toHaveText('Solved');
+  await expect(page.locator('#status')).toHaveText('Practice · unrated');
+  await heard(page, /Solved! Practice. Unrated./);
   expect((await progress(page)).att.TMAT2[1]).toBe(0);
   // The nudge alone: half a win.
   await reopen(page, TWO_MATES);
   await page.click('#btn-hint');
   await input(page, 'b7b8', 'click');
   await expect(page.locator('#feedback')).toContainText('Solved');
+  await expect(page.locator('#status')).toHaveText(/^Half credit · [−+]\d+$/);
+  await heard(page, /Solved with help! Half credit. Rating/);
   expect((await progress(page)).att.T2MAT[1]).toBe(0.5);
   // The solution: the rest of the line plays, Missed.
   await reopen(page, BACKRANK3, { reducedMotion: true });

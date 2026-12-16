@@ -184,7 +184,8 @@
         </div>
         <details class="note">
           <summary>How your rating changes</summary>
-          <p>Find the best move; the opponent's replies play by themselves. A clean solve raises your rating. A wrong move, a hint that shows the piece or the move, or the solution lowers it. The first hint, a nudge, costs half. Only your first try at a puzzle counts.</p>
+          <p>Find the best move. The opponent replies automatically. Only your first try counts. A clean solve raises your rating. Solve with just a nudge for half credit.</p>
+          <p>A wrong move, seeing the piece or move, or showing the solution counts as a miss. So does skipping after a hint or a move along the line. A miss lowers your rating and resets your solving streak. Retries are unrated.</p>
         </details>
       </div>
       <div class="panel" id="story-setup" data-mode="story" role="tabpanel" aria-labelledby="tab-story" hidden>
@@ -313,6 +314,13 @@
     <p class="sheet-text">Either player can resign, or you can agree a draw.</p>
     <div class="btn-pair"><button class="secondary" data-close>Keep playing</button><button class="secondary" id="end-draw">Agree a draw</button></div>
     <div class="btn-pair"><button class="danger wrap" id="end-resign-w">White resigns</button><button class="danger wrap" id="end-resign-b">Black resigns</button></div>
+  </section>
+
+  <section class="sheet" id="sheet-skip" role="dialog" aria-modal="true" aria-labelledby="skip-title" aria-describedby="skip-detail">
+    <h2 id="skip-title">Skip this puzzle?</h2>
+    <p class="sheet-text" id="skip-detail"></p>
+    <button class="primary" data-close>Keep playing</button>
+    <button class="danger" id="skip-confirm">Skip and count as missed</button>
   </section>
 
   <section class="sheet" id="sheet-abandon" role="dialog" aria-modal="true" aria-labelledby="abandon-title">

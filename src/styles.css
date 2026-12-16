@@ -305,7 +305,7 @@ svg { display: block; }
 #records, #settings { padding-bottom: var(--safe-b); }
 .sheet h2 { font: 700 min(1.4em, 34px)/1.16 var(--serif); margin: var(--step) 4px 10px; letter-spacing: -.01em; }
 .sheet-text { color: var(--text-dim); margin: 0 4px 10px; font-size: .94em; overflow-wrap: anywhere; }
-.sheet .close { margin-top: 14px; }
+.sheet .close, #skip-confirm { margin-top: 14px; }
 .list { display: flex; flex-direction: column; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: var(--space); min-height: 3.1em; padding: var(--step); border-bottom: 1px solid var(--hair); width: 100%; text-align: left; font-size: var(--body); }
 .row.accent { color: var(--accent); font-weight: 650; }

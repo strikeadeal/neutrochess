@@ -246,6 +246,9 @@ test('an update never interrupts a puzzle in progress; it installs on Next, stra
   expect(await version(page)).toBe(v1); // mid-puzzle: not applied
   expect((await page.evaluate(() => window.__nc.puzzle())).moves).toHaveLength(3);
   await page.click('#btn-next');
+  await expect(page.locator('#sheet-skip')).toHaveClass(/open/);
+  expect(await version(page)).toBe(v1);
+  await page.click('#skip-confirm');
   await page.waitForFunction(() => document.getElementById('about-version').textContent === 'v2test0002', null, { timeout: 15000 });
   await waitState(page, 'player');
   // The reload opened straight onto the next puzzle (the one saved before it), and the one left was counted.

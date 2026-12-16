@@ -874,7 +874,7 @@ let ptint = null;              // { sq, ok }: your last move's square, tinted ri
 let pnote = '';                // a word in the bubble ("That works too…")
 let phint = { ply: -1, level: 0 }; // the hints shown for the current move
 let pflip = false;             // a puzzle's Flip: a look from the other side until the next puzzle
-let nextToken = 0;
+let nextToken = 0, pendingSkip = null;
 const PZ = LOOK.puzzle;
 
 function loadPuzzles() {
@@ -902,26 +902,18 @@ function settlePuzzle() {
 // A finished puzzle's result: checkmate (the mated king lies down, as in games), or simply over.
 const endOfPuzzle = () => (pos.inCheck() && !pos.hasLegalMove() ? { result: pos.side === WHITE ? '0-1' : '1-0', reason: 'checkmate' } : { result: '*', reason: 'puzzle' });
 
-// From Home: Start or Continue (the puzzle in progress, else a new one), or the puzzle of the day.
-async function startPuzzles(src = null) {
-  settings.mode = 'puzzle'; persistSettings();
-  if (puzzled() && !game.pz.done && (!src || game.pz.daily === dateKey())) { renderAll(); puzzleStep(); return; }
-  if (!src) {
-    const { game: s } = store.adoptGame('puzzle');
-    if (s && s.pz && !s.pz.done) { adopt(s); if (game.moves.length) announce(puzzleIntro()); return; }
-  }
-  await nextPuzzle(src);
-}
-
 // Start, Continue or the puzzle of the day on Home: Home stays up until the set is there (it's normally fetched while
 // the tab is shown), so the board never shows an empty position first.
 // Without the set a new puzzle can't start (REVIEW.md 2026-12 design rank 5): Home stays as it was, Start becomes Try
 // again and the puzzle rows say why, until a tap fetches it. Continue needs only its save.
-function fromHome(src = null) {
+function fromHome(src = null, trigger = null) {
+  const tab = homeMode;
   (puzzleSet ? Promise.resolve(puzzleSet) : loadPuzzles()).then((set) => {
-    if (!homeOpen) return;
-    pzFail = !set && (!!src || !puzzleSaved());
-    if (!pzFail) { closeHome(() => startPuzzles(src)); return; }
+    if (!homeOpen || tab !== homeMode || sheetOpen || subOpen) return;
+    const saved = puzzleSaved();
+    if (saved && (!src || saved.pz.daily === dateKey())) { resumePuzzle(); return; }
+    if (set) { nextPuzzle(src, trigger); return; }
+    pzFail = true;
     renderStart();
     if (homeMode === 'puzzle') renderPuzzleHome(); else if (homeMode === 'home') refreshResume();
     announce('Puzzles couldn’t be loaded. Try again.');
@@ -930,15 +922,36 @@ function fromHome(src = null) {
 
 // The next puzzle (Next, Start): near your rating plus the difficulty, in the theme, unseen first; or today's.
 // Leaving one you've started (a move or a hint) counts as a miss.
-async function nextPuzzle(src = null) {
-  const token = ++nextToken, set = puzzleSet || (await loadPuzzles());
-  if (token !== nextToken) return; // tapped again meanwhile
+async function nextPuzzle(src = null, trigger = $('btn-next')) {
+  const token = ++nextToken, current = game, atHome = homeOpen;
+  const set = puzzleSet || (await loadPuzzles());
+  if (token !== nextToken || game !== current || homeOpen !== atHome || sheetOpen || readOnly || judging) return;
   const data = puzzleData(), att = data.att || {};
   const p = set && (src === 'daily' ? dailyPuzzle(set)
     : pickPuzzle(set, { rating: puzzleProgress(data).rating, difficulty: settings.pdiff, theme: settings.ptheme, seen: (id) => id in att, not: puzzled() ? game.pz.id : null }));
   if (!p) { toast('Puzzles couldn’t be loaded. Try again.'); return; } // this puzzle stays, and isn't counted as left
-  if (puzzled() && !game.pz.done && !game.pz.failed && (game.pz.help || game.moves.length > 1)) { game.pz.failed = true; recordAttempt(0); persist(); }
-  startPuzzle(p, { daily: src === 'daily' ? dateKey() : null, rated: !(p.id in att) });
+  const saved = puzzleSaved(), P = saved?.pz;
+  const day = src === 'daily' ? dateKey() : null;
+  const start = (seen) => {
+    const go = () => startPuzzle(p, { daily: day, rated: !(p.id in seen) });
+    if (homeOpen) closeHome(go); else go();
+  };
+  // A good alternative awaiting takeback isn't progress along the line.
+  const attempted = P && !P.failed && (P.help || saved.moves[1] === P.line[1]);
+  const rated = P && P.rated && !(P.id in att);
+  const daily = P?.daily && !(P.daily in (data.daily || {}));
+  if (!attempted || (!rated && !daily)) { start(att); return; }
+
+  clearTimeout(ptimer); ptimer = 0;
+  $('skip-detail').textContent = rated ? 'Skipping counts as a loss for your puzzle rating and resets your solving streak.'
+    : 'This daily puzzle will count as missed. Your rating won’t change.';
+  pendingSkip = () => {
+    if (readOnly || puzzleSaved()?.id !== saved.id) return;
+    recordAttempt(0, P);
+    start(puzzleData().att || {});
+  };
+  openSheet('sheet-skip');
+  lastFocus = trigger; // tapping a button in Safari needn't focus it
 }
 
 function startPuzzle(p, { daily = null, rated = true } = {}) {
@@ -964,7 +977,7 @@ function startPuzzle(p, { daily = null, rated = true } = {}) {
 // while the engine is judging. delay: when the last move lands.
 function puzzleStep(delay = 0) {
   clearTimeout(ptimer); ptimer = 0;
-  if (!puzzled() || homeOpen || judging || readOnly) return;
+  if (!puzzled() || homeOpen || sheetOpen === 'sheet-skip' || judging || readOnly) return;
   const P = game.pz, n = game.moves.length, gid = game.id;
   const go = (ms, fn) => { ptimer = setTimeout(() => { ptimer = 0; if (puzzled() && game.id === gid && game.moves.length === n && !homeOpen) fn(); }, ms); };
   if (!P.done && n && game.moves[n - 1] !== P.line[n - 1]) { go(delay + PZ.takeback, takeBack); return; }
@@ -987,7 +1000,7 @@ function playLine(m) {
     sound.move(san);
   });
   const who = `${COLOUR[mover]} played ${spoken(san)}.`;
-  announce(n === 0 ? `Puzzle, rated ${P.rating}. ${who} ${goalSpoken(puzzleOf())}` : P.done ? `${who}${end ? ' That was the solution.' : ''}` : `${who} Your move.`);
+  announce(n === 0 ? `Puzzle, rated ${P.rating}. ${who} ${goalSpoken(puzzleOf())}` : P.done ? `${who}${end ? ` That was the solution. ${spokenScore(P)}` : ''}` : `${who} Your move.`);
   puzzleStep(land);
 }
 
@@ -1039,8 +1052,7 @@ function afterVerdict(i, to, v, final, land) {
   });
   const said = `You played ${spoken(sans[i])}. ${v.ok && P.fb.back ? 'That works too, but the puzzle has another line.' : KIND[v.kind][0] + '.'}`;
   if (v.ok && final) {
-    const r = P.delta == null ? ' Not rated.' : ` Rating ${puzzleProgress(puzzleData()).rating}, ${P.delta >= 0 ? 'up' : 'down'} ${Math.abs(P.delta)}.`;
-    announce(`${said} Solved!${r}${P.streak > 1 ? ` ${P.streak} in a row.` : ''}`);
+    announce(`${said} ${puzzleFinish(P)}! ${spokenScore(P)}${P.streak > 1 ? ` ${P.streak} in a row.` : ''}`);
   } else announce(`${said}${P.fb.back ? ' Try again.' : ''}`);
   puzzleStep(land);
 }
@@ -1054,8 +1066,7 @@ function takeBack() {
 const renderTint = () => { for (let v = 0; v < 64; v++) { const sq = sqAt(v); sqEls[v].classList.toggle('pz-ok', !!ptint && ptint.ok && sq === ptint.sq); sqEls[v].classList.toggle('pz-no', !!ptint && !ptint.ok && sq === ptint.sq); } };
 
 // A first attempt changes the rating (and a daily result the day's tick); later ones change nothing (DECISIONS §22).
-function recordAttempt(score) {
-  const P = game.pz;
+function recordAttempt(score, P = game.pz) {
   let before = 0, after = 0, first = false, streak = 0;
   store.update('puzzles', (d) => {
     first = !(P.id in (d.att || {}));
@@ -1102,10 +1113,28 @@ function showSolution() {
 }
 function retryPuzzle() { if (puzzled()) startPuzzle(puzzleOf(), { rated: false }); }
 
-// The words on the screen: the status, the bubble, and the line above the board.
+// The finish describes the line. Only the first attempt explains the rating change.
+const puzzleFinish = P => P.shown ? 'Solution' : P.help ? 'Solved with help' : 'Solved';
+function puzzleCredit(P) {
+  if (P.delta == null) return 'Practice · unrated';
+  if (P.shown) return 'Missed';
+  if (P.failed || P.help >= 2) return 'First try missed';
+  return P.help ? 'Half credit' : 'Solved';
+}
+function spokenScore(P) {
+  if (P.delta == null) return 'Practice. Unrated.';
+  const credit = puzzleCredit(P);
+  const reason = credit === 'Solved' ? '' : `${credit}. `;
+  return `${reason}Rating ${puzzleProgress(puzzleData()).rating}, ${P.delta >= 0 ? 'up' : 'down'} ${Math.abs(P.delta)}.`;
+}
 function puzzleStatus() {
   const P = game.pz;
-  if (P.done) return [`${P.done === 'solved' ? 'Solved' : 'Missed'}${P.delta != null ? ` ${P.delta < 0 ? '−' : '+'}${Math.abs(P.delta)}` : ''}`, false]; // no number: not rated
+  if (P.done) {
+    const credit = puzzleCredit(P);
+    if (P.delta == null) return [credit, false];
+    const delta = `${P.delta < 0 ? '−' : '+'}${Math.abs(P.delta)}`;
+    return [`${credit}${P.shown || (!P.help && !P.failed) ? ' ' : ' · '}${delta}`, false];
+  }
   if (judging) return ['Checking…', false];
   if (P.fb && P.fb.back) return ['Try again', true];
   return [isPlayerTurn() ? 'Your move' : `${COLOUR[pos.side]} to move`, false];
@@ -1119,7 +1148,7 @@ function renderPuzzleLine() {
   const P = game.pz, f = P.fb;
   const left = f ? `<span class="k-${f.kind}">${f.san} ${kicon(f.kind)}<b>${f.ok && f.back ? 'Also good' : KIND[f.kind][0]}</b></span>`
     : `<span>${COLOUR[game.color === 'w' ? WHITE : BLACK]} to play</span>`;
-  const right = P.done ? `<span class="${P.done === 'solved' ? 'k-best' : 'k-blunder'}"><b>${P.shown ? 'Solution' : P.done === 'solved' ? 'Solved' : 'Missed'}</b></span>`
+  const right = P.done ? `<span class="${P.done === 'solved' ? 'k-best' : 'k-blunder'}"><b>${puzzleFinish(P)}</b></span>`
     : `<span class="pz-goal">${goalOf(P)}</span>`;
   if (left + right !== fbShown) $('feedback').innerHTML = fbShown = left + right;
 }
@@ -1949,7 +1978,7 @@ function renderButtons() {
     $('btn-hint').hidden = ready;
   }
   $('btn-retry').disabled = !live;
-  $('btn-next').disabled = cz && (!live || !ready);
+  $('btn-next').disabled = (cz && (!live || !ready)) || !!judging;
   $('btn-next').classList.toggle('ready', (!!P && !!P.done) || (cz && ready));
   if (plan) $('btn-next').setAttribute('aria-label', C.done && !C.queue.length ? 'Back to the course' : 'Next position');
   else if (cz) $('btn-next').setAttribute('aria-label', C.done ? nextLabel(C) : 'Next, after this line'); else $('btn-next').removeAttribute('aria-label');
@@ -2326,7 +2355,9 @@ function closeSheet(restore = true) {
   if (!sheetOpen) return;
   $(sheetOpen).classList.remove('open');
   $('scrim').classList.remove('open');
+  const skip = sheetOpen === 'sheet-skip';
   sheetOpen = null;
+  if (skip) { pendingSkip = null; if (restore && puzzled()) puzzleStep(); }
   updateInert();
   if (restore && lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
 }
@@ -2369,7 +2400,11 @@ function closeHome(then = null) {
 }
 // The Continue cards: the game (on screen, or saved while a puzzle is on screen) and the puzzle (on screen, or saved).
 const resumeGame = () => closeHome(() => { if (aside()) { const { game: g } = store.adoptGame(); if (g) adopt(g); } });
-const resumePuzzle = () => closeHome(() => { if (!puzzled()) startPuzzles(); });
+const resumePuzzle = () => closeHome(() => {
+  if (puzzled()) return;
+  const { game: saved } = store.adoptGame('puzzle');
+  if (saved) { adopt(saved); if (game.moves.length) announce(puzzleIntro()); }
+});
 const storySaved = () => store.loadGame('story-game').game;
 function resumeStory() { // from Home or the ladder: back to the Story game, on screen or saved
   const go = () => { if (!story() || past()) { const g = store.adoptGame('story-game').game; if (g) adopt(g); } };
@@ -3161,7 +3196,7 @@ function checkForUpdate() {
 
 // ---------------------------------------------------------------- lifecycle (interruptions)
 function adoptFromTab(stored) {
-  if (sheetOpen === 'sheet-over' || sheetOpen === 'sheet-report') closeSheet(false);
+  if (sheetOpen === 'sheet-over' || sheetOpen === 'sheet-report' || sheetOpen === 'sheet-skip') closeSheet(false);
   adopt(stored);
 }
 
@@ -3349,6 +3384,12 @@ function wire() {
     startOver(homeMode === 'duo' ? 'duo' : 'solo');
   });
   $('next-game').addEventListener('click', () => startOver('solo')); // your last computer set-up, over the game in progress
+  $('skip-confirm').addEventListener('click', () => {
+    if (!pendingSkip) return;
+    const confirm = pendingSkip;
+    closeSheet(false);
+    confirm();
+  });
   $('abandon-confirm').addEventListener('click', () => { closeSheet(false); abandoned(); });
   // Start from a position (§26): the pasted FEN or PGN is checked as it's typed; Play starts what Home's start button names.
   $('go-import').addEventListener('click', () => { openSheet('sheet-import'); checkImport(); });
@@ -3362,7 +3403,7 @@ function wire() {
     if (g && !g.result && g.moves.length) { $('go-import').focus({ preventScroll: true }); openSheet('sheet-abandon'); return; } // Cancel comes back to Home's row
     abandoned();
   });
-  $('pz-daily').addEventListener('click', () => fromHome('daily'));
+  $('pz-daily').addEventListener('click', e => fromHome('daily', e.currentTarget));
   $('pz-theme').addEventListener('change', (e) => { settings.ptheme = e.target.value; persistSettings(); renderStart(); });
   $('diff-pick').addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -3379,7 +3420,7 @@ function wire() {
   });
   // Home's Up next rows: what each would start is worked out again on the tap.
   $('next-story').addEventListener('click', storyGo);
-  $('next-puzzle').addEventListener('click', () => fromHome(puzzleProgress(puzzleData()).dailyDone ? null : 'daily'));
+  $('next-puzzle').addEventListener('click', e => fromHome(puzzleProgress(puzzleData()).dailyDone ? null : 'daily', e.currentTarget));
   $('next-course').addEventListener('click', () => { const hc = hubCourse(); if (hc) fromCourses(hc[3]); });
   // Arrow keys move through a radio group or the tabs, and choose as they go (selection follows focus).
   document.addEventListener('keydown', (e) => {
@@ -3426,6 +3467,7 @@ function wire() {
   addEventListener('pagehide', () => { if (game) persist(); });
   addEventListener('pageshow', (e) => { if (e.persisted) onVisible(); });
   addEventListener('storage', (e) => {
+    if (sheetOpen === 'sheet-skip' && e.key === store.key('puzzle')) closeSheet();
     if (e.key === store.key(saveKey()) && !drag && !promoPending) resync();
     if (homeOpen && ['game', 'puzzle', 'story-game', 'course', 'puzzles', 'story', 'courses', 'records'].some((k) => e.key === store.key(k))) refreshResume(); // N3: the keys Home's rows and progress read (§37)
     if (e.key === store.key('courses') || e.key === store.key('course')) { // another tab's progress, or its line
