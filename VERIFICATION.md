@@ -2,6 +2,22 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Readable opening notes and spoken moves, 16 December 2026 (design review rank 5, [#87](https://github.com/strikeadeal/neutrochess/pull/87))
+
+**Browser checks.** Main 17e99da kept See the board at 12 px, Import at 16 px and the opening note at 14 px with a 28 px root. Its Petrov drill announced “Against 2knight to f6”. [Before and after](review/2026-12-design/fixes/5/teaching/) show WebKit at 393×852, scale 2, simulated 59/34 insets, default and 28 px root. At large text the shortcut is 22 px and the input and reader are 28 px. Shots 03 and 04 show the same position after …d6. Shot 05 uses a later position to check the end of a longer explanation. The earlier build stays on the board because it has no Read button.
+
+**Performance.** Sequential WebKit runs of `taskset -c 0,1 node tools/polish-perf.mjs`, a proxy, not A16 or ProMotion. Median / p95 / max ms from main to fix for 53 taps 2/18/21 → 2/16/16, slide frames 16/37/108 → 16/31/102, move frames 16/19/62 → 16/20/33. Course taps 7/12/16 → 7/12/15, detail frames 16/81/246 → 16/90/199, information frames 16/24/100 → 16/27/36. The higher p95 for the course transitions warrants a phone check. These timings sample navigation, not the new reader directly.
+
+**Automated checks.** All 163 unit tests passed. The four initial teaching cases in `design-review.spec.js` failed on main in both browsers. A fifth checks a paused reply and a hidden drill answer. The first reading sample fitted without scrolling, so the scroll check uses the longer history after 6…Nc6. All eight selected checks per browser passed in Chromium and WebKit without retries, including the SE result card, every opening note fitting the board strip and the six large-text opening overviews. `speech.test.mjs` covers both sides, captures, checks, promotion, castling, unnumbered moves and squares in prose. [Full PR checks](https://github.com/strikeadeal/neutrochess/pull/87/checks) cover 281 cases per browser including the standing WebKit offline exclusions.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Increase Dynamic Type. Finish a game, read See the board and tap it. Open Import, paste a long PGN and check scrolling and both actions with the keyboard open and closed.
+- [ ] Learn Italian Game → Petrov. After …d6 open Read. Check the reply and suggested move separately. Later, scroll to the last earlier move and close. Check the same board, arrow and turn.
+- [ ] With VoiceOver, finish the Petrov drill. Listen for “On move two, Black plays knight to f6”. Open Read and check each paragraph is read once. Close should return to Read. Browser checks inspect text and focus only.
+- [ ] In Airplane Mode after installation, open Read just after a drill move with a note. Check the reply waits until Close. With Reduce Motion on, check the sheet opens without sliding.
+- [ ] With an update waiting during a line, close Read and resume. Check the update preserves progress. The keyboard, installed update and iOS speech were not tested on a device.
+
 ## Promotion stays on its position, 16 December 2026 (design review rank 4, [#86](https://github.com/strikeadeal/neutrochess/pull/86))
 
 **Browser checks.** Main 85e5667 reproduced the review in Two players. After 1.h7 c6, opening promotion and tapping Previous or h7 in the notation showed a pawn back on c7. Choosing a queen still won. See the board left the pawn on h7. [Before and after](review/2026-12-design/fixes/4/promotion/) show the four steps in WebKit at 393×852, scale 2, simulated 59/34 insets and both default and 28 px root text. The same taps now leave c6 current. The final board shows the queen on h8 and Black in mate.

@@ -108,7 +108,25 @@ const picker = (target, finish = false) => async p => {
   await wait(p);
   if (finish) { await p.tap('#promo [data-pr="5"]'); await p.tap('#over-board'); }
 };
+const petrov = readLine(it, it.lines.find(l => l.id === 'petrov'));
+const lesson = ply => ({ settings: settings({ mode: 'course' }), course: env({ ...JSON.parse(DRILL).data,
+  moves: petrov.uci.slice(0, ply), cs: { ...JSON.parse(DRILL).data.cs, line: 'petrov', kind: 'learn', uci: petrov.uci } }) });
+const scholar = { game: solo({ opp: 'pip', moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6'], evalBar: false }), settings: settings() };
 const RANKS = {
+  teaching: [
+    ['01-result', scholar, async p => {
+      await p.tap('.sq[aria-label^="h5"]'); await p.tap('.sq[aria-label^="f7"]'); await p.waitForSelector('#sheet-over.open');
+    }],
+    ['02-import', { settings: settings() }, async p => { await tab('solo')(p); await p.tap('#go-import'); await p.fill('#import-text', ITALIAN_IMPORT); }],
+    ['03-lesson', lesson(6), async () => {}],
+    ['04-read', lesson(6), async p => { if (await p.locator('#read-note').count()) await p.tap('#read-note'); }],
+    ['05-reader-end', lesson(12), async p => {
+      if (await p.locator('#read-note').count()) {
+        await p.tap('#read-note'); await wait(p);
+        await p.locator('#lesson-body').evaluate(el => { el.scrollTop = el.scrollHeight; });
+      }
+    }],
+  ],
   promotion: [
     ['01-picker', promotion, picker()],
     ['02-previous', promotion, picker('#prev-move')],

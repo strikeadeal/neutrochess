@@ -30,6 +30,7 @@
           <div class="name-row"><span class="name" id="opp-name">Opponent</span><span class="chip" id="opp-rating"></span></div>
           <div class="captures" id="opp-captures" aria-hidden="true"></div>
         </div>
+        <button id="read-note" aria-label="Read lesson note" aria-haspopup="dialog">Read</button>
         <div class="bubble" id="opp-bubble" aria-hidden="true"><span id="opp-say"></span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
       </section>
       <div class="course-note" id="course-note"></div>
@@ -383,6 +384,12 @@
   </section>
 
   <!-- An opening's "i" page (DECISIONS → Courses): over its course screen, which stays where it was -->
+  <section class="sheet" id="sheet-lesson" role="dialog" aria-modal="true" aria-labelledby="lesson-title">
+    <h2 id="lesson-title">Lesson note</h2>
+    <div id="lesson-body" tabindex="0" data-first></div>
+    <button class="secondary close" data-close>Close</button>
+  </section>
+
   <section class="sheet" id="sheet-info" role="dialog" aria-modal="true" aria-label="About the opening">
     <h2 id="info-title" tabindex="-1" data-first></h2>
     <div id="info-body"></div>

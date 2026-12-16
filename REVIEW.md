@@ -160,3 +160,4 @@ In src/app.js use existing attempt, help, completion and delta data. Before a re
 | 2 | Fixed | [#84](https://github.com/strikeadeal/neutrochess/pull/84) | Shared navy surround, mode labels, seat colours and active turn through flips. No saved data changes. |
 | 3 | Fixed | [#85](https://github.com/strikeadeal/neutrochess/pull/85) | Confirm a new puzzle miss before switching and explain first-try credit separately from the finish. No saved data changes. |
 | 4 | Fixed | [#86](https://github.com/strikeadeal/neutrochess/pull/86) | Keep promotion on its original position, pause conflicting controls and restore focus after a choice or cancellation. No saved data changes. |
+| 5 | Fixed | [#87](https://github.com/strikeadeal/neutrochess/pull/87) | Read opening notes at the sheet’s text size, speak complete moves and scale Import and See the board. No saved data changes. |

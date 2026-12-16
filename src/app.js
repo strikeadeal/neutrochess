@@ -1,5 +1,6 @@
 // NeutroChess UI. Main thread only does cheap work: legal moves for one position, DOM updates, and speaking UCI to
 // Stockfish, which searches in its own worker (engine.js, DECISIONS §33).
+import { spoken, sayNote } from './speech.js';
 import { Position, START_FEN, WHITE, BLACK, FLAG_CASTLE, moveFrom, moveTo, movePromo, sqName } from './chess.js';
 import { OPPONENTS, STORY_CAST, ADDED, opponentById, avatarSvg } from './opponents.js';
 import { RUNGS, BOSS, CHAPTERS, RULES, rungIndex, nextRung, isBeaten, isPassed, complete, canPlay, colourFor, settle, introScene, onwardScene, pendingScene, markSeen } from './story.js';
@@ -1200,9 +1201,6 @@ function courseCount(g, n = g.moves.length) {
 }
 // A move as the notes write it: Black's with an ellipsis.
 const noteSan = (r, i) => (((r.fen.split(' ')[1] === 'b' ? 1 : 0) + i) & 1 ? '…' : '') + r.sans[i];
-// SAN in a note, read the way VoiceOver reads a move (a square alone stays a square).
-const sayNote = (t) => (t || '').replace(/…?((?:[KQRBN][a-h1-8]?x?[a-h][1-8]|[a-h]x[a-h][1-8]|O-O(?:-O)?)[+#]?)/g, (_, san) => spoken(san));
-
 // The note box: n right moves on the board. Before your move in Learn: the opponent's last move and its note (dim), then
 // your move and why. In a drill your move's note shows once you've played it, or when help draws the move; the
 // opponent's notes stay hidden (they'd give the answer away). After a line, what to remember.
@@ -1310,7 +1308,43 @@ function renderCourseLine() {
     : C.kind === 'learn' ? '<span class="pz-goal">Line played</span>' : C.missed ? '<span class="k-inaccuracy"><b>Missed</b></span>' : '<span class="k-best"><b>Clean</b></span>';
   if (left + right !== fbShown) $('feedback').innerHTML = fbShown = left + right;
   const note = noteHtml(c, l, r, n, { kind: C.kind, help: C.help, wrong: wrong ? sans[n] : '', done: C.done });
-  if (note !== noteShown) $('course-note').innerHTML = noteShown = note;
+  if (note !== noteShown) {
+    $('course-note').innerHTML = noteShown = note;
+    $('read-note').disabled = !note;
+  }
+}
+// Keep the current instruction first. Learn can also revisit explanations already
+// played. A drill must never reveal an opponent note or the next answer.
+function readLesson() {
+  if (!coursed() || inPrinciple() || !noteShown) return;
+  clearTimeout(ptimer); ptimer = 0;
+  const C = game.cs, { r } = lineOf(), body = $('lesson-body');
+  const paragraph = (html, speech) => `<p><span aria-hidden="true">${html}</span><span class="sr-only">${esc(speech)}</span></p>`;
+  const wrong = wrongOn(), n = game.moves.length - (wrong ? 1 : 0);
+  const offset = r.fen.split(' ')[1] === 'b' ? 1 : 0;
+  const annotated = i => {
+    const label = moveText([r.sans[i]], i + offset);
+    return paragraph(`<b>${label}</b> ${esc(r.notes[i])}`, sayNote(`${label}. ${r.notes[i]}`));
+  };
+  let html = paragraph(noteShown, sayNote($('course-note').textContent));
+  if (C.kind === 'learn') {
+    let end = n;
+    if (!C.done && !wrong) {
+      // Before our turn, separate their reply from the suggested move.
+      end = Math.max(0, n - 1);
+      if (mineAt(n)) {
+        html = n && r.notes[n - 1] ? annotated(n - 1) : '';
+        html += r.notes[n] ? annotated(n) : paragraph(`Play <b>${noteSan(r, n)}</b>.`, `Play ${spoken(r.sans[n])}.`);
+      } else if (n && r.notes[n - 1]) html = annotated(n - 1);
+    }
+    let earlier = '';
+    for (let i = 0; i < end; i++) if (r.notes[i]) earlier += annotated(i);
+    if (earlier) html += `<h3 class="rec-head">Earlier moves</h3>${earlier}`;
+  }
+  body.innerHTML = html;
+  body.scrollTop = 0;
+  openSheet('sheet-lesson');
+  lastFocus = $('read-note');
 }
 function courseStatus() {
   const C = game.cs;
@@ -1341,7 +1375,7 @@ function lineEndText() {
 function courseIntro() {
   if (inPrinciple()) return `${stageName(game.cs)}. You play ${game.color === 'w' ? 'White' : 'Black'}. ${spokenPrinciple()}`;
   const C = game.cs, { c, l } = lineOf();
-  return `${C.kind === 'learn' ? 'Learn' : 'Drill'}: ${c.name}, ${l.name}. You play ${game.color === 'w' ? 'white' : 'black'}.${C.done ? ' ' + lineEndText() : isPlayerTurn() ? ' ' + helpText() : ''}`;
+  return `${C.kind === 'learn' ? 'Learn' : 'Drill'}: ${c.name}, ${sayNote(l.name)}. You play ${game.color === 'w' ? 'white' : 'black'}.${C.done ? ' ' + lineEndText() : isPlayerTurn() ? ' ' + helpText() : ''}`;
 }
 
 // A line, from the start: Learn, or a drill with the lines still to come.
@@ -1378,7 +1412,7 @@ function settleCourse() {
 // What happens next, by itself: the opponent's move from the line, or taking back a wrong move. delay: when the last move lands.
 function courseStep(delay = 0) {
   clearTimeout(ptimer); ptimer = 0;
-  if (!coursed() || inPrinciple() || homeOpen || readOnly) return;
+  if (!coursed() || inPrinciple() || homeOpen || readOnly || sheetOpen === 'sheet-lesson') return;
   const C = game.cs, n = game.moves.length, gid = game.id;
   const go = (ms, fn) => { ptimer = setTimeout(() => { ptimer = 0; if (coursed() && game.id === gid && game.moves.length === n && !homeOpen) fn(); }, ms); };
   if (wrongOn()) { go(delay + PZ.takeback, courseBack); return; }
@@ -2384,8 +2418,9 @@ function closeSheet(restore = true) {
   if (!sheetOpen) return;
   $(sheetOpen).classList.remove('open');
   $('scrim').classList.remove('open');
-  const skip = sheetOpen === 'sheet-skip';
+  const skip = sheetOpen === 'sheet-skip', lessonOpen = sheetOpen === 'sheet-lesson';
   sheetOpen = null;
+  if (lessonOpen && restore) courseStep();
   if (skip) { pendingSkip = null; if (restore && puzzled()) puzzleStep(); }
   updateInert();
   if (restore && lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
@@ -3135,21 +3170,6 @@ async function shareGame() {
 }
 
 // ---------------------------------------------------------------- speech
-function spoken(san) {
-  let s;
-  if (san.startsWith('O-O-O')) s = 'castles queenside';
-  else if (san.startsWith('O-O')) s = 'castles kingside';
-  else {
-    const m = /^([KQRBN])?([a-h]?[1-8]?)(x)?([a-h][1-8])(?:=([QRBN]))?/.exec(san);
-    if (!m) return san;
-    const names = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' };
-    const piece = m[1] ? names[m[1]] + (m[2] ? ' ' + m[2] : '') : (m[3] ? m[2] + ' pawn' : 'pawn');
-    s = `${piece}${m[3] ? ' takes ' : ' to '}${m[4]}${m[5] ? ', promotes to ' + names[m[5]] : ''}`;
-  }
-  if (san.endsWith('#')) s += ', checkmate'; else if (san.endsWith('+')) s += ', check';
-  return s;
-}
-
 let announceTimer = 0;
 function announce(text) {
   const el = $('announcer');
@@ -3225,7 +3245,7 @@ function checkForUpdate() {
 
 // ---------------------------------------------------------------- lifecycle (interruptions)
 function adoptFromTab(stored) {
-  if (sheetOpen === 'sheet-over' || sheetOpen === 'sheet-report' || sheetOpen === 'sheet-skip') closeSheet(false);
+  if (sheetOpen === 'sheet-over' || sheetOpen === 'sheet-report' || sheetOpen === 'sheet-skip' || sheetOpen === 'sheet-lesson') closeSheet(false);
   adopt(stored);
 }
 
@@ -3303,6 +3323,7 @@ function wire() {
   $('go-settings').addEventListener('click', () => openSub('settings'));
   for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', () => closeSub());
   // Courses (§32): Home's Courses tab lists them (§34); a course opens its lines on the Courses screen.
+  $('read-note').addEventListener('click', readLesson);
   $('course-note').addEventListener('click', e => {
     const b = e.target.closest('[data-option]');
     if (!b || !inPrinciple() || readOnly || game.cs.plan.phase !== 'choose') return;
