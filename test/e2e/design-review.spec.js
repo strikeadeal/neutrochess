@@ -1,8 +1,8 @@
 // The design review (Design Review.md, DECISIONS §38): each action says what it does before you tap it. Its "checks
 // for a revision" are the first three tests; the rest are its other findings.
 import { test, expect } from '@playwright/test';
-import { seed, savedGame, duoGame, waitState, move, sq, START } from './helpers.js';
-import { COURSES } from '../../src/course.js';
+import { seed, savedGame, duoGame, waitState, move, sq, noClipping, reachable, START } from './helpers.js';
+import { COURSES, readLine } from '../../src/course.js';
 import { dateKey } from '../../src/puzzle.js';
 import { RUNGS } from '../../src/story.js';
 
@@ -800,4 +800,93 @@ test('promotion rejects a stale choice before the storage event arrives', async 
   await expect(page.locator('#promo')).not.toHaveClass(/open/);
   await expect(sq(page, 'd5')).toHaveAttribute('aria-label', /black pawn/);
   expect(await stored(page)).toEqual(replacement);
+});
+
+// 16 December review, rank 5. The reading view can grow independently of the board.
+async function largePhone(page, g = null, extra = SET()) {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await big(page);
+  await seed(page, g, extra);
+  await page.goto('./?debugsafe=59,34');
+}
+const textSize = (page, selector) => page.locator(selector).evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+test('teaching text: the result shortcut grows and still reveals the board', async ({ page }) => {
+  await largePhone(page, savedGame({ moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6'] }));
+  await move(page, 'h5', 'f7');
+  await expect(page.locator('#sheet-over')).toHaveClass(/open/);
+  expect(await textSize(page, '#over-board')).toBeGreaterThanOrEqual(20);
+  await noClipping(page, '#sheet-over');
+  await page.tap('#over-board');
+  await expect(page.locator('#show-result')).toBeFocused();
+});
+
+test('teaching text: import scales the pasted position and keeps both actions reachable', async ({ page }) => {
+  await largePhone(page);
+  await page.tap('#tab-solo'); await page.tap('#go-import');
+  await page.fill('#import-text', START);
+  expect(await textSize(page, '#import-text')).toBeGreaterThanOrEqual(24);
+  await noClipping(page, '#sheet-import');
+  await page.locator('#import-play').scrollIntoViewIfNeeded();
+  await expect(page.locator('#import-play')).toBeEnabled();
+  await page.tap('#sheet-import [data-close]');
+  await expect(page.locator('#sheet-import')).not.toHaveClass(/open/);
+});
+
+async function petrovBoard(page, kind, ply) {
+  const c = COURSES.find(c => c.id === 'italian'), l = c.lines.find(l => l.id === 'petrov'), r = readLine(c, l);
+  await largePhone(page, null, { ...SET({ mode: 'course' }), 'neutrochess:v1:course': env({
+    ...savedGame({ mode: 'course', moves: r.uci.slice(0, ply) }),
+    cs: { course: c.id, line: l.id, kind, uci: r.uci, queue: [], help: 0, missed: false, done: false, fb: null },
+  }) });
+  await waitState(page, 'player');
+}
+test('teaching text: read the full lesson and earlier notes without moving the board or showing future moves', async ({ page }) => {
+  await petrovBoard(page, 'learn', 12);
+  const board = page.locator('#board'), rect = await board.boundingBox(), saved = await stored(page, 'course');
+  const read = page.locator('#read-note');
+  await expect(read).toBeVisible();
+  await read.tap();
+  const body = page.locator('#lesson-body');
+  await expect(body).toBeFocused();
+  expect(await textSize(page, '#lesson-body')).toBe(28);
+  await expect(body).toContainText('Black kicks your knight');
+  await expect(body).toContainText('Back to f3');
+  await expect(body).toContainText('The Petrov');
+  await expect(body).not.toContainText('The rook joins');
+  await expect(page.locator('#sheet-lesson')).toHaveCSS('transform', 'none');
+  await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  expect(await body.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  await noClipping(page, '#sheet-lesson');
+  await reachable(page, '#sheet-lesson');
+  await page.tap('#sheet-lesson [data-close]');
+  await expect(read).toBeFocused();
+  expect(await board.boundingBox()).toEqual(rect);
+  expect(await stored(page, 'course')).toEqual(saved);
+});
+
+test('teaching text: the Petrov drill announces the whole move and keeps its compact summary', async ({ page }) => {
+  await petrovBoard(page, 'drill', 14);
+  await move(page, 'f1', 'e1');
+  await expect(page.locator('#course-note')).toContainText('Against 2…Nf6');
+  await expect(page.locator('#announcer')).toContainText('On move two, Black plays knight to f6');
+  await page.tap('#read-note');
+  await expect(page.locator('#lesson-body')).toContainText('On move two, Black plays knight to f6');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#read-note')).toBeFocused();
+});
+
+test('teaching text: reading during a drill pauses the reply and keeps the next answer private', async ({ page }) => {
+  await petrovBoard(page, 'drill', 6);
+  await page.tap('#read-note');
+  await expect(page.locator('#lesson-body')).toHaveText(/play the line from memory/);
+  await expect(page.locator('#lesson-body')).not.toContainText('Nf3');
+  await page.tap('#sheet-lesson [data-close]');
+  await move(page, 'e5', 'f3');
+  await page.tap('#read-note');
+  await expect(page.locator('#lesson-body')).toContainText('Back to f3');
+  await page.waitForTimeout(1200); // longer than the scripted reply
+  expect((await stored(page, 'course')).moves).toHaveLength(7);
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await stored(page, 'course')).moves.length).toBe(8);
+  await expect(page.locator('#course-note')).toHaveText('Your move: play the line from memory.');
 });
