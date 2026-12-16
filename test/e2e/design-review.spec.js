@@ -1,7 +1,7 @@
 // The design review (Design Review.md, DECISIONS §38): each action says what it does before you tap it. Its "checks
 // for a revision" are the first three tests; the rest are its other findings.
 import { test, expect } from '@playwright/test';
-import { seed, savedGame, duoGame, waitState, move, START } from './helpers.js';
+import { seed, savedGame, duoGame, waitState, move, sq, START } from './helpers.js';
 import { COURSES } from '../../src/course.js';
 import { dateKey } from '../../src/puzzle.js';
 import { RUNGS } from '../../src/story.js';
@@ -714,4 +714,90 @@ test('puzzle scoring: a wrong first try and a later assisted finish are both exp
   await page.click('#btn-next'); // a hinted practice attempt is still free to leave
   await expect.poll(async () => (await stored(page, 'puzzle')).pz.id).not.toBe('THANG');
   expect(await stored(page, 'puzzles')).toEqual(scores);
+});
+
+// 16 December review, rank 4. White has mate on h8 only on the live board.
+const promotionGame = () => duoGame({ fen: 'k7/ppp5/7P/8/8/8/8/4K3 w - - 0 1', moves: ['h6h7', 'c7c6'] });
+async function promotionBoard(page, game = promotionGame()) {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await seed(page, game, SET({ mode: 'duo', turn: false }));
+  await page.goto('./?debugsafe=59,34');
+  await waitState(page, 'player');
+}
+
+test('promotion stays on the live ply through taps on notation, Previous and actions', async ({ page }) => {
+  await promotionBoard(page);
+  await sq(page, 'h7').tap(); await sq(page, 'h8').tap();
+  const queen = page.locator('#promo [data-pr="5"]');
+  await expect(queen).toBeFocused();
+  for (const key of ['#prev-move', '#moves [data-ply="1"]', '#btn-options', '#btn-plan', '#btn-undo']) {
+    const r = await page.locator(key).boundingBox();
+    await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
+    await expect(page.locator('body')).not.toHaveClass(/reviewing/);
+    await expect(page.locator('#moves [aria-current]')).toHaveAttribute('data-ply', '2');
+    await expect(page.locator('.sheet.open')).toHaveCount(0);
+    await expect(page.locator('#btn-plan')).toHaveAttribute('aria-pressed', 'false');
+  }
+  await queen.tap();
+  await page.tap('#over-board');
+  await expect(sq(page, 'h8')).toHaveAttribute('aria-label', /white queen/);
+  expect((await stored(page)).moves).toEqual(['h6h7', 'c7c6', 'h7h8q']);
+});
+
+test('promotion by drag and keyboard keeps focus inside, cancels and underpromotes for Black', async ({ page }) => {
+  await big(page);
+  await promotionBoard(page, duoGame({ fen: '4k3/8/8/8/8/p7/8/7K b - - 0 1', moves: ['a3a2', 'h1h2'] }));
+  await sq(page, 'a2').dragTo(sq(page, 'a1'));
+  const queen = page.locator('#promo [data-pr="5"]');
+  await expect(queen).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('#promo-cancel')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(queen).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(sq(page, 'a2')).toBeFocused();
+  await page.tap('#prev-move'); await page.tap('#return-live');
+  for (const name of ['a2', 'a1']) { await sq(page, name).focus(); await page.keyboard.press('Enter'); }
+  await page.tap('#promo-cancel');
+  await expect(sq(page, 'a2')).toBeFocused();
+  expect((await stored(page)).moves).toHaveLength(2);
+  await move(page, 'a2', 'a1');
+  await expect(queen).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#promo [data-pr="2"]')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(sq(page, 'a1')).toBeFocused();
+  expect((await stored(page)).moves.at(-1)).toBe('a2a1n');
+});
+
+test('promotion survives a background return only while the original position is current', async ({ page }) => {
+  await promotionBoard(page);
+  await move(page, 'h7', 'h8');
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await expect(page.locator('#promo')).toHaveClass(/open/);
+  await page.evaluate(g => {
+    localStorage.setItem('neutrochess:v1:game', JSON.stringify({ schema: 2, rev: 99, tab: 'elsewhere', data: g }));
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  }, duoGame({ moves: ['e2e4', 'e7e5'] }));
+  await expect(page.locator('#promo')).not.toHaveClass(/open/);
+  await expect(sq(page, 'e5')).toHaveAttribute('aria-label', /black pawn/);
+  await page.tap('#prev-move');
+  await expect(page.locator('body')).toHaveClass(/reviewing/);
+  expect((await stored(page)).moves).toEqual(['e2e4', 'e7e5']);
+});
+
+test('promotion rejects a stale choice before the storage event arrives', async ({ page }) => {
+  await promotionBoard(page);
+  await move(page, 'h7', 'h8');
+  await page.locator('#promo').tap({ position: { x: 20, y: 120 } });
+  await expect(sq(page, 'h7')).toBeFocused();
+  await move(page, 'h7', 'h8');
+  const replacement = duoGame({ moves: ['d2d4', 'd7d5'] });
+  await page.evaluate(g => {
+    localStorage.setItem('neutrochess:v1:game', JSON.stringify({ schema: 2, rev: 99, tab: 'elsewhere', data: g }));
+  }, replacement);
+  await page.tap('#promo [data-pr="5"]');
+  await expect(page.locator('#promo')).not.toHaveClass(/open/);
+  await expect(sq(page, 'd5')).toHaveAttribute('aria-label', /black pawn/);
+  expect(await stored(page)).toEqual(replacement);
 });

@@ -145,7 +145,7 @@ test.describe('touch', () => {
     await page.waitForTimeout(400); // the tap's trailing click has arrived by now
     await expect(page.locator('#promo')).toHaveClass(/open/);
     // each choice shows its piece (the first release's picker drew four blank discs)
-    for (const img of await page.locator('#promo button').evaluateAll((bs) => bs.map((b) => getComputedStyle(b).backgroundImage))) expect(img).not.toBe('none');
+    for (const img of await page.locator('#promo-pieces button').evaluateAll((bs) => bs.map((b) => getComputedStyle(b).backgroundImage))) expect(img).not.toBe('none');
     const b = await page.locator('[aria-label="Promote to rook"]').boundingBox();
     await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
     await expect(sq(page, 'a8')).toHaveAttribute('aria-label', /white rook/);
@@ -211,7 +211,7 @@ test.describe('promotion tray on a 393 x 852 screen', () => {
         await page.mouse.click(...(await centre(page, f + from)));
         await page.mouse.click(...(await centre(page, f + to)));
         await expect(page.locator('#promo')).toHaveClass(/open/);
-        const out = await page.evaluate(() => [...document.querySelectorAll('#promo button')].map((b) => {
+        const out = await page.evaluate(() => [...document.querySelectorAll('#promo-pieces button')].map((b) => {
           const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
           return `${b.getAttribute('aria-label')}: ${r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && hit === b ? 'ok' : `off (${Math.round(r.left)}-${Math.round(r.right)} x ${Math.round(r.top)}-${Math.round(r.bottom)})`}`;
         }));
