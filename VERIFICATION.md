@@ -2,6 +2,23 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Both colours in each opening, 16 December 2026 ([#88](https://github.com/strikeadeal/neutrochess/pull/88))
+
+**Browser checks.** Main 9c570bc has no White King’s Indian drill. [Before and after](review/both-colours/) show Home, the list, the top and bottom of the course and both drill colours. The earlier White drill is the Italian. `tools/both-colours-shots.mjs` uses WebKit at 393×852, scale 2, simulated 59/34 insets and default and 28 px root text. An early capture cut off “Classical: Bayonet Attack” and said only the first four lines were learnt. The retake shows “Bayonet Attack” and “6 of 8 lines learnt. 2 new lines to learn.” The line row, Home and the player panel name the colour. Whether a player always notices a change of colour needs the phone.
+
+**Performance.** Sequential WebKit runs of `taskset -c 0,1 node tools/polish-perf.mjs`, a proxy, not A16 or ProMotion. Median / p95 / max ms from main to branch for 48 course taps 13/46/79 → 10/21/46, detail frames 17/252/371 → 16/166/402 and information frames 17/61/109 → 16/46/132. For 53 general taps 5/38/67 → 4/48/51, slide frames 17/148/449 → 17/85/368 and move frames 17/49/206 → 16/30/151. Other browser tests ran on the host during both measurements. The frame stalls and variable sample counts make this unsuitable for a speed claim.
+
+**Automated checks.** All 164 unit tests passed locally, including the unchanged Stockfish limits, bad-move controls and a digest of all 36 existing lines. All 15 new cases in `both-colours.spec.js` passed in Chromium and WebKit. They play every new line in Learn and Drill, check each turn and orientation, a White report link, the previous six-line finish and a mixed queue. The content tests advance the scripted delay on a test clock. Timing checks use real time. WebKit disconnects after reloading as in `courses.spec.js`, Chromium before. Both browsers fitted all notes at 393 and 375 px. Existing expectations changed for eight lines, the resulting new counts, colour labels, learnt totals and the Black Italian report destination. No threshold, retry or skip policy changed. [Full PR checks](https://github.com/strikeadeal/neutrochess/pull/88/checks) cover 296 cases per browser including the standing WebKit offline exclusions.
+
+**Baseline.** The [documentation-only run](https://github.com/strikeadeal/neutrochess/actions/runs/49914124805) failed the puzzle picker’s rating below 600 assertion. On unchanged main the isolated test passed normally but failed with `Math.random` fixed at 0.99609375, which selects rating 600 from 128 candidates. No puzzle code or test changed.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Update an install with six King’s Indian lines learnt. Check the tick when nothing is due, two new White lines and the existing review dates.
+- [ ] Increase Dynamic Type. Scroll from Play as Black to Play as White. Tap Makogonov, read the notes and finish a clean drill with White at the bottom.
+- [ ] With VoiceOver, check the variation and colour on Home and at a change of colour in a drill. Confirm the spoken move belongs to the side at the bottom.
+- [ ] Open a White game report after the Classical King’s Indian. Check that From your game is visible on the White line. Leave halfway through a drill and reopen offline to the same board and turn.
+
 ## Readable opening notes and spoken moves, 16 December 2026 (design review rank 5, [#87](https://github.com/strikeadeal/neutrochess/pull/87))
 
 **Browser checks.** Main 17e99da kept See the board at 12 px, Import at 16 px and the opening note at 14 px with a 28 px root. Its Petrov drill announced “Against 2knight to f6”. [Before and after](review/2026-12-design/fixes/5/teaching/) show WebKit at 393×852, scale 2, simulated 59/34 insets, default and 28 px root. At large text the shortcut is 22 px and the input and reader are 28 px. Shots 03 and 04 show the same position after …d6. Shot 05 uses a later position to check the end of a longer explanation. The earlier build stays on the board because it has no Read button.
