@@ -1,0 +1,116 @@
+- main "Game":
+  - region "Italian Game, drill": Italian Game Drill
+  - text: "Remember Against 2…Nf6: take on e5, go back to f3 when …d6 kicks the knight, then d4, Bd3, castle and Re1 against the knight on e4."
+  - navigation "Moves":
+    - list:
+      - listitem:
+        - text: "1."
+        - 'button "Move 1, white: pawn to e4"': e4
+        - 'button "Move 1, black: pawn to e5"': e5
+      - listitem:
+        - text: "2."
+        - 'button "Move 2, white: knight to f3"': Nf3
+        - 'button "Move 2, black: knight to f6"': Nf6
+      - listitem:
+        - text: "3."
+        - 'button "Move 3, white: knight takes e5"': Nxe5
+        - 'button "Move 3, black: pawn to d6"': d6
+      - listitem:
+        - text: "4."
+        - 'button "Move 4, white: knight to f3"': Nf3
+        - 'button "Move 4, black: knight takes e4"': Nxe4
+      - listitem:
+        - text: "5."
+        - 'button "Move 5, white: pawn to d4"': d4
+        - 'button "Move 5, black: pawn to d5"': d5
+      - listitem:
+        - text: "6."
+        - 'button "Move 6, white: bishop to d3"': Bd3
+        - 'button "Move 6, black: knight to c6"': Nc6
+      - listitem:
+        - text: "7."
+        - 'button "Move 7, white: castles kingside"': O-O
+        - 'button "Move 7, black: bishop to e7"': Be7
+      - listitem:
+        - text: "8."
+        - 'button "Move 8, white: rook to e1"': Re1
+    - button "Previous move":
+      - img
+    - button "Next move" [disabled]:
+      - img
+  - group "Chess board":
+    - button "a8, black rook"
+    - button "b8"
+    - button "c8, black bishop"
+    - button "d8, black queen"
+    - button "e8, black king"
+    - button "f8"
+    - button "g8"
+    - button "h8, black rook"
+    - button "a7, black pawn"
+    - button "b7, black pawn"
+    - button "c7, black pawn"
+    - button "d7"
+    - button "e7, black bishop"
+    - button "f7, black pawn"
+    - button "g7, black pawn"
+    - button "h7, black pawn"
+    - button "a6"
+    - button "b6"
+    - button "c6, black knight"
+    - button "d6"
+    - button "e6"
+    - button "f6"
+    - button "g6"
+    - button "h6"
+    - button "a5"
+    - button "b5"
+    - button "c5"
+    - button "d5, black pawn"
+    - button "e5"
+    - button "f5"
+    - button "g5"
+    - button "h5"
+    - button "a4"
+    - button "b4"
+    - button "c4"
+    - button "d4, white pawn"
+    - button "e4, black knight"
+    - button "f4"
+    - button "g4"
+    - button "h4"
+    - button "a3"
+    - button "b3"
+    - button "c3"
+    - button "d3, white bishop"
+    - button "e3"
+    - button "f3, white knight"
+    - button "g3"
+    - button "h3"
+    - button "a2, white pawn"
+    - button "b2, white pawn"
+    - button "c2, white pawn"
+    - button "d2"
+    - button "e2"
+    - button "f2, white pawn"
+    - button "g2, white pawn"
+    - button "h2, white pawn"
+    - button "a1, white rook"
+    - button "b1, white knight"
+    - button "c1, white bishop"
+    - button "d1, white queen"
+    - button "e1, white rook"
+    - button "f1"
+    - button "g1, white king"
+    - button "h1"
+  - paragraph: Tap a piece, then tap a square to move it. Pieces can also be dragged.
+  - region "You":
+    - text: You
+    - status: Line complete
+  - button "Options"
+  - 'button "Play here: a new game from this position"': Play here
+  - button "Retry"
+  - button "Plan"
+  - button "Back to the course": Next
+- status
+- text: "rook to e1: right. The rook joins the bishop against the knight on e4. Line complete with no mistakes. Against 2knight to f6: take on e5, go back to f3 when …d6 kicks the knight, then d4, bishop to d3, castle and rook to e1 against the knight on e4."
