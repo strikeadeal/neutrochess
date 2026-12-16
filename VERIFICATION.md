@@ -2,6 +2,22 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Promotion stays on its position, 16 December 2026 (design review rank 4, [#86](https://github.com/strikeadeal/neutrochess/pull/86))
+
+**Browser checks.** Main 85e5667 reproduced the review in Two players. After 1.h7 c6, opening promotion and tapping Previous or h7 in the notation showed a pawn back on c7. Choosing a queen still won. See the board left the pawn on h7. [Before and after](review/2026-12-design/fixes/4/promotion/) show the four steps in WebKit at 393×852, scale 2, simulated 59/34 insets and both default and 28 px root text. The same taps now leave c6 current. The final board shows the queen on h8 and Black in mate.
+
+**Performance.** Sequential WebKit runs of `taskset -c 0,1 node tools/polish-perf.mjs`, a proxy, not A16 or ProMotion. Median / p95 / max ms from main to fix for 53 taps 2/15/16 → 2/22/89, slide frames 16/40/164 → 16/34/116, move frames 16/18/194 → 16/22/34. Course taps 7/13/112 → 8/13/38, detail frames 16/85/157 → 16/89/179 and information frames 16/25/87 → 16/25/70. The higher tap maximum warrants a phone check. This general comparison cannot attribute that change to promotion.
+
+**Automated checks.** All 161 unit tests passed. The first three new cases in `design-review.spec.js` failed on main in Chromium and WebKit. They cover conflicting taps, drag, keyboard cancellation, focus, Black choosing a knight and a simulated page return. A fourth checks a replaced save before its storage event. An intermediate build let the mouse take focus from the queen, so Tab followed by Enter chose the wrong piece. Preventing the opening press from taking focus fixed both browsers. The two piece selectors in `board.spec.js` now target the four promotion pieces separately from Cancel. All 14 promotion checks per browser passed locally without retries, including every file both ways round, the opening tap, the VoiceOver-style keyboard path, puzzles and responsiveness. [Full PR checks](https://github.com/strikeadeal/neutrochess/pull/86/checks) cover 276 cases per browser including the standing WebKit offline exclusions.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] In Two players import `k7/ppp5/7P/8/8/8/8/4K3 w - - 0 1`. Play h7 and …c6. Tap h7 then h8 once. Check that the column waits for another tap. Try Previous, the h7 notation, Options and Undo. Choose queen, then See the board. Check h8 and c6.
+- [ ] With VoiceOver, drag or select a pawn to promote. Reach the four pieces and Cancel without reaching the move list. Check focus on the pawn after Cancel and on the new piece after selection.
+- [ ] At large Dynamic Type with the board flipped, check Cancel clears the column and all four pieces remain reachable. Try a knight.
+- [ ] Offline, background the picker and return. Check that the same position still accepts a choice. After a full relaunch, check the unplayed pawn remains.
+- [ ] With an update waiting, check that promotion completes before a reload. Actual iOS suspension, updates during promotion and VoiceOver speech were not tested in the browser runs.
+
 ## Puzzle scoring, 16 December 2026 (design review rank 3, [#85](https://github.com/strikeadeal/neutrochess/pull/85))
 
 **Browser checks.** Main 4b68cda replaced a hinted puzzle without warning, also from the daily row with a computer game open. Completing the line after a mistake paired “Solved” with a loss. [Before and after](review/2026-12-design/fixes/3/scoring/) show Next, daily replacement, a piece hint, a nudge, a repeat, the rules and a recovered miss. Playwright WebKit at 393×852, scale 2, simulated 59/34 insets, default and 28 px root. The seeded mate keeps the board constant for the finishes. The new sheet leaves 14 px between choices and the board keeps its width.

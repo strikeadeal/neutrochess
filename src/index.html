@@ -49,7 +49,10 @@
             <svg class="arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg>
             <div class="pieces" id="pieces" aria-hidden="true"></div>
           </div>
-          <div class="promo" id="promo" role="dialog" aria-label="Choose promotion piece"></div>
+          <div class="promo" id="promo" role="dialog" aria-modal="true" aria-label="Choose promotion piece">
+            <div id="promo-pieces"></div>
+            <button class="pill" id="promo-cancel">Cancel</button>
+          </div>
         </div>
         <span id="review-score" class="sr-only"></span>
         <p id="board-help" class="sr-only">Tap a piece, then tap a square to move it. Pieces can also be dragged.</p>

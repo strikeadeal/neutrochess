@@ -98,7 +98,23 @@ const open = async () => {};
 // Rank 3, 16 December. One move left in the mate, so each finish uses the same board.
 const finish = { settings: settings({ mode: 'puzzle' }), puzzle: env({ ...JSON.parse(BUSY.puzzle).data, color: 'w', moves: P.line.slice(0, 5) }) };
 const mate = async p => { for (const square of ['d8', 'e8']) await p.tap(`.sq[aria-label^="${square}"]`); };
+// Rank 4. Tap the coordinates even when the control underneath is inert.
+const promotion = { game: duo({ fen: 'k7/ppp5/7P/8/8/8/8/4K3 w - - 0 1', moves: ['h6h7', 'c7c6'] }), settings: settings({ mode: 'duo', turn: false }) };
+const picker = (target, finish = false) => async p => {
+  for (const square of ['h7', 'h8']) await p.tap(`.sq[aria-label^="${square}"]`);
+  if (!target) return;
+  const r = await p.locator(target).boundingBox();
+  await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
+  await wait(p);
+  if (finish) { await p.tap('#promo [data-pr="5"]'); await p.tap('#over-board'); }
+};
 const RANKS = {
+  promotion: [
+    ['01-picker', promotion, picker()],
+    ['02-previous', promotion, picker('#prev-move')],
+    ['03-notation', promotion, picker('#moves [data-ply="1"]')],
+    ['04-after-mate', promotion, picker('#prev-move', true)],
+  ],
   scoring: [
     ['01-next', finish, async p => { await p.tap('#btn-hint'); await p.tap('#btn-next'); await wait(p, 1100); }],
     ['02-daily', finish, async p => { await toHome(p); await tab('puzzle')(p); await p.tap('#pz-daily'); await wait(p, 1100); }],

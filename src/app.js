@@ -127,6 +127,7 @@ function persist() {
 }
 
 function goReadOnly() {
+  if (promoPending) cancelPromo();
   readOnly = true;
   cancelEngine();
   toast('A newer version is open elsewhere. Reload to continue.', 6000);
@@ -583,6 +584,7 @@ function attempt(m, dropped) {
 
 // ---------------------------------------------------------------- game lifecycle
 function adopt(g) {
+  if (promoPending) closePromo();
   cancelEngine();
   stopAnalysis(); analysis = null;
   if (spinning) spinning.finish();
@@ -609,7 +611,7 @@ function adopt(g) {
   const h = game.result && !lesson() && store.loadRecords('history')[game.id]; // a finished game checked before: its scores
   if (h?.s && h.s.evals.length === ok.length + 1 && sameMoves(h.g.moves, ok)) analysis = scored(h.s);
   seat = game.result ? pos.side ^ 1 : pos.side; // two players: facing the player to move (a finished game: the last mover)
-  viewPly = null; selected = -1; hint = null; promoPending = null;
+  viewPly = null; selected = -1; hint = null;
   document.body.classList.remove('reviewing');
   computeLegal();
   if (coursed()) hint = courseHint();
@@ -2113,15 +2115,22 @@ function tryMove(from, to, dropped = false) {
   return true;
 }
 
+// The picker lives inside the board. Leave its branch active and pause the other controls.
+function lockForPromo(locked) {
+  for (const el of document.querySelectorAll('#scene, .stage > :not(.board-area), .game > .actions')) el.inert = locked;
+}
+
 function showPromo(from, to, cands, dropped) {
-  promoPending = { from, to, cands, byPointer: performance.now() < suppressClickUntil }; promoPress = false; // opened by a press on the board?
+  promoPending = { from, to, cands, game, ply: game.moves.length, viewPly, trying };
+  promoPress = false;
   const box = $('promo'), { x, y } = visOf(to), col = displayPosition().side === WHITE ? 'w' : 'b';
   const order = [5, 2, 4, 3]; // queen, knight, rook, bishop
   const btn = (t, style = '') => `<button data-pr="${t}"${style} class="p-${col}${' pnbrqk'[t]}" aria-label="Promote to ${PIECE_NAMES[t]}"></button>`;
-  box.innerHTML = order.map((t, i) => btn(t, ` style="left:${x * 12.5}%;top:${(y === 0 ? i : 7 - i) * 12.5}%"`)).join(''); // a column over the file
+  $('promo-pieces').innerHTML = order.map((t, i) => btn(t, ` style="left:${x * 12.5}%;top:${(y === 0 ? i : 7 - i) * 12.5}%"`)).join(''); // a column over the file
   box.classList.toggle('up', y !== 0);
   box.classList.add('open');
   if (dropped) renderBoard();
+  lockForPromo(true);
   box.querySelector('button').focus({ preventScroll: true });
   announce('Choose a piece to promote to: queen, knight, rook or bishop.');
 }
@@ -2129,23 +2138,39 @@ function showPromo(from, to, cands, dropped) {
 function closePromo() {
   promoPending = null;
   $('promo').classList.remove('open');
-  $('promo').innerHTML = '';
+  $('promo-pieces').replaceChildren();
+  lockForPromo(false);
+}
+
+function cancelPromo() {
+  const { from } = promoPending;
+  closePromo();
+  suppressClickUntil = 0; // the next activation can be a keyboard move
+  deselect();
+  sqEls[visIndex(from)].focus({ preventScroll: true });
 }
 
 function onPromoClick(e) {
   e.stopPropagation();
-  const b = e.target.closest('button');
-  // A touch tap that opened the picker delivers its click afterwards, onto whatever is now under the finger: the
-  // backdrop, or in 2D the queen button over the square. That click is neither a cancel nor a choice. So a click
-  // counts only if its press started on the picker, except a button activated from the keyboard or VoiceOver when
-  // the picker was opened that way too.
-  if (!promoPress && (!b || promoPending?.byPointer)) return;
+  const b = e.target.closest('button'), pend = promoPending;
+  // The opening tap can send its trailing click to the queen. Require a fresh press
+  // for pointer input. Keyboard and VoiceOver activate a button without a press.
+  if (!pend || (!promoPress && (!b || e.detail !== 0 || e.pointerType))) return;
   suppressClickUntil = performance.now() + 400;
-  const pend = promoPending;
+  if (!b || b.id === 'promo-cancel') { cancelPromo(); return; }
+  // A suspended tab can miss a storage event. Check before applying even a puzzle
+  // move, since scoring may happen before the normal save conflict check.
+  if (!past()) {
+    const saved = store.loadGame(saveKey());
+    if (saved.changed || saved.newer) resync();
+  }
+  if (promoPending !== pend) return; // resync adopted another position
   closePromo();
-  if (!b || !pend) { selected = -1; renderBoard(); return; }
-  const m = pend.cands.find((c) => movePromo(c) === +b.dataset.pr);
-  if (m) applyMove(m);
+  const m = pend.cands.find(c => movePromo(c) === +b.dataset.pr);
+  if (pend.game !== game || pend.ply !== game.moves.length || pend.viewPly !== viewPly ||
+      pend.trying !== trying || !canInteract() || !legal.includes(m)) { deselect(); return; }
+  applyMove(m);
+  sqEls[visIndex(pend.to)].focus({ preventScroll: true });
 }
 
 function onPointerDown(e) {
@@ -2156,7 +2181,11 @@ function onPointerDown(e) {
   const rect = $('board').getBoundingClientRect(), sq = hitSq(e.clientX - rect.left, e.clientY - rect.top);
   if (sq < 0) return;
   suppressClickUntil = performance.now() + 700;
-  if (selected >= 0 && isTarget(selected, sq)) { tryMove(selected, sq); return; }
+  if (selected >= 0 && isTarget(selected, sq)) {
+    tryMove(selected, sq);
+    if (promoPending) e.preventDefault(); // a subsequent mousedown would take focus off the queen
+    return;
+  }
   if (!own(sq)) { if (selected >= 0) sayWhy(selected, sq); deselect(); return; } // a finger's tap (tapSquare: keyboard and VoiceOver)
   const wasSelected = selected === sq;
   if (!wasSelected) select(sq);
@@ -2315,7 +2344,7 @@ function toggleMark(sq) {
 
 // ---------------------------------------------------------------- review
 function setView(ply) {
-  if (!game) return;
+  if (!game || promoPending) return;
   if (trying) trying = ptint = null; // any step ends Try again
   const n = game.moves.length;
   viewPly = ply >= n ? null : Math.max(0, ply);
@@ -3447,8 +3476,15 @@ function wire() {
   $('home-feedback').addEventListener('change', (e) => { settings.feedback = e.target.checked; persistSettings(); renderStart(); });
 
   document.addEventListener('keydown', (e) => {
+    if (promoPending && e.key === 'Tab') {
+      e.preventDefault();
+      const buttons = [...$('promo').querySelectorAll('button')];
+      const next = buttons.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1);
+      buttons[(next + buttons.length) % buttons.length].focus({ preventScroll: true });
+      return;
+    }
     if (e.key !== 'Escape') return;
-    if (promoPending) { closePromo(); selected = -1; renderBoard(); }
+    if (promoPending) cancelPromo();
     else if (sheetOpen) closeSheet();
     else if (scene) closeScene();
     else if (subOpen) closeSub();
@@ -3468,7 +3504,7 @@ function wire() {
   addEventListener('pageshow', (e) => { if (e.persisted) onVisible(); });
   addEventListener('storage', (e) => {
     if (sheetOpen === 'sheet-skip' && e.key === store.key('puzzle')) closeSheet();
-    if (e.key === store.key(saveKey()) && !drag && !promoPending) resync();
+    if (e.key === store.key(saveKey()) && !drag) resync();
     if (homeOpen && ['game', 'puzzle', 'story-game', 'course', 'puzzles', 'story', 'courses', 'records'].some((k) => e.key === store.key(k))) refreshResume(); // N3: the keys Home's rows and progress read (§37)
     if (e.key === store.key('courses') || e.key === store.key('course')) { // another tab's progress, or its line
       if (subOpen === 'courses') renderCourses();

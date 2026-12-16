@@ -422,12 +422,15 @@ svg { display: block; }
 .pc.gone { opacity: 0; transition: opacity var(--piece-fade); }
 .arrows { z-index: 1; } /* over the pieces, as in the first release */
 .promo { position: absolute; inset: 0; display: none; background: rgba(15, 14, 12, 0.55); z-index: 8; }
-.promo button {
+.movebar[inert], .actions[inert] { opacity: .45; }
+#promo-cancel { position: absolute; left: 50%; transform: translateX(-50%); bottom: 6%; min-height: 44px; min-width: 96px; font-size: min(1rem, 20px); }
+.promo.up #promo-cancel { top: 6%; bottom: auto; }
+#promo-pieces button {
   position: absolute; width: 12.5%; height: 12.5%; background-color: var(--text); border-radius: 0;
   background-size: 92%; background-position: center; background-repeat: no-repeat; box-shadow: var(--edge);
 }
-.promo:not(.up) button:first-child, .promo.up button:last-child { border-radius: var(--control) var(--control) 0 0; }
-.promo:not(.up) button:last-child, .promo.up button:first-child { border-radius: 0 0 var(--control) var(--control); }
+.promo:not(.up) [data-pr]:first-child, .promo.up [data-pr]:last-child { border-radius: var(--control) var(--control) 0 0; }
+.promo:not(.up) [data-pr]:last-child, .promo.up [data-pr]:first-child { border-radius: 0 0 var(--control) var(--control); }
 .promo button:active { background-color: var(--accent); }
 .themes [data-theme="sage"] { --tl: var(--sage-light); --td: var(--sage-dark); }
 .themes [data-theme="walnut"] { --tl: var(--walnut-light); --td: var(--walnut-dark); }
