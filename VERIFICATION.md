@@ -12,6 +12,10 @@ Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 p
 
 **Baseline.** The [documentation-only run](https://github.com/strikeadeal/neutrochess/actions/runs/49914124805) failed the puzzle picker’s rating below 600 assertion. On unchanged main the isolated test passed normally but failed with `Math.random` fixed at 0.99609375, which selects rating 600 from 128 candidates. No puzzle code or test changed.
 
+**Local suite limits.** Running the two full Playwright commands together on a two-CPU quota was a test setup error. Chromium alone reported 284 passes and 12 responsiveness failures. The two suites also staged conflicting service-worker versions in the same build directory (expected feedc0de99, saw v2test0001). The sibling Story test passed on main and all ten Chromium offline cases passed separately on the branch. A WebKit SE Black hit test logged “Load failed”, passed on its existing retry and passed separately on main.
+
+With other browser work still running, the 18 throttled Chromium responsiveness checks passed 5/18 on main and 5/18 on the branch, with different failures. For Courses, main’s worst response was 151 ms and longest gap 248 ms, the branch’s 78 ms and 502 ms. The limits remain 100 and 250 ms. [GitHub’s sequential run](https://github.com/strikeadeal/neutrochess/actions/runs/49917715882) passed the full Chromium step on the same app and tests. Use the PR checks for the final isolated runs.
+
 **On the installed iPhone 14 Pro.**
 
 - [ ] Update an install with six King’s Indian lines learnt. Check the tick when nothing is due, two new White lines and the existing review dates.
