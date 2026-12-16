@@ -302,12 +302,12 @@ test('no puzzle saved: the settings head is "Next puzzle" and Start names them',
   await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Start a puzzle. Harder · any theme.');
 });
 
-// Courses: the Scotch Gambit and the Italian, each finished before its three new lines (§36), with three due (the
+// Courses: the Scotch Gambit and the Italian, each finished before its five new lines (§36), with three due (the
 // review's screen); the London finished with nothing due; the Caro-Kann with one due.
 const ago = Date.now() - 864e5;
 const learnt = (due) => ({ learnt: 1, box: 1, due, done: 1, drills: 1, misses: 0, at: 1 });
 const lines = {};
-for (const [id, n, due] of [['scotch', 3, 1], ['italian', 'first', 2], ['london', 6, 9e12], ['caro', 1, ago]]) {
+for (const [id, n, due] of [['scotch', 3, 1], ['italian', 'first', 2], ['london', 8, 9e12], ['caro', 1, ago]]) {
   const c = COURSES.find((x) => x.id === id);
   for (const l of n === 'first' ? c.lines.filter((x) => !x.added) : c.lines.slice(0, n)) lines[`${id}/${l.id}`] = learnt(due);
 }
@@ -319,7 +319,7 @@ for (const large of [false, true]) {
     await page.click('#tab-courses');
     await expect(page.locator('#course-status')).toHaveText('7 lines due across all courses.');
     const row = (id) => page.locator(`[data-course="${id}"]`);
-    for (const [id, n, prog] of [['scotch', 3, 'Original lines learnt · 3 new · 3 due'], ['italian', 3, 'Original lines learnt · 3 new · 3 due'], ['caro', 1, '1 of 6 lines learnt · 1 due']]) {
+    for (const [id, n, prog] of [['scotch', 3, 'Original lines learnt · 5 new · 3 due'], ['italian', 3, 'Original lines learnt · 5 new · 3 due'], ['caro', 1, '1 of 8 lines learnt · 1 due']]) {
       await expect(row(id).locator('.rung-next')).toHaveText(`${n} due`);
       await expect(row(id).locator('.rung-won')).toHaveCount(0); // work due outranks a finished course's check
       await expect(row(id)).not.toHaveClass(/climbed/);
@@ -328,7 +328,7 @@ for (const large of [false, true]) {
     }
     await expect(row('london').locator('.rung-won')).toHaveCount(1); // finished, nothing due: the check, and Complete
     await expect(row('london')).toHaveClass(/climbed/);
-    await expect(row('london').locator('.cr-prog')).toHaveText('All 6 lines learnt');
+    await expect(row('london').locator('.cr-prog')).toHaveText('All 8 lines learnt');
     // Rank 9 (IMG_8272.png): the course the pinned button drills is marked, once, without repeating its count.
     await expect(page.locator('#course-setup .cr-mark')).toHaveCount(1);
     await expect(row('scotch').locator('.cr-mark')).toHaveText('Up next');
@@ -340,7 +340,7 @@ for (const large of [false, true]) {
     expect(new Set(rights).size).toBe(1);
     // The button's scope: the most overdue course, by name; the headline's total is every course's.
     await expect(page.locator('#play-label')).toHaveText('Drill 3 Scotch Gambit lines');
-    await expect(page.locator('#play-sub')).toHaveText('Due for a drill · most overdue first');
+    await expect(page.locator('#play-sub')).toHaveText('White · most overdue first');
     // The last row clears the footer, title, status and tap area, scrolled to the end.
     await page.locator('#home .screen-scroll').evaluate((e) => { e.scrollTop = e.scrollHeight; });
     const last = page.locator('#course-setup .course-row').last();

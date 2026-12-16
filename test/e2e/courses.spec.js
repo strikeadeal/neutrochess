@@ -92,8 +92,8 @@ test('open a course, learn a line, drill it, get corrected, finish, and see the 
   await expect(page.locator('#btn-next')).toHaveAttribute('aria-label', 'Back to the course');
   await page.click('#btn-next');
   await expect(page.locator('#courses')).toHaveClass(/open/);
-  await expect(page.locator('#courses-body .ladder-status')).toHaveText('1 of 6 lines learnt.');
-  await expect(page.locator('#courses-body [data-line="giuoco"] small')).toHaveText('Learnt · next drill tomorrow');
+  await expect(page.locator('#courses-body .ladder-status')).toHaveText('1 of 8 lines learnt.');
+  await expect(page.locator('#courses-body [data-line="giuoco"] small')).toHaveText('White · Learnt · next drill tomorrow');
   await expect(page.locator('#courses-play-label')).toHaveText('Learn · Black plays …d6 first');
   await expect(page.locator('#courses [data-back]')).toHaveAttribute('aria-label', 'Back to game');
   await page.click('#courses [data-back]'); // to the game screen it was opened over
@@ -102,7 +102,7 @@ test('open a course, learn a line, drill it, get corrected, finish, and see the 
   await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#continue-course .rc-kick')).toHaveText(/^Last (learn|drill) · Italian Game$/);
   await page.click('#tab-courses');
-  await expect(page.locator('[data-course="italian"] .cr-prog')).toHaveText('1 of 6 lines learnt');
+  await expect(page.locator('[data-course="italian"] .cr-prog')).toHaveText('1 of 8 lines learnt');
 
   // Games, puzzles, Story and records: byte for byte as they were.
   expect(await raw(page)).toEqual(before);
@@ -115,7 +115,7 @@ test('the Scotch Gambit and the King\'s Indian: a line of each learnt on the boa
   await page.click('#tab-courses');
   await page.click('[data-course="scotch"]');
   await expect(page.locator('#courses-title')).toHaveText('Scotch Gambit');
-  await expect(page.locator('#courses-body .line-item')).toHaveCount(6);
+  await expect(page.locator('#courses-body .line-item')).toHaveCount(8);
   await page.click('#courses [data-line="dxc3"]'); // the f7 trick: a sacrifice, two checks, and the bishop won back
   await expect(page.locator('#opp-name')).toHaveText('Scotch Gambit');
   expect((await cs(page)).flipped).toBe(false); // White at the bottom
@@ -127,7 +127,7 @@ test('the Scotch Gambit and the King\'s Indian: a line of each learnt on the boa
   await page.click('#tab-courses');
   await page.click('[data-course="kid"]');
   await expect(page.locator('#courses-title')).toHaveText('King’s Indian Defence');
-  await expect(page.locator('#courses-body .line-item')).toHaveCount(6);
+  await expect(page.locator('#courses-body .line-item')).toHaveCount(8);
   await page.click('#courses [data-line="four-pawns"]');
   await expect(page.locator('#opp-name')).toHaveText('King’s Indian Defence');
   await expect.poll(async () => (await cs(page)).moves.length).toBe(1); // as Black: White's 1.d4 plays itself
@@ -164,24 +164,24 @@ test('existing progress is kept: a finished course shows its new lines, and a dr
   await page.click('#btn-next');
   expect(await cs(page)).toMatchObject({ course: 'caro', line: 'classical', kind: 'drill', queue: [] });
 
-  // Home: the Italian, finished before, keeps its check and shows its three new lines; the Caro-Kann is in progress.
+  // Home: the Italian, finished before, keeps its check and shows its five new lines; the Caro-Kann is in progress.
   await page.click('#btn-options'); await page.click('#opt-home');
   await page.click('#tab-courses');
   const it = page.locator('[data-course="italian"]');
   await expect(it).toHaveClass(/climbed/);
   await expect(it.locator('.rung-won')).toHaveCount(1);
-  await expect(it.locator('.cr-prog')).toHaveText('Original lines learnt · 3 new'); // rank 9: learnt, with the new lines counted
-  await expect(page.locator('[data-course="caro"] .cr-prog')).toHaveText('1 of 6 lines learnt');
-  await expect(page.locator('[data-course="kid"] .cr-prog')).toHaveText('1 of 6 lines learnt');
+  await expect(it.locator('.cr-prog')).toHaveText('Original lines learnt · 5 new'); // rank 9: learnt, with the new lines counted
+  await expect(page.locator('[data-course="caro"] .cr-prog')).toHaveText('1 of 8 lines learnt');
+  await expect(page.locator('[data-course="kid"] .cr-prog')).toHaveText('1 of 8 lines learnt');
   await it.click();
-  await expect(page.locator('#courses-body .ladder-status')).toHaveText('The first 3 lines are learnt. 3 new lines to learn.');
-  await expect(page.locator('#courses-body .rung-name')).toHaveText(['Giuoco Piano: c3 and d4', 'Black plays …d6 first', 'Two Knights: 4.d3', 'Petrov: 2…Nf6', 'Giuoco Piano: 10…Na5', 'Two Knights: 6…Bb6']);
-  await expect(page.locator('#courses-body [data-line="giuoco"] small')).toHaveText('Learnt · next drill in 6 days');
-  await expect(page.locator('#courses-body [data-line="d6"] small')).toHaveText('Learnt · next drill in 2 days');
-  await expect(page.locator('#courses-body [data-line="petrov"] small')).toHaveText('New · 8 moves to learn');
-  await expect(page.locator('#courses-body .rung-no')).toHaveText(['1', '2', '3', '4', '5', '6']); // the first lines keep their numbers
+  await expect(page.locator('#courses-body .ladder-status')).toHaveText('3 of 8 lines learnt. 5 new lines to learn.');
+  await expect(page.locator('#courses-body .rung-name')).toHaveText(['Giuoco Piano: c3 and d4', 'Black plays …d6 first', 'Two Knights: 4.d3', 'Petrov: 2…Nf6', 'Giuoco Piano: 10…Na5', 'Two Knights: 6…Bb6', 'Giuoco Piano', 'Two Knights']);
+  await expect(page.locator('#courses-body [data-line="giuoco"] small')).toHaveText('White · Learnt · next drill in 6 days');
+  await expect(page.locator('#courses-body [data-line="d6"] small')).toHaveText('White · Learnt · next drill in 2 days');
+  await expect(page.locator('#courses-body [data-line="petrov"] small')).toHaveText('White · New · 8 moves to learn');
+  await expect(page.locator('#courses-body .rung-no')).toHaveText(['1', '2', '3', '4', '5', '6', '7', '8']); // the first lines keep their numbers
   await expect(page.locator('#courses-play-label')).toHaveText('Learn · Petrov: 2…Nf6');
-  await expect(page.locator('#courses-play-sub')).toHaveText('Italian Game · line 4 of 6');
+  await expect(page.locator('#courses-play-sub')).toHaveText('White · Italian Game · line 4 of 8');
   await page.click('#courses-play'); // and a new line learns like any other
   await expect(page.locator('#opp-rating')).toHaveText('Learn');
   await playLine(page);
@@ -227,9 +227,9 @@ test('leave partway, launch again: the line comes back exactly where it was', as
   await expect(page.locator('#home')).toHaveClass(/open/);
   await expect(page.locator('#courses')).not.toHaveClass(/open/);
   await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#next-course')).toHaveAttribute('aria-label', 'Drill Caro-Kann Defence. 1 line due. Due for a drill · most overdue first.'); // played through: due for its first drill
+  await expect(page.locator('#next-course')).toHaveAttribute('aria-label', 'Drill Caro-Kann Defence. Black · 1 line due.'); // played through: due for its first drill
   await page.click('#tab-courses');
-  await expect(page.locator('[data-course="caro"] .cr-prog')).toHaveText('0 of 6 lines learnt');
+  await expect(page.locator('[data-course="caro"] .cr-prog')).toHaveText('0 of 8 lines learnt');
   await expect(page.locator('[data-course="caro"] .rung-next')).toHaveText('1 due');
   await page.click('#tab-home');
   await expect(page.locator('#continue-game')).toBeVisible(); // the game in progress is still there
@@ -250,7 +250,7 @@ test('Home shows the line in progress, and Continue goes back to it', async ({ p
   await expect(page.locator('#next-course')).toBeHidden(); // the line is in Continue, not Up next
   await expect(page.locator('#continue-course .rc-kick')).toHaveText('Learn · London System');
   await expect(page.locator('#continue-course .rc-title')).toHaveText('Against …d5 and …e6');
-  await expect(page.locator('#continue-course .rc-meta')).toHaveText('Move 2 of 8');
+  await expect(page.locator('#continue-course .rc-meta')).toHaveText('White · Move 2 of 8');
   await page.click('#continue-course');
   await expect(page.locator('#home')).not.toHaveClass(/open/);
   expect(await cs(page)).toMatchObject({ course: 'london', moves: ['d2d4', 'd7d5'] });
@@ -289,12 +289,12 @@ for (const [name, w, h] of [['SE', 375, 667], ['393x852', 393, 852]]) for (const
     };
     await expect(page.locator('#course-list .course-row')).toHaveCount(6);
     await expect(page.locator('#play-label')).toHaveText('Drill 1 Italian Game line'); // the most overdue course's, named
-    await expect(page.locator('#play-sub')).toHaveText('Due for a drill · most overdue first');
+    await expect(page.locator('#play-sub')).toHaveText('White · most overdue first');
     await check('home');
     await page.click('[data-course="italian"]');
     await expect(page.locator('#courses')).toHaveCSS('transform', 'none');
     await expect(page.locator('#courses-body .relearn')).toHaveCount(2); // a line learnt, and one played through
-    await expect(page.locator('#courses-body [data-line="d6"] small')).toHaveText('Played through · drill it to learn it');
+    await expect(page.locator('#courses-body [data-line="d6"] small')).toHaveText('White · Played through · drill it to learn it');
     await check('courses');
   });
 }
@@ -368,15 +368,15 @@ test('the report names the matched Italian line and opens its course', async ({ 
   await expect(page.locator('#courses [data-back]')).toHaveAttribute('aria-label', 'Back to game');
 });
 
-test('the report says which side the course teaches when you played the other side', async ({ page }) => {
+test('the report identifies the Black reply to the Italian', async ({ page }) => {
   await seed(page, savedGame({ color: 'b', moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'g8f6'],
     result: { result: '1-0', reason: 'resign' }, endedAt: 1 }));
   await page.goto('./');
   await page.click('#continue-game');
   await page.click('#btn-options');
   await page.click('#opt-report');
-  await expect(page.locator('#report-course-sub')).toHaveText('Open the Italian Game course (for White)');
-  await expect(page.locator('#report-course')).toHaveAccessibleName(/Italian Game course \(for White\)/);
+  await expect(page.locator('#report-course-sub')).toHaveText('Open the Italian Game course (for Black)');
+  await expect(page.locator('#report-course')).toHaveAccessibleName(/Italian Game course \(for Black\)/);
 });
 
 test('a game that leaves the courses, or starts from a set position, gets no link', async ({ page }) => {

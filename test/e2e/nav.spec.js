@@ -264,7 +264,7 @@ test('Courses: the next step is 1 tap from Home and 3 from a game; a chosen line
   await waitState(page, 'player');
   const t = counter(page);
   await t('#btn-options'); await t('#opt-home');
-  await expect(page.locator('#next-course')).toHaveAttribute('aria-label', 'Drill Italian Game. 1 line due. Due for a drill · most overdue first.');
+  await expect(page.locator('#next-course')).toHaveAttribute('aria-label', 'Drill Italian Game. White · 1 line due.');
   await t('#next-course');
   await onBoard(page); await expect(page.locator('#opp-rating')).toHaveText('Drill');
   expect(await page.evaluate(() => window.__nc.course())).toMatchObject({ course: 'italian', line: 'giuoco', kind: 'drill' });

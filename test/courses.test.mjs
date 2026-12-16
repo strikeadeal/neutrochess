@@ -8,7 +8,7 @@ import { inBook, ANALYSE } from '../src/engine.js';
 import { classify, moveInfo, MATE } from '../src/review.js';
 import { nodeEngine } from '../tools/sf-node.mjs';
 import {
-  COURSES, legacyPlans, parseLine, readLine, lineKey, markLearnt, markMissed, markClean, lineState, courseProgress, drillQueue, nextStep,
+  COURSES, legacyPlans, parseLine, readLine, lineSide, lineKey, markLearnt, markMissed, markClean, lineState, courseProgress, drillQueue, nextStep,
   dueText, findCourse, moveText, DAY, DAYS,
 } from '../src/course.js';
 import { createStore } from '../src/store.js';
@@ -45,8 +45,8 @@ export async function categories(uci, fen = START_FEN) {
   return uci.map((_, i) => classify(g, i + 1).kind);
 }
 const ERRORS = ['mistake', 'miss', 'blunder'];
-// What's wrong with a line, by the rule: no move is a Mistake, Missed chance or Blunder, and the side the course
-// teaches never plays even an Inaccuracy. `side`: the course's colour ('w' or 'b').
+// What's wrong with a line, by the rule: no move is a Mistake, Missed chance or Blunder, and the side the line
+// teaches never plays even an Inaccuracy. `side`: the line’s colour ('w' or 'b').
 async function faults(uci, side, fen = START_FEN) {
   const first = fen.split(' ')[1], kinds = await categories(uci, fen);
   return kinds.map((k, i) => {
@@ -77,33 +77,57 @@ test('every course line is legal, has no game-ending position on the way, and it
         continue;
       }
       assert.deepEqual(findCourse(r.uci, 99), { course: c.id, line: l.id, ply: r.uci.length }, `${c.id}/${l.id} is found from a game`);
-      assert.deepEqual(findCourse(r.uci, 99, c.side), { course: c.id, line: l.id, ply: r.uci.length }, `${c.id}/${l.id} is found from your game`);
+      assert.deepEqual(findCourse(r.uci, 99, lineSide(c, l)), { course: c.id, line: l.id, ply: r.uci.length }, `${c.id}/${l.id} is found from your game`);
     }
     assert.ok(c.about.length <= 320, `${c.id}: introduction`);
   }
   assert.ok(lines >= 12 && notes >= 80, `${lines} lines, ${notes} notes`);
 });
 
-test('a course never asks for two different moves in the same position, and no line repeats another', () => {
-  for (const c of lineCourses) {
-    const mine = new Map(), seen = new Set();
-    for (const l of c.lines) {
-      const r = readLine(c, l), p = new Position(r.fen), key = r.uci.join(' ');
-      for (const other of seen) assert.ok(!other.startsWith(key) && !key.startsWith(other), `${c.id}/${l.id} is part of another line`);
-      seen.add(key);
-      r.uci.forEach((u) => {
-        const k = p.fen().split(' ').slice(0, 4).join(' ');
-        if ('wb'[p.side] === c.side) { assert.ok(!mine.has(k) || mine.get(k) === u, `${c.id}/${l.id}: ${u} where another line plays ${mine.get(k)}`); mine.set(k, u); }
-        p.make(p.moveFromUci(u));
-      });
+test('the six existing lines stay intact and two named lines teach the opposite colour', () => {
+  const openings = COURSES.filter(c => c.kind === 'opening');
+  const old = openings.map(c => [c.id, c.side, c.lines.slice(0, 6)]);
+  assert.equal(createHash('sha256').update(JSON.stringify(old)).digest('hex'), '8cd230c4da91d9ba816c2e194cb5719c345123eec4b0c6a0b7b3593d0b056e83');
+  for (const c of openings) {
+    assert.equal(c.lines.length, 8);
+    assert.equal(new Set(c.lines.map(l => l.name)).size, 8);
+    for (const l of c.lines.slice(6)) {
+      assert.equal(l.added, true);
+      assert.equal(l.side, c.side === 'w' ? 'b' : 'w');
+      const r = readLine(c, l);
+      assert.ok(r.notes.every((n, i) => 'wb'[i % 2] !== l.side || n), l.id);
     }
   }
 });
 
-test('every move of every line passes the review: nothing worse than an Inaccuracy, and never one by the side the course teaches', { timeout: 600000 }, async () => {
+test('learner replies agree except for the named choice in each opposite-colour pair, and no line repeats another', () => {
+  for (const c of lineCourses) {
+    const mine = new Map(), seen = new Set(), forks = [];
+    const fork = { italian: 5, london: 3, scotch: 7, caro: 4, nimzo: 6, kid: 8 }[c.id];
+    for (const l of c.lines) {
+      const r = readLine(c, l), p = new Position(r.fen), key = r.uci.join(' ');
+      for (const other of seen) assert.ok(!other.startsWith(key) && !key.startsWith(other), `${c.id}/${l.id} is part of another line`);
+      seen.add(key);
+      r.uci.forEach((u, i) => {
+        const k = p.fen().split(' ').slice(0, 4).join(' ');
+        if ('wb'[p.side] === lineSide(c, l)) {
+          if (mine.has(k) && mine.get(k) !== u) {
+            assert.ok(l.side && i === fork, `${c.id}/${l.id}: ${u} where another line plays ${mine.get(k)}`);
+            forks.push(i);
+          }
+          mine.set(k, u);
+        }
+        p.make(p.moveFromUci(u));
+      });
+    }
+    assert.deepEqual(forks, fork === undefined ? [] : [fork]);
+  }
+});
+
+test('every move of every line passes the review: nothing worse than an Inaccuracy, and never one by the side the line teaches', { timeout: 600000 }, async () => {
   const report = [];
   for (const c of lineCourses) for (const l of c.lines) {
-    const r = readLine(c, l), bad = await faults(r.uci, c.side, r.fen);
+    const r = readLine(c, l), bad = await faults(r.uci, lineSide(c, l), r.fen);
     report.push(`${c.id}/${l.id}: ${(await categories(r.uci, r.fen)).join(' ')}`);
     assert.deepEqual(bad, [], `${c.id}/${l.id}`);
   }
@@ -205,16 +229,18 @@ test('a course finished before lines were added keeps its check; the added lines
   markClean(d, 'italian/giuoco', T0 + 2 * DAY); // one line further up the boxes than the others
   const before = JSON.stringify(d);
   const p = courseProgress(d, c, T0 + 3 * DAY);
-  assert.deepEqual(p, { lines: 6, learnt: 3, due: 2, fresh: 3, complete: false, earlier: true, started: true });
+  assert.deepEqual(p, { lines: 8, learnt: 3, due: 2, fresh: 5, complete: false, earlier: true, started: true });
   assert.deepEqual(['giuoco', 'd6', 'two-knights', 'petrov', 'na5', 'bb6'].map((id) => lineState(d, `italian/${id}`, T0 + 3 * DAY).state), ['learnt', 'due', 'due', 'new', 'new', 'new']);
   assert.deepEqual(nextStep(d, c, T0 + 3 * DAY), { kind: 'drill', lines: ['d6', 'two-knights'], due: true }, 'what was due before is still due first');
   assert.deepEqual(nextStep(d, c, T0 + 1), { kind: 'learn', lines: ['petrov'] }, 'nothing due: the first added line');
   assert.equal(JSON.stringify(d), before, 'reading progress never changes it');
   // Learning the added lines: still earlier, until every line is learnt; then complete, as before.
   for (const id of ['petrov', 'na5']) { markLearnt(d, `italian/${id}`, T0 + 5); markClean(d, `italian/${id}`, T0 + 6); }
-  assert.deepEqual(courseProgress(d, c, T0 + 7), { lines: 6, learnt: 5, due: 0, fresh: 1, complete: false, earlier: true, started: true });
+  assert.deepEqual(courseProgress(d, c, T0 + 7), { lines: 8, learnt: 5, due: 0, fresh: 3, complete: false, earlier: true, started: true });
   markLearnt(d, 'italian/bb6', T0 + 8); markClean(d, 'italian/bb6', T0 + 9);
-  assert.deepEqual(courseProgress(d, c, T0 + 10), { lines: 6, learnt: 6, due: 0, fresh: 0, complete: true, earlier: false, started: true });
+  assert.deepEqual(courseProgress(d, c, T0 + 10), { lines: 8, learnt: 6, due: 0, fresh: 2, complete: false, earlier: true, started: true });
+  for (const l of c.lines.slice(6)) { markLearnt(d, 'italian/' + l.id, T0 + 10); markClean(d, 'italian/' + l.id, T0 + 11); }
+  assert.deepEqual(courseProgress(d, c, T0 + 12), { lines: 8, learnt: 8, due: 0, fresh: 0, complete: true, earlier: false, started: true });
   // Not finished before: no check. Two of three first lines learnt is just progress.
   const e = {};
   for (const id of ['giuoco', 'petrov']) { markLearnt(e, `italian/${id}`, T0); markClean(e, `italian/${id}`, T0); }
