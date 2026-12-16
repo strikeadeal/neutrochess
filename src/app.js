@@ -13,7 +13,7 @@ import {
   goalOf, goalSpoken, nudgeOf, aboutOf, solverColour, PRACTICE, confirmed, asGood, mateAfter,
 } from './puzzle.js';
 import {
-  COURSES, courseById, lineById, lineKey, readLine, moveText, markLearnt, markMissed, markClean, lineState, courseProgress, nextStep,
+  COURSES, courseById, lineById, lineSide, lineKey, readLine, moveText, markLearnt, markMissed, markClean, lineState, courseProgress, nextStep,
   dueText, findCourse, legacyPlans,
 } from './course.js';
 import { plans, principles, mixed } from './principles.js';
@@ -521,7 +521,7 @@ function fillReport() {
   const link = $('report-course');
   link.hidden = !line;
   if (!line) return;
-  const side = duo() || game.color !== c.side ? ` (for ${sideName(c)})` : '';
+  const side = duo() || game.color !== lineSide(c, line) || line.side ? ` (for ${sideName(c, line)})` : '';
   const action = `Open the ${c.name} course${side}`;
   $('report-course-name').textContent = line.name;
   $('report-course-sub').textContent = action;
@@ -1204,8 +1204,8 @@ const noteSan = (r, i) => (((r.fen.split(' ')[1] === 'b' ? 1 : 0) + i) & 1 ? '�
 // The note box: n right moves on the board. Before your move in Learn: the opponent's last move and its note (dim), then
 // your move and why. In a drill your move's note shows once you've played it, or when help draws the move; the
 // opponent's notes stay hidden (they'd give the answer away). After a line, what to remember.
-function noteHtml(c, l, r, n, { kind, help = 0, wrong = '', done = false }) {
-  const start = r.fen.split(' ')[1] === 'b' ? 1 : 0, mine = (i) => ((start + i) & 1) === (c.side === 'b' ? 1 : 0);
+function noteHtml(c, l, r, n, { kind, help = 0, wrong = '', done = false, colour = lineSide(c, l) }) {
+  const start = r.fen.split(' ')[1] === 'b' ? 1 : 0, mine = (i) => ((start + i) & 1) === (colour === 'b' ? 1 : 0);
   if (done) return `<b>Remember</b> ${l.end}`;
   if (wrong) return kind === 'learn' ? `Not ${wrong}. In this line, play <b>${noteSan(r, n)}</b>.` : `Not ${wrong}. Try again.`;
   if (n < r.sans.length && mine(n)) {
@@ -1307,7 +1307,7 @@ function renderCourseLine() {
   const right = !C.done ? `<span class="pz-goal">Move ${Math.min(k + 1, all)} of ${all}</span>`
     : C.kind === 'learn' ? '<span class="pz-goal">Line played</span>' : C.missed ? '<span class="k-inaccuracy"><b>Missed</b></span>' : '<span class="k-best"><b>Clean</b></span>';
   if (left + right !== fbShown) $('feedback').innerHTML = fbShown = left + right;
-  const note = noteHtml(c, l, r, n, { kind: C.kind, help: C.help, wrong: wrong ? sans[n] : '', done: C.done });
+  const note = noteHtml(c, l, r, n, { colour: game.color, kind: C.kind, help: C.help, wrong: wrong ? sans[n] : '', done: C.done });
   if (note !== noteShown) {
     $('course-note').innerHTML = noteShown = note;
     $('read-note').disabled = !note;
@@ -1387,7 +1387,7 @@ function startLine(courseId, lineId, kind, queue = [], session = null) {
   cancelEngine();
   pflip = false;
   const g = {
-    id: 'cs-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), mode: 'course', color: plan ? r.fen.split(' ')[1] : c.side,
+    id: 'cs-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), mode: 'course', color: plan ? r.fen.split(' ')[1] : lineSide(c, l),
     fen: r.fen, moves: [], result: null, hints: 0, undos: 0, startedAt: Date.now(), endedAt: null,
     cs: { course: c.id, line: l.id, kind, ...(plan ? { plan } : { uci: r.uci.slice() }), queue, help: 0, missed: false, done: false, fb: null },
   };
@@ -1538,11 +1538,15 @@ function keyPosition(c) {
   return p;
 }
 const courseDescription = (c) => c.topic || moveText(c.key.split(' '));
-const sideName = (c) => c === plans ? 'Both colours' : (c.side === 'w' ? 'White' : 'Black');
+const sideName = (c, l) => colourName(lineSide(c, l));
+function drillSide(c, ids) {
+  const first = sideName(c, lineById(c, ids[0]));
+  return ids.some(id => sideName(c, lineById(c, id)) !== first) ? first + ' first' : first;
+}
 function stepOf(c, data, now) { // what the course's button starts: [label, sub, go]
   const cur = (() => { const s = coursed() ? game : store.loadGame('course').game; return s && s.cs && !s.cs.done && s.cs.course === c.id ? s : null; })();
   if (cur?.cs.plan) return ['Continue · ' + lineById(c, cur.cs.line).name, stageName(cur.cs), resumeCourse];
-  if (cur) { const l = lineById(c === plans ? legacyPlans : c, cur.cs.line); return [`Continue · ${l ? l.name : 'your line'}`, `${c.name} · ${cur.cs.kind === 'learn' ? 'learning' : 'drilling'}`, resumeCourse]; }
+  if (cur) { const l = lineById(c === plans ? legacyPlans : c, cur.cs.line); return [`Continue · ${l ? l.name : 'your line'}`, `${colourName(cur.color)} · ${c.name} · ${cur.cs.kind === 'learn' ? 'learning' : 'drilling'}`, resumeCourse]; }
   const st = nextStep(data, c, now), first = st.lines[0], n = st.lines.length;
   if (c === plans) {
     const l = lineById(c, first);
@@ -1550,10 +1554,10 @@ function stepOf(c, data, now) { // what the course's button starts: [label, sub,
       l === mixed ? 'Solve five of six without help' : st.kind === 'learn' ? 'Lesson ' + (c.lines.indexOf(l) + 1) + ' of 6' : plural(n, 'review'),
       () => startLine(c.id, first, st.kind, st.lines.slice(1))];
   }
-  if (st.kind === 'learn') { const l = lineById(c, first); return [`Learn · ${l.name}`, `${c.name} · line ${c.lines.indexOf(l) + 1} of ${c.lines.length}`, () => startLine(c.id, first, 'learn')]; }
+  if (st.kind === 'learn') { const l = lineById(c, first); return [`Learn · ${l.name}`, `${sideName(c, l)} · ${c.name} · line ${c.lines.indexOf(l) + 1} of ${c.lines.length}`, () => startLine(c.id, first, 'learn')]; }
   const go = () => startLine(c.id, first, 'drill', st.lines.slice(1));
   // A drill names its course: Home's headline total is every course's.
-  return st.due ? [`Drill ${n} ${c.name} line${n === 1 ? '' : 's'}`, 'Due for a drill · most overdue first', go] : [n === 1 ? 'Drill the line again' : `Drill all ${n} lines`, `${c.name} · nothing due`, go];
+  return st.due ? [`Drill ${n} ${c.name} line${n === 1 ? '' : 's'}`, `${drillSide(c, st.lines)} · most overdue first`, go] : [n === 1 ? 'Drill the line again' : `Drill all ${n} lines`, `${drillSide(c, st.lines)} · ${c.name} · nothing due`, go];
 }
 // The course Home's Courses tab starts: the one with a line most overdue, else the last one opened, else the first.
 function courseTarget(data = courseData(), now = Date.now()) {
@@ -1574,9 +1578,9 @@ function renderCourseHome() {
     const due = p.due ? ` · ${p.due} due` : '', won = (p.complete || p.earlier) && !p.due;
     // Learnt, not "Complete": what's due is a separate count, at the right edge (rank 9).
     const prog = x === plans ? `${p.learnt} of 7 completed` : p.complete ? `All ${p.lines} lines learnt` : p.earlier ? `Original lines learnt · ${p.lines - p.learnt} new` : p.started ? `${p.learnt} of ${p.lines} lines learnt` : `${p.lines} lines · not started`;
-    return `<li><button class="rung course-row${won ? ' climbed' : ''}" data-course="${x.id}" aria-label="${x.id === next ? 'Up next. ' : ''}${x.name}, for ${sideName(x)}: ${moves}. ${prog}${due}.">`
+    return `<li><button class="rung course-row${won ? ' climbed' : ''}" data-course="${x.id}" aria-label="${x.id === next ? 'Up next. ' : ''}${x.name}, for both colours: ${moves}. ${prog}${due}.">`
       + `<span class="thumb" aria-hidden="true">${thumb(keyPosition(x).board, x.side === 'b')}</span>`
-      + `<span class="rung-text">${x.id === next ? '<span class="cr-mark" aria-hidden="true">Up next</span>' : ''}<span class="rung-name">${x.name}</span><small>${sideName(x)} · ${moves}</small><small class="cr-prog">${prog}</small></span>`
+      + `<span class="rung-text">${x.id === next ? '<span class="cr-mark" aria-hidden="true">Up next</span>' : ''}<span class="rung-name">${x.name}</span><small>Both colours · ${moves}</small><small class="cr-prog">${prog}</small></span>`
       + (p.due ? `<b class="rung-next" aria-hidden="true">${p.due} due</b>` : won ? '<i class="rung-won" aria-hidden="true"></i>' : '') + '</button></li>';
   }).join('');
   $('course-list').innerHTML = rowsFor('opening');
@@ -1592,22 +1596,25 @@ function renderCourses() {
   const p = courseProgress(data, c, now), moves = courseDescription(c);
   const due = p.due ? ` ${plural(p.due, 'line')} due for a drill.` : '';
   const status = c === plans ? `${p.learnt} of 7 completed · ${plural(p.due, 'review')} due` : p.complete ? `Complete: all ${p.lines} lines learnt.${due}`
-    : p.earlier ? `The first ${c.lines.filter((l) => !l.added).length} lines are learnt.${p.fresh ? ` ${plural(p.fresh, 'new line')} to learn.` : ''}${due}`
+    : p.earlier ? `${p.learnt} of ${p.lines} lines learnt.${p.fresh ? ` ${plural(p.fresh, 'new line')} to learn.` : ''}${due}`
     : p.started ? `${p.learnt} of ${p.lines} lines learnt.${due}` : `${p.lines} lines. Learn one, then drill it from memory.`;
   const rows = c.lines.map((l, i) => {
     if (c === plans) return principleRow(l, i, data, now);
-    const st = lineState(data, lineKey(c.id, l.id), now), r = readLine(c, l), mine = courseCount({ fen: r.fen, color: c.side, cs: { uci: r.uci } }, 0)[1];
+    const st = lineState(data, lineKey(c.id, l.id), now), r = readLine(c, l), mine = courseCount({ fen: r.fen, color: lineSide(c, l), cs: { uci: r.uci } }, 0)[1];
     const small = st.state === 'new' ? `New · ${plural(mine, 'move')} to learn` : !st.done ? 'Played through · drill it to learn it'
       : st.state === 'due' ? 'Learnt · due for a drill' : `Learnt · next drill ${dueText(st.due, now)}`;
-    return `<li class="line-item"><button class="rung${st.done ? ' climbed' : ''}" data-line="${l.id}" aria-label="${l.id === cmatch ? 'From your game. ' : ''}${l.name}. ${small}. ${st.state === 'new' ? 'Learn it' : 'Drill it'}.">`
-      + `<span class="rung-no" aria-hidden="true">${i + 1}</span><span class="rung-text">${l.id === cmatch ? '<span class="cr-mark" aria-hidden="true">From your game</span>' : ''}<span class="rung-name">${l.name}</span><small>${small}</small></span>`
+    return `<li class="line-item"><button class="rung${st.done ? ' climbed' : ''}" data-line="${l.id}" aria-label="${l.id === cmatch ? 'From your game. ' : ''}${l.name}. Play as ${sideName(c, l)}. ${small}. ${st.state === 'new' ? 'Learn it' : 'Drill it'}.">`
+      + `<span class="rung-no" aria-hidden="true">${i + 1}</span><span class="rung-text">${l.id === cmatch ? '<span class="cr-mark" aria-hidden="true">From your game</span>' : ''}<span class="rung-name">${l.name}</span><small>${sideName(c, l)} · ${small}</small></span>`
       + (st.state === 'due' ? '<b class="rung-next" aria-hidden="true">Due</b>' : st.done ? '<i class="rung-won" aria-hidden="true"></i>' : '') + '</button>'
-      + (st.state === 'new' ? '' : `<button class="relearn" data-learn="${l.id}" aria-label="Learn ${l.name} again">Learn again</button>`) + '</li>';
-  }).join('');
+      + (st.state === 'new' ? '' : `<button class="relearn" data-learn="${l.id}" aria-label="Learn ${l.name} again as ${sideName(c, l)}">Learn again</button>`) + '</li>';
+  });
+  const section = (id, title, items) => `<section aria-labelledby="${id}"><h3 class="rec-head" id="${id}">${title}</h3><ul class="rungs lines-list">${items.join('')}</ul></section>`;
+  const groups = c === plans ? section('cs-lines', 'Lessons', rows) : [c.side, c.side === 'w' ? 'b' : 'w'].map(side =>
+    section('cs-' + side, 'Play as ' + colourName(side), rows.filter((_, i) => lineSide(c, c.lines[i]) === side))).join('');
   $('courses-body').innerHTML = `<div class="course-head"><span class="thumb" aria-hidden="true">${thumb(keyPosition(c).board, c.side === 'b')}</span>`
-    + `<div><p class="course-side">${c === plans ? 'Play both colours' : 'You play ' + sideName(c)}</p><p class="course-moves">${moves}</p></div></div>`
-    + `<p class="course-about">${c.about}</p><p class="ladder-status">${status}</p>`
-    + `<section aria-labelledby="cs-lines"><h3 class="rec-head" id="cs-lines">${c === plans ? 'Lessons' : 'Lines'}</h3><ul class="rungs lines-list">${rows}</ul></section>`;
+    + `<div><p class="course-side">Play both colours</p><p class="course-moves">${moves}</p></div></div>`
+    + `<p class="course-about">${c === plans ? '' : '<b>As ' + sideName(c) + '</b> · '}${c.about}</p><p class="ladder-status">${status}</p>`
+    + groups;
   const [label, sub, go] = stepOf(c, data, now);
   coursesGo = go;
   $('courses-play-label').textContent = label; $('courses-play-sub').textContent = sub;
@@ -1914,13 +1921,14 @@ function renderOpponent() {
     $('opp-panel').setAttribute('aria-label', `Puzzle, rated ${P.rating}`);
     $('me-panel').setAttribute('aria-label', 'You');
   } else if (coursed()) { // the top panel is the course (the other side's king), with Learn or Drill
-    const { c } = lineOf(), kind = inPrinciple() ? (game.color === 'w' ? 'White' : 'Black') : game.cs.kind === 'learn' ? 'Learn' : 'Drill';
+    const { c, l } = lineOf(), kind = inPrinciple() ? (game.color === 'w' ? 'White' : 'Black') : game.cs.kind === 'learn' ? 'Learn' : 'Drill';
     $('opp-avatar').innerHTML = `<span class="seat-king p-${game.color === 'w' ? 'b' : 'w'}k"></span>`;
-    $('opp-name').textContent = c.name;
+    // Keep the named choice visible when move feedback replaces the line title.
+    $('opp-name').textContent = l.side ? l.name : c.name;
     chip.textContent = kind; chip.hidden = false;
-    $('me-name').textContent = inPrinciple() ? 'You · ' + kind : 'You';
-    $('opp-panel').setAttribute('aria-label', `${c.name}, ${kind.toLowerCase()}`);
-    $('me-panel').setAttribute('aria-label', 'You');
+    $('me-name').textContent = 'You · ' + colourName(game.color);
+    $('opp-panel').setAttribute('aria-label', `${c.name}, ${l.side ? l.name + ', ' : ''}${kind.toLowerCase()}`);
+    $('me-panel').setAttribute('aria-label', inPrinciple() ? 'You' : $('me-name').textContent);
   } else {
     const o = opp();
     $('opp-avatar').innerHTML = avatarSvg(o);
@@ -2724,7 +2732,7 @@ function renderResume() {
     const [k, all] = C.plan ? [C.plan.index, C.plan.order.length] : courseCount(cl, Math.min(cl.moves.length, C.uci.length));
     const kind = C.kind === 'learn' ? 'Learn' : C.plan ? 'Review' : 'Drill';
     const meta = C.done ? 'Finished' : C.plan ? `${stageName(C)} · ${k + 1}/${all}` : k ? `Move ${Math.min(k + 1, all)} of ${all}` : 'Not started';
-    fillResume(cc, cl, resumePosition(cl), `${C.done ? `Last ${kind.toLowerCase()}` : kind} · ${c.name}`, l.name, meta, `${C.done ? 'Back to' : 'Continue'} ${c.name}, ${kind.toLowerCase()}. ${meta}`);
+    fillResume(cc, cl, resumePosition(cl), `${C.done ? `Last ${kind.toLowerCase()}` : kind} · ${c.name}`, l.name, C.plan ? meta : colourName(cl.color) + ' · ' + meta, `${C.done ? 'Back to' : 'Continue'} ${c.name}, ${kind.toLowerCase()}. ${C.plan ? '' : colourName(cl.color) + '. '}${meta}`);
   } else cc.hidden = true;
   // What's on screen comes first, then the rest in the tabs' order. Moved only when the order changes: moving a focused
   // card drops its focus.
@@ -2813,12 +2821,13 @@ function renderHub() {
   nc.hidden = !hc;
   if (hc) {
     const [c, , sub] = hc, th = nc.querySelector('.thumb');
-    if (th.dataset.k !== c.id) { th.innerHTML = thumb(keyPosition(c).board, c.side === 'b'); th.dataset.k = c.id; }
-    const step = nextStep(cd, c, now);
+    const step = nextStep(cd, c, now), first = lineById(c, step.lines[0]), side = lineSide(c, first);
+    if (th.dataset.k !== c.id + side) { th.innerHTML = thumb(keyPosition(c).board, side === 'b'); th.dataset.k = c.id + side; }
     const learn = step.kind === 'learn';
     const action = learn ? 'Learn' : c === plans ? 'Review' : 'Drill';
-    const detail = learn ? lineById(c, step.lines[0]).name : `${plural(step.lines.length, c === plans ? 'review' : 'line')} due`;
-    fillNext(nc, `${action} ${c.name}`, detail, `${detail}. ${sub}`);
+    const detail = (c === plans ? '' : drillSide(c, step.lines) + ' · ') +
+      (learn ? first.name : `${plural(step.lines.length, c === plans ? 'review' : 'line')} due`);
+    fillNext(nc, `${action} ${c.name}`, detail, c === plans ? `${detail}. ${sub}` : detail);
   }
   $('up-next').hidden = ns.hidden && np.hidden && nc.hidden;
   const recs = Object.values(store.loadRecords()), ps = COURSES.map((c) => courseProgress(cd, c, now)), sum = (k) => ps.reduce((a, p) => a + p[k], 0);
@@ -2854,7 +2863,11 @@ function openSub(id) {
   if (id === 'settings') { $('settings-body').append($('settings-list')); fillOptions(); }
   if (id === 'records') requestAnimationFrame(renderRecords); // the screen opens at once; its tables (thirteen portraits) follow in the next frame, while it slides in
   if (id === 'story') requestAnimationFrame(renderLadder); // the same, for the ten plates
-  if (id === 'courses') requestAnimationFrame(renderCourses); // and the courses' boards
+  if (id === 'courses') requestAnimationFrame(() => {
+    renderCourses();
+    // A report can lead to a line below the fold. Keep the pinned schedule intact.
+    if (cmatch && subOpen === 'courses') $('courses-body').querySelector('.cr-mark')?.closest('button').focus();
+  });
   const el = $(id);
   el.querySelector('[data-back] span').textContent = from;
   el.querySelector('[data-back]').setAttribute('aria-label', `Back to ${from.toLowerCase()}`);
