@@ -158,3 +158,4 @@ In src/app.js use existing attempt, help, completion and delta data. Before a re
 |---|---|---|---|
 | 1 | Fixed | [#83](https://github.com/strikeadeal/neutrochess/pull/83) | Dark ink on amber and two-tone legal targets across all three boards. No saved data changes. |
 | 2 | Fixed | [#84](https://github.com/strikeadeal/neutrochess/pull/84) | Shared navy surround, mode labels, seat colours and active turn through flips. No saved data changes. |
+| 3 | Fixed | [#85](https://github.com/strikeadeal/neutrochess/pull/85) | Confirm a new puzzle miss before switching and explain first-try credit separately from the finish. No saved data changes. |

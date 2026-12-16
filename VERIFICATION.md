@@ -2,6 +2,22 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Puzzle scoring, 16 December 2026 (design review rank 3, [#85](https://github.com/strikeadeal/neutrochess/pull/85))
+
+**Browser checks.** Main 4b68cda replaced a hinted puzzle without warning, also from the daily row with a computer game open. Completing the line after a mistake paired “Solved” with a loss. [Before and after](review/2026-12-design/fixes/3/scoring/) show Next, daily replacement, a piece hint, a nudge, a repeat, the rules and a recovered miss. Playwright WebKit at 393×852, scale 2, simulated 59/34 insets, default and 28 px root. The seeded mate keeps the board constant for the finishes. The new sheet leaves 14 px between choices and the board keeps its width.
+
+**Performance.** Sequential WebKit runs of `taskset -c 0,1 node tools/polish-perf.mjs`, a proxy, not A16 or ProMotion. Median / p95 / max ms from main to fix for 53 taps 2/16/21 → 3/14/22, slide frames 16/34/152 → 16/29/94 and move frames 16/19/40 → 16/21/46. Course taps 7/11/14 → 7/12/38, detail frames 16/88/186 → 16/84/130, information frames 16/25/52 → 16/25/46. This samples general interaction, including a higher course tap maximum in this run. It does not measure the new sheet directly.
+
+**Automated checks.** All 161 unit tests passed. The local selection passed 9/9 in each of Chromium and WebKit without retries, including failure to load the set. The three new `design-review.spec.js` cases failed on main in Chromium and WebKit. They check a nudge through Home and relaunch, focus, two rapid confirmations, daily replacement and a wrong move followed by a solve. The finish expectations in `puzzles.spec.js` now distinguish a first miss, half credit and practice. In `offline.spec.js` the update waits through Next until confirmation. No thresholds, retries or exclusions changed. [Full PR checks](https://github.com/strikeadeal/neutrochess/pull/85/checks) cover 272 cases per browser including the standing WebKit offline exclusions.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Take a nudge, go Home, resume and tap Next. Keep playing returns to the same position. Quit and reopen. Confirm once and check that a single miss counts.
+- [ ] With VoiceOver, open the daily puzzle over an attempted puzzle. Hear the consequence, reach Keep playing first and dismiss back to the daily row. Finish after a mistake and hear both the solve and first miss.
+- [ ] At large Dynamic Type, read the expanded rules, both choices and the full rating change after a piece hint. Check the capture row and board edges.
+- [ ] In Airplane Mode after installation, skip an untouched puzzle, solve with a nudge and retry. Check half credit, then unrated practice.
+- [ ] With an update waiting during a puzzle, make a correct move and tap Next. Check that the new version opens on the replacement only after confirmation.
+
 ## Match continuity, 16 December 2026 (review rank 2, [#84](https://github.com/strikeadeal/neutrochess/pull/84))
 
 **Browser checks.** [Main 732b036 and the fix](review/2026-12-design/fixes/2/match/) show 15 states in WebKit at 393×852 with simulated 59/34 insets, scale 2 and both 17 and 28 px roots. Main reproduced the warm surround of IMG_8315 and IMG_8316. Compare the navy behind both seats, the brass edge on Christopher after 1.e4, and review with neither seat marked. Check the late endgame against the opening for capture space. The clips show a normal handover and a reduced-motion handover followed by Options and Home. The original zero-move review keeps its own before and after directories.

@@ -95,7 +95,24 @@ const INFO = [...COURSES.filter((c) => c.kind === 'opening').flatMap((c, i) => [
   [`${String(3 * i + 3).padStart(2, '0')}-${c.id}-page-end`, { settings: settings() }, infoPage(c.id, true)],
 ]), ['19-plans-course', { settings: settings() }, courseScreen('plans')]];
 const open = async () => {};
+// Rank 3, 16 December. One move left in the mate, so each finish uses the same board.
+const finish = { settings: settings({ mode: 'puzzle' }), puzzle: env({ ...JSON.parse(BUSY.puzzle).data, color: 'w', moves: P.line.slice(0, 5) }) };
+const mate = async p => { for (const square of ['d8', 'e8']) await p.tap(`.sq[aria-label^="${square}"]`); };
 const RANKS = {
+  scoring: [
+    ['01-next', finish, async p => { await p.tap('#btn-hint'); await p.tap('#btn-next'); await wait(p, 1100); }],
+    ['02-daily', finish, async p => { await toHome(p); await tab('puzzle')(p); await p.tap('#pz-daily'); await wait(p, 1100); }],
+    ['03-assisted', finish, async p => { await p.tap('#btn-hint'); await p.tap('#btn-hint'); await mate(p); }],
+    ['04-nudge', finish, async p => { await p.tap('#btn-hint'); await mate(p); }],
+    ['05-practice', { ...finish, puzzles: env({ att: { [P.id]: [now, 0, P.rating] } }),
+      puzzle: env({ ...JSON.parse(finish.puzzle).data, pz: { ...JSON.parse(finish.puzzle).data.pz, rated: false } }) }, mate],
+    ['06-rules', { settings: settings() }, async p => { await tab('puzzle')(p); await p.tap('#puzzle-setup summary'); await wait(p, 300); await scrollEnd(p); }],
+    ['07-recovered', finish, async p => {
+      await p.tap('.sq[aria-label^="d8"]'); await p.tap('.sq[aria-label^="d7"]');
+      await p.waitForSelector('.sq.pz-no'); await p.waitForSelector('.sq.pz-no', { state: 'detached' }); await wait(p, 350);
+      await mate(p);
+    }],
+  ],
   'match': [ // 16 December rank 2. Keep the earlier zero-move review under 2.
     ['01-quiet', { game: solo({ moves: BB4, evalBar: false, takebacks: false }), settings: settings() }, async () => {}],
     ['02-black', { game: solo({ moves: [...BB4, 'd2d3'], color: 'b', chose: 'b', evalBar: false }), settings: settings() }, async () => {}],

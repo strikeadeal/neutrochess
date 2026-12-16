@@ -3,6 +3,7 @@
 import { test, expect } from '@playwright/test';
 import { seed, savedGame, duoGame, waitState, move, START } from './helpers.js';
 import { COURSES } from '../../src/course.js';
+import { dateKey } from '../../src/puzzle.js';
 import { RUNGS } from '../../src/story.js';
 
 const env = (data, schema = 1) => JSON.stringify({ schema, rev: 1, tab: 'seed', at: 0, data });
@@ -629,4 +630,88 @@ test('fixed two-player seats distinguish both turns without moving the board', a
   await expect(page.locator('#opp-panel')).toHaveClass(/to-move/);
   await expect(page.locator('#me-panel')).not.toHaveClass(/to-move/);
   expect(await board.boundingBox()).toEqual(rect);
+});
+
+// 16 December review, rank 3. A nudge still leaves half credit available.
+test('puzzle scoring: Next after a nudge and resume asks once, cancellation and relaunch cost nothing', async ({ page }) => {
+  await page.goto('./');
+  await page.click('#tab-puzzle'); await page.click('#play');
+  await waitState(page, 'player');
+  await page.click('#btn-hint');
+  const before = await stored(page, 'puzzle');
+  await homeQuietly(page); await page.click('#continue-puzzle');
+  await page.click('#btn-next');
+  const keep = page.getByRole('button', { name: 'Keep playing', exact: true });
+  await expect(keep).toBeFocused();
+  await keep.click();
+  await expect(page.locator('#btn-next')).toBeFocused();
+  expect(await stored(page, 'puzzle')).toEqual(before);
+  expect((await stored(page, 'puzzles'))?.att?.[before.pz.id]).toBeUndefined();
+  await page.reload(); await waitState(page, 'player');
+  await page.click('#btn-next');
+  await expect(keep).toBeFocused();
+  await page.locator('#skip-confirm').evaluate(b => { b.click(); b.click(); });
+  await waitState(page, 'player');
+  const next = await stored(page, 'puzzle');
+  expect(next.id).not.toBe(before.id);
+  const scores = await stored(page, 'puzzles');
+  expect(Object.keys(scores.att)).toEqual([before.pz.id]);
+  expect(scores.att[before.pz.id][1]).toBe(0);
+  await page.click('#btn-next'); // untouched
+  await expect.poll(async () => (await stored(page, 'puzzle')).id).not.toBe(next.id);
+  expect(await stored(page, 'puzzles')).toEqual(scores);
+});
+
+const scoringPuzzle = {
+  id: 'pz-test', mode: 'puzzle', color: 'w', fen: '6k1/5ppp/2q5/R7/8/8/5PPP/3Q2K1 b - - 0 1',
+  moves: ['c6d5'], result: null, hints: 1, undos: 0, startedAt: 0, endedAt: null,
+  pz: { id: 'THANG', line: ['c6d5', 'a5d5'], rating: 1000, themes: ['crushing', 'hangingPiece'],
+    open: null, daily: null, rated: true, help: 1, failed: false, done: null, shown: false, delta: null, streak: 0, fb: null },
+};
+
+test('puzzle scoring: the daily protects a saved attempt even with a computer game open', async ({ page }) => {
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  await seed(page, savedGame({ moves: ['e2e4', 'e7e5'] }), { ...SET(), 'neutrochess:v1:puzzle': env(scoringPuzzle),
+    'neutrochess:v1:puzzles': env({ daily: { [dateKey(yesterday)]: 1 } }) });
+  await page.goto('./'); await waitState(page, 'player'); await homeQuietly(page);
+  await page.click('#tab-puzzle'); await page.click('#pz-daily');
+  await expect(page.locator('#sheet-skip')).toHaveClass(/open/);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pz-daily')).toBeFocused();
+  expect(await stored(page, 'puzzle')).toEqual(scoringPuzzle);
+  await page.click('#pz-daily'); await page.click('#skip-confirm');
+  await waitState(page, 'player');
+  expect((await stored(page, 'puzzles')).att.THANG[1]).toBe(0);
+  const daily = await stored(page, 'puzzle');
+  expect(daily.pz.daily).toBeTruthy();
+  await page.click('#btn-hint');
+  await homeQuietly(page); await page.click('#tab-puzzle'); await page.click('#pz-daily');
+  await onBoard(page);
+  expect((await stored(page, 'puzzle')).id).toBe(daily.id);
+  await page.click('#btn-next'); await page.click('#skip-confirm');
+  expect((await stored(page, 'puzzles')).daily[daily.pz.daily]).toBe(0);
+  await homeQuietly(page); await page.click('#tab-puzzle');
+  await expect(page.locator('#pz-daily')).toContainText('Done today · 2 days in a row');
+});
+
+test('puzzle scoring: a wrong first try and a later assisted finish are both explained', async ({ page }) => {
+  await seed(page, null, { ...SET({ mode: 'puzzle' }), 'neutrochess:v1:puzzle': env(scoringPuzzle) });
+  await page.goto('./'); await waitState(page, 'player');
+  await move(page, 'f2', 'f3');
+  await expect(page.locator('#feedback')).toContainText('Blunder', { timeout: 10000 });
+  await expect(page.locator('#moves .san')).toHaveCount(1);
+  const scores = await stored(page, 'puzzles');
+  await page.reload(); await waitState(page, 'player');
+  await move(page, 'a5', 'd5');
+  await expect(page.locator('#feedback')).toContainText('Solved with help');
+  await expect(page.locator('#status')).toHaveText(/^First try missed · −\d+$/);
+  await expect(page.locator('#announcer')).toContainText('Solved with help! First try missed. Rating');
+  expect(await stored(page, 'puzzles')).toEqual(scores);
+  await page.click('#btn-retry');
+  await waitState(page, 'player');
+  await page.click('#btn-hint');
+  await page.click('#btn-next'); // a hinted practice attempt is still free to leave
+  await expect.poll(async () => (await stored(page, 'puzzle')).pz.id).not.toBe('THANG');
+  expect(await stored(page, 'puzzles')).toEqual(scores);
 });
