@@ -4,6 +4,12 @@ Read this with [README.md](README.md). The [old section index](#old-section-inde
 
 ## Portrait polish
 
+**Match continuity, plan (16 December review, rank 2).** IMG_8310 gives Femi a coral table on navy. IMG_8315 and IMG_8316 lose that identity on charcoal. [Main](review/2026-12-design/fixes/2/match/before/) shows the same break on the way into play and course detail. Carry the club colours through the surround and sheets. Identify the mode in words and mark the active seat after a flip. Keep the full board, action order, speech and reserved feedback height.
+
+**Match continuity, decision (16 December review, rank 2, [#84](https://github.com/strikeadeal/neutrochess/pull/84)).** The root, launch colours and secondary pages use Home’s #101925. Sheets use #192738. The five mode colours are shared with the nameplate. On screens taller than 700 px a label names the mode. Puzzles colour the existing title instead of repeating it. A king in the player’s colour replaces the disc. From 780 px high, captures sit under both names. A 3 px brass edge and a brighter band mark the live seat. Stepping back clears the turn emphasis. Flipping preserves the player’s colour and Two players follows the current seats.
+
+Rejected painted scenery in the gaps (competes with the position), moving the board to make room for messages (moves the next target) and shrinking the board for a header (smaller squares). Existing space holds the labels and still accommodates feedback, hints and evaluation. No saved data changes.
+
 ### Audit before implementation
 
 I built 5989e0c and inspected 42 states at both 17 and 28 px root in Playwright WebKit, 393 × 852 with 59/34 pt simulated insets. The [comparison plates](review/polish/) put that build on the left. Ranked by frequency and impact on the next decision, with each link pointing to its evidence.

@@ -2,6 +2,22 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Match continuity, 16 December 2026 (review rank 2, [#84](https://github.com/strikeadeal/neutrochess/pull/84))
+
+**Browser checks.** [Main 732b036 and the fix](review/2026-12-design/fixes/2/match/) show 15 states in WebKit at 393×852 with simulated 59/34 insets, scale 2 and both 17 and 28 px roots. Main reproduced the warm surround of IMG_8315 and IMG_8316. Compare the navy behind both seats, the brass edge on Christopher after 1.e4, and review with neither seat marked. Check the late endgame against the opening for capture space. The clips show a normal handover and a reduced-motion handover followed by Options and Home. The original zero-move review keeps its own before and after directories.
+
+**Performance.** Sequential WebKit 26.6 runs of `taskset -c 0,1 node tools/polish-perf.mjs`, a proxy, not A16 or ProMotion. Median / p95 / max ms from main to fix for 53 taps 2/16/16 → 2/17/18, slide frames 16/39/91 → 16/36/128 and move frames 16/22/53 → 16/21/69. Course taps 8/13/16 → 7/12/14, detail frames 16/87/173 → 16/90/153, information frames 16/25/70 → 16/25/40. Higher move and slide maxima warrant a phone check. One comparison does not establish cause.
+
+**Automated checks.** All 161 unit tests passed. The two new `design-review.spec.js` cases failed on main in both browsers. The surround differed from Home and Two players had no mode label. Both pass here, including the 393 px board, flip, return from review and fixed-board handover. The local selection passed 7/7 in each of Chromium and WebKit without retries, including capture fit and Try again at large text. [PR checks](https://github.com/strikeadeal/neutrochess/pull/84/checks) run the full suites of 269 cases per browser including the usual WebKit offline exclusions. No saved data changes.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Launch offline after the update. Compare the top and bottom edges of Home, the board, Options, Settings, Records and Italian Game. Check for flashes or uncovered insets.
+- [ ] Play as Black against Femi with all aids off, then on. Flip, step back and return. Check king colour and the turn marker, and that the position stays steady as messages arrive.
+- [ ] Try long names and full capture rows at large Dynamic Type. Check VoiceOver reads the right player and colour after handover.
+- [ ] Interrupt a board turn, then repeat with Reduce Motion. Check the first tap after Options and a quick sequence of captures.
+- [ ] Compare Story, a puzzle, a drill and a middlegame exercise. Read the task and reach every action above the home indicator.
+
 ## Square contrast, 16 December 2026 (design review rank 1, [#83](https://github.com/strikeadeal/neutrochess/pull/83))
 
 **Browser checks.** Main f170f92 reproduced the faint a1 file and knight targets. [Before and after](review/2026-12-design/fixes/1/) cover a1, b1, Qh5 attacking f7 and h8 from Black’s side after 1.h4, on all three boards. WebKit at 393×852 with 59/34 insets, scale 2 and 17 and 28 px roots. The edge labels sit 1 px further out. The dark ink remains visible on amber, the dots have pale rims and the occupied corners have two bands.

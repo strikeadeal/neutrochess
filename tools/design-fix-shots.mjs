@@ -96,6 +96,23 @@ const INFO = [...COURSES.filter((c) => c.kind === 'opening').flatMap((c, i) => [
 ]), ['19-plans-course', { settings: settings() }, courseScreen('plans')]];
 const open = async () => {};
 const RANKS = {
+  'match': [ // 16 December rank 2. Keep the earlier zero-move review under 2.
+    ['01-quiet', { game: solo({ moves: BB4, evalBar: false, takebacks: false }), settings: settings() }, async () => {}],
+    ['02-black', { game: solo({ moves: [...BB4, 'd2d3'], color: 'b', chose: 'b', evalBar: false }), settings: settings() }, async () => {}],
+    ['03-feedback', { game: solo({ moves: BB4, feedback: true }), settings: settings() }, async () => {}],
+    ['04-flip', { game: solo({ moves: BB4 }), settings: settings({ flip: true }) }, async () => {}],
+    ['05-captures', { game: solo({ moves: ofori }), settings: settings() }, async () => {}],
+    ['05-endgame', { game: solo({ fen: '7k/1PR5/7B/8/P7/4p3/5PKP/8 w - - 0 35', from: { by: 'fen', ply: 0 }, evalBar: false }), settings: settings() }, async () => {}],
+    ['06-duo', { game: duo({ players: { w: 'Alexandria', b: 'Christopher' }, moves: ['e2e4'] }), settings: settings({ turn: false }) }, async () => {}],
+    ['07-story', { ...BUSY, settings: settings({ mode: 'story' }) }, async () => {}],
+    ['08-puzzle', { puzzle: env({ ...JSON.parse(BUSY.puzzle).data, color: 'w', moves: ['b8b6'] }), settings: settings({ mode: 'puzzle' }) }, async () => {}],
+    ['09-drill', { course: DRILL, settings: settings({ mode: 'course' }) }, async () => {}],
+    ['10-review', { game: solo({ moves: BB4 }), settings: settings() }, tapThen('#prev-move', 500, null)],
+    ['11-options', { game: solo({ moves: BB4 }), settings: settings() }, options],
+    ['12-settings', { settings: settings() }, tapThen('#go-settings', 500, null)],
+    ['13-records', { ...CLUB, history: HIST(), settings: settings() }, records()],
+    ['14-detail', { settings: settings() }, async p => { await tab('courses')(p); await p.tap('button[data-course="italian"]'); }],
+  ],
   1: ['sage', 'walnut', 'slate'].flatMap((theme, i) => [
     ['rook', 'a1', []],
     ['knight', 'b1', []],
@@ -236,6 +253,25 @@ for (const large of [false, true]) {
     }
     await ctx.close();
     console.log(file);
+  }
+}
+if (rank === 'match' && (!only || only === 'motion')) {
+  const size = { width: 393, height: 852 };
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const ctx = await browser.newContext({ viewport: size, isMobile: true, hasTouch: true, reducedMotion,
+      serviceWorkers: 'block', recordVideo: { dir: out, size } });
+    const p = await ctx.newPage();
+    await p.goto(`${base}?debugsafe=59,34`);
+    for (const sel of ['#tab-duo', '#play', '.sq[aria-label^="e2"]', '.sq[aria-label^="e4"]',
+      '#btn-options', '#opt-home']) {
+      await wait(p, 850);
+      await p.tap(sel);
+    }
+    await wait(p, 900);
+    const video = p.video();
+    await ctx.close();
+    await video.saveAs(`${out}/turn-${reducedMotion}.webm`);
+    await video.delete();
   }
 }
 await browser.close();

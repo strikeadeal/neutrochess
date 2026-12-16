@@ -1828,13 +1828,16 @@ const levelText = (o) => (STORY_CAST.includes(o) ? `${o.level[0].toUpperCase()}$
 function renderOpponent() {
   if (!game) return;
   const chip = $('opp-rating');
+  $('match-mode').textContent = duo() ? 'Two players' : puzzled() ? 'Puzzles' : coursed() ? 'Courses' : story() ? 'Story' : 'Computer';
+  const seat = duo() ? bottomSide() : playerSide();
+  $('me-king').className = `seat-king p-${'wb'[seat]}k`;
+  $('me-king').setAttribute('aria-label', COLOUR[seat]);
   if (duo()) { // the top panel is the player at the top, the bottom panel the player at the bottom
     const bot = bottomSide(), top = bot ^ 1;
     $('opp-avatar').innerHTML = `<span class="seat-king p-${'wb'[top]}k"></span>`;
     $('opp-name').textContent = nameOf(top);
     chip.textContent = COLOUR[top]; chip.hidden = nameOf(top) === COLOUR[top];
     $('me-name').textContent = nameOf(bot);
-    $('me-dot').className = 'side-dot ' + 'wb'[bot];
     $('opp-panel').setAttribute('aria-label', `${nameOf(top)}, ${COLOUR[top].toLowerCase()}`);
     $('me-panel').setAttribute('aria-label', `${nameOf(bot)}, ${COLOUR[bot].toLowerCase()}`);
   } else if (puzzled()) { // the top panel is the puzzle (the defending side's king); the bottom one is you
@@ -1843,7 +1846,6 @@ function renderOpponent() {
     $('opp-name').textContent = P.daily ? 'Puzzle of the day' : 'Puzzle';
     chip.textContent = `Rated ${P.rating}`; chip.hidden = false;
     $('me-name').textContent = 'You';
-    $('me-dot').className = 'side-dot ' + game.color;
     $('opp-panel').setAttribute('aria-label', `Puzzle, rated ${P.rating}`);
     $('me-panel').setAttribute('aria-label', 'You');
   } else if (coursed()) { // the top panel is the course (the other side's king), with Learn or Drill
@@ -1852,7 +1854,6 @@ function renderOpponent() {
     $('opp-name').textContent = c.name;
     chip.textContent = kind; chip.hidden = false;
     $('me-name').textContent = inPrinciple() ? 'You · ' + kind : 'You';
-    $('me-dot').className = 'side-dot ' + game.color;
     $('opp-panel').setAttribute('aria-label', `${c.name}, ${kind.toLowerCase()}`);
     $('me-panel').setAttribute('aria-label', 'You');
   } else {
@@ -1861,7 +1862,6 @@ function renderOpponent() {
     $('opp-name').textContent = o.name;
     chip.textContent = story() ? `${rungOf(o.id)} · ${o.rating}` : levelText(o); chip.hidden = false;
     $('me-name').textContent = 'You';
-    $('me-dot').className = 'side-dot ' + game.color;
     $('opp-panel').setAttribute('aria-label', 'Opponent');
     $('me-panel').setAttribute('aria-label', 'You');
   }
@@ -1912,9 +1912,11 @@ function renderStatus() {
   else if (pos.side === playerSide()) { const chk = pos.inCheck(); text = chk ? 'Check! Your move' : 'Your move'; alert = chk; }
   st.textContent = text;
   st.classList.toggle('alert', alert);
-  const turnTop = duo() && !game.result && pos.side !== bottomSide(); // whose move it is, on the panels too
-  $('opp-panel').classList.toggle('to-move', turnTop);
-  $('me-panel').classList.toggle('to-move', duo() && !game.result && !turnTop);
+  // Solo panels swap places on flip. Two-player panels stay put and change owners.
+  const live = !game.result && viewPly === null;
+  const theirTurn = pos.side !== (duo() ? bottomSide() : playerSide());
+  $('opp-panel').classList.toggle('to-move', live && theirTurn);
+  $('me-panel').classList.toggle('to-move', live && !theirTurn);
   $('return-live').hidden = viewPly === null;
   $('show-result').hidden = !game.result || viewPly !== null || lesson(); // §27: the result card, a tap away from the final board
   st.hidden = viewPly !== null;
