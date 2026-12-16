@@ -1,11 +1,16 @@
 /* NeutroChess. Original design. */
 :root {
-  --bg: #1f1e1b;
-  --bg-elev: #2a2925;
-  --bg-elev2: #3b3933;
+  --bg: var(--floor);
+  --bg-elev: #192738;
+  --bg-elev2: #2b3c51;
   --ivory: #e5dfce;
-  --surface: #2b2a26;
-  --rim: #1b1a17;
+  --surface: #1c2a3c;
+  --rim: #0c141f;
+  --solo-colour: #ff9279;
+  --duo-colour: #c5a5ff;
+  --story-colour: #6cdaa2;
+  --puzzle-colour: #ffd15a;
+  --course-colour: #76c5ff;
   --success: #7fdc8f;
   --portrait: 0 0 0 2px var(--rim), 0 0 0 3px rgba(255, 255, 255, 0.12);
   --selection: inset 0 0 0 1.5px var(--accent);
@@ -19,7 +24,7 @@
   --piece-fade: 120ms;
   --think: 1100ms;
   --busy: 900ms;
-  --floor: #191916;
+  --floor: #101925;
   --selected: #433929;
   --edge: inset 0 0 0 1px var(--hair);
   --radius: 14px;
@@ -30,7 +35,7 @@
   --title: min(1.75em, 40px);
   --label: 700 var(--caption)/1.3 system-ui, sans-serif;
   --serif: "New York", "Georgia", "Liberation Serif", ui-serif, serif;
-  --bar: #262521;
+  --bar: #111d2c;
   --hair: rgba(255, 249, 228, 0.11);
   --text: #f3f1ea;
   --focus: var(--text); /* Keep the root ivory even where labels take a warmer colour. */
@@ -118,19 +123,43 @@ svg { display: block; }
 
 .player { display: flex; align-items: center; gap: 10px; padding: 0 12px; flex: none; min-width: 0; }
 .player.opp { height: var(--opp-h); }
+#match-mode {
+  color: var(--solo-colour); font-size: 11px; line-height: 1.2; font-weight: 750;
+  text-transform: uppercase; letter-spacing: .09em;
+}
+.duo #match-mode { color: var(--duo-colour); }
+.story #match-mode { color: var(--story-colour); }
+/* The puzzle name already identifies the mode. */
+.pz #match-mode { display: none; }
+.pz #opp-name { color: var(--puzzle-colour); }
+.course #match-mode { color: var(--course-colour); }
+@media (max-height: 700px) {
+  #match-mode { position: absolute; clip-path: inset(50%); }
+}
 .player.me { height: var(--me-h); }
-.player.me .who { flex-direction: row; align-items: center; gap: var(--space); }
+.player.me .who { flex-direction: row; align-items: center; gap: var(--gap); }
 .booting *, .booting *::before, .booting *::after { transition: none !important; }
 .avatar { display: block; width: var(--av); height: var(--av); border-radius: 50%; flex: none; overflow: hidden; background: var(--bg-elev2); }
 .avatar svg { width: 100%; height: 100%; }
 .who { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.player.opp .who { flex: none; }
-.player.opp .captures:empty { display: none; }
+.player.opp .who { flex: none; max-width: 76%; }
+.player .captures:empty { display: none; }
 .name-row { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
 .name { font-weight: 650; font-size: 16px; letter-spacing: -0.01em; }
 .chip { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--bg-elev2); color: var(--text-dim); }
-.side-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #8c877c; }
-.side-dot.w { background: #f4f1e8; } .side-dot.b { background: #2b2926; }
+.player.me .seat-king { width: min(36px, var(--me-h)); height: min(36px, var(--me-h)); border-radius: 50%; flex: none; }
+.player.me .name-row { flex: none; max-width: 100%; }
+@media (min-height: 780px) {
+  .player.me .who { flex-direction: column; align-items: stretch; gap: 2px; }
+}
+.player.opp .name-row { align-items: baseline; }
+.player .chip { flex: none; }
+.player { background: #152130; }
+.player.opp { box-shadow: inset 0 -1px var(--hair); }
+.player.me { box-shadow: inset 0 1px var(--hair); }
+.player.to-move { background: var(--surface); box-shadow: inset 3px 0 var(--accent); }
+.player.to-move .status { color: var(--text); }
+.player.to-move .status.alert { color: var(--accent); }
 .captures { display: flex; align-items: center; height: 18px; min-width: 0; overflow: hidden; padding-right: var(--gap); } /* room for the last icon's negative margin */
 .player.me .who { flex: 1 1 auto; overflow: hidden; }
 /* B5: the panel beside each army belongs to that side. A flipped board puts yours on top, the opponent's below. */
@@ -242,7 +271,7 @@ svg { display: block; }
 .name-row .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* Whose move it is: the panel of the player to move (on a fixed board that can be the top one) */
 .player.to-move .name { color: var(--accent); }
-.player.opp.to-move .name::after { content: ""; display: inline-block; width: 8px; height: 8px; margin: 0 0 2px 7px; border-radius: 50%; background: var(--accent); }
+
 .btn-pair .wrap { height: auto; min-height: 52px; padding: 6px 10px; line-height: 1.2; overflow-wrap: anywhere; }
 
 /* ---------- Buttons ---------- */
@@ -471,7 +500,7 @@ svg { display: block; }
 #info-body li::marker { color: var(--accent); font-weight: 700; }
 
 /* ---------- Home, Records and Settings (DECISIONS §23) ---------- */
-/* The same room as the game: warm charcoal, quiet surfaces, brass for the one action that starts something and for
+/* The same room as the game: navy, quiet surfaces, brass for the one action that starts something and for
    what's chosen, ivory for focus. Display type is the system serif (New York on iPhone), like a chess book's diagrams.
    Everything is in em, from the screen's size (Dynamic Type, capped so the largest sizes still lay out). */
 .screen, .sheet { font-size: min(1rem, 30px); }
@@ -506,7 +535,7 @@ svg { display: block; }
 /* Open tables. The first move and the saved activities share one grid with
    suggestions. Keep their named regions and DOM order through reflow. */
 #home {
-  --floor: #101925; --bar: #111d2c; --bg: #152130; --surface: #1c2a3c; --rim: #0c141f;
+  --bg: #152130;
   --text: #fff4da; --text-dim: #d3d0c6; --brass: #ffd48c; --accent: var(--brass);
   --hair: #d8e6ff26; --edge: inset 0 0 0 1px var(--hair);
   color: var(--text);
@@ -520,11 +549,11 @@ svg { display: block; }
 .tables > :is(#home-feature,section) { display: contents; }
 /* One palette for a mode's tables, set-up, shared actions and tab.
    Keep the board, sheets and completion marks independent of these colours. */
-#home [data-mode="solo"]   { --accent: #ff9279; --shade: #512619; --scene: url(table-game.webp); }
-#home [data-mode="duo"]    { --accent: #c5a5ff; --shade: #382552; --scene: url(table-game.webp); }
-#home [data-mode="story"]  { --accent: #6cdaa2; --shade: #183d30; --scene: url(table-story.webp); }
-#home [data-mode="puzzle"] { --accent: #ffd15a; --shade: #493115; --scene: url(table-puzzle.webp); }
-#home [data-mode="course"] { --accent: #76c5ff; --shade: #192e47; --scene: url(table-course.webp); }
+#home [data-mode="solo"]   { --accent: var(--solo-colour); --shade: #512619; --scene: url(table-game.webp); }
+#home [data-mode="duo"]    { --accent: var(--duo-colour); --shade: #382552; --scene: url(table-game.webp); }
+#home [data-mode="story"]  { --accent: var(--story-colour); --shade: #183d30; --scene: url(table-story.webp); }
+#home [data-mode="puzzle"] { --accent: var(--puzzle-colour); --shade: #493115; --scene: url(table-puzzle.webp); }
+#home [data-mode="course"] { --accent: var(--course-colour); --shade: #192e47; --scene: url(table-course.webp); }
 #home [data-mode] {
   --selection: inset 0 0 0 1.5px var(--accent);
   --edge-colour: color-mix(in srgb, var(--accent) 74%, var(--shade));
@@ -797,7 +826,7 @@ details.note p { margin: 0 0 4px; }
 /* The start button: always in reach, and it names what it starts. The fade above it shows the page goes on. */
 #home .screen-scroll, #story .screen-scroll { padding-bottom: 40px; }
 #home .screen-scroll { overflow-anchor: none; } /* Home keeps its place itself (refreshResume), as Safari, which has no scroll anchoring, needs */
-.home-foot { position: relative; margin-top: calc(-1 * var(--fade)); padding: var(--fade) 16px calc(12px + var(--safe-b)); pointer-events: none; background: linear-gradient(180deg, rgba(25, 25, 22, 0), rgba(25, 25, 22, 0.85) calc(var(--fade) * 0.6), var(--floor) var(--fade)); }
+.home-foot { position: relative; margin-top: calc(-1 * var(--fade)); padding: var(--fade) 16px calc(12px + var(--safe-b)); pointer-events: none; background: linear-gradient(180deg, rgba(16, 25, 37, 0), rgba(16, 25, 37, 0.85) calc(var(--fade) * 0.6), var(--floor) var(--fade)); }
 #home .home-foot { padding-bottom: 10px; } /* the bar under it takes the home indicator's inset */
 .screen.open .home-foot .primary { pointer-events: auto; } /* only while its screen is open: not while it slides away over the game */
 .home-foot .primary, .screen .primary { height: auto; min-height: 52px; padding: var(--gap) 16px; line-height: 1.2; font-size: var(--body); }

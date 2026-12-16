@@ -592,3 +592,41 @@ for (const theme of ['sage', 'walnut', 'slate']) {
     expect(await contrast('a5', '.cr')).toBeGreaterThanOrEqual(4.5);
   });
 }
+
+test('match keeps the club surround, seats and turn through a flip and review', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await seed(page, savedGame({ moves: ['e2e4', 'e7e5'] }), SET());
+  await page.goto('./?debugsafe=59,34');
+  await waitState(page, 'player');
+  const board = page.locator('#board'), me = page.locator('#me-panel');
+  const rect = await board.boundingBox();
+  expect(rect.width).toBe(393);
+  const floor = await page.locator('#home').evaluate(el => getComputedStyle(el).backgroundColor);
+  await expect(page.locator('#app')).toHaveCSS('background-color', floor);
+  await expect(page.locator('#match-mode')).toHaveText('Computer');
+  await expect(me).toHaveClass(/to-move/);
+  await page.tap('#btn-options');
+  await page.tap('#opt-flip');
+  await expect(me).toHaveClass(/to-move/);
+  expect((await me.boundingBox()).y).toBeLessThan((await board.boundingBox()).y);
+  await page.tap('#prev-move');
+  await expect(page.locator('.player.to-move')).toHaveCount(0);
+  await page.tap('#return-live');
+  await expect(me).toHaveClass(/to-move/);
+  await page.tap('#btn-options');
+  await page.tap('#opt-flip');
+  expect(await board.boundingBox()).toEqual(rect);
+});
+
+test('fixed two-player seats distinguish both turns without moving the board', async ({ page }) => {
+  await seed(page, duoGame(), SET({ turn: false }));
+  await page.goto('./?debugsafe=59,34');
+  await expect(page.locator('#match-mode')).toHaveText('Two players');
+  const board = page.locator('#board');
+  const rect = await board.boundingBox();
+  await expect(page.locator('#me-panel')).toHaveClass(/to-move/);
+  await move(page, 'e2', 'e4');
+  await expect(page.locator('#opp-panel')).toHaveClass(/to-move/);
+  await expect(page.locator('#me-panel')).not.toHaveClass(/to-move/);
+  expect(await board.boundingBox()).toEqual(rect);
+});

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f1e1b">
+<meta name="theme-color" content="#101925">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -26,6 +26,7 @@
       <section class="player opp" id="opp-panel" aria-label="Opponent">
         <div class="avatar" id="opp-avatar"></div>
         <div class="who">
+          <span id="match-mode"></span>
           <div class="name-row"><span class="name" id="opp-name">Opponent</span><span class="chip" id="opp-rating"></span></div>
           <div class="captures" id="opp-captures" aria-hidden="true"></div>
         </div>
@@ -55,8 +56,9 @@
       </div>
 
       <section class="player me" id="me-panel" aria-label="You">
+        <span id="me-king" role="img"></span>
         <div class="who">
-          <div class="name-row"><span class="side-dot" id="me-dot"></span><span class="name" id="me-name">You</span></div>
+          <div class="name-row"><span class="name" id="me-name">You</span></div>
           <div class="captures" id="me-captures" aria-hidden="true"></div>
         </div>
         <div class="status" id="status" role="status"></div>
