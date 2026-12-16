@@ -2,6 +2,29 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Square contrast, 16 December 2026 (design review rank 1, [#83](https://github.com/strikeadeal/neutrochess/pull/83))
+
+**Browser checks.** Main f170f92 reproduced the faint a1 file and knight targets. [Before and after](review/2026-12-design/fixes/1/) cover a1, b1, Qh5 attacking f7 and h8 from Black’s side after 1.h4, on all three boards. WebKit at 393×852 with 59/34 insets, scale 2 and 17 and 28 px roots. The edge labels sit 1 px further out. The dark ink remains visible on amber, the dots have pale rims and the occupied corners have two bands.
+
+Estimated contrast to one, rounded sRGB blends and WCAG luminance as in REVIEW.md. The ink on its solid backing measures 17.87. Values exclude antialiasing and the display.
+
+| Dark square | Last move, before → after | Selected, before → after | Dot core against square, before → after |
+|---|---|---|---|
+| Sage | 2.92 → 6.37 | 2.30 → 8.07 | 1.74 → 3.62 |
+| Walnut | 2.76 → 6.74 | 2.21 → 8.40 | 1.77 → 3.90 |
+| Slate | 2.87 → 6.47 | 2.29 → 8.11 | 1.77 → 3.78 |
+
+**Performance.** WebKit 26.6, `taskset -c 0,1 node tools/polish-perf.mjs`, a proxy, not A16 or ProMotion. Sequential runs after captures finished. Median / p95 / max ms on main → fix for 53 taps 2/14/35 → 3/22/24, slide intervals 16/38/257 → 16/38/159, move intervals 16/20/123 → 16/21/42. The higher tap p95 deserves checking on the phone. One pair of runs cannot establish cause. No input code changed.
+
+**Automated checks.** All 161 unit tests passed. Three new square contrast cases in `design-review.spec.js` failed at selected a1 on main in Chromium and WebKit. All six passed on the fix without retries, including the last move, knight dot, capture edge and a Plan mark over a5. [PR checks](https://github.com/strikeadeal/neutrochess/pull/83/checks) cover the full suites of 267 cases per browser including the usual WebKit offline exclusions. No threshold or retry policy changed. No saved data changes.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Select a1, then b1 on Sage, Walnut and Slate in daylight. Read both corner labels and both knight targets. Flip and check the files beside the rook bases.
+- [ ] Play 1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6. Select the queen and compare f7 with empty targets. Turn Show legal moves off and confirm both disappear.
+- [ ] Check a marked edge square, a checked king, a hint and a drag at large Dynamic Type. Verify VoiceOver square names and double-tap moves.
+- [ ] Accept the update, resume offline and try fast taps and a two-player handover. Check for a delayed first response or a board shift.
+
 ## An "i" page for each opening course, 16 December 2026 ([#81](https://github.com/strikeadeal/neutrochess/pull/81))
 
 **Browser checks.** [Each opening's course screen, its page and the page's end](review/course-info/) compare main `8b66733` with this change in WebKit at 393×852, scale 2, simulated 59/34 px safe areas, default and 28 px root text, with Middlegame Principles' screen, which has no "i". Main's course screens have no "i" and are otherwise the same. All three cases of the new `course-info.spec.js` failed on main in Chromium: the "i" named "About the Italian Game" wasn't found, and clicking it timed out. They pass here in Chromium and WebKit: each of the six pages opens by that name, with focus on its title, four `h3`s in order and three numbered principles. Close and Escape return focus to the "i", and a tap on the scrim also closes it, each with the course at the same scroll position. Over a Caro-Kann drill at move 5 the Continue label, the drill and every storage key stay the same. At 28 px with reduced motion every page opens without a transition, nothing is clipped at its top or end, and Close ends at or above 818 px, clear of the home indicator. The first captures split "3…Nf6" after its ellipsis and "h-pawn" at its hyphen at large text. Both now stay on one line. The Courses dead-button check in `responsive.spec.js` now taps the "i" and Close. In throttled Chromium they answered in 20 and 10 ms, worst input delay 7.6 ms, and the course took the next tap at once.

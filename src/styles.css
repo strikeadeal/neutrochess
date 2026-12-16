@@ -51,7 +51,8 @@
   --coord-on-dark: #ffffff;
   --hl: rgba(255, 196, 54, 0.46);
   --hl-sel: rgba(255, 196, 54, 0.66);
-  --dot: rgba(14, 25, 16, 0.42);
+  --square-ink: #101410;
+  --square-paper: #fffaf0;
   --sheet-time: 240ms;
   --screen-time: 260ms;
   --fade-time: 200ms;
@@ -70,8 +71,8 @@
   --chrome: calc(var(--fb-room) + var(--note-room) + var(--opp-h) + var(--moves-h) + var(--me-h) + 12px);
   color-scheme: dark;
 }
-:root[data-theme="walnut"] { --light: var(--walnut-light); --dark: var(--walnut-dark); --coord-on-light: #7f5539; --coord-on-dark: #ffffff; --dot: rgba(40, 20, 8, 0.42); }
-:root[data-theme="slate"] { --light: var(--slate-light); --dark: var(--slate-dark); --coord-on-light: #4d6582; --coord-on-dark: #ffffff; --dot: rgba(14, 24, 40, 0.42); }
+:root[data-theme="walnut"] { --light: var(--walnut-light); --dark: var(--walnut-dark); --coord-on-light: #7f5539; --coord-on-dark: #ffffff; }
+:root[data-theme="slate"] { --light: var(--slate-light); --dark: var(--slate-dark); --coord-on-light: #4d6582; --coord-on-dark: #ffffff; }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 /* iOS 26 installed apps (translucent status bar) can report a viewport one status bar short, and only paint
@@ -372,12 +373,18 @@ svg { display: block; }
 .sq.sel::before { inset: 0; background: var(--hl-sel); }
 .sq.check::before { inset: 0; background: radial-gradient(circle, rgba(255, 70, 50, 0.95) 0%, rgba(235, 45, 30, 0.6) 38%, rgba(220, 20, 10, 0) 72%); }
 .sq.hint::before { inset: 0; background: rgba(120, 190, 255, 0.45); }
-.sq.tgt::after { left: 50%; top: 50%; width: 30%; height: 30%; margin: -15% 0 0 -15%; border-radius: 50%; background: var(--dot); }
-.sq.tgt.occ::after { inset: 0; width: auto; height: auto; margin: 0; border-radius: 0; background: radial-gradient(circle, transparent 0 63%, var(--dot) 64%); }
+.sq.tgt::after { left: 50%; top: 50%; width: 26%; height: 26%; margin: -13% 0 0 -13%; border-radius: 50%; background: var(--square-ink); box-shadow: 0 0 0 1.5px var(--square-paper); }
+.sq.tgt.occ::after { inset: 0; width: auto; height: auto; margin: 0; border-radius: 0; box-shadow: none; background: radial-gradient(circle, transparent 0 61%, var(--square-paper) 63% 67%, var(--square-ink) 69%); }
 .sq.hover::after, .sq.pfrom::after { inset: 0; width: auto; height: auto; margin: 0; border-radius: 0; background: none; box-shadow: inset 0 0 0 max(3px, calc(var(--board) * 0.009)) rgba(255, 255, 255, 0.75); }
 .sq .cr, .sq .cf { position: absolute; font-size: max(9px, calc(var(--board) * 0.029)); font-weight: 700; line-height: 1; color: var(--coord-on-light); pointer-events: none; }
-.sq .cr { left: 3px; top: 3px; }
-.sq .cf { right: 3px; bottom: 2px; }
+/* Keep the corner clear of the base of the rook. Amber needs dark ink on either square.
+   Variable overlays and capture corners get a solid ground above the target paint. */
+.sq .cr { left: 2px; top: 2px; }
+.sq .cf { right: 2px; bottom: 1px; }
+.sq:is(.last, .sel) :is(.cr, .cf) { color: var(--square-ink); }
+.sq:is(.check, .hint, .mark, .pz-ok, .pz-no, .tgt.occ, .hover, .pfrom, :focus-visible) :is(.cr, .cf) {
+  z-index: 1; color: var(--square-ink); background: var(--square-paper); border-radius: 2px;
+}
 .pieces { pointer-events: none; }
 .pc { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; background-size: 100% 100%; }
 .pc.anim { transition: transform var(--move-ms) cubic-bezier(0.25, 0.8, 0.35, 1); }
