@@ -96,6 +96,16 @@ const INFO = [...COURSES.filter((c) => c.kind === 'opening').flatMap((c, i) => [
 ]), ['19-plans-course', { settings: settings() }, courseScreen('plans')]];
 const open = async () => {};
 const RANKS = {
+  1: ['sage', 'walnut', 'slate'].flatMap((theme, i) => [
+    ['rook', 'a1', []],
+    ['knight', 'b1', []],
+    ['capture', 'h5', ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6']],
+    ['flipped', 'h8', ['h2h4'], true],
+  ].map(([name, square, moves, flip = false], j) => [
+    `${String(4 * i + j + 1).padStart(2, '0')}-${theme}-${name}`,
+    { game: duo({ moves }), settings: settings({ theme, turn: false, flip }) },
+    p => p.tap(`.sq[aria-label^="${square}"]`),
+  ])),
   info: INFO,
   15: [
     ['69-seats', {}, tab('duo')],

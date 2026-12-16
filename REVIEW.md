@@ -156,3 +156,4 @@ In src/app.js use existing attempt, help, completion and delta data. Before a re
 
 | Rank | Status | PR | Change and save impact |
 |---|---|---|---|
+| 1 | Fixed | [#83](https://github.com/strikeadeal/neutrochess/pull/83) | Dark ink on amber and two-tone legal targets across all three boards. No saved data changes. |

@@ -553,3 +553,42 @@ test('Two players: seats pair or stack and passing the phone comes first', async
   await b.fill('Maya');
   await expect(page.locator('#play-sub')).toHaveText('Maya moves first as White');
 });
+
+// 16 December, rank 1. Composite the actual square paints, including a translucent target on main.
+for (const theme of ['sage', 'walnut', 'slate']) {
+  test(`square contrast on ${theme} through selection, last move and capture`, async ({ page }) => {
+    await seed(page, duoGame({ moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'a7a5'] }), SET({ theme, turn: false }));
+    await page.goto('./?debugsafe=59,34');
+    const square = name => page.locator(`.sq[aria-label^="${name}"]`);
+    const contrast = (name, label) => square(name).evaluate((el, selector) => {
+      const rgb = s => s.match(/[\d.]+/g).map(Number);
+      const over = (bg, [r, g, b, a = 1]) => [r, g, b].map((v, i) => v * a + bg[i] * (1 - a));
+      const luminance = c => c.reduce((sum, v, i) => {
+        const s = v / 255;
+        return sum + [0.2126, 0.7152, 0.0722][i] * (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4);
+      }, 0);
+      const base = over(rgb(getComputedStyle(el).backgroundColor), rgb(getComputedStyle(el, '::before').backgroundColor));
+      const paint = selector ? getComputedStyle(el.querySelector(selector)) : getComputedStyle(el, '::after');
+      const surface = over(base, rgb(paint.backgroundColor));
+      const a = luminance(selector ? rgb(paint.color) : surface), b = luminance(selector ? surface : base);
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    }, label);
+    await square('a1').tap();
+    await expect(square('a1')).toHaveClass(/sel/);
+    expect(await contrast('a1', '.cf')).toBeGreaterThanOrEqual(4.5);
+    expect(await contrast('a5', '.cr')).toBeGreaterThanOrEqual(4.5);
+    await square('b1').tap();
+    await expect(square('c3')).toHaveClass(/tgt/);
+    expect(await contrast('c3')).toBeGreaterThanOrEqual(3);
+    await square('h5').tap();
+    await expect(square('f7')).toHaveClass(/tgt.*occ/);
+    const dot = await square('g5').evaluate(el => getComputedStyle(el, '::after').backgroundColor);
+    const ring = await square('f7').evaluate(el => getComputedStyle(el, '::after').backgroundImage);
+    expect(ring).toContain(dot); // the same solid edge surrounds an occupied target
+    await page.tap('#btn-plan');
+    await square('a5').tap();
+    await expect(square('a5')).toHaveClass(/mark/);
+    await expect(square('a5').locator('.cr')).toHaveCSS('background-color', 'rgb(255, 250, 240)');
+    expect(await contrast('a5', '.cr')).toBeGreaterThanOrEqual(4.5);
+  });
+}
