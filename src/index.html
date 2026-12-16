@@ -235,9 +235,9 @@
     <div class="screen-scroll" id="settings-body"></div>
   </section>
 
-  <!-- A course (DECISIONS §32): its lines; the start button names what it starts. The list of courses is Home's Courses tab (§34). -->
+  <!-- A course (DECISIONS §32): its lines; the start button names what it starts; an opening's "i" opens #sheet-info. The list of courses is Home's Courses tab (§34). -->
   <section id="courses" class="screen sub" role="dialog" aria-modal="true" aria-labelledby="courses-title">
-    <header class="sub-head"><button class="back" data-back><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Home</span></button><h2 id="courses-title" tabindex="-1">Courses</h2></header>
+    <header class="sub-head"><button class="back" data-back><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Home</span></button><h2 id="courses-title" tabindex="-1">Courses</h2><button class="tool" id="course-info" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.2"/></svg></button></header>
     <div class="screen-scroll" id="courses-body"></div>
     <div class="home-foot">
       <button class="primary" id="courses-play"><span id="courses-play-label">Start</span><small id="courses-play-sub"></small></button>
@@ -367,6 +367,13 @@
       <p class="dim">Version <span id="about-version"></span></p>
     </div>
     <button class="secondary close" data-close>Close</button>
+  </section>
+
+  <!-- An opening's "i" page (DECISIONS → Courses): over its course screen, which stays where it was -->
+  <section class="sheet" id="sheet-info" role="dialog" aria-modal="true" aria-label="About the opening">
+    <h2 id="info-title" tabindex="-1" data-first></h2>
+    <div id="info-body"></div>
+    <button class="secondary close" id="info-close" data-close>Close</button>
   </section>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

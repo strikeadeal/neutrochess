@@ -353,6 +353,10 @@ test('buttons work immediately after every Courses screen change', async ({ page
   await expect(page.locator('#courses')).toHaveClass(/open/, { timeout: 3000 });
   await expect(page.locator('#courses-title')).toHaveText('Italian Game', { timeout: 3000 });
   await hitTest(page, '#courses');
+  await open('course-info', 'sheet-info'); // the opening's "i" page, over the course
+  await hitTest(page, '#sheet-info');
+  await open('info-close', 'sheet-info', false); // and back, with the course answering at once
+  await hitTest(page, '#courses');
   await page.click('#courses [data-back]', { timeout: 5000 }); // Home, on the Courses module
   await expect(page.locator('#courses')).not.toHaveClass(/open/, { timeout: 3000 });
   await hitTest(page, '#home');

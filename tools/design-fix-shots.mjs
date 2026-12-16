@@ -82,8 +82,21 @@ const noEngine = async (p) => p.route('**/stockfish/**', (r) => r.abort()); // t
 
 // [file, what is saved, how to get there, before the page loads]
 // --rank=home --out=review/open-tables/{before,after} against each build.
+// --rank=info --out=review/course-info/after: each opening's course screen with its "i", its page, and the page's end;
+// Middlegame Principles' screen, which has none. The build before it has no "i": --only=course for its screens.
+const courseScreen = (id) => async (p) => { await tab('courses')(p); await p.click(`button[data-course="${id}"]`); await wait(p, 600); };
+const infoPage = (id, end) => async (p) => {
+  await courseScreen(id)(p); await p.click('#course-info'); await wait(p, 500);
+  if (end) { await p.locator('#info-body').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await wait(p, 300); }
+};
+const INFO = [...COURSES.filter((c) => c.kind === 'opening').flatMap((c, i) => [
+  [`${String(3 * i + 1).padStart(2, '0')}-${c.id}-course`, { settings: settings() }, courseScreen(c.id)],
+  [`${String(3 * i + 2).padStart(2, '0')}-${c.id}-page`, { settings: settings() }, infoPage(c.id)],
+  [`${String(3 * i + 3).padStart(2, '0')}-${c.id}-page-end`, { settings: settings() }, infoPage(c.id, true)],
+]), ['19-plans-course', { settings: settings() }, courseScreen('plans')]];
 const open = async () => {};
 const RANKS = {
+  info: INFO,
   15: [
     ['69-seats', {}, tab('duo')],
     ['69-seats-end', {}, tab('duo', true)],

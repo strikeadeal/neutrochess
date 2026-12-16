@@ -2,6 +2,40 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## An "i" page for each opening course, 16 December 2026 ([#81](https://github.com/strikeadeal/neutrochess/pull/81))
+
+**Browser checks.** [Each opening's course screen, its page and the page's end](review/course-info/) compare main `8b66733` with this change in WebKit at 393×852, scale 2, simulated 59/34 px safe areas, default and 28 px root text, with Middlegame Principles' screen, which has no "i". Main's course screens have no "i" and are otherwise the same. All three cases of the new `course-info.spec.js` failed on main in Chromium: the "i" named "About the Italian Game" wasn't found, and clicking it timed out. They pass here in Chromium and WebKit: each of the six pages opens by that name, with focus on its title, four `h3`s in order and three numbered principles. Close and Escape return focus to the "i", and a tap on the scrim also closes it, each with the course at the same scroll position. Over a Caro-Kann drill at move 5 the Continue label, the drill and every storage key stay the same. At 28 px with reduced motion every page opens without a transition, nothing is clipped at its top or end, and Close ends at or above 818 px, clear of the home indicator. The first captures split "3…Nf6" after its ellipsis and "h-pawn" at its hyphen at large text. Both now stay on one line. The Courses dead-button check in `responsive.spec.js` now taps the "i" and Close. In throttled Chromium they answered in 20 and 10 ms, worst input delay 7.6 ms, and the course took the next tap at once.
+
+**Content checks.** The new unit test in `test/courses.test.mjs` passes. It checks the four parts, exactly three principles, two or three themes and at most 350 words (252–320 here). It checks that every move written in notation is played by that course's lines, by the right side and, if numbered, at that move. Its control fails on five moves the lines don't play. Bare squares and pawn moves ("f7", "c3 and d4") aren't machine-checked. A scratch script played the lines with the rules core and checked 78 position claims, all of which hold (pins, guarded and attacked squares, isolated and doubled pawns, open files, material). Two plans past a line's end were checked with Stockfish at the course test's settings. After the Sämisch line White's best is 9.e4 and …Ba6 is Good. After the 4.Qc2 line White's best is 9.Bf4 and …Ba6 is Excellent. Re-reading every claim against the lines found four overstatements before the PR, all rewritten: two Italian claims about "the 4.d3 lines" held for one line, the Caro-Kann's "…c5" can't apply to the Exchange, and two Nimzo-Indian claims said "doubles" where the 4.Qc2 line doesn't. The PR lists every claim and its check.
+
+**Automated checks.** All 161 unit tests passed. The full local Chromium run passed 264 of 264. The full local WebKit run (`CI=1`, one retry allowed) passed 261, none flaky, and skipped the 3 offline-reload cases Playwright WebKit can't emulate. Its Courses dead-button check answered the "i" in 10 ms and Close in 5 ms. No threshold, retry or existing expectation changed. No saved data changes.
+
+**Timing.** Linux WebKit on two CPUs (`taskset -c 0,1`, `tools/polish-perf.mjs`, a proxy, not A16 or ProMotion). Milliseconds, median / p95 / maximum, two runs each. The course series (new) taps each opening's row and Back, and the "i" and Close where the build has them. Its frames for the "i" and Close are counted apart, so course frames compare like with like.
+
+| Measurement | Main | "i" page |
+|---|---:|---:|
+| 53 taps | 2 / 12 / 12 · 2 / 11 / 14 | 2 / 13 / 14 · 2 / 11 / 15 |
+| Slide frame intervals | 16 / 24 / 78 · 16 / 23 / 69 | 16 / 25 / 81 · 16 / 22 / 76 |
+| Move frame intervals | 16 / 17 / 24 · 16 / 17 / 25 | 16 / 17 / 21 · 16 / 17 / 22 |
+| Course taps (24 on main, 48 here) | 7 / 8 / 9 · 7 / 7 / 8 | 6 / 8 / 9 · 6 / 8 / 10 |
+| Course row and Back frame intervals | 16 / 67 / 89 · 16 / 61 / 83 | 16 / 67 / 87 · 16 / 61 / 82 |
+| "i" and Close frame intervals | none | 16 / 22 / 28 · 16 / 23 / 28 |
+
+Opening a course screen has a p95 of 61–67 ms on both builds. The sheet's own frames stay near 16 ms.
+
+**On the installed iPhone 14 Pro.** Not tested on the phone: touch, VoiceOver, Dynamic Type, Reduce Motion, offline and the update below.
+
+- [ ] Open the updated app, then Courses → Italian Game. Check the "i" sits quietly at the right of the Back row, and a tap near its edge still opens the page.
+- [ ] Scroll the Nimzo-Indian's screen halfway, open the "i", scroll to Middlegame themes and tap Close. Check the course is where you left it and a line answers the next tap at once.
+- [ ] Leave a Caro-Kann drill partway, go Home and open the course. Open and close the page, then Continue. Check the drill resumes at the same move.
+- [ ] With VoiceOver, swipe from Back: hear the title, then "About the Caro-Kann Defence, button". Open it: hear the title, the four headings, and the principles as a list of 3. Close returns to the "i".
+- [ ] With large Dynamic Type, open each page and scroll to the end. Check nothing is cut off, no move splits after its ellipsis, and Close clears the home indicator.
+- [ ] With Reduce Motion on, open and close a page. Check there is no slide.
+- [ ] After an online launch, reopen in aeroplane mode and open each page. Check the text is all there.
+- [ ] Open Middlegame Principles. Check it has no "i".
+
+Not tested: whether the pages are clear to a beginner-to-club player, and the reading time ("a couple of minutes" is an estimate at about 200 words a minute). VoiceOver itself wasn't run; Playwright checked the accessible names, headings and list roles.
+
 ## A colour for each mode, 15 December 2026 ([#80](https://github.com/strikeadeal/neutrochess/pull/80))
 
 **Browser checks.** [Six tabs and 16 Home states](review/mode-colours/) compare main `cddaa81` with the five colours at 393×852, scale 2, simulated 59/34 px safe areas, default and 28 px root text. On main, the new `mode-colours.spec.js` failed in Chromium on the inactive Computer icon (grey). The icon now stays coral. A violet game beside a coral start distinguishes resuming Two players from starting against the computer. The minimum calculated contrast across the five solid palettes was 7.80:1 on the bar, 5.87:1 for accent on shade, 8.12:1 for pinned text and 3.96:1 for the table edge against its shade. These figures exclude the illustration pixels and phone display conditions.

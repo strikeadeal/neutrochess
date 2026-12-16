@@ -312,3 +312,47 @@ test('the course index knows every line, and each course\'s key moves lead into 
     for (const l of c.lines) assert.equal(lineKey(c.id, l.id), `${c.id}/${l.id}`);
   }
 });
+
+// ---------------------------------------------------------------- an opening's "i" page (DECISIONS → Courses)
+// The moves a page writes in notation: with a move number (5.d4, 3…Bb4), an ellipsis for Black (…d5), or a piece or
+// castling with no prefix for White (Bb3). In a sequence (1.e4 e5 2.Nf3), the move straight after a numbered one is
+// Black's reply. Each must be one the course's lines play, by that side, at that move number when it has one. Bare
+// squares and bare pawn moves (f7, "c3 and d4") aren't read as moves: the PR lists those claims.
+const MOVE = /(?<![\w.…])(?:(\d+)(\.|…)|(…))?([KQRBN][a-h]?[1-8]?x?[a-h][1-8]|O-O(?:-O)?|[a-h](?:x[a-h])?[1-8](?:=[QRBN])?)[+#]?(?![\w-])/g;
+const bare = (s) => s.replace(/[+#]$/, '');
+export function strayMoves(c, text) {
+  const lines = c.lines.map((l) => readLine(c, l).sans.map(bare)), out = [];
+  let after = null; // the numbered White move just read, if any
+  for (const m of text.matchAll(MOVE)) {
+    let [tok, n, dot, ell, san] = m, black = dot === '…' || !!ell;
+    if (!n && !ell && after && /^ +$/.test(text.slice(after.end, m.index))) { n = after.n; black = true; } // its reply
+    after = n && !black ? { n, end: m.index + tok.length } : null;
+    if (!n && !ell && /^[a-h]/.test(san)) continue; // a square, or a pawn move with no number: not checked
+    const ply = n ? 2 * (n - 1) + (black ? 1 : 0) : null;
+    const played = lines.some((s) => s.some((m, i) => m === san && (ply === null ? i % 2 === (black ? 1 : 0) : i === ply)));
+    if (!played) out.push(tok);
+  }
+  return out;
+}
+const pageText = (i) => [i.overview, ...i.principles.flat(), i.purpose, ...i.themes.flat()];
+
+test('every opening has its "i" page: an overview, three principles, its purpose and middlegame themes, naming only moves its lines play', () => {
+  for (const c of COURSES) {
+    if (c.kind !== 'opening') { assert.equal(c.info, undefined, `${c.id} has no "i" page`); continue; }
+    assert.ok(c.info, `${c.id} has an "i" page`);
+    const { overview, principles, purpose, themes, ...rest } = c.info;
+    assert.deepEqual(Object.keys(rest), [], `${c.id}: only the four parts`);
+    assert.ok(typeof overview === 'string' && typeof purpose === 'string', c.id);
+    assert.equal(principles.length, 3, `${c.id}: three principles`);
+    assert.ok(themes.length >= 2 && themes.length <= 3, `${c.id}: two or three middlegame themes`);
+    for (const p of [...principles, ...themes]) assert.ok(p.length === 2 && /\.$/.test(p[0]), `${c.id}: a lead ending in a full stop, then the text: ${p}`);
+    const text = pageText(c.info);
+    for (const t of text) { assert.ok(t.trim().length > 3, `${c.id}: empty part`); assert.doesNotMatch(t, /[<>{}]/); }
+    const words = text.join(' ').split(/\s+/).length;
+    assert.ok(words <= 350, `${c.id}: ${words} words, over 350 (a couple of minutes' reading)`);
+    assert.deepEqual(strayMoves(c, text.join(' ')), [], `${c.id}: moves the course's lines don't play`);
+  }
+  // A control: the check catches a move the course doesn't play, by the wrong side, or at the wrong number.
+  const italian = COURSES.find((c) => c.id === 'italian');
+  assert.deepEqual(strayMoves(italian, '3.Bb5, …Bb3, 4.d4, f7, c3 and d4, 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bb4, …d5, 10.Qb3, O-O, 2.Nf3 Nf6 3.d4'), ['3.Bb5', '…Bb3', '4.d4', 'Bb4', '3.d4']);
+});
