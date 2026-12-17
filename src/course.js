@@ -485,6 +485,73 @@ Ne7 {The knight heads for the kingside.} 9.Ne1 {White’s knight is on its way t
       },
     ],
   },
+  {
+    id: 'sicilian', kind: 'opening', side: 'w', name: 'Sicilian Defence', key: 'e4 c5',
+    about: 'Open the centre with Nf3 and d4. Look at Black’s fifth move to choose your attack. Against …a6 or …g6, bring your bishop to e3 and castle long. Against …e6, you can push g4 straight away.',
+    info: {
+      overview: 'The Sicilian starts 1.e4 c5. Black’s c-pawn attacks d4 from the side. In the Open Sicilian you play 2.Nf3 and 3.d4 as White. After Black takes, your knight lands in the centre. As Black, you keep both centre pawns and open the c-file for a rook or queen.',
+      principles: [
+        ['Look after e4.', 'After 4…Nf6 the knight attacks e4. As White, play 5.Nc3 to guard the pawn. As Black, you’ve made White spend a move defending it.'],
+        ['Read Black’s pawn moves.', 'After 2…d6, the Najdorf’s 5…a6 keeps a knight off b5. The Dragon’s 5…g6 makes room for the bishop on g7. In the Scheveningen, 5…e6 leaves Black’s bishop behind the pawn.'],
+        ['Notice the move order.', 'In the Sveshnikov, Black plays 2…Nc6 instead. After 5…e5 White’s knight can jump to b5. Black plays …d6 to guard the pawn, then …a6 to chase the knight.'],
+      ],
+      purpose: 'As White, use your quick development to attack before Black gets going on the queenside. As Black, make threats of your own. In the Najdorf your queen on c7 looks down the file towards White’s king after it castles long.',
+      themes: [
+        ['Kings on opposite wings.', 'In the English and Yugoslav attacks, Be3 and Qd2 clear the way to castle long. Your f-pawn supports a later g4. Black can attack on the other wing.'],
+        ['A pawn chase.', 'In the Keres Attack you play 6.g4 before moving either bishop. After …h6 and h4, your rook goes to g1. When you push g5 the pawn attacks the knight on f6.'],
+        ['A hole on d5.', 'In the Sveshnikov, Black’s c-pawn is gone and the e-pawn has advanced. Neither can drive a White piece off d5. Black gets space on the queenside with …b5.'],
+      ],
+    },
+    lines: [
+      {
+        id: 'english', name: 'English Attack', side: 'w',
+        pgn: `1.e4 {Take space and open your bishop’s diagonal.} c5 2.Nf3 {Prepare to open the centre with d4.} d6
+3.d4 {Offer your d-pawn for Black’s c-pawn.} cxd4 4.Nxd4 {Bring your knight into the centre.} Nf6 5.Nc3 {Defend e4.} a6 {The Najdorf keeps your knight off b5.}
+6.Be3 {Develop and guard the knight on d4.} e5 7.Nb3 {Step out of the pawn’s reach and keep an eye on d4.} Be6
+8.f3 {Support e4 and prepare g4.} Be7 9.Qd2 {Join up with your bishop and clear d1.} O-O 10.O-O-O {Put your king on the other wing and a rook on d1.}`,
+        end: 'Meet the Najdorf with Be3. If …e5 chases your knight, bring it back to b3. Play f3 and Qd2, then castle long.',
+      },
+      {
+        id: 'yugoslav', name: 'Yugoslav Attack', side: 'w',
+        pgn: `1.e4 {Claim the centre.} c5 2.Nf3 {Bring a knight within reach of d4.} d6 3.d4 {Open the centre while you’re ahead in development.} cxd4
+4.Nxd4 {Take back with the knight.} Nf6 5.Nc3 {Protect e4 against the knight.} g6 {The Dragon bishop is heading for g7.}
+6.Be3 {Give your knight on d4 another guard.} Bg7 7.f3 {Guard e4 and keep Black’s knight off g4.} O-O
+8.Qd2 {Back up your bishop and make room to castle long.} Nc6 9.Bc4 {Watch d5 so it’s harder for Black to break there.} Bd7
+10.O-O-O {Your rook on d1 now backs up the queen.}`,
+        end: 'Against the Dragon, play Be3, f3 and Qd2. Your bishop on c4 watches d5 while you castle away from Black’s king.',
+      },
+      {
+        id: 'keres', name: 'Keres Attack', side: 'w',
+        pgn: `1.e4 {Take space in the centre.} c5 2.Nf3 {Prepare d4.} d6 3.d4 {Challenge Black’s c-pawn.} cxd4 4.Nxd4 {Take back and centralise the knight.} Nf6
+5.Nc3 {Defend e4.} e6 {The Scheveningen blocks the bishop on c8.} 6.g4 {Threaten g5 to chase the knight on f6.} h6
+7.h4 {Give the g-pawn support when it reaches g5.} Nc6 8.Rg1 {Put the rook behind your g-pawn.} h5
+9.g5 {Step past the attack on g4 and kick the knight.}`,
+        end: 'When …e6 blocks the bishop’s path to g4, push the g-pawn. With h4 and Rg1 behind the attack, g5 chases the knight.',
+      },
+      {
+        id: 'najdorf', name: 'Najdorf', side: 'b',
+        pgn: `1.e4 c5 {Fight for d4 without copying White’s first move.} 2.Nf3 d6 {Control e5 and free your bishop on c8.}
+3.d4 cxd4 {Trade a wing pawn for a centre pawn.} 4.Nxd4 Nf6 {Develop with an attack on e4.} 5.Nc3 a6 {Keep White’s pieces off b5 and prepare …b5.}
+6.Bg5 e6 {Control d5 and open the way for your bishop on f8.} 7.f4 Be7 {Step between the knight and queen to break the pin.}
+8.Qf3 Qc7 {Look down the c-file and keep an eye on e5.} 9.O-O-O Nbd7 {Develop the other knight and back up f6.}`,
+        end: 'Start the Najdorf with …a6. Against Bg5, play …e6 and …Be7 to unpin the knight. Your queen belongs on the c-file.',
+      },
+      {
+        id: 'dragon', name: 'Dragon', side: 'b',
+        pgn: `1.e4 c5 {Control d4 from the side.} 2.Nf3 d6 {Guard e5.} 3.d4 cxd4 {Open the c-file on your side.}
+4.Nxd4 Nf6 {Make White defend e4.} 5.Nc3 g6 {Make a home for your bishop on g7.} 6.Be2 Bg7 {Aim down the long diagonal behind your knight.}
+7.O-O O-O {Tuck your king behind the bishop.} 8.Be3 Nc6 {Put pressure on the knight on d4.} 9.Nb3 Be6 {Develop your last bishop and watch c4.}`,
+        end: 'In the Dragon, play …g6 and …Bg7, then castle. When White plays quietly with Be2, bring out your knight and bishop.',
+      },
+      {
+        id: 'sveshnikov', name: 'Sveshnikov', side: 'b',
+        pgn: `1.e4 c5 {Challenge d4.} 2.Nf3 Nc6 {Attack d4 with both knight and pawn.} 3.d4 cxd4 {Trade your c-pawn for White’s d-pawn.}
+4.Nxd4 Nf6 {Attack e4.} 5.Nc3 e5 {Chase the knight on d4. You give up control of d5.} 6.Ndb5 d6 {Guard e5. Your bishop on f8 defends the pawn on d6.}
+7.Bg5 a6 {Attack the knight on b5.} 8.Na3 b5 {Gain space and keep the knight out of c4.}`,
+        end: 'Play …Nc6 before …d6 so you can push …e5 with both knights out. Chase the knight to a3, then take space with …b5.',
+      },
+    ],
+  },
   plans,
 ];
 
