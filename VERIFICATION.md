@@ -10,6 +10,8 @@ Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 p
 
 **Automated checks.** All 165 unit tests passed locally, including all six lines under the existing engine limits and a check that all six count towards completion. Eleven focused cases passed in each of Chromium and WebKit without retries. `both-colours.spec.js` plays all six in Learn and Drill. `sicilian.spec.js` opens the same game after 5…g6 as White (Yugoslav Attack) and Black (Dragon) and checks the board. `courses.spec.js` checks note fit at 393 and 375 px, the course list, progress and an unmatched report. Expectations changed for seven openings, eight courses and 61 items in Home’s total. The French replaces the Sicilian as an opening without a course. No threshold, retry or skip policy changed. [Full PR checks](https://github.com/strikeadeal/neutrochess/pull/89/checks).
 
+**Local timing failures.** The local Chromium run passed 297 of 302 cases before the two report cases were added. Both engine search checks, Courses, two-player handover and puzzles missed timing limits. All five also failed on unchanged e7c0bc3 across two runs. Main passed 8 of 18 responsiveness checks, including search without feedback. Running just the five on main and then the branch, both passed only puzzles. For Courses the original branch run had a 79 ms worst response and 284 ms longest gap, main 153 and 482 ms (limits 100 and 250 ms). The [first PR run](https://github.com/strikeadeal/neutrochess/actions/runs/49968537100) passed the full Chromium step with both report cases.
+
 **On the installed iPhone 14 Pro.** These checks still need the phone.
 
 - [ ] Update with existing courses learnt. Check their ticks and review dates, then find Sicilian Defence with six unlearnt lines.
