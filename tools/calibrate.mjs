@@ -7,6 +7,8 @@
 //   node tools/calibrate.mjs ladder <games> [from] [to]    new:(i+1) against new:i (OLD=1: the old engine's)
 //   node tools/calibrate.mjs tactics <a> [trials]          how often a plays a mate in one / takes a free queen
 //   node tools/calibrate.mjs labels                        review categories on the fixed games, old and new
+//   node tools/calibrate.mjs budget <nodes> <nodes>...     the same games (and LONG) reviewed at each ANALYSE budget, the
+//                                                          first as the baseline, each against a REF-node referee
 //   node tools/calibrate.mjs blunders <level> <opp> <games> a level's games against opp (a level, or sf:<nodes> for the
 //                                                          referee engine), each move it loses material on judged (§39)
 //   node tools/calibrate.mjs humans <pgn> <lo> <hi> <games> the same judge on Lichess rapid games rated lo-hi (§39)
@@ -151,6 +153,8 @@ const REVIEW_GAMES = { // DECISIONS §18-19's games (REVIEW.md), plus two bot ga
   'G2': ['1. Nc3 d5 2. e3 Nf6 3. Be2 e5 4. Nf3 Nc6 5. Bb5 Bd6 6. d4 e4 7. Bxc6+ bxc6 8. Ne5 Bxe5 9. dxe5 Ng4 10. Qd4 Qh4 11. g3 Qh3 12. Qc5 Bd7 13. Qa5 Qg2 14. Rf1 Nxe5 15. Qxc7 Nf3+ 16. Ke2 Ng1+ 17. Ke1 Qxh2 18. Qe5+ Be6 19. Nxe4 dxe4 20. c4 Nf3+ 21. Ke2 Nxe5 22. Rb1 Bg4+ 23. Ke1 O-O-O 24. Bd2 Nf3+ 25. Kd1 Nxd2+ 26. Ke1 Nf3+ 27. Ke2 Nd4+ 28. Ke1 Nc2#', 'mate'],
   'G3': ['1. e4 Nc6 2. Nf3 e6 3. d4 Nf6 4. Nc3 Bb4 5. Bd3 d5 6. e5 Bxc3+ 7. bxc3 Ne4 8. Bxe4 dxe4 9. Ng5 Qd5 10. Qh5 g6 11. Qh4 Qd8 12. Qxe4 Qd5 13. Qf3 Qxf3 14. Nxf3 a5 15. Ba3 b6 16. O-O h5 17. Nd2 a4 18. Ne4 Ba6 19. Nf6+ Kd8 20. Rfd1 Kc8 21. d5 Nxe5 22. dxe6 fxe6 23. Re1 Nc4 24. Bb4 c5 25. Rxe6 cxb4 26. cxb4 Rd8 27. Ne4 Bb7 28. Nc3 g5 29. Rh6 h4 30. Rh5 Rg8 31. Rd1 Kc7 32. Rd4 Na3 33. Rd2 Rad8 34. Re2 Rd7 35. f3 Rgg7 36. Ne4 Bxe4 37. fxe4 Rd1+ 38. Kf2 Rf7+ 39. Ke3 Nc4#', 'mate'],
 };
+// An 80-move game (tools/review-budget.mjs's LONG): two Story captains, self-play, seed 4. Ends unfinished.
+const LONG = 'e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4 cxd4 Bb4+ Bd2 Bxd2+ Nbxd2 d5 exd5 Nxd5 Qb3 Nce7 O-O a5 Rfe1 O-O a4 Nb6 Bd3 Ned5 h3 Nb4 Be4 Qf6 Rac1 Qd6 Ng5 g6 Bb1 Qf4 Nge4 Be6 Qd1 Rad8 g3 Qf5 Nf3 N6d5 Neg5 Qf6 Qd2 Rfe8 Rc5 Bf5 Rxe8+ Rxe8 Ba2 c6 Bxd5 cxd5 g4 Bb1 Rc7 Re7 Rc1 Be4 Nxe4 Qxf3 Ng5 Qf6 Rc3 Kg7 b3 h6 Nf3 Re4 Ne5 Nc6 Nxc6 bxc6 Rd3 h5 gxh5 Qf4 Qxf4 Rxf4 Kf1 g5 Kg2 Kh6 Rd2 Re4 Rd1 f5 Rc1 f4 Rxc6+ Kxh5 Rc5 Rxd4 Rb5 Kh4 Rb6 f3+ Kxf3 Kh5 Rb8 Rd3+ Kg2 Rc3 Rd8 Rd3 Rd6 g4 Rb6 gxh3+ Kh1 Kh4 b4 Rd2 Kg1 d4 Rb7 Rb2 Rh7+ Kg4 Rg7+ Kf3 Rf7+ Ke2 bxa5 h2+ Kxh2 Rb8 Re7+ Kf3 a6 Ra8 Kg1 Rxa6 Kf1 Ra8 Rf7+ Kg4 f3+ Kg3 Ke2 d3+ Kxd3 Rxa4 Ke2 Ra3 f4 Kg4 Re7 Kf5 Rf7+ Ke4 Kf1 Ra2 Kg1 Kf3';
 
 // Every move of a game categorised as the app does (§19), with positions scored by `score(fen, moves)`.
 async function labels(sans, end, score) {
@@ -318,6 +322,26 @@ else if (mode === 'ladder') {
     });
   }
   console.log(`\n${same} of ${all} moves keep their category. Of the ${all - same} that change, the referee agrees with the old label on ${oldRight} and the new on ${newRight}.`);
+} else if (mode === 'budget') {
+  // The review at other node budgets (DECISIONS.md#review-budget): every move's category at each budget, compared with
+  // the first budget's and with a referee (the same Stockfish at REF nodes). No time cap: nodes decide, as on the phone.
+  const e = nodeEngine(), REF = +process.env.REF || 2000000, budgets = [...args.map(Number), REF];
+  const games = { ...REVIEW_GAMES, LONG: [LONG, null] };
+  const at = (nodes, g) => (fen, moves) => { Object.assign(ANALYSE, { nodes, maxMs: 1e9 }); return e.request({ game: `budget:${nodes}:${g}`, fen, moves, opts: { analyse: true } }); };
+  const n = budgets.map(() => ({ same: 0, ref: 0 })), txt = (c) => c.kind + (c.detail ? ` (${c.detail})` : '');
+  let all = 0;
+  for (const [name, [pgn, end]] of Object.entries(games)) {
+    const sans = pgn.replace(/\d+\.\s*/g, '').trim().split(/\s+/), r = [];
+    for (const b of budgets) r.push(await labels(sans, end, at(b, name)));
+    console.log(`\n${name}: accuracy ${budgets.map((b, i) => `${b}: ${r[i].acc.map((x) => x?.toFixed(1)).join('/')}`).join(', ')}`);
+    sans.forEach((s, k) => {
+      all++;
+      r.forEach((x, i) => { if (x.kinds[k].kind === r[0].kinds[k].kind) n[i].same++; if (x.kinds[k].kind === r.at(-1).kinds[k].kind) n[i].ref++; });
+      if (r.slice(1, -1).some((x) => x.kinds[k].kind !== r[0].kinds[k].kind)) console.log(`  ${(k >> 1) + 1}${k & 1 ? '...' : '.'}${s}: ${r.map((x, i) => `${budgets[i]} ${txt(x.kinds[k])} [${x.best[k]}]`).join(' | ')}`);
+    });
+  }
+  console.log(`\n${all} moves.`);
+  budgets.forEach((b, i) => console.log(`${b}: same category as ${budgets[0]} for ${n[i].same}, as the referee for ${n[i].ref}`));
 } else if (mode === 'puzzles') {
   // §22's measurement of the puzzle rule, as the app judges: every solver move of every 10th shipped puzzle, and for
   // each the three most plausible other moves (checks, then captures), each judged beside the puzzle's move.
