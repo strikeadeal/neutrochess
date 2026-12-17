@@ -113,6 +113,21 @@ const lesson = ply => ({ settings: settings({ mode: 'course' }), course: env({ .
   moves: petrov.uci.slice(0, ply), cs: { ...JSON.parse(DRILL).data.cs, line: 'petrov', kind: 'learn', uci: petrov.uci } }) });
 const scholar = { game: solo({ opp: 'pip', moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6'], evalBar: false }), settings: settings() };
 const RANKS = {
+  // Use --only=list on the build before the Sicilian.
+  sicilian: [
+    ['01-list', { settings: settings() }, tab('courses', true)],
+    ['02-course', { settings: settings() }, courseScreen('sicilian')],
+    ['03-lines', { settings: settings() }, async p => {
+      await courseScreen('sicilian')(p);
+      await p.locator('#courses .screen-scroll').evaluate(e => { e.scrollTop = e.scrollHeight; });
+    }],
+    ['04-info', { settings: settings() }, infoPage('sicilian')],
+    ...['english', 'najdorf'].map((id, i) => [`0${5 + i}-${id}`, { settings: settings() }, async p => {
+      await courseScreen('sicilian')(p);
+      await p.click(`#courses [data-line="${id}"]`);
+      await p.waitForFunction(() => document.body.dataset.state === 'player');
+    }]),
+  ],
   teaching: [
     ['01-result', scholar, async p => {
       await p.tap('.sq[aria-label^="h5"]'); await p.tap('.sq[aria-label^="f7"]'); await p.waitForSelector('#sheet-over.open');

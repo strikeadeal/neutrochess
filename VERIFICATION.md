@@ -2,6 +2,23 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Sicilian Defence, 17 December 2026 ([#89](https://github.com/strikeadeal/neutrochess/pull/89))
+
+**Browser checks.** The [list on main e7c0bc3](review/sicilian/before/) ends with the King’s Indian. [After](review/sicilian/after/), Sicilian Defence follows it. WebKit captures at 393×852, scale 2, simulated 59/34 insets and default and 28 px root text show the list, both ends of the course, the information sheet and the first turn of each colour. Retake with `tools/design-fix-shots.mjs --rank=sicilian` and use `--only=list` on main. At 28 px scroll down to see Play as Black. The pinned Learn button still names the next line and colour.
+
+**Performance.** Sequential WebKit runs of `taskset -c 0,1 node tools/polish-perf.mjs`, a proxy, not A16 or ProMotion. Median / p95 / max ms from main to branch for course taps (48 → 56) were 9/20/32 → 9/14/27, detail frames 16/105/220 → 16/85/170 and information frames 16/29/67 → 16/27/48. For 53 general taps 3/32/45 → 3/21/25, slide frames 16/51/191 → 16/39/158 and move frames 16/23/101 → 16/22/48. Sample counts vary. These runs cannot establish a speed gain.
+
+**Automated checks.** All 165 unit tests passed locally, including all six lines under the existing engine limits and a check that all six count towards completion. Eleven focused cases passed in each of Chromium and WebKit without retries. `both-colours.spec.js` plays all six in Learn and Drill. `sicilian.spec.js` opens the same game after 5…g6 as White (Yugoslav Attack) and Black (Dragon) and checks the board. `courses.spec.js` checks note fit at 393 and 375 px, the course list, progress and an unmatched report. Expectations changed for seven openings, eight courses and 61 items in Home’s total. The French replaces the Sicilian as an opening without a course. No threshold, retry or skip policy changed. [Full PR checks](https://github.com/strikeadeal/neutrochess/pull/89/checks).
+
+**Local timing failures.** The local Chromium run passed 297 of 302 cases before the two report cases were added. Both engine search checks, Courses, two-player handover and puzzles missed timing limits. All five also failed on unchanged e7c0bc3 across two runs. Main passed 8 of 18 responsiveness checks, including search without feedback. Running just the five on main and then the branch, both passed only puzzles. For Courses the original branch run had a 79 ms worst response and 284 ms longest gap, main 153 and 482 ms (limits 100 and 250 ms). The [first PR run](https://github.com/strikeadeal/neutrochess/actions/runs/49968537100) passed the full Chromium step with both report cases.
+
+**On the installed iPhone 14 Pro.** These checks still need the phone.
+
+- [ ] Update with existing courses learnt. Check their ticks and review dates, then find Sicilian Defence with six unlearnt lines.
+- [ ] Increase Dynamic Type. Scroll past the three White attacks and tap Najdorf. Check Black is at the bottom and White plays e4 for you.
+- [ ] With VoiceOver, check the line and colour in the list and on the board. Open Read and return to the same turn.
+- [ ] Close during a Sicilian drill. Reopen offline and check the same variation, side and moves resume.
+
 ## Both colours in each opening, 16 December 2026 ([#88](https://github.com/strikeadeal/neutrochess/pull/88))
 
 **Browser checks.** Main 9c570bc has no White King’s Indian drill. [Before and after](review/both-colours/) show Home, the list, the top and bottom of the course and both drill colours. The earlier White drill is the Italian. `tools/both-colours-shots.mjs` uses WebKit at 393×852, scale 2, simulated 59/34 insets and default and 28 px root text. An early capture cut off “Classical: Bayonet Attack” and said only the first four lines were learnt. The retake shows “Bayonet Attack” and “6 of 8 lines learnt. 2 new lines to learn.” The line row, Home and the player panel name the colour. Whether a player always notices a change of colour needs the phone.

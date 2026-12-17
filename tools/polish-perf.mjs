@@ -60,7 +60,7 @@ try {
   assert.equal(times.taps.length, 9 * rounds - 1);
   await tap('tab-courses');
   for (let i = 0; i < 2; i++) {
-    for (const id of ['italian', 'london', 'scotch', 'caro', 'nimzo', 'kid']) {
+    for (const id of await page.locator('#course-list [data-course]').evaluateAll(rows => rows.map(row => row.dataset.course))) {
       await page.tap(`[data-course="${id}"]`);
       await page.waitForTimeout(420);
       if (await page.locator('#course-info').isVisible()) {

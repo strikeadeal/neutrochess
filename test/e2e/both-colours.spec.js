@@ -25,7 +25,7 @@ async function play(page, c, l, kind, advance = false) {
 }
 
 for (const c of COURSES.filter(c => c.kind === 'opening')) for (const l of c.lines.filter(l => l.side)) {
-  test(`${c.id}/${l.id} learns and drills the other colour`, async ({ page }) => {
+  test(`${c.id}/${l.id} learns and drills as ${l.side === 'w' ? 'White' : 'Black'}`, async ({ page }) => {
     // Advance the scripted reply delay only in these content checks. Timing specs use real time.
     await page.clock.install();
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -34,7 +34,8 @@ for (const c of COURSES.filter(c => c.kind === 'opening')) for (const l of c.lin
     await page.click('#tab-courses');
     await page.click(`[data-course="${c.id}"]`);
     const row = page.locator(`[data-line="${l.id}"]`);
-    await expect(row).toHaveAccessibleName(new RegExp('Play as ' + (c.side === 'w' ? 'Black' : 'White')));
+    await expect(row).toHaveAccessibleName(new RegExp('Play as ' + (l.side === 'w' ? 'White' : 'Black')));
+    await expect(page.locator(`#cs-${l.side} + ul [data-line="${l.id}"]`)).toHaveCount(1);
     await row.click();
     await play(page, c, l, 'learn', true);
     await page.click('#btn-next');
@@ -68,7 +69,7 @@ test('a completed six-line course keeps its tick and offers two new White lines'
   await seed(page, null, { ...settings, 'neutrochess:v1:courses': saved });
   await page.goto('./?debugsafe=59,34');
   await expect(page.locator('#next-course')).toContainText('White · Bayonet Attack');
-  await expect(page.locator('#stats')).toContainText('7/55');
+  await expect(page.locator('#stats')).toContainText('7/61');
   await page.click('#tab-courses');
   const row = page.locator('[data-course="kid"]');
   await expect(row).toHaveClass(/climbed/);

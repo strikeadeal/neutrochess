@@ -35,8 +35,8 @@ test('open a course, learn a line, drill it, get corrected, finish, and see the 
   await expect(page.locator('#home')).toHaveClass(/open/);
   await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true'); // launch opens Home (§37)
   await page.click('#tab-courses'); // Courses is its own module (§34, §37)
-  await expect(page.locator('#course-status')).toHaveText('7 courses. Learn openings or practise planning.');
-  await expect(page.locator('#course-list .rung-name')).toHaveText(['Italian Game', 'London System', 'Scotch Gambit', 'Caro-Kann Defence', 'Nimzo-Indian Defence', 'King’s Indian Defence']);
+  await expect(page.locator('#course-status')).toHaveText('8 courses. Learn openings or practise planning.');
+  await expect(page.locator('#course-list .rung-name')).toHaveText(['Italian Game', 'London System', 'Scotch Gambit', 'Caro-Kann Defence', 'Nimzo-Indian Defence', 'King’s Indian Defence', 'Sicilian Defence']);
   await page.click('[data-course="italian"]');
   await expect(page.locator('#courses')).toHaveClass(/open/);
   await expect(page.locator('#courses-title')).toHaveText('Italian Game');
@@ -287,7 +287,7 @@ for (const [name, w, h] of [['SE', 375, 667], ['393x852', 393, 852]]) for (const
       const sc = page.locator(`#${id} .screen-scroll`);
       for (const where of [0, 1e5]) { await sc.evaluate((e, y) => { e.scrollTop = y; }, where); await noClipping(page, `#${id}`); await reachable(page, `#${id}`); }
     };
-    await expect(page.locator('#course-list .course-row')).toHaveCount(6);
+    await expect(page.locator('#course-list .course-row')).toHaveCount(7);
     await expect(page.locator('#play-label')).toHaveText('Drill 1 Italian Game line'); // the most overdue course's, named
     await expect(page.locator('#play-sub')).toHaveText('White · most overdue first');
     await check('home');
@@ -380,7 +380,7 @@ test('the report identifies the Black reply to the Italian', async ({ page }) =>
 });
 
 test('a game that leaves the courses, or starts from a set position, gets no link', async ({ page }) => {
-  await seed(page, savedGame({ moves: ['e2e4', 'c7c5', 'g1f3', 'd7d6'], result: { result: '1-0', reason: 'resign' }, endedAt: 1 }), settings({ mode: 'solo' }));
+  await seed(page, savedGame({ moves: ['e2e4', 'e7e6', 'd2d4', 'd7d5'], result: { result: '1-0', reason: 'resign' }, endedAt: 1 }), settings({ mode: 'solo' }));
   await page.goto('./');
   await page.click('#continue-game');
   await page.click('#btn-options'); await page.click('#opt-report');
