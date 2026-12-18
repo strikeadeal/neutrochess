@@ -2,6 +2,16 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Puzzle supply checked by theme and rating, 18 December 2026 (18 December review rank 8, [#102](https://github.com/strikeadeal/neutrochess/pull/102))
+
+**Browser checks.** None: nothing on screen or in the app changed, so there are no before and after captures. The new `tools/puzzle-supply.mjs` counts `src/puzzles.txt` by theme within 75, 150 and 300 points of Normal's target; its output is [supply.md](review/2026-12-flagship/fixes/8/supply.md). It reproduces the review's own counts at a fresh 1,200: 24 Mate in 1 and 10 Hanging piece puzzles in the first window. At 1,200 every theme has at least 27 puzzles within 150 points, and at 800 at least 20; below that, eight themes fall under 20 (at 600: Discovered attack 5, Skewer 7, Pin 10, Fork 11, Promotion 11, Mate in 3 13, Sacrifice 16, Hanging piece 17). Twenty is this check's own threshold, not a measurement. Rank 8 is deferred with these numbers; DECISIONS → Puzzles has the reasons.
+
+**Automated checks.** All 165 unit tests passed and `node tools/check-doc-history.mjs` passes. No app code changed: the built `dist` is identical to main f61f9d9's (`diff -r`), so the browser suites weren’t rerun locally; CI runs them on the PR.
+
+**On the installed iPhone 14 Pro.** Nothing to check: the app is unchanged.
+
+Not tested: how many puzzles the Lichess database holds below 800 by theme (the next release that fills these bands checks it first).
+
 ## The next opponent first in Story, 18 December 2026 (18 December review rank 7, [#101](https://github.com/strikeadeal/neutrochess/pull/101))
 
 **Browser checks.** Main 713179c reproduced [393-pip.jpg](review/2026-12-flagship/393-pip.jpg): Play Pip on a fresh ladder took five Continue taps (three prologue cards, the room, Pip's greeting) before Play as White, and the tendency that matters ("Leaves pieces hanging.") was on the last card. On the branch it takes two (The Ladder, The bottom rung); Pip's card reads "Rung 1 of 13 · The front room", Pip, "Brand new to chess. Leaves pieces hanging.", her greeting in quotes, then Rated about 200, You play White and "Club rules: no takebacks, no hints, no move feedback". After beating Pip, her words take one Continue to Rosa's card ([393-rosa.jpg](review/2026-12-flagship/393-rosa.jpg)), down from two. Skip and Not now stay. [Before](review/2026-12-flagship/fixes/7/before/) and [after](review/2026-12-flagship/fixes/7/after/) WebKit captures at 393×852, scale 2, simulated 59/34 insets, default and 28 px root text: the first card after Play, Pip's challenge, Pip's words after a win, and Rosa's challenge. Retake with `node tools/design-fix-shots.mjs --rank=f7`.
