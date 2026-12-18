@@ -2,6 +2,16 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## WebKit as its own CI job, 18 December 2026 ([#94](https://github.com/strikeadeal/neutrochess/pull/94))
+
+**Browser checks.** None: no app file changed. The problem was reproduced on GitHub Actions: run 50320849804 for [#93](https://github.com/strikeadeal/neutrochess/pull/93) passed the unit tests and Chromium (15 min 53 s), then was cancelled by the job's 40-minute limit after 21 minutes of WebKit with 275 tests passed and none failed. Main's two previous runs took 37 and 38 minutes in the same single job (WebKit 19 min 16 s and 20 min 25 s).
+
+**Automated checks.** This pull request's own run is the check: `test` (docs history, unit, Chromium) and `webkit` each finish inside 40 minutes, and `build` and `deploy` need both (on main). The suites, their retries and their thresholds are unchanged. Not tested: a WebKit failure blocking a deploy on main (it would need a red main); the `needs: [test, webkit]` line is what enforces it.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Nothing to check: no app file changed, and the next deploy carries the same build as before.
+
 ## Review at 100,000 nodes, 18 December 2026 ([#91](https://github.com/strikeadeal/neutrochess/pull/91))
 
 **Browser checks.** Compare [main 4b10c20](review/search/before/) and [the branch](review/search/after/) with `taskset -c 0,1 node tools/review-budget-shots.mjs review/search/after 4173` against each served build, changing the directory for main. Linux WebKit at 393×852, scale 2, simulated 59/34 insets and default and 28 px root text. Two CPUs are a proxy, not A16 or ProMotion. One cold run per length used the first 40 moves of the Aiko fixture and an 80-move extension with a fixed endgame. Both ran from Continue through saved scores including confirmations. The JSON rows give UCI command, last reported nodes, wall ms and engine ms. Exclude searchmoves confirmations from position statistics.

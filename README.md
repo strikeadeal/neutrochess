@@ -215,7 +215,7 @@ You can preview the notch and home-indicator insets on any browser with `?debugs
 
 ## Deployment
 
-Pushing to `main` is all you need to do. GitHub Actions (`.github/workflows/deploy.yml`) runs every test and builds `dist/`. If everything passes, it publishes to GitHub Pages. Pushes to other branches and pull requests run the tests only.
+Pushing to `main` is all you need to do. GitHub Actions (`.github/workflows/deploy.yml`) runs every test and builds `dist/`: the `test` job (the docs history check, the unit tests and Chromium) and the `webkit` job run side by side, and the build waits for both. If everything passes, it publishes to GitHub Pages. Pushes to other branches and pull requests run the tests only.
 
 If the **deploy** job ever fails on GitHub's side (for example "No artifacts named github-pages were found"), open the run and choose **Re-run failed jobs**. That retries only the deploy, with the build that already passed.
 
