@@ -18,7 +18,9 @@ Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 p
 
 Five settled games per build timed 2.Nf3 from the move list changing, outside the repertoire with fixed pacing. The largest live timer gap rose from 34 to 75 ms. WebKit’s 4 ms timer probe includes scheduling delays and cannot attribute long tasks. No new main-thread search or ongoing work was added. Power, thermal behaviour and hardware timing need the phone.
 
-**Automated checks.** The [fixed-game comparison](review/search/labels.csv) covers 154 moves. Reproduce with `node tools/calibrate.mjs budgets 50000 60000 65000 75000 80000 90000 100000 500000`. G2’s 24…Nf3+ expectation now checks the missed mate and exact alternative. The old expectation passed on main. Two content digests reflect the changed Italian and London lessons. No category, course or timing threshold changed.
+**Automated checks.** All 165 unit tests passed, including the unchanged line and principle checks. The new `review-budget.spec.js` passed in Chromium and WebKit. Black’s 2…Qh4 is a live Blunder, counted once in the report and rejected when replayed in Try again. In the first local Chromium run `course-lines-old.spec.js` saw the benchmark build on its reserved port 4176. With that server stopped it passed on main and the branch. Stop the capture servers before running the full suites. See [PR checks](https://github.com/strikeadeal/neutrochess/pull/91/checks) for the full browser runs.
+
+**Calibration.** The [fixed-game comparison](review/search/labels.csv) covers 154 moves. Reproduce with `node tools/calibrate.mjs budgets 50000 60000 65000 75000 80000 90000 100000 500000`. G2’s 24…Nf3+ expectation now checks the missed mate and exact alternative. The old expectation passed on main. Two content digests reflect the changed Italian and London lessons. No category, course or timing threshold changed.
 
 **On the installed iPhone 14 Pro.**
 
