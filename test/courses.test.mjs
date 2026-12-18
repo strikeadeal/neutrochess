@@ -21,7 +21,7 @@ const fakeLS = () => {
 };
 
 // ---------------------------------------------------------------- the engine check
-// Each position is scored as the post-game review scores it (ANALYSE: Stockfish, 50,000 nodes), without its time cap
+// Each position is scored as the post-game review scores it (ANALYSE: Stockfish, 100,000 nodes), without its time cap
 // and from an empty hash, so the result doesn't depend on the machine. Then classify() names each move's category.
 ANALYSE.maxMs = 1e9;
 const engine = nodeEngine(), scored = new Map();
@@ -87,7 +87,7 @@ test('every course line is legal, has no game-ending position on the way, and it
 test('the six existing lines stay intact and two named lines teach the opposite colour', () => {
   const openings = COURSES.filter(c => c.kind === 'opening' && c.id !== 'sicilian');
   const old = openings.map(c => [c.id, c.side, c.lines.slice(0, 6)]);
-  assert.equal(createHash('sha256').update(JSON.stringify(old)).digest('hex'), '8cd230c4da91d9ba816c2e194cb5719c345123eec4b0c6a0b7b3593d0b056e83');
+  assert.equal(createHash('sha256').update(JSON.stringify(old)).digest('hex'), '284399ee18551e1109c58ec5833c54fe369792934956836a12b6961cc1409262');
   for (const c of openings) {
     assert.equal(c.lines.length, 8);
     assert.equal(new Set(c.lines.map(l => l.name)).size, 8);
@@ -243,7 +243,7 @@ test('the lines a course first had keep their ids, order and moves; added lines 
   const first = lineCourses.filter(c => c.id !== 'sicilian').flatMap((c) => c.lines.filter((l) => !l.added).map((l) => ({ c, l })));
   assert.equal(first.map(({ c, l }) => lineKey(c.id, l.id)).join(' '), FIRST);
   const moves = first.map(({ c, l }) => `${lineKey(c.id, l.id)}:${readLine(c, l).uci.join(' ')}`).join('\n');
-  assert.equal(createHash('sha256').update(moves).digest('hex').slice(0, 16), '1de94efe01982779');
+  assert.equal(createHash('sha256').update(moves).digest('hex').slice(0, 16), '98a9cbd0eadd0e94');
   for (const c of lineCourses) assert.ok(c.lines.findIndex((l) => l.added) === -1 || c.lines.slice(c.lines.findIndex((l) => l.added)).every((l) => l.added), `${c.id}: added lines come last, so the first lines keep their numbers`);
 });
 

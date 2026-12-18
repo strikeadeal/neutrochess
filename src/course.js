@@ -47,9 +47,9 @@ Nf6 8.O-O {Now castle.} O-O 9.Nc3 {Develop your last knight: it guards e4 and d5
       {
         id: 'two-knights', name: 'Two Knights: 4.d3',
         pgn: `1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 {The Two Knights: Black attacks e4 instead of copying your bishop.} 4.d3 {Defend e4 calmly with a pawn. Sharper ideas can wait.}
-Bc5 5.O-O {Castle first.} d6 6.c3 {Prepare d4, as in the Giuoco Piano.} O-O 7.d4 {Now strike: d4 attacks the bishop and the e5 pawn at once.}
-exd4 8.cxd4 Bb6 9.Nc3 {Develop, guarding e4 and d5.}`,
-        end: 'Against the Two Knights: d3 first, castle, c3, then d4 when you’re ready.',
+Bc5 5.O-O {Castle first.} d6 6.c3 {Prepare d4, as in the Giuoco Piano.} O-O 7.Nbd2 {Develop your last knight and guard e4.}
+a6 8.Bb3 {Step back before …b5 can attack the bishop. Keep aiming at f7.} Ba7 9.Re1 {Support e4 again before opening the centre.}`,
+        end: 'Against the Two Knights, castle and prepare d4 with c3. Bring the knight to d2 and the rook to e1 so e4 is well defended.',
       },
       // Added later (DECISIONS §36): the replies NeutroChess's own opponents play most often that the first three missed.
       {
@@ -144,8 +144,8 @@ c4 {Black attacks your queen with a pawn.} 6.Qxb6 {Take first. Black can only ta
         id: 'nf6-c5', name: 'Against 1…Nf6 and 3…c5', added: true,
         pgn: `1.d4 Nf6 2.Bf4 d5 3.e3 c5 {Black hits your centre at once.} 4.c3 {The triangle again: c3, d4 and e3.} Nc6
 5.Nd2 {The knight goes to d2 first, as in your other lines.} g6 {Black will put the bishop on g7.} 6.Ngf3 Bg7 {Nothing guards the pawn on c5.}
-7.dxc5 {Take the pawn on c5.} O-O 8.Nb3 {Guard the pawn with your knight.}`,
-        end: 'Against …Nf6 and …c5: the triangle, Nd2 and Ngf3. Once Black’s bishop is on g7, take on c5 and guard it with Nb3.',
+7.dxc5 {Take the pawn on c5.} O-O 8.h3 {Keep the knight off g4 and give your bishop on f4 a retreat to h2.}`,
+        end: 'Against …Nf6 and …c5: the triangle, Nd2 and Ngf3. Once Black’s bishop is on g7, take on c5 and play h3 to give your bishop room.',
       },
       {
         id: 'qb6', name: 'Against …Qb6 after …Nc6', added: true,

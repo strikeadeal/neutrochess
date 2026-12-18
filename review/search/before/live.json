@@ -1,0 +1,37 @@
+[
+  {
+    "start": 1999,
+    "rating": 247,
+    "bar": 247,
+    "reply": 507,
+    "gap": 25
+  },
+  {
+    "start": 1985,
+    "rating": 270,
+    "bar": 270,
+    "reply": 501,
+    "gap": 29
+  },
+  {
+    "start": 1968,
+    "rating": 250,
+    "bar": 250,
+    "reply": 502,
+    "gap": 29
+  },
+  {
+    "start": 1940,
+    "rating": 294,
+    "bar": 294,
+    "reply": 501,
+    "gap": 34
+  },
+  {
+    "start": 1947,
+    "rating": 256,
+    "bar": 256,
+    "reply": 502,
+    "gap": 27
+  }
+]

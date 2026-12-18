@@ -1,0 +1,990 @@
+{
+  "ms": 12680,
+  "gap": 305,
+  "logs": [
+    [
+      "go nodes 50000 movetime 400",
+      6509,
+      415,
+      401
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50057,
+      256,
+      255
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50017,
+      88,
+      88
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50011,
+      109,
+      109
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50056,
+      81,
+      80
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50061,
+      73,
+      72
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50061,
+      75,
+      74
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50032,
+      68,
+      68
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50034,
+      55,
+      56
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50019,
+      62,
+      63
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50014,
+      67,
+      67
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50042,
+      50,
+      49
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50029,
+      59,
+      58
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50064,
+      63,
+      62
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50002,
+      57,
+      56
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50003,
+      61,
+      61
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50020,
+      58,
+      57
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50012,
+      64,
+      60
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50057,
+      75,
+      74
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50038,
+      66,
+      62
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50005,
+      61,
+      60
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50025,
+      77,
+      77
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50014,
+      93,
+      93
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50065,
+      69,
+      68
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50056,
+      68,
+      67
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50009,
+      64,
+      61
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50033,
+      56,
+      56
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50024,
+      81,
+      78
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50019,
+      68,
+      66
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50038,
+      67,
+      66
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50023,
+      70,
+      65
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50018,
+      72,
+      71
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50043,
+      85,
+      84
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50005,
+      85,
+      83
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50009,
+      74,
+      72
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50038,
+      53,
+      53
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50002,
+      114,
+      112
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50008,
+      112,
+      110
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50045,
+      56,
+      55
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50003,
+      104,
+      104
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50003,
+      91,
+      91
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50045,
+      84,
+      83
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50023,
+      83,
+      83
+    ],
+    [
+      "go nodes 200000 movetime 1000 searchmoves c1c2 g4e3",
+      200052,
+      680,
+      679
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50042,
+      68,
+      68
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50024,
+      60,
+      60
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50057,
+      56,
+      57
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50045,
+      71,
+      67
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50002,
+      58,
+      58
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50018,
+      57,
+      57
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50042,
+      94,
+      93
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50024,
+      82,
+      82
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50050,
+      63,
+      64
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50025,
+      89,
+      88
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50025,
+      73,
+      72
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50031,
+      60,
+      60
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50068,
+      56,
+      55
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50044,
+      68,
+      69
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50006,
+      76,
+      76
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50039,
+      63,
+      62
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50061,
+      61,
+      60
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50051,
+      67,
+      66
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50027,
+      59,
+      59
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50005,
+      63,
+      63
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50034,
+      63,
+      62
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50062,
+      61,
+      60
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50031,
+      65,
+      65
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50047,
+      59,
+      59
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50027,
+      62,
+      62
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50024,
+      64,
+      63
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50052,
+      60,
+      60
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50062,
+      60,
+      60
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50011,
+      61,
+      59
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50064,
+      67,
+      66
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50034,
+      59,
+      60
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50038,
+      60,
+      60
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50009,
+      59,
+      60
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50041,
+      62,
+      59
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50017,
+      61,
+      58
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50039,
+      90,
+      89
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50017,
+      74,
+      74
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50015,
+      64,
+      64
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50019,
+      68,
+      68
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50061,
+      92,
+      90
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50011,
+      62,
+      61
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50054,
+      69,
+      69
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50024,
+      86,
+      86
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50002,
+      65,
+      65
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50060,
+      60,
+      60
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50021,
+      69,
+      67
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50012,
+      64,
+      63
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50050,
+      63,
+      63
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50036,
+      65,
+      64
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50042,
+      78,
+      78
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50008,
+      71,
+      71
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50044,
+      79,
+      79
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50034,
+      66,
+      65
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50046,
+      58,
+      53
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50031,
+      81,
+      80
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50010,
+      70,
+      68
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50044,
+      73,
+      71
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50024,
+      74,
+      72
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50014,
+      66,
+      65
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50017,
+      90,
+      88
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50036,
+      82,
+      83
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50024,
+      63,
+      61
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50010,
+      62,
+      61
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50012,
+      58,
+      58
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50049,
+      63,
+      62
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50051,
+      63,
+      63
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50008,
+      85,
+      84
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50030,
+      61,
+      60
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50014,
+      72,
+      72
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50006,
+      56,
+      50
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50002,
+      64,
+      54
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50001,
+      78,
+      77
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50020,
+      68,
+      67
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50035,
+      53,
+      49
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50047,
+      62,
+      62
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50052,
+      66,
+      62
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50018,
+      60,
+      59
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50019,
+      56,
+      50
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50047,
+      45,
+      45
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50044,
+      53,
+      52
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50008,
+      51,
+      51
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50053,
+      60,
+      61
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50060,
+      55,
+      56
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50039,
+      80,
+      80
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50011,
+      58,
+      58
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50016,
+      62,
+      61
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50023,
+      62,
+      61
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50039,
+      54,
+      55
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50029,
+      62,
+      61
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50024,
+      71,
+      70
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50004,
+      64,
+      52
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50047,
+      57,
+      56
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50026,
+      48,
+      47
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50025,
+      50,
+      47
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50015,
+      26,
+      26
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50025,
+      72,
+      72
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50037,
+      45,
+      44
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50038,
+      36,
+      27
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50022,
+      45,
+      33
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50048,
+      29,
+      28
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50024,
+      50,
+      48
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50018,
+      30,
+      30
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50041,
+      55,
+      55
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50010,
+      49,
+      48
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50004,
+      45,
+      44
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50023,
+      24,
+      23
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50014,
+      41,
+      41
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50036,
+      30,
+      29
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50017,
+      33,
+      32
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50000,
+      27,
+      27
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50047,
+      24,
+      24
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50017,
+      22,
+      21
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50010,
+      18,
+      18
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50023,
+      72,
+      71
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50005,
+      40,
+      40
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50021,
+      46,
+      46
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50011,
+      25,
+      24
+    ],
+    [
+      "go nodes 50000 movetime 400",
+      50031,
+      40,
+      39
+    ],
+    [
+      "go nodes 200000 movetime 1000 searchmoves g3h1 d2d3",
+      200232,
+      298,
+      297
+    ],
+    [
+      "go nodes 200000 movetime 1000 searchmoves a2b1 a6a7",
+      200176,
+      110,
+      109
+    ]
+  ]
+}

@@ -42,7 +42,7 @@ export const principles = [
       ['Expand on the queenside', 'The black queen and rook can invade d1 before your pawn advance creates a threat.'],
       ['Attack the queen with c4', 'Black can ignore the attack and check on d1.'],
       { h2h4: 'The king has h2 after the exchanges on d1.', h2h3: 'The king can escape to h2 when the rook checks.', g2g3: 'Opening g2 removes the back-rank danger.',
-        g2g4: 'The g-pawn leaves g2 open for the king.', g1f1: 'Moving the king now opens a route to e2 if the rook checks.' }),
+        f2f3: 'The king can escape to f2 after the exchanges on d1.', g1f1: 'Moving the king now opens a route to e2 if the rook checks.' }),
   ]),
   principle('activity', 'Improve your worst piece',
     'Which piece has the fewest useful moves? Find a route to a better square, ideally with a threat.', [
