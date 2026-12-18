@@ -284,18 +284,17 @@ Turn on Evaluation bar in Computer setup for a Stockfish score from White’s pe
 
 ## What's next, and what was left out
 
-The 7 December play review revisits the November findings and ranks the next work after Story, puzzles and post-game analysis. It includes cross-tab save and update reproductions, screenshots, build briefs and an installed iPhone 14 Pro checklist. [Read the review](REVIEW.md).
+The [current review](REVIEW.md) compares the app with Chess.com and Lichess for offline play on an iPhone and ranks what to do next. Its **Implementation status** table says what became of each rank.
 
-**Done:** pass-and-play on one phone (DECISIONS.md §21); puzzles from the Lichess database (§22); opening courses to learn and drill (§32).
+**Done:** pass-and-play on one phone (DECISIONS.md §21); puzzles from the Lichess database (§22); opening courses to learn and drill (§32); PGN and FEN import, and play from any position (§26); your own mistakes back as unrated practice (Puzzles → **From your games**); each theme's first tries, with its misses to retry.
 
 **Next, in order:**
 
-1. PGN/FEN import, and play from any position.
-2. Puzzles drawn from your own blunders (the post-game review already finds them), in the same puzzle flow.
-3. A bigger puzzle set, downloaded on demand once you've seen most of the 3,000 near your rating, and per-theme progress on Home.
-4. Optional time controls against the computer (and a chess clock for two players).
-5. A face-to-face layout for two players with the device flat on a table, in 2D on iPad (DECISIONS.md §21 explains why not on a phone).
-6. Haptics, if iOS ever exposes them to the web.
+1. More puzzles where the set is thin: below a rating of 800, eight themes have fewer than 20 puzzles near your rating (DECISIONS → [Puzzles](DECISIONS.md#puzzles)). A future release fills them first, in the shipped set, keeping every puzzle's ID, the daily choices and offline play.
+2. A bigger puzzle set, downloaded on demand once you've seen most of the 3,000 near your rating, only after that.
+3. Optional time controls against the computer and a chess clock for two players, last: untimed by default, one increment preset, and rules for a game left in the background settled before a timed game is saved.
+4. A face-to-face layout for two players with the device flat on a table, in 2D on iPad (DECISIONS.md §21 explains why not on a phone).
+5. Haptics, if iOS ever exposes them to the web.
 
 **Deliberately left out:**
 

@@ -2,6 +2,12 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## README's What's next brought up to date, 18 December 2026 (18 December review quick win 1, [#105](https://github.com/strikeadeal/neutrochess/pull/105))
+
+**Browser checks.** None: README only. [What's next](README.md#whats-next-and-what-was-left-out) said 7 December and ranked PGN/FEN import first, though How to play already described it. It now links the current review without a date, lists import, From your games and each theme's first tries as done, and orders what's next from the review's deferred ranks 8 and 9. "Deliberately left out" is unchanged. `node tools/check-doc-history.mjs` passes.
+
+**On the installed iPhone 14 Pro.** Nothing to check: the app is unchanged.
+
 ## One summary of the computer set-up on Home and in Computer, 18 December 2026 (18 December review rank 6, [#99](https://github.com/strikeadeal/neutrochess/pull/99))
 
 **Browser checks.** Main a383e79 reproduced [393-return.jpg](review/2026-12-flagship/393-return.jpg) against [393-setup.jpg](review/2026-12-flagship/393-setup.jpg): with evaluation and feedback on against Femi, Home's **New game vs Femi** read "White · Feedback on" while Computer said both were on. On the branch both say "Evaluation and feedback on" (Home: "White · Evaluation and feedback on"). Dr. Ofori with a random colour, evaluation off, feedback on and takebacks off reads "Random colour · Evaluation off · Feedback on · Takebacks off" on Home and "Evaluation off · Feedback on · Takebacks off" under "Play Dr. Ofori with a random colour". [Before](review/2026-12-flagship/fixes/6/before/) and [after](review/2026-12-flagship/fixes/6/after/) WebKit captures at 393×852, scale 2, simulated 59/34 insets, default and 28 px root text: Home, Computer, and the longest summary. Retake with `node tools/design-fix-shots.mjs --rank=f6`.
