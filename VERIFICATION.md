@@ -2,6 +2,25 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## A theme's first tries and a retry of its misses, 18 December 2026 (18 December review rank 4, [#97](https://github.com/strikeadeal/neutrochess/pull/97))
+
+**Browser checks.** Main eb23c16 reproduced [393-streak.jpg](review/2026-12-flagship/393-streak.jpg): after four Mate in 1 first tries (one clean, one helped, two missed) Puzzles shows the rating, streak, best and solved for every theme together, and nothing finds a miss again. On the branch, under Theme, "First tries here: 1 clean · 1 helped · 2 missed"; Any theme counts all of them; **Retry a miss** opens the latest Mate in 1 miss with "Practice · unrated" where the chip said "Rated 403", and a second tap walks back to the miss before it. [Before](review/2026-12-flagship/fixes/4/before/) and [after](review/2026-12-flagship/fixes/4/after/) WebKit captures at 393×852, scale 2, simulated 59/34 insets, default and 28 px root text: Puzzles and the retry board. Retake with `node tools/design-fix-shots.mjs --rank=f4`.
+
+Two tests in `design-review.spec.js` (“18 December rank 4”) fail on main and pass on the branch in Chromium: the counts by theme, the retry unrated with the attempts record unchanged and the daily puzzle untouched, and the walk back to the earlier miss; and a theme with no first tries saying so with no retry offered.
+
+**Performance.** `taskset -c 0,1 node tools/polish-perf.mjs`, main eb23c16 then the branch, twice each (Linux WebKit, a proxy, not A16 or ProMotion). Median / p95 / max ms: 53 menu taps 2/14/16 and 3/13/26 → 2/15/21 and 2/13/14; slide frames 16/29/90 and 16/30/128 → 16/29/99 and 16/26/83; two-player move frames 16/18/27 and 16/19/33 → 16/18/37 and 16/18/37. The counts are worked out each time Puzzles is drawn: with 1,000 first tries saved (Any theme, so all are counted), tap to second frame on the Puzzles tab was median 71 and 74 ms on main against 73 and 80 ms on the branch (nine taps each, [puzzles-tab-probe.mjs](review/2026-12-flagship/fixes/4/puzzles-tab-probe.mjs)): 2–6 ms more at the median.
+
+**Automated checks.** On the branch rebased onto main f2db983 (rank 3): all 165 unit tests passed, local Chromium passed 319 of 319 and local WebKit (`CI=1 --project=webkit`) passed 316 with the three standing offline exclusions skipped. Before that rebase, on eb23c16, the same suites passed 165, 315 and 312. No threshold, retry or skip changed.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Choose Mate in 1, play a few, miss one on purpose. Check the line under Theme counts it, and that changing the theme changes the counts.
+- [ ] Tap **Retry a miss**. Check the board's chip reads "Practice · unrated", solving it leaves the rating, streak and solved count alone, and a second Retry a miss gives a different miss when there is one.
+- [ ] With VoiceOver, check the counts line is read as text after Theme, and the chip says "practice, unrated".
+- [ ] At the largest Dynamic Type, check the counts wrap and Retry a miss stays a full-size button above Difficulty.
+
+Not tested: VoiceOver, Dynamic Type, a long attempts record on the phone.
+
 ## Your own mistakes in Puzzles, 18 December 2026 (18 December review rank 3, [#96](https://github.com/strikeadeal/neutrochess/pull/96))
 
 **Browser checks.** Main 92b9315 reproduced the review's gap: after a checked game ([393-report.jpg](review/2026-12-flagship/393-report.jpg), [393-retry.jpg](review/2026-12-flagship/393-retry.jpg)) Puzzles offers only the daily puzzle and the rated stream, and the mistake is reachable only through Records → Recent games. On the branch Puzzles shows **From your games**, "1 to practise · unrated · from games vs Dr. Ofori"; tapping it opens Try again at 3.a3 with "Practice 1 of 1 · unrated", four moves in the list and "Back to Puzzles" on Next. [Before](review/2026-12-flagship/fixes/3/before/) and [after](review/2026-12-flagship/fixes/3/after/) WebKit captures at 393×852, scale 2, simulated 59/34 insets, default and 28 px root text: Puzzles, the practice position and the solved position (before shows Puzzles in all three, since main has no way in). Retake with `node tools/design-fix-shots.mjs --rank=f3`.

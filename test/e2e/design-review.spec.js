@@ -1,9 +1,10 @@
 // The design review (Design Review.md, DECISIONS §38): each action says what it does before you tap it. Its "checks
 // for a revision" are the first three tests; the rest are its other findings.
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { seed, savedGame, duoGame, waitState, move, sq, noClipping, reachable, START } from './helpers.js';
 import { COURSES, readLine } from '../../src/course.js';
-import { dateKey } from '../../src/puzzle.js';
+import { dateKey, parseSet, inTheme } from '../../src/puzzle.js';
 import { RUNGS } from '../../src/story.js';
 
 const env = (data, schema = 1) => JSON.stringify({ schema, rev: 1, tab: 'seed', at: 0, data });
@@ -1123,4 +1124,46 @@ test('18 December rank 3: no row without a complete check of a game of your own'
   await puzzlesTab(page);
   await expect(page.locator('#pz-daily')).toBeVisible();
   await expect(page.locator('#pz-mine')).toBeHidden();
+});
+
+// 18 December review (REVIEW.md), rank 4: the chosen theme's first tries, clean, helped and missed, joined from the saved
+// attempts to the set's themes, and its latest miss again, unrated. The daily run and the rating are untouched.
+const SET4 = parseSet(readFileSync(new URL('../../src/puzzles.txt', import.meta.url), 'utf8'));
+const [m1a, m1b, m1c, m1d] = SET4.filter((p) => inTheme(p, 'mateIn1')).slice(0, 4);
+const fork = SET4.find((p) => inTheme(p, 'fork') && !inTheme(p, 'mateIn1'));
+const T0 = Date.now() - 864e5;
+const storage4 = (page) => page.evaluate(() => Object.fromEntries(Object.entries(localStorage).sort()));
+const ATT = { [m1a.id]: [T0, 1, m1a.rating], [m1b.id]: [T0 + 1, 0.5, m1b.rating], [m1c.id]: [T0 + 2, 0, m1c.rating], [m1d.id]: [T0 + 3, 0, m1d.rating], [fork.id]: [T0 + 4, 0, fork.rating] };
+
+test('18 December rank 4: Puzzles counts the theme\'s first tries and retries its latest miss unrated', async ({ page }) => {
+  await seed(page, null, { ...SET({ mode: 'puzzle', ptheme: 'mateIn1' }), 'neutrochess:v1:puzzles': env({ att: ATT, daily: {} }) });
+  await page.goto('./');
+  await page.click('#tab-puzzle');
+  await expect(page.locator('#pz-tries-text')).toHaveText('First tries here: 1 clean · 1 helped · 2 missed');
+  await page.selectOption('#pz-theme', 'any');
+  await expect(page.locator('#pz-tries-text')).toHaveText('First tries here: 1 clean · 1 helped · 3 missed');
+  await page.selectOption('#pz-theme', 'mateIn1');
+  const before = await storage4(page);
+  await expect(page.locator('#pz-retry')).toBeVisible();
+  await page.click('#pz-retry');
+  await expect(page.locator('#home')).not.toHaveClass(/open/);
+  const pz = (await stored(page, 'puzzle')).pz;
+  expect(pz.id).toBe(m1d.id); // the latest miss in Mate in 1
+  expect(pz.rated).toBe(false);
+  await expect(page.locator('#opp-rating')).toHaveText('Practice · unrated'); // the board says it doesn't count
+  expect(pz.daily).toBeNull();
+  expect(JSON.parse((await storage4(page))['neutrochess:v1:puzzles'])).toEqual(JSON.parse(before['neutrochess:v1:puzzles']));
+  // Retry a miss again: the miss before it, not the one just retried.
+  await page.click('#btn-options'); await page.click('#opt-home');
+  await page.click('#tab-puzzle');
+  await page.click('#pz-retry');
+  await expect.poll(async () => (await stored(page, 'puzzle')).pz.id).toBe(m1c.id);
+});
+
+test('18 December rank 4: a theme with no first tries says so and offers no retry', async ({ page }) => {
+  await seed(page, null, SET({ mode: 'puzzle', ptheme: 'skewer' }));
+  await page.goto('./');
+  await page.click('#tab-puzzle');
+  await expect(page.locator('#pz-tries-text')).toHaveText('No first tries in this theme yet');
+  await expect(page.locator('#pz-retry')).toBeHidden();
 });
