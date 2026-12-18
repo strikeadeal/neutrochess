@@ -2,6 +2,17 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## More puzzles near 600, 18 December 2026 (18 December review rank 8, [#105](https://github.com/strikeadeal/neutrochess/pull/105))
+
+**Browser checks.** At a rating of 600, mark the original five nearby discovered attacks as tried. On 2915a94 the new `18 December rank 8` test in Chromium drew an unseen puzzle 279 points from Normal's target of 500. The nearest remaining one was 164 away. The test passed in Chromium and WebKit on the branch, with a new rated puzzle in that theme within 150 and the same five first tries. [Before](review/2026-12-flagship/fixes/8/before) and [after](review/2026-12-flagship/fixes/8/after) show the next puzzle and About at both text sizes (`tools/design-fix-shots.mjs --rank=supply`). The draw varies. No tap path changed.
+
+**Automated checks.** The December 2026 [Lichess database](https://database.lichess.org/#puzzles) (CC0, SHA-256 `5ca83388981ff2f480ebc2e18f532bef820ec89312ec0583cd5c19a9d52ef12a`) had 90 unused discovered attacks and 36 pins rated 550–650 after filtering and validation. All 3,000 decoded records compared equal, including the 365 daily choices. Only the count header and 67 new lines differ. The file grew from 289,507 to 295,395 bytes. The size assertion in `test/puzzles.test.mjs` now expects the expanded set. Five focused tests cover both builders, legality, daily choices, a short source, duplicate rows and every rating from 600 to 800. [Counts before](review/2026-12-flagship/fixes/8/supply.md) and [after](review/2026-12-flagship/fixes/8/expanded.md). Full suites run on the PR.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Keep a puzzle in progress across the update. In Airplane Mode resume it and check the position, attempts and daily run.
+- [ ] On the same day check the same daily puzzle, then choose Discovered attack and start a new puzzle offline. Check the rating and turn with VoiceOver at large text.
+
 ## Reopening Options during search, 18 December 2026 ([#104](https://github.com/strikeadeal/neutrochess/pull/104))
 
 **Browser checks.** [Main 3f78882](https://github.com/strikeadeal/neutrochess/actions/runs/50405527125) stopped before build and deploy. With Move feedback on, throttled Chromium took 108.9 and 115.9 ms at worst from click to Options opening (limit below 100 ms). WebKit passed. The previous green main and [#103](https://github.com/strikeadeal/neutrochess/pull/103) have the same app and test. The timings vary. The log does not isolate a cause. On 2915a94 the new `reopening unchanged Options` test caught four changes to child lists on reopening, two to the sheet and one to each explanation. On the branch it saw none. [Before](review/options-reopen/before) and [after](review/options-reopen/after) match byte for byte in WebKit at both sizes (`tools/design-fix-shots.mjs --rank=3 --only=53-live-options`).

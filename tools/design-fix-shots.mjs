@@ -310,6 +310,12 @@ const RANKS = {
     ['played', { ...BUSY, game: solo({ moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'b1c3', 'g8f6', 'f1b5', 'f8b4'] }), settings: settings() }, toHome],
     ['lone-result', { game: solo({ moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6'], result: { result: '0-1', reason: 'resign' }, endedAt: now - DAY }), settings: settings() }, async () => {}],
   ],
+  supply: [
+    ['01-discovered', { settings: settings({ mode: 'puzzle', ptheme: 'discovered' }), puzzles: env({ att: {
+      jylmp: [1, 1, 503], c0T8y: [2, 0, 506], arVyF: [3, 0.5, 549], yMXCf: [4, 0.5, 549], DDBij: [5, 0, 553],
+    }, daily: {} }) }, async (p) => { await tab('puzzle')(p); await p.click('#play'); await wait(p, 1200); }],
+    ['02-about', { game: solo({ moves: BB4 }), settings: settings() }, async (p) => { await options(p); await p.click('#opt-about'); }],
+  ],
   3: [
     ['83-no-moves', { game: solo({}), settings: settings() }, options],
     ['53-live-options', { game: solo({ moves: BB4 }), settings: settings() }, options],

@@ -10,10 +10,10 @@ import { Position, moveFrom, WHITE } from '../src/chess.js';
 import { PUZZLE } from '../src/engine.js';
 import { nodeEngine } from '../tools/sf-node.mjs';
 import {
-  parseSet, validate, THEMES, PRACTICE, inTheme, pickPuzzle, dailyPuzzle, dayNumber, glicko, progress, record, scoreOf,
+  parseSet, validate, THEMES, PRACTICE, DIFFICULTY, inTheme, pickPuzzle, dailyPuzzle, dayNumber, glicko, progress, record, scoreOf,
   firstLook, judgeAlternative, mateAfter, confirmed, asGood, goalOf, goalSpoken, nudgeOf, aboutOf, solverColour, START, expected,
 } from '../src/puzzle.js';
-import { build, readLines, candidate } from '../tools/make-puzzles.mjs';
+import { build, extend, readLines, candidate } from '../tools/make-puzzles.mjs';
 import { createStore } from '../src/store.js';
 import { createStore as createOldStore } from './fixtures/store-v1.js';
 import { MATE } from '../src/review.js';
@@ -62,8 +62,8 @@ test('the subset script reads Lichess\'s pzstd layout: a skippable frame with ea
 });
 
 // ---------------------------------------------------------------- the shipped set
-test('the shipped set: 3,000 sound puzzles, each legal under the app\'s rules core, the opponent\'s first move applied correctly', () => {
-  assert.equal(SET.length, 3000);
+test('the shipped set: 3,067 sound puzzles, each legal under the app\'s rules core, the opponent\'s first move applied correctly', () => {
+  assert.equal(SET.length, 3067);
   assert.equal(new Set(SET.map((p) => p.id)).size, SET.length, 'ids are unique');
   for (let i = 1; i < SET.length; i++) assert.ok(SET[i - 1].rating <= SET[i].rating, 'sorted by rating');
   let mates = 0, promotions = 0, castles = 0;
@@ -89,6 +89,25 @@ test('the shipped set: 3,000 sound puzzles, each legal under the app\'s rules co
   const daily = SET.filter((p) => p.daily).map((p) => p.daily).sort((a, b) => a - b);
   assert.deepEqual(daily, Array.from({ length: 365 }, (_, i) => i + 1), '365 puzzles of the day, in order');
   for (const k of Object.keys(PRACTICE)) assert.ok(SET.filter((p) => inTheme(p, k)).length >= 150, `enough ${k} puzzles to practise`);
+});
+
+test('Normal has at least twenty puzzles per theme within 150 for ratings 600 to 800', () => {
+  for (const [theme, [, matches]] of Object.entries(PRACTICE)) {
+    const pool = SET.filter(matches);
+    for (let r = 600; r <= 800; r++) {
+      assert.ok(pool.filter(p => Math.abs(p.rating - (r + DIFFICULTY.normal)) <= 150).length >= 20, `${theme} at ${r}`);
+    }
+  }
+});
+
+test('extending a short theme preserves every saved ID and daily choice and stops at twenty', async () => {
+  const p = SET.find(p => inTheme(p, 'discovered') && p.rating >= 550 && p.rating <= 650 && !p.open);
+  const old = SET.filter(q => q !== p);
+  const row = [p.id, p.fen, p.line.join(' '), p.rating, 60, 99, 1000, p.themes.join(' '), '', ''].join(',');
+  await assert.rejects(extend([], old), /only/);
+  const { text } = await extend([row, row], old);
+  assert.deepEqual(parseSet(text), SET);
+  assert.equal((await extend([row], SET)).stats.added, 0);
 });
 
 // ---------------------------------------------------------------- the solving rule

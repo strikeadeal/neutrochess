@@ -1,12 +1,14 @@
 // Builds src/puzzles.txt, the puzzles the game ships (DECISIONS §22), from the Lichess puzzle database (CC0).
 //   1. Download https://database.lichess.org/lichess_db_puzzle.csv.zst (about 300 MB). Keep it outside the repo.
-//   2. node tools/make-puzzles.mjs path/to/lichess_db_puzzle.csv.zst [--count=3000] [--daily=365] [--out=src/puzzles.txt]
+//   2. node tools/make-puzzles.mjs path/to/lichess_db_puzzle.csv.zst [--count=3000 --daily=365 | --extend=path] [--out=src/puzzles.txt]
+// To fill short themes without replacing existing puzzles or daily choices use --extend=src/puzzles.txt
+// instead of --count and --daily. The original set is read before writing.
 // It also reads the decompressed .csv. The selection has no randomness: the same download always gives the same file.
 // Needs Node 22.15+ for zstd (or decompress first with `zstd -d` and pass the .csv). Takes about a minute.
-import { openSync, readSync, fstatSync, createReadStream, writeFileSync } from 'node:fs';
+import { readFileSync, openSync, readSync, fstatSync, createReadStream, writeFileSync } from 'node:fs';
 import { zstdDecompressSync, createZstdDecompress } from 'node:zlib';
 import { createInterface } from 'node:readline';
-import { THEMES, PRACTICE, validate } from '../src/puzzle.js';
+import { THEMES, PRACTICE, validate, parseSet, DIFFICULTY } from '../src/puzzle.js';
 
 // Filters (DECISIONS §22).
 export const FILTER = { maxDeviation: 90, minPopularity: 85, minPlays: 500, maxMoves: 6, minRating: 400, maxRating: 2999 };
@@ -97,6 +99,38 @@ export async function build(lines, { count = 3000, daily = 365, source = 'the Li
     if (!got) break;
   }
   stats.picked = out.length;
+  return { text: encode(out, source), stats, puzzles: out };
+}
+
+// Rank 8: every Normal window of ±150 for players at 600–800 includes 550–650.
+// Keep the old records intact. An addition can count for several themes.
+export async function extend(lines, existing) {
+  const low = 600 + DIFFICULTY.normal, high = 800 + DIFFICULTY.normal, window = 150;
+  const puzzles = [...existing], used = new Set(existing.map(p => p.id)), pool = [];
+  for await (const line of lines) {
+    const p = candidate(line);
+    if (p && p.rating >= high - window && p.rating <= low + window && !used.has(p.id)) pool.push(p);
+  }
+  pool.sort(better);
+  for (const [name, matches] of Object.values(PRACTICE)) {
+    const ratings = puzzles.filter(matches).map(p => p.rating);
+    let least = Infinity;
+    for (let target = low; target <= high; target++) {
+      least = Math.min(least, ratings.filter(r => Math.abs(r - target) <= window).length);
+    }
+    if (least >= 20) continue;
+    for (const p of pool) {
+      if (used.has(p.id) || !matches(p) || validate(p)) continue;
+      used.add(p.id);
+      puzzles.push(p);
+      if (++least === 20) break;
+    }
+    if (least < 20) throw new Error(`${name}: only ${least} puzzles`);
+  }
+  return { text: encode(puzzles, 'the Lichess puzzle database'), stats: { added: puzzles.length - existing.length }, puzzles };
+}
+
+function encode(out, source) {
   // Write it: themes as codes, openings as indices.
   const openings = [...new Set(out.map((c) => c.open).filter(Boolean))].sort();
   const code = (t) => t.filter((x) => THEMES.includes(x)).map((x) => THEMES.indexOf(x).toString(36)).join('');
@@ -107,7 +141,7 @@ export async function build(lines, { count = 3000, daily = 365, source = 'the Li
     `#openings ${openings.join('|')}`,
     ...out.map((c) => [c.id, c.fen, c.line.join(' '), c.rating, code(c.themes), c.open ? openings.indexOf(c.open).toString(36) : '', c.daily ? c.daily.toString(36) : ''].join(',')),
   ].join('\n') + '\n';
-  return { text, stats, puzzles: out };
+  return text;
 }
 
 // Lines of the database file: a .csv, or a .csv.zst (plain zstd, or pzstd's layout, which is what Lichess publishes:
@@ -135,9 +169,11 @@ export async function* readLines(file) {
 if (process.argv[1] === new URL(import.meta.url).pathname) {
   const args = Object.fromEntries(process.argv.slice(3).map((a) => a.replace(/^--/, '').split('=')));
   const file = process.argv[2];
-  if (!file) { console.error('usage: node tools/make-puzzles.mjs lichess_db_puzzle.csv.zst [--count=3000] [--daily=365] [--out=src/puzzles.txt]'); process.exit(1); }
+  if (!file || ('extend' in args && (!args.extend || 'count' in args || 'daily' in args))) { console.error('usage: node tools/make-puzzles.mjs lichess_db_puzzle.csv.zst [--count=3000 --daily=365 | --extend=path] [--out=src/puzzles.txt]'); process.exit(1); }
   const t0 = Date.now();
-  const { text, stats, puzzles } = await build(readLines(file), { count: +(args.count || 3000), daily: +(args.daily ?? 365) });
+  const { text, stats, puzzles } = args.extend
+    ? await extend(readLines(file), parseSet(readFileSync(args.extend, 'utf8')))
+    : await build(readLines(file), { count: +(args.count || 3000), daily: +(args.daily ?? 365) });
   const out = args.out || new URL('../src/puzzles.txt', import.meta.url).pathname;
   writeFileSync(out, text);
   const bands = {};

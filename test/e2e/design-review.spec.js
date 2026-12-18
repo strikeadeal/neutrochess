@@ -1168,6 +1168,21 @@ test('18 December rank 4: a theme with no first tries says so and offers no retr
   await expect(page.locator('#pz-retry')).toBeHidden();
 });
 
+test('18 December rank 8: after the original five discovered attacks, Normal still has an unseen one within 150', async ({ page }) => {
+  const att = { jylmp: [1, 1, 503], c0T8y: [2, 0, 506], arVyF: [3, 0.5, 549], yMXCf: [4, 0.5, 549], DDBij: [5, 0, 553] };
+  await seed(page, null, { ...SET({ mode: 'puzzle', ptheme: 'discovered' }), 'neutrochess:v1:puzzles': env({ att, daily: {} }) });
+  await page.goto('./');
+  await page.click('#tab-puzzle');
+  await expect(page.locator('#pz-rating')).toHaveText(/^600/);
+  await page.click('#play');
+  await expect.poll(async () => (await stored(page, 'puzzle'))?.pz?.rated).toBe(true);
+  const { pz } = await stored(page, 'puzzle');
+  expect(inTheme(pz, 'discovered')).toBe(true);
+  expect(pz.id in att).toBe(false);
+  expect(Math.abs(pz.rating - 500)).toBeLessThanOrEqual(150);
+  expect((await stored(page, 'puzzles')).att).toEqual(att);
+});
+
 // 18 December review (REVIEW.md), rank 5: in Learn a move off the line is a different line, with a neutral icon, and
 // where the course branches there it names the other line. Drill keeps "Not the line".
 const kid = COURSES.find((c) => c.id === 'kid'), mako = kid.lines.find((l) => l.id === 'makogonov'), bayonet = kid.lines.find((l) => l.id === 'bayonet');
