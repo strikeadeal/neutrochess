@@ -1,163 +1,203 @@
-# NeutroChess on iPhone 14 Pro · 16 December 2026
+# NeutroChess against Chess.com on iPhone 14 Pro · 18 December 2026
 
-[Reviewed build f9a3ff1](https://github.com/strikeadeal/neutrochess/tree/f9a3ff1) · [13 December review](https://github.com/strikeadeal/neutrochess/blob/f9a3ff1/REVIEW.md) · [Paired captures and clips](review/2026-12-16-review/)
+[Reviewed build 173328d](https://github.com/strikeadeal/neutrochess/tree/173328d) · [16 December review](https://github.com/strikeadeal/neutrochess/blob/f170f92/REVIEW.md) · [Play log, paired captures and measurements](review/2026-12-flagship/EVIDENCE.md)
 
-**Spend the next release on the board, the people at it and the consequences of a tap.** Selecting a piece can wash out the very coordinates needed to move it. Femi gets a richer introduction than the entire match. And a puzzle button labelled Next can silently cost a provisional player 154 rating points. Keep Open tables. The biggest gains start after leaving it.
+## Verdict
 
-## First look and device comparison
+NeutroChess already gives this player a full game, an annotated report and a way to try again offline. It beats the Chess.com guest route for access to that report. Spend the next release showing why a correction works, keeping live feedback useful when the engine falls behind and bringing missed positions back for practice.
 
-Notes before capture, from the supplied installed screens. **IMG_8309** makes four returns equal and easy to find, but the eye has to switch between action, pairing and notation. The little diagrams sit like stickers on the paintings. In **IMG_8310** Femi has a voice and the three switches feel squeezed. **IMG_8311** gives a single switch room to explain itself. **IMG_8312** has two states on one rung. **IMG_8313** has a terrific rating numeral but a second name for the daily. **IMG_8314** makes due counts easy to compare. **IMG_8315** is the surprise. Excellent board scale, a lot of unclaimed charcoal and very little Femi. **IMG_8316** belongs with that board. The disabled report reads correctly.
+## Method and sources
 
-These eight inline images decide colour, type, wrapping and insets. Their original files were unavailable to copy into the evidence folder. The WebKit shots below use substitute fonts. For example, compare Dr. Ofori's two lines on IMG_8310 with one in [Computer](review/2026-12-16-review/393-computer.jpg). A Linux wrap or a simulated inset cannot overrule the installed screen.
+Follow the decision a player makes next. Can the player start the intended game, tell what happened, fix it and find it tomorrow? Rank by likely frequency and cost of getting it wrong on one phone. Impact, effort and regression risk are estimates. Effort and risk break close calls. A label is low effort, work across screens is medium, and new scheduling or durable state is high. The first three cover the correction, the wait on every assisted move and the next session. Personal mistakes edge out theme statistics because the player has already lost something in those exact positions. No usage telemetry.
 
-## Principles and benchmarks
+Tested current main after [#82](https://github.com/strikeadeal/neutrochess/pull/82). Keep the five fixes in #83–#87. #88 and #89 expanded the openings. #91 changed the shared analysis budget and three course answers. [The previous review with its fixes recorded](https://github.com/strikeadeal/neutrochess/blob/173328d/REVIEW.md#implementation-status) remains the implementation record.
 
-Set before play. Each finding names the test it fails.
+Playwright WebKit, mobile touch, 393 × 852 CSS px. NeutroChess used `?debugsafe=59,34`. [All 74 pairs](review/2026-12-flagship/EVIDENCE.md#capture-index) use scale 2, default and 28 px root text. The display target is the installed @3x phone. Linux fonts, simulated insets and root text cannot establish the installed result. Native apps, VoiceOver, speaker quality, battery and ProMotion not tested.
 
-- **Position.** Can a player still read the square, piece and possible move when several marks coincide?
-- **Place.** Can a player tell which activity and opponent followed them through a transition?
-- **Consent.** Does the tap say what will count, change or be lost?
-- **Practice.** Does feedback explain the next decision in this position?
-- **Access.** Does the same information survive larger type, speech, silence and interruption?
-- **Character.** Do people and earned milestones get more attention than decoration?
+Both reference sites ran signed out at the same viewport. Each column below gives the source unless a cell says otherwise. [Full sequences and exceptions](review/2026-12-flagship/EVIDENCE.md) include the Chess.com observations without copying its images. [Lichess Mobile](https://github.com/lichess-org/mobile/tree/515063ede257e54986de5c98a174d96d24bfb41a) is a separate **source code** check.
 
-Publisher imagery inspected for this review, without playing the reference apps. In [Lichess Mobile’s Boards view](https://lichess.org/mobile), names and clocks sit against each position. That makes a dense set of similar boards easier to identify than five diagrams relying on differently structured titles. Put ownership in the same place every time. In the [Chess.com iPhone gallery](https://apps.apple.com/us/app/chess-play-learn-online/id329218549), Review connects the rook on b5 with Rxb5+ through the same judgement mark. Lessons locates Next on the path. Attach the lesson to the move the player can change. Neither comparison establishes speed or touch quality. Borrow no assets.
+| Flow | NeutroChess | Chess.com · played in browser | Lichess · played in browser |
+|---|---|---|---|
+| Computer | [Femi, ~1200](review/2026-12-flagship/393-setup.jpg), won in 38 | [Intermediate → Sven, 1100](https://www.chess.com/play/computer/Sven-BOT), lost in 19 | [Level 4 of 8](review/2026-12-flagship/393-li-setup.jpg), lost in four |
+| Report → practice | [2.g4](review/2026-12-flagship/393-review.jpg) → [Try again](review/2026-12-flagship/393-retry.jpg). Repeated and corrected a two-player error | Three counts, then account prompt. Full review and Retry not tested | [Local analysis](review/2026-12-flagship/393-li-summary.jpg) → three White blunders → [2.f4 accepted](review/2026-12-flagship/393-li-better.jpg) → [next solution](review/2026-12-flagship/393-li-solution.jpg) |
+| Five mates in one | Wrong rook move on two, nudge on three | [Puzzles](https://www.chess.com/puzzles/rated) → Nd4 incorrect, Retry → Nc7#. Hint on three | [Bf7 rejected](review/2026-12-flagship/393-li-miss.jpg), Ng4# accepted. [Hint](review/2026-12-flagship/393-li-hint.jpg) on three |
+| Lesson and progression | Italian Learn and clean Drill. [Beat Pip](review/2026-12-flagship/393-win.jpg) → Rosa | [Sindarov challenge](https://www.chess.com/lessons/play-like-javokhir-sindarov/sindarov-vs-bluebaum) through …g5, opened Review Challenge. Sign-up to save progress | [Rook lesson](review/2026-12-flagship/393-li-rook.jpg) → [drill](review/2026-12-flagship/393-li-drill.jpg) → [2/6](review/2026-12-flagship/393-li-learnt.jpg) |
+| Two players and import | [Sam v Jo](review/2026-12-flagship/393-pair.jpg) to mate. [PGN](review/2026-12-flagship/393-import.jpg) → [3.Bc4](review/2026-12-flagship/393-imported.jpg) | [Analysis](https://www.chess.com/analysis) loaded the score. Last Move → dragged Bc4. Played both sides to mate as a variation | [Import PGN](review/2026-12-flagship/393-li-import.jpg) opened at the end. [Dragged Bc4](review/2026-12-flagship/393-li-drag.jpg). [Played both sides to mate](review/2026-12-flagship/393-li-both.jpg) |
+| Force-close | [Same position](review/2026-12-flagship/393-restart.jpg) with origin stopped | [Grook](https://www.chess.com/play/computer) offered Continue. It restored 1.e4 c5 | [Before](review/2026-12-flagship/393-li-stop.jpg) → [verification page](review/2026-12-flagship/393-li-restart.jpg). Resume not verified |
 
-## Ranked findings
+White played f3 and g4 in all three games to invite an early punishment. Local Stockfish chose White's later moves against Femi and all moves against Pip. A legal-move script exposed the king against Sven. These games test feedback, not Elo. No equivalent Story ladder or dedicated pass-and-play surfaced on the guest web routes. Analysis allowed both colours. The native equivalents for two players are documented at rank 9. No claim about signed-in limits.
 
-Impact on play comes first, including frequency and cost of a mistake. Effort and regression risk break ties. **Impact / effort / risk** are estimates. Low effort means a local wording or paint change, medium spans several states, high changes an interaction across modes. Phone references are observations. Named shots link to WebKit evidence, with [both sizes](review/2026-12-16-review/) for every stem. Causes cite source. The design judgements and suggested wording are proposals.
+### What #91 cost
 
-### 1. Keep squares readable through selection and capture
+Linux WebKit, `taskset -c 0,1`, **a proxy, not A16 or ProMotion**. [Protocol](review/2026-12-flagship/EVIDENCE.md#timing-protocol) · [32 trials](review/2026-12-flagship/timings.jsonl) · [polish-perf output](review/2026-12-flagship/polish.txt). Medians in ms. The same saved position after e4 e5 bypassed the book. White played Nf3. Fixed pacing, sound and evaluation off. Alternated builds. No flagship speed comparison.
 
-**High / medium / medium · Position · old 1 retained.** In IMG_8315 the g is tight against the black rook. Compare [a1 selected](review/2026-12-16-review/393-rook.jpg) with [a knight on b1](review/2026-12-16-review/393-sage.jpg), [Walnut](review/2026-12-16-review/393-walnut.jpg) and [Slate](review/2026-12-16-review/393-slate.jpg). The white a gets lost in yellow. Both knight destinations fall on dark squares. On [Qh5](review/2026-12-16-review/393-targets.jpg) compare the empty dots with the corners around the pawn on f7. The more important target is harder to pick out. This affects the first move as well as fast tactical play.
+| Interval | n per build | Before #91 · 4b10c20 | Main · 173328d |
+|---|---:|---:|---:|
+| Navigation to first successful square tap | 16 | 1,183.5 | 1,302.5 |
+| Pointer down to selection and legal targets in the DOM | 16 | 5 | 4.5 |
+| Move list entry to Femi reply, feedback off / on | 4 each | 580.5 / 582 | 578 / 578.5 |
+| Same, Neutro | 4 each | 3,415.5 / 4,504 | 3,153.5 / 5,785 |
+| Move to feedback, Femi / Neutro | 4 each | 784 / 1,010 | 1,831 / 2,781 |
 
-Estimated contrast from [theme colours](src/styles.css#L42-L74) and [overlays](src/styles.css#L371-L380), rounded sRGB channel blends then WCAG relative luminance. Same paint as the old review. No antialiasing or display measurement.
+[The budget change](src/engine.js#L109-L113) doubled coach nodes from 50,000 to 100,000 and raised the cap from 400 to 1,500 ms. Opponent limits stayed put. With feedback, Neutro took longer in all four paired trials. The ranges overlap. Femi's [deliberate pause](src/app.js#L194-L206) still dominated his reply. His verdict arrived after his reply in every main trial. The 119 ms launch difference includes automation scheduling. Selection preceded the reply search and measures a DOM update, not light from the screen.
 
-| White label on dark | Plain | Last move | Selected | Legal dot against plain dark |
-|---|---:|---:|---:|---:|
-| Sage | 5.13 | 2.92 | 2.30 | 1.74 |
-| Walnut | 4.76 | 2.76 | 2.21 | 1.77 |
-| Slate | 4.92 | 2.87 | 2.29 | 1.77 |
+[polish-perf](tools/polish-perf.mjs) separately recorded 53 menu taps per build. Median / p95 went from 6 / 38 to 5 / 34 ms. Two-player move frame intervals went from 16 / 32 to 16 / 36 ms. Neither series establishes a change in finger response. Check the coach on the phone before risking the [gain in agreement with deeper analysis](DECISIONS.md#review-feedback-and-trying-again).
 
-Choose coordinate ink for the painted state, with a small solid backing where colours vary. Give dots and occupied targets distinct high-contrast edges. Keep the full hit area, familiar silhouettes and all three palettes.
+## What NeutroChess does well
 
-### 2. Carry the club into the match
+- **A useful report without a login.** [Femi's report](review/2026-12-flagship/393-report.jpg) has the graph, both accuracies and move classes in [Chess.com app review · help page](https://support.chess.com/en/articles/10328363-how-do-i-use-game-review-on-the-app). It names the biggest error even in a win. [Sven · played in browser](https://www.chess.com/play/computer/Sven-BOT) stopped the guest at three counts. [Lichess · played in browser](review/2026-12-flagship/393-li-summary.jpg) also gave a full report, after explicitly starting local analysis.
+- **A lesson turns into recall.** Compare the same position before d4 in [Learn](review/2026-12-flagship/393-learn-centre.jpg) and [Drill](review/2026-12-flagship/393-drill-centre.jpg). The reason and arrow disappear. [A clean finish](review/2026-12-flagship/393-drill-end.jpg) advances [local progress](review/2026-12-flagship/393-progress.jpg) and starts [spaced review](README.md#how-to-play). The [Chess.com challenge · played in browser](https://www.chess.com/lessons/play-like-javokhir-sindarov/sindarov-vs-bluebaum) taught well but asked for sign-up to keep the result.
+- **It gets back to the board.** [Before the kill](review/2026-12-flagship/393-stop.jpg) → [relaunch](review/2026-12-flagship/393-restart.jpg) → [another reply offline](review/2026-12-flagship/393-offline.jpg). [Chess.com · played in browser](https://www.chess.com/play/computer) also recovered the game, via Continue with network access. Direct return with the server down matters more on this phone than synchronisation.
 
-**High / medium / medium · Place · leads 1 and 5 confirmed in part.** From IMG_8310 to IMG_8315 the coral, navy and italic description disappear together. At phone scale the portrait starts around 127 pt down, about 68 pt below the top inset. The turn row ends near 681 pt and the action rule starts around 756. “You” gets a small hollow disc. The result feels like a second application. IMG_8316 continues the charcoal, as do [Settings](review/2026-12-16-review/393-settings.jpg), [Records](review/2026-12-16-review/393-played-records.jpg) and even the [Italian Game detail](review/2026-12-16-review/393-italian.jpg) one tap from [blue Courses](review/2026-12-16-review/393-courses.jpg).
+## Ranked improvements
 
-There is real design work here. Compare [quiet play](review/2026-12-16-review/393-restart.jpg), [feedback and evaluation](review/2026-12-16-review/393-neutro-play.jpg), [Story](review/2026-12-16-review/393-club.jpg) and [the lesson](review/2026-12-16-review/393-explain.jpg). The [centred stage](src/styles.css#L112-L136) makes room for a changing conversation and keeps the position steady. The [navy tokens](src/styles.css#L499-L526) stop at Home. Filling both gaps with scenery would damage the strongest screen.
+Each estimate reads **impact / effort / risk**. Directions are proposals.
 
-Use a shared dark surround for play, secondary pages and sheets. Keep warm pieces and brass for chess actions. Carry one small mode mark with a text equivalent into a proper player row. Align name, colour, rating or rung and captures around a common baseline. Give “Your move” a clear active seat, including after a flip. Bring the players visually closer to their edges of the board with quiet rules or tonal bands. Let spare space frame that group. Reserve room for feedback before the first move.
+### 1. Show why the better move works
 
-### 3. Tell players when a puzzle counts against them
+**High / medium / medium.** [Jo allowed mate in one](review/2026-12-flagship/393-error.jpg). After [repeating Nf6](review/2026-12-flagship/393-wrong.jpg), [g6 earned “that's it”](review/2026-12-flagship/393-correct.jpg). The pawn is on g6 while the strip still says Nf6??. The player must work out which position counts and why the queen can no longer reach f7.
 
-**High / medium / medium · Consent.** On a fresh profile, [one nudge](review/2026-12-16-review/393-hint-first.jpg), [Home at 1,200](review/2026-12-16-review/393-before-skip.jpg), Resume, Next, [another board](review/2026-12-16-review/393-skipped.jpg), [Home at 1,046](review/2026-12-16-review/393-after-skip.jpg). No wrong move. The [rules](review/2026-12-16-review/393-rules.jpg) say the first hint costs half. They omit the loss on leaving an attempted puzzle. In another run [a4](review/2026-12-16-review/393-wrong.jpg) was retracted, then [idea](review/2026-12-16-review/393-idea.jpg), [piece](review/2026-12-16-review/393-piece.jpg), [move](review/2026-12-16-review/393-answer.jpg), Rxh6+ gxh6 Qg8# gave [Solved −167](review/2026-12-16-review/393-assisted.jpg). A [clean mate](review/2026-12-16-review/393-clean.jpg) gave +48. A [retry](review/2026-12-16-review/393-unrated.jpg) simply says Solved. A good finish and a lost first attempt can both be true. The interface makes the player reconcile them.
+[Chess.com · help page](https://support.chess.com/en/articles/10328363-how-do-i-use-game-review-on-the-app) offers Show, Hide, Best and Retry. [Lichess · played in browser](review/2026-12-flagship/393-li-next.jpg) separates the played move, exercise number and solution.
 
-[Next](src/app.js#L932-L942) records zero after help or progress on an unfinished, unfailed attempt. [The first error](src/app.js#L1028-L1044) can already have settled the score. [The status](src/app.js#L1108-L1125) pairs completion with the delta. Warn only where a tap would newly cost the attempt. Show “Skip and count as missed?” with Keep playing first. Explain “First try missed · −167” beside the finish, “Solved with help” where appropriate and “Practice · unrated” on repeats. Keep Glicko, daily completion, unlimited hints and quick unstarted skips.
+**Direction.** Label the practice position, show the verified punishment beside the defence and return explicitly to the played move.
 
-### 4. Keep promotion on the position being played
+### 2. Keep late feedback attached to the right move
 
-**High when reached / low / medium · Consent.** [Femi at move 35](review/2026-12-16-review/393-promotion.jpg) → tap 2…Qxd5 → [the same picker over move 2](review/2026-12-16-review/393-promotion-review.jpg) → choose queen → [a win over the old position](review/2026-12-16-review/393-promotion-picked.jpg). [See the board](review/2026-12-16-review/393-after-mate.jpg) still shows move 2. The move was legal on the live board. The displayed board cannot explain the result. Reproduced with the visible Previous arrow in [five moves](review/2026-12-16-review/promotion.mp4) in Two players, [before](review/2026-12-16-review/393-picker-back.jpg) and [after](review/2026-12-16-review/393-picker-result.jpg). Lower frequency keeps this below the daily issues.
+**High when enabled / medium / medium.** [Femi has already answered](review/2026-12-flagship/393-live.jpg) while the bar says Checking and the feedback space is empty. [A settled verdict](review/2026-12-flagship/393-verdict.jpg) is clear. On main the median verdict against Femi arrived over a second after the reply. A quick next move can displace it. Neutro also merits a contention check.
 
-[setView](src/app.js#L2286-L2297) changes the displayed ply while [the picker](src/app.js#L2086-L2118) keeps live candidates. Make the choice exclusive. Suspend notation, stepping and conflicting actions until selection or cancellation, restore focus and verify game and ply before committing. Test tap, drag, keyboard, VoiceOver, both colours, underpromotion and a background return. Keep the existing protection against the opening press also choosing a queen.
+[Sven · played in browser](https://www.chess.com/play/computer/Sven-BOT) acknowledged f3 before classifying it and offered a line. Keep NeutroChess's rule against revealing the opponent's reply.
 
-### 5. Let teaching text grow and speak complete moves
+**Direction.** Use the reserved strip for “Nf3 · Checking”, retain late verdicts on their moves and measure concurrent searches on the phone before changing budgets.
 
-**Medium–high / medium / medium · Access · old 12 retained.** Compare [large result](review/2026-12-16-review/393-large-pip-end.jpg) and its tiny See the board with [large Import](review/2026-12-16-review/393-large-import.jpg), [large lesson](review/2026-12-16-review/393-large-explain.jpg) and [large overview](review/2026-12-16-review/393-large-info.jpg). The person needing larger type loses it precisely when reading a move. The [12 px link](src/styles.css#L297), [16 px input](src/styles.css#L779-L783) and [14 px lesson note](src/styles.css#L419) have different constraints. Grow flexible controls first, with wrapping and a clear scroll end. For long lessons offer the full explanation in a reachable reading view without moving the board.
+### 3. Bring a player's own mistakes back tomorrow
 
-[The clean drill](review/2026-12-16-review/393-drilled.jpg) prints “Against 2…Nf6”. The [accessibility snapshot](review/2026-12-16-review/drill-ax.txt) ends with “Against 2knight to f6”. [sayNote](src/app.js#L1173) consumes the ellipsis but leaves the number. Expand the whole token to “On move two, Black plays knight to f6”. Cover captures, castles and unnumbered moves. This is a defect in the supplied text. Actual pronunciation needs VoiceOver.
+**High / medium / medium.** [The biggest swing](review/2026-12-flagship/393-report.jpg) leads straight to [a retry](review/2026-12-flagship/393-retry.jpg). Once another game takes its place the player must find the right game in [Recent games](DECISIONS.md#history). [Try again](src/app.js#L544-L583) keeps no practice record. The player who most needs another attempt has to remember where to look.
 
-### 6. Make the computer shortcut describe the game it starts
+[Lichess · played in browser](review/2026-12-flagship/393-li-better.jpg) makes corrections a numbered sequence with Next. [Chess.com · help page](https://support.chess.com/en/articles/8613856-why-should-i-pay-for-premium-on-chess-com) describes practice suggestions based on the game. Neither establishes a cross-game queue.
 
-**Medium / low / low · Consent · lead 6 partly confirmed.** IMG_8310 wraps Move feedback while IMG_8311 and IMG_8316 use rows. [Large controls](review/2026-12-16-review/393-large-controls.jpg) already restore descriptions. The [compact layout](src/styles.css#L713-L720) earns its place because Import is fully visible on the phone after the earlier fix. Keep it. Use parallel short labels such as Feedback, Evaluation and Takebacks, with the full accessible names and switch tracks aligned. Check the installed wraps again.
+**Direction.** Offer a short, unrated set drawn from confirmed mistakes in local history. Start with a list computed on demand.
 
-The Play button does include evaluation **when on**. Compare [Neutro setup](review/2026-12-16-review/393-neutro.jpg) with [Home immediately after that game](review/2026-12-16-review/393-home-eval.jpg). Home names feedback and takebacks but drops active evaluation. [quickSetup and setupSub](src/app.js#L2436-L2439) differ. Build both from the same choices, including active evaluation in the visible shortcut. Omit defaults consistently. Verify all eight combinations and Random with the longest name. Keep replacement confirmation.
+### 4. Let a missed theme guide the next five puzzles
 
-### 7. Make a saved table recognisable before reading the fine print
+**Medium / medium / low.** [A corrected miss cost 120](review/2026-12-flagship/393-solve-2.jpg). [A nudge earned half credit](review/2026-12-flagship/393-solve-3.jpg). After five finishes [Mate in 1 shows four solved and a streak of two](review/2026-12-flagship/393-streak.jpg). Those are global totals. Nothing there locates the miss after Next.
 
-**Medium / medium / low · Place · leads 2 and 4.** On IMG_8309 “Continue vs Femi”, “You v Dr. Ofori”, “Resume puzzle” and “Against …d5 and …e6” start with four different kinds of information. “Daily puzzle · Find the win” becomes “Puzzle of the day · A new one every day” on IMG_8313. [First launch](review/2026-12-16-review/393-launch.jpg) has two Pips. [Returning](review/2026-12-16-review/393-return.jpg) has two gold boards and two Femis. Wording drift confirmed. At about 46 pt across, each small board gives a square under 6 pt. The hard miniature edge against detailed masonry makes an important return cue look applied afterwards.
+[Chess.com Custom Puzzles · help page](https://support.chess.com/en/articles/8608686-how-do-puzzles-work-on-chess-com) shows per-theme success and a previous failures filter. [Lichess · played in browser](review/2026-12-flagship/393-li-solve-5.jpg) kept recent outcomes in sight.
 
-Keep the player's [equal tables](review/home-directions/COMPARISON.md). Use “Continue vs Femi” and “Continue vs Dr. Ofori” with Story and rung immediately below. Use “Resume puzzle”, “Start drill” for an untouched drill, and “Daily puzzle” with the actual goal on both routes. Keep player pairings for results. Give diagrams a consistent quiet ground and inset, using the existing crop to keep detail away from their edges. Check long titles and the single column. Preserve title-first spoken names and one-tap returns.
+**Direction.** Show clean, helped and missed first tries for the chosen theme. Offer unrated retries by joining [saved IDs](src/puzzle.js#L164-L190) to local themes. Keep the daily run separate.
 
-Two styles confirmed, wholesale redraw overruled. The four local [knight](src/table-game.webp), [castle](src/table-story.webp), [ruins](src/table-puzzle.webp) and [library](src/table-course.webp) compositions put much of the detail to the right. Flat portraits remain easier to recognise across sizes. The [comparison](review/home-directions/COMPARISON.md#what-changes) calls the scenes original generated illustrations. Specific generator and process not recorded.
+### 5. Explain a useful alternative in Learn
 
-### 8. Turn a corrected move into a lesson
+**Medium / medium / low.** [1.d4 in the Italian](review/2026-12-flagship/393-other.jpg) gets “Not the line” and a mistake symbol. The wording is accurate. The symbol can imply bad chess. [After e4](review/2026-12-flagship/393-line.jpg) the lesson goes back to explaining plans.
 
-**Medium / medium / medium · Practice.** [Report](review/2026-12-16-review/393-loss-report.jpg) → [2.g4](review/2026-12-16-review/393-loss-review.jpg) → [Try again](review/2026-12-16-review/393-try-loss.jpg) → [same error](review/2026-12-16-review/393-again-wrong.jpg) → [f4](review/2026-12-16-review/393-again-right.jpg). “f4: that's it” gives closure but no reason. In [Two players](review/2026-12-16-review/393-mistake.jpg), the card names mate in one and suggests g6. [Success](review/2026-12-16-review/393-improved.jpg) jumps back to a strip still carrying Nf6?? while the board shows g6. It takes work to separate the game from the exercise.
+[Bluebaum vs Sindarov · played in browser](https://www.chess.com/lessons/play-like-javokhir-sindarov/sindarov-vs-bluebaum) explained the extra pawn after Qxd2, acknowledged Bxd4 as an alternative and asked for the other capture.
 
-Label the temporary board “Practice · 3…g6” and give a clear return to the actual move. When the existing record proves a mate in one, let the player inspect the punishment, here Qxf7#, and compare the corrected position. Reuse the actual continuation only if it demonstrates the threat. Never invent a tactical explanation from a score. Preserve instant retries, immutable history and the existing [report](review/2026-12-16-review/393-pair-report.jpg).
+**Direction.** Use a neutral “Different line” cue and author a few position-specific contrasts where courses already branch. Keep exact recall and silence before a Drill move.
 
-### 9. Spend the Story introduction on the rival
+### 6. Make the Home shortcut tell the whole truth
 
-**Medium / medium / low · Character · old 14 retained in part.** IMG_8310 has ten green checks crowding faces. IMG_8312 repeats the portraits and labels Dr. Ofori “In progress” and “Next”. The [first rung](review/2026-12-16-review/393-story.jpg) already states club rules. From Play Pip there were five Continue taps through the [introduction](review/2026-12-16-review/393-story-intro.jpg) and [Pip](review/2026-12-16-review/393-meet.jpg), then [Play as White](review/2026-12-16-review/393-confirm-rung.jpg). The best writing comes [after the win](review/2026-12-16-review/393-promoted.jpg), when Pip sends a greeting and [Rosa answers](review/2026-12-16-review/393-rosa.jpg).
+**Medium / low / low.** [Setup](review/2026-12-flagship/393-setup.jpg) says evaluation and feedback are on. [New game vs Femi](review/2026-12-flagship/393-return.jpg) drops evaluation. The [two summaries](src/app.js#L2547-L2548) still differ. A player expecting unaided play discovers the bar on the board.
 
-Keep the map and individual plates. Reduce the tick surround while preserving a solid symbol. Use one “In progress” marker on a live rung. Put the room and rival together and show the rules once at commitment. Preserve Skip, the ladder, chapter order and existing completion flags. Defer the old finale illustration. Only rung one was earned here, so the value of a new boss asset remains untested.
+[Chess.com bot options · played in browser](https://www.chess.com/play/computer) separated Evaluation Bar from Move Feedback. Its crown introduction also explained the cost of help.
 
-### 10. Give the trip Home one moving edge
+**Direction.** Generate both summaries from the same choices, name active aids and disabled takebacks, and retain replacement confirmation.
 
-**Medium / medium / medium · Access · old 13 retained.** Step through [normal motion](review/2026-12-16-review/normal.mp4) around 14–15 seconds. The falling Options sheet exposes the position as the incoming Home masthead crosses it. Compare [reduced motion](review/2026-12-16-review/reduced.mp4). [openHome](src/app.js#L2337-L2352) closes the sheet and opens Home together. Both use vertical transforms. On this route alone let the sheet fade behind the incoming screen, dropping pointer handling immediately. Keep focus transfer and interrupted taps. Confirm the distraction on hardware before adjusting timing.
+### 7. Give the next opponent a clearer introduction
 
-The clip also catches a blank Opponent stage before first Home. [Boot](src/app.js#L3496-L3527) builds the board before resolving the route. Treat this as a phone check. Capture startup on the device before adding any launch treatment.
+**Medium / medium / low.** [Story](review/2026-12-flagship/393-story.jpg) already states the rules. Five Continue taps separate Play Pip from the first colour commitment unless skipped. [The room](review/2026-12-flagship/393-pip.jpg) says less about the next game than [Pip's tip](review/2026-12-flagship/393-promoted.jpg) about [Rosa](review/2026-12-flagship/393-rosa.jpg).
 
-### 11. Protect the next course at large text
+[Sven · played in browser](https://www.chess.com/play/computer/Sven-BOT) introduced his defensive style before play. [Lichess · played in browser](review/2026-12-flagship/393-li-setup.jpg) made level selection compact but impersonal.
 
-**Medium at large type / low / low · Practice · lead 3 overruled as a blanket objection.** IMG_8311 and IMG_8313 have room below the controls. IMG_8312 and IMG_8314 put progress inside the header. The old [navigation rejection](DECISIONS.md#home-and-the-five-ways-to-play) concerned finding peers. After #79 they remain in six visible tabs. Computer already uses a shorter header.
+**Direction.** Put the rival and one playing tendency first. Combine the room and greeting, show rules at commitment and keep Skip. Preserve the eleven choices and thirteen rungs.
 
-The actual cost shows in [large Courses](review/2026-12-16-review/393-large-courses.jpg). The first opening's Up next just clears the pinned action while its title disappears. The button says Giuoco Piano and the course name sits in smaller text. Compare [default](review/2026-12-16-review/393-courses.jpg) and the partially visible next defence in IMG_8314. Compact the Courses header when text grows, keep the due total and make the pinned action name the course prominently even when its row scrolls out of sight. Preserve the due column and the distinction between study and review.
+### 8. Expand thin puzzle groups before enlarging the whole set
+
+**Low today / medium / medium.** [Normal, Mate in 1](review/2026-12-flagship/393-streak.jpg) draws from 309 positions overall. At a fresh 1,200 just 24 lie in the initial window. Hanging pieces have ten. [Counts and selection](review/2026-12-flagship/EVIDENCE.md#five-puzzles-each) show where variety may run short. Five attempts did not establish exhaustion.
+
+[Chess.com · help page](https://support.chess.com/en/articles/8608686-how-do-puzzles-work-on-chess-com) lets the player combine theme and rating range. That intersection matters more than the headline total.
+
+**Direction.** Check unseen supply by band first. Fill sparse bands in a future static release, retaining existing IDs, daily choices and offline availability. Defer on-demand downloads.
+
+### 9. Keep clocks optional and last
+
+**Low / high / high.** [Passing to Jo](review/2026-12-flagship/393-pass.jpg) already takes a turn of the phone. A running clock changes the cost of every handover, engine pause and suspension. None of the sampled practice needed a flag.
+
+[Chess.com · played in browser](https://www.chess.com/play/computer) offered No Timer and timed presets. [Play in Person · help page](https://support.chess.com/en/articles/8583716-how-do-i-play-in-person-against-a-friend-on-the-app) offers clocks and board flips. [Lichess Mobile · source code](https://github.com/lichess-org/mobile/blob/515063ede257e54986de5c98a174d96d24bfb41a/lib/src/view/over_the_board/configure_over_the_board_game.dart#L85-L108) distinguishes unlimited play from a clock.
+
+**Direction.** Defer both clocks. If timed practice becomes a goal, start with an untimed default, one increment preset and explicit background rules before saving a timed game.
 
 ## Quick wins
 
-- Give an unfinished Story rung one state. Use Daily puzzle in both places.
-- Include active evaluation on Home and explain attempted skips in the puzzle rules.
-- Fix numbered moves in spoken course notes. Check the exact final Petrov sentence.
-- Make promotion exclusive before adding more review controls.
+1. **Correct [What's next](README.md#whats-next-and-what-was-left-out) in the next documentation change.** It still says 7 December and ranks PGN/FEN import first. [How to play](README.md#how-to-play) already describes both. The [paste sheet](review/2026-12-flagship/393-import.jpg) accepted PGN and [play continued](review/2026-12-flagship/393-imported.jpg). FEN was offered, not separately played. Mark import done and link the current review without hard-coding another date. High confidence, low effort and risk.
+2. Ship rank 6 independently. Test all eight switch combinations, Random and Dr. Ofori. Keep Import reachable.
+3. Use “Daily puzzle” on [Home](review/2026-12-flagship/393-return.jpg) and in [Puzzles](review/2026-12-flagship/393-puzzles.jpg). Put the goal on both. At [28 px](review/2026-12-flagship/393-large-courses.jpg), lead the pinned action with “Italian Game” when the [course row](review/2026-12-flagship/393-courses.jpg) disappears below it. Retain the variation, side and due count.
+
+### Open ranks from 16 December
+
+| Old rank | Decision and reason |
+|---|---|
+| 6 · Computer shortcut | Keep as 6. Active evaluation still disappears. Compact switches keep Import in view. |
+| 7 · Recognisable tables | Keep the wording fix above. Drop the redraw. [One-column returns](review/2026-12-flagship/393-large-return.jpg) preserve distinct names and positions. No mistaken return reproduced. |
+| 8 · Corrected move | Promote to 1. The g6 board still disagrees with the game strip, and the played references show how to separate them. |
+| 9 · Story | Keep as 7. The extra taps occur on first visits and Skip works. Give a live rung one state when revising the card. |
+| 10 · Home transition | Drop from the build queue. [Earlier overlap](review/2026-12-16-review/normal.mp4) warrants a phone check. No lost tap observed on the sampled return. Menu timings alone cannot decide a motion change. |
+| 11 · Large Courses | Keep as quick win 3. The pinned action remains available. A clearer name costs less than a new header. |
+
+## Flagship features left out on purpose
+
+[Scope and earlier decisions](README.md#whats-next-and-what-was-left-out). None reopened.
+
+| Leave out | Reason for this phone |
+|---|---|
+| Online opponents, accounts, cloud coach and leaderboards | The game, review and return must work without a network or identity. |
+| Puzzle Rush, Storm and timed puzzle rewards | A time bonus competes with taking a second look. [Chess.com · help page](https://support.chess.com/en/articles/8608686-how-do-puzzles-work-on-chess-com) describes Rush separately from training. |
+| Premoves | Even with the longer Neutro wait, an untimed player gains no clock advantage. Queuing a move adds a way to commit on the wrong position. |
+| Engine controls, threads and the full network | Preserve single-threaded lite on Pages. [Engine decisions](DECISIONS.md#engine-and-opponent-strength) already separate playing strength from judging. |
+| Adaptive strength, a bot catalogue and a second engine | [Chess.com · help page](https://support.chess.com/en/articles/8614091-how-can-i-play-against-the-chess-com-bots) describes adaptive bots. [Lichess Mobile · source code](https://github.com/lichess-org/mobile/blob/515063ede257e54986de5c98a174d96d24bfb41a/lib/src/view/offline_computer/opponent_settings.dart#L14-L39) offers Maia. A stable rival makes a rematch easier to judge. |
+| Many themes, sound packs and new portrait sets | More assets to cache and more contrast combinations to check. Keep three boards and one recognisable cast. |
+| 3D and camera controls | Perspective spends square area and complicates targeting at 393 pt. |
+| Face-to-face tablet layout and landscape redesign | This player passes a portrait phone. The next player already gets the near side. |
+| Native haptics | Reliable installed Safari support not verified. Keep every cue visible. |
 
 ## What to protect
 
-- Keep the full-width board, stable notation, immediate touch response, [turn towards the next player](review/2026-12-16-review/393-pair-ready.jpg), [disabled reasons](review/2026-12-16-review/393-update.jpg) and the six labelled tabs. Keep the player's chosen grid, separate replacement check, single-column reflow and one tap back to a save.
-- Keep the specific voices. Compare [Femi after mate](review/2026-12-16-review/393-femi-end.jpg) with [Neutro](review/2026-12-16-review/393-loss.jpg) and Rosa. Preserve the Italian [overview](review/2026-12-16-review/393-info.jpg), explanation before Learn, silence before a [drill](review/2026-12-16-review/393-drill.jpg), and the ability to [reopen a result](review/2026-12-16-review/393-history.jpg) without disturbing play.
-- Sound judgement is limited to [the cue design](src/sound.js#L1-L22). A castle gets two knocks 90 ms apart. Promotion adds a lighter tap at 120 ms. A check takes precedence over capture, so Qxf7# in the clip uses the check cue followed by the end notification. Reusing one notification for start and every outcome gives little emotional distinction, but the verdict and character line already carry that information. Keep the local sounds, gesture unlock, mute and visible equivalents. Clips are silent. Speaker balance, actual synchronisation, haptics and the silent switch were not tested.
-- Keep the delayed engine and service worker, durable moves and automatic return. [After 1.d4 d5](review/2026-12-16-review/393-kill.jpg) a forced stop of the disposable WebKit MiniBrowser and [restart](review/2026-12-16-review/393-restart.jpg) restored the position. In a separate profile [1.e4 Nf6](review/2026-12-16-review/393-before-close.jpg) survived [page closure](review/2026-12-16-review/393-reopen.jpg). [Offline play](review/2026-12-16-review/393-offline-play.jpg) reached 2.d4 c5. Switching the local server from #80 to #81 and reloading to discover the worker produced [Update ready](review/2026-12-16-review/393-update.jpg). Tapping it [restored the same turn](review/2026-12-16-review/393-updated.jpg). With the server stopped, [a new page still opened it](review/2026-12-16-review/393-origin-down.jpg). Playwright offline navigation separately returned a WebKit internal error on reopen and reload. The stopped-origin result is stronger evidence for cache use, with no claim about iOS eviction.
+**Play.** Keep the [full-width board and targets](review/2026-12-flagship/393-selected.jpg), turn marker, quiet notation, promotion guard, Plan and [disabled reasons](review/2026-12-flagship/393-options.jpg). Preserve the [equal tables](review/2026-12-flagship/393-home.jpg), six labelled tabs, one-tap returns, replacement check and separate Story, puzzle and course saves. No seventh tab.
 
-## What to leave out
+**Opponents.** Keep Femi's [gambling line after defeat](review/2026-12-flagship/393-result.jpg) and Pip's [handover to Rosa](review/2026-12-flagship/393-promoted.jpg). The [calibration](DECISIONS.md#added) gives the four steps from Tomasz through Aiko 61.4–67.1% for the stronger bot across 768 games per step. Priya to Tomasz was much steeper at 95.3% in 192 games. Watch that step before adding another rival. Bot scores cannot establish human ratings or a wall for this player.
 
-No online account, opponent marketplace or cloud coach for one offline phone. They add sync, failure states and maintenance to an already rich local loop. No full portrait repaint, downloaded font, parallax, animated scenery or new board skin pack. Those spend storage or frame time while the weakest signal is a tiny dot. No carousel, seventh tab, extra start button or modal on every puzzle change. They cost direct access to solve problems confined to a few states.
+**Touch and sound.** The [drag](review/2026-12-flagship/393-drag.jpg) kept a landing outline. Mouse drags landed on all three boards in WebKit. Finger occlusion and drag feel not tested. [Touch code](src/app.js#L2240-L2251) starts a drag at 6 px, lifts the piece 0.45 square and scales it to 1.25. [Motion settings](src/look.js#L1-L3) specify a 170 ms slide. [Lichess Mobile · source code](https://github.com/lichess-org/mobile/blob/515063ede257e54986de5c98a174d96d24bfb41a/lib/src/model/settings/board_preferences.dart#L261-L278) offers magnification and 150 ms or zero animation. Those are configured values. Keep reduced motion and interruptible turns.
 
-## On the installed iPhone 14 Pro
+[Local sounds](src/sound.js#L1-L22) distinguish captures, a sharper check and two knocks for castling, 90 ms apart. Keep [mute](review/2026-12-flagship/393-settings.jpg) and visible equivalents. [Lichess Mobile · source code](https://github.com/lichess-org/mobile/blob/515063ede257e54986de5c98a174d96d24bfb41a/lib/src/view/settings/sound_settings_screen.dart#L41-L63) has volume and theme controls. No listening comparison made.
 
-- [ ] Launch from the icon, then again in Airplane Mode after a complete install. Film the first paint and first tap. Check for Opponent flashing before Home and for a short bottom edge.
-- [ ] Match IMG_8315 as Black, flip and inspect edge files under both rooks. Select a knight and an occupied capture on each theme in daylight. Compare feedback, captures and all five controls with the quiet four-action layout.
-- [ ] Use the largest preferred Dynamic Type size. Reach Import, the last course and Close. Read the full Petrov note and return from See the board. Compare Femi, Dr. Ofori and all three switch labels at ordinary size too.
-- [ ] With VoiceOver, move by squares, open promotion and try stepping away. Read the move number and colour after drilling. Check the hint price, result, table order and focus after returning Home.
-- [ ] Record Options → Home and a rapid tap on a table, then interrupt a two-player turn. Repeat with Reduce Motion. Listen to a capture, castle, mate and a wrong puzzle after an interruption. Try Silent and Sound off.
-- [ ] Force-close after a move and while the engine thinks. Resume offline. Accept a waiting update during play, then verify colour, turn, history and no duplicate reply. Compare the rating before and after leaving a hinted puzzle.
+## Checks for the installed iPhone 14 Pro
+
+- [ ] Update from Pages, wait for installation, play Femi, force-close and reopen in flight mode. Check turn, one reply only, artwork and a complete report. Repeat while the coach is busy. [The offline simulation had mixed results](review/2026-12-flagship/EVIDENCE.md#shared-board-import-and-return).
+- [ ] From e4 e5 play Nf3 against Femi and Neutro with feedback off and on. Record first highlight, reply and verdict separately, cold and after ten moves. Check heat, skipped frames and whether a fast next move hides a judgement.
+- [ ] Drag to an edge, cancel, castle and promote. Check finger clearance, cue timing, silent switch and mute. Tap during a two-player turn. Repeat with Reduce Motion.
+- [ ] Use the largest Dynamic Type and VoiceOver. Check the Home shortcut, course action, fixed feedback strip, Jo's corrected move and return to Nf6. Hear the side, move and verdict once. Keep controls clear of both insets.
+- [ ] Open Options → Home mid-game and tap the puzzle as Home enters. Check for doubled motion or a swallowed tap. Resume the game and confirm the position.
+- [ ] Miss a puzzle, finish it, use a nudge on another and compare the rating, clean streak and daily run after relaunch. Reopen a finished game without replacing the active one.
 
 ## Build briefs
 
-### 1 · Square contrast
+### 1 · Explain the correction
 
-Follow [AGENTS.md](AGENTS.md) for a single rank fix. Read DECISIONS on board input, accessibility and installed performance. Reproduce [a1](review/2026-12-16-review/393-rook.jpg), [b1](review/2026-12-16-review/393-sage.jpg) and [Qh5](review/2026-12-16-review/393-targets.jpg) on main at 393×852, 59/34 insets, default and 28 px. Select a1 as White before moving. For Qh5 play 1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6 and reselect the queen. Check both orientations and Sage, Walnut and Slate.
+Start with [Sam v Jo](review/2026-12-flagship/393-error.jpg). Keep the game strip as history. During a retry put “Practice · Black to move” above the board, then “Practice · 3…g6”. Offer “Show mate” and “Back to 3…Nf6”. Replay 4.Qxf7# only from the recorded Nf6 position. On the corrected board show that g6 blocks the queen's diagonal from h5 to f7. Verify the ray and legal moves. If the record cannot prove a threat, show only the verified move.
 
-Change square paint and coordinate placement in src/styles.css, with renderBoard state hooks only if necessary. Aim for at least 4.5 to 1 for small text and 3 to 1 for essential target boundaries against adjacent paint. Test selection over last move, check, legal capture, hints, Plan and focus. Preserve square geometry, named buttons, target visibility settings and transform-only piece motion. No filters, per-tap measurements, new assets or save changes. Add a failing regression on main, paired proof and calculated ratios. Run the required suites, two-CPU WebKit comparison and docs checks. Leave daylight and touch checks for the phone.
+Reuse [Try again](src/app.js#L544-L583). No new saved fields. Test a repeated error, equal alternative, no recorded punishment, interrupted playback, VoiceOver and reduced motion. Returning must restore the exact ply, focus and orientation. Compare PGN, accuracy, history and puzzle rating before and after.
 
-### 2 · Match and sheet continuity
+### 2 · Show what the coach is checking
 
-Follow [AGENTS.md](AGENTS.md) for a single rank fix. Read DECISIONS on #78–80, Portrait polish, accessibility and the installed iPhone. Start from IMG_8310, IMG_8315, IMG_8316, [quiet play](review/2026-12-16-review/393-restart.jpg), [full aids](review/2026-12-16-review/393-neutro-play.jpg) and [Course detail](review/2026-12-16-review/393-italian.jpg). Use the existing dark Home family for the surround and sheets, one small mode accent beside a named seat, clear active turn, aligned rating and capture rows, and brass for game commands. Keep original portraits and the current board themes. Carry the same treatment through Options, Records, Settings and course detail.
+Reserve the existing line from the first tap. Associate pending and completed feedback with game ID, position and ply. On a fast second move keep the newer caption and update only the earlier notation. Give the fixed-size verdict a readable detail view through the existing move tap. Clear pending state on failure, Undo, replacement and review. Never announce a stale verdict or an opponent suggestion during play.
 
-At 393×852 with 59/34 insets and both text sizes compare White, Black, flipped, long names, empty and full captures, evaluation, feedback, Story rules, review, puzzles and lessons. Assert a stable full board within each game as talk and marks change. Preserve seats, action order, 44 pt controls, screen-reader names, reduced motion and root height. No network, save changes, idle animation, forced layout or moving filters. Add a failing visual or layout regression first. Supply paired shots, motion, required suites, docs and two-CPU WebKit timings against main. Verify the installed inset and first tap separately.
+First measure with [the same paired probe](review/2026-12-flagship/EVIDENCE.md#timing-protocol) and on the phone. If contention repeats, compare deferring coach work during the strongest reply against the present schedule. Check the cost to verdict time too. Keep the 100,000-node judgement, no board movement and no new game setting. Test rapid moves, bar alone, both aids, neither aid and Story.
 
-### 3 · Puzzle scoring at the point of choice
+### 3 · Practise a recent mistake
 
-Follow [AGENTS.md](AGENTS.md) for a single rank fix. Read DECISIONS on Puzzles, saves, accessibility and installed performance. On a fresh profile start a puzzle, take one nudge, visit Home, resume and tap Next. Compare [before](review/2026-12-16-review/393-before-skip.jpg) and [after](review/2026-12-16-review/393-after-skip.jpg). Also play a wrong move then complete the line. Add failing tests for the hidden loss and ambiguous finish.
+Add “From your games” within Puzzles, with a count and the source game. Start with up to three recent confirmed solo or Story mistakes by the player, one per game. Use completed checks in the [last 50 games](src/app.js#L380-L387). Ignore partial, missing and unconfirmed checks. Leave two-player identity out until the player can choose a side.
 
-In src/app.js use existing attempt, help, completion and delta data. Before a replacement would newly score a miss, offer Keep playing and Skip and count as missed. Cover daily replacement too. Cancel must preserve focus, board and score. Commit once only after a replacement is available. Keep untouched skips, already scored attempts and retries fast. Explain the first attempt separately from eventual completion, including in the live announcement. Update rules. Test clean, nudge, piece, wrong then right, solution, repeat, daily streak, rapid taps, offline failure and relaunch. Preserve Glicko, stored formats and the board footprint. No additional engine work. Provide paired 393×852 shots with 59/34 insets at both sizes, docs, required suites and two-CPU WebKit comparison. Check VoiceOver on the phone.
+Build the set in memory. Reuse the retry judge, keep the original continuation hidden until requested and label the session “Practice · unrated”. Show position in set, Next and return to the game. Avoid a new mandatory save or copies of games. Test no eligible positions, history eviction, an alternative as good, interrupted practice and a live daily puzzle. Confirm identical first-try records, streaks, standings, saved games and PGNs after leaving.
 
 ## Implementation status
 
 | Rank | Status | PR | Change and save impact |
 |---|---|---|---|
-| 1 | Fixed | [#83](https://github.com/strikeadeal/neutrochess/pull/83) | Dark ink on amber and two-tone legal targets across all three boards. No saved data changes. |
-| 2 | Fixed | [#84](https://github.com/strikeadeal/neutrochess/pull/84) | Shared navy surround, mode labels, seat colours and active turn through flips. No saved data changes. |
-| 3 | Fixed | [#85](https://github.com/strikeadeal/neutrochess/pull/85) | Confirm a new puzzle miss before switching and explain first-try credit separately from the finish. No saved data changes. |
-| 4 | Fixed | [#86](https://github.com/strikeadeal/neutrochess/pull/86) | Keep promotion on its original position, pause conflicting controls and restore focus after a choice or cancellation. No saved data changes. |
-| 5 | Fixed | [#87](https://github.com/strikeadeal/neutrochess/pull/87) | Read opening notes at the sheet’s text size, speak complete moves and scale Import and See the board. No saved data changes. |

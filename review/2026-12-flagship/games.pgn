@@ -1,0 +1,28 @@
+[Event "Casual game"]
+[Site "NeutroChess"]
+[Date "2026.12.18"]
+[Round "-"]
+[White "You"]
+[Black "Femi (1200)"]
+[Result "1-0"]
+[Termination "normal"]
+
+{Evaluation bar on. Hints: 0, takebacks: 0} 1. f3 d5 2. g4 Nc6 3. a3 d4 4. b3
+h5 5. g5 a5 6. e4 f6 7. d3 a4 8. bxa4 fxg5 9. Bxg5 Rxa4 10. Bh3 Nf6 11. Bxc8
+Qxc8 12. f4 Ng4 13. Nd2 e5 14. f5 Be7 15. Ngf3 Qd7 16. Bxe7 Ne3 17. Qb1 Qxe7
+18. Ke2 Kd7 19. Qb3 Rha8 20. Rhg1 Rxa3 21. Rxa3 Rxa3 22. Qg8 Qf6 23. Rxg7+ Ne7
+24. Qh7 Rc3 25. Rf7 Qa6 26. Rxe7+ Kd8 27. Rg7 Qc6 28. Rg8+ Qe8 29. Rxe8+ Kxe8
+30. Qh8+ Kf7 31. Nxe5+ Ke7 32. Ng6+ Kd7 33. Qxd4+ Kc6 34. Qxc3+ Kd7 35. Qd4+
+Ke8 36. Qe5+ Kd8 37. Qe7+ Kc8 38. Qe8# {You won, by checkmate.} 1-0
+
+[Event "Story: the club ladder"]
+[Site "NeutroChess"]
+[Date "2026.12.18"]
+[Round "-"]
+[White "You"]
+[Black "Pip (Rung 1 of 13)"]
+[Result "1-0"]
+[Termination "normal"]
+
+{Story: rung 1 of 13, club rules (no takebacks, no hints)} 1. e4 e5 2. Nf3 Ne7
+3. Nxe5 h5 4. Bc4 g5 5. Bxf7# {You won, by checkmate.} 1-0

@@ -1,0 +1,14 @@
+Port 4274
+taps n / median / p95 / max (ms) 53 6 38 46
+slides n / median / p95 / max (ms) 282 17 98 206
+moves n / median / p95 / max (ms) 248 16 32 151
+course n / median / p95 / max (ms) 56 15 35 64
+courseSlides n / median / p95 / max (ms) 176 18 227 414
+infoSlides n / median / p95 / max (ms) 417 17 56 85
+Port 4275
+taps n / median / p95 / max (ms) 53 5 34 63
+slides n / median / p95 / max (ms) 267 17 97 365
+moves n / median / p95 / max (ms) 250 16 36 83
+course n / median / p95 / max (ms) 56 15 33 61
+courseSlides n / median / p95 / max (ms) 176 17 214 298
+infoSlides n / median / p95 / max (ms) 414 17 59 121
