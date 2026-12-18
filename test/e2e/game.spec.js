@@ -232,7 +232,7 @@ test('resign asks first, then records a loss', async ({ page }) => {
   await expect(page.locator('.opp-card', { hasText: 'Marco' })).toHaveAttribute('aria-label', /Your record: 0 wins, 0 draws, 1 loss\./);
   await page.locator('.opp-card', { hasText: 'Marco' }).click(); // the remembered choice is still Pip: this game was seeded
   await expect(page.locator('#plate-rec')).toHaveText('Your record: 1 loss');
-  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Marco as White. Move feedback off.');
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Marco as White. Evaluation and feedback off.');
   await page.click('#tab-home');
   await page.click('#go-records');
   await expect(page.locator('#records tbody tr', { hasText: 'Marco' }).locator('td')).toHaveText(['0', '0', '1']);

@@ -150,7 +150,16 @@ const courseAt = (cid, lid, ply, kind = 'learn') => { const c = COURSES.find((x)
   return { settings: settings({ mode: 'course' }), course: env({ id: 'c-five', mode: 'course', color: 'w', fen: r.fen, moves: r.uci.slice(0, ply), result: null, hints: 0, undos: 0, startedAt: now, endedAt: null,
     cs: { course: cid, line: lid, kind, uci: r.uci, queue: [], help: 0, missed: false, done: false, fb: null } }) }; };
 const tapMove = (from, to, ms = 700) => async (p) => { await p.tap(`.sq[aria-label^="${from}"]`); await p.tap(`.sq[aria-label^="${to}"]`); await wait(p, ms); };
+// 18 December review, rank 6: a game in progress against Femi with evaluation and feedback on, as 393-return.jpg and
+// 393-setup.jpg; then Dr. Ofori, random colour, evaluation off, feedback on and takebacks off, the longest summary.
+const FEMI6 = { game: solo({ opp: 'femi', moves: ['e2e4', 'e7e5'], evalBar: true, feedback: true }), settings: settings({ opp: 'femi', feedback: true, evalBar: true }) };
+const OFORI6 = { settings: settings({ opp: 'ofori', oppAdded: undefined, color: 'r', feedback: true, evalBar: false, takebacks: false }) };
 const RANKS = {
+  f6: [
+    ['01-home', FEMI6, async (p) => { await wait(p, 300); if (!(await p.locator('#home.open').count())) { await p.click('#btn-options'); await p.click('#opt-home'); await wait(p, 600); } }],
+    ['02-setup', FEMI6, async (p) => { if (!(await p.locator('#home.open').count())) { await p.click('#btn-options'); await p.click('#opt-home'); await wait(p, 600); } await tab('solo')(p); }],
+    ['03-longest', OFORI6, tab('solo')],
+  ],
   f5: [
     ['01-other', courseAt('italian', it.lines[0].id, 0), tapMove('d2', 'd4', 250)],
     ['02-line', courseAt('italian', it.lines[0].id, 0), async (p) => { await tapMove('d2', 'd4', 2500)(p); await tapMove('e2', 'e4', 1200)(p); }],

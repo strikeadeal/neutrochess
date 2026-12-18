@@ -2,6 +2,25 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## One summary of the computer set-up on Home and in Computer, 18 December 2026 (18 December review rank 6, [#99](https://github.com/strikeadeal/neutrochess/pull/99))
+
+**Browser checks.** Main a383e79 reproduced [393-return.jpg](review/2026-12-flagship/393-return.jpg) against [393-setup.jpg](review/2026-12-flagship/393-setup.jpg): with evaluation and feedback on against Femi, Home's **New game vs Femi** read "White · Feedback on" while Computer said both were on. On the branch both say "Evaluation and feedback on" (Home: "White · Evaluation and feedback on"). Dr. Ofori with a random colour, evaluation off, feedback on and takebacks off reads "Random colour · Evaluation off · Feedback on · Takebacks off" on Home and "Evaluation off · Feedback on · Takebacks off" under "Play Dr. Ofori with a random colour". [Before](review/2026-12-flagship/fixes/6/before/) and [after](review/2026-12-flagship/fixes/6/after/) WebKit captures at 393×852, scale 2, simulated 59/34 insets, default and 28 px root text: Home, Computer, and the longest summary. Retake with `node tools/design-fix-shots.mjs --rank=f6`.
+
+Nine tests in `design-review.spec.js` (“18 December rank 6”): one per combination of evaluation, feedback and takebacks (eight), each with Dr. Ofori and a random colour, checking Home's row, its spoken label, Computer's line and its button's label; all eight fail on main and pass on the branch in Chromium. The ninth, the longest summary at 28 px clipping nothing with Import reachable, passes on both as coverage. `game.spec.js`, `home.spec.js` and `nav.spec.js` changed on purpose: "Move feedback off" in the buttons' labels now reads "Evaluation and feedback off", and "Move feedback on" with the bar off reads "Evaluation off · Feedback on".
+
+**Performance.** `taskset -c 0,1 node tools/polish-perf.mjs`, main a383e79 then the branch, twice each (Linux WebKit, a proxy, not A16 or ProMotion). Median / p95 / max ms: 53 menu taps 3/15/20 and 2/15/20 → 2/14/18 and 3/19/22; slide frames 16/31/112 and 16/29/106 → 16/30/97 and 16/31/109; two-player move frames 16/18/34 and 16/18/33 → 16/18/35 and 16/18/38. The change replaces the words of two existing lines; the differences are within the spread between runs.
+
+**Automated checks.** On the branch at main a383e79: all 165 unit tests passed. Local Chromium passed 326 of 328. “buttons work immediately after every screen change” failed once in the full run and passed three times out of three alone on main a383e79 and on the branch. “every handover … (two players, throttled CPU)”, under Known flakes, failed in the full run; run alone three times it passed once and failed twice on main and the same on the branch. Local WebKit (`CI=1 --project=webkit`) passed 325 with the three standing offline exclusions skipped. The branch was then rebased onto 713179c (rank 5) without conflicts in code; CI ran the suites on the result. No threshold, retry or skip changed.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Computer → Femi, evaluation and feedback on, start a game, go Home. Check the row reads "White · Evaluation and feedback on", the same words as Computer's button.
+- [ ] Turn takebacks off and choose Random against Dr. Ofori. Check both places add "Takebacks off", and at the largest Dynamic Type the row wraps without clipping and Import a position is still reachable.
+- [ ] Tap New game with a game in progress: the replacement confirmation still appears.
+- [ ] With VoiceOver, check the row and the button read the same summary.
+
+Not tested: VoiceOver, Dynamic Type on the phone.
+
 ## A different line in Learn, 18 December 2026 (18 December review rank 5, [#98](https://github.com/strikeadeal/neutrochess/pull/98))
 
 **Browser checks.** Main f2db983 reproduced [393-other.jpg](review/2026-12-flagship/393-other.jpg): 1.d4 in the Italian's Learn reads "Not the line" with the orange `?` icon that move feedback uses for a mistake, then "Not d4. In this line, play e4." On the branch the same move reads "Different line" with the book icon and "d4 is a different line. In this line, play e4."; in the Makogonov line of the King’s Indian Defence, 5.Nf3 (where that line plays 5.h3) reads "Nf3 leads to Bayonet Attack, also in this course: Guard d4 and clear the way to castle. In this line, play h3." Drill still says "Not the line" and "Not Nf3. Try again." [Before](review/2026-12-flagship/fixes/5/before/) and [after](review/2026-12-flagship/fixes/5/after/) WebKit captures at 393×852, scale 2, simulated 59/34 insets, default and 28 px root text: the other move, the line after it, a branch inside the course, and Drill. Retake with `node tools/design-fix-shots.mjs --rank=f5`.

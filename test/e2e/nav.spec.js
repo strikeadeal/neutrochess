@@ -79,7 +79,7 @@ test('your last computer set-up is 1 tap from Home, whatever you did last; a rem
   await page.goto('./');
   await expect(page.locator('#home')).toHaveClass(/open/);
   await onHub(page); // the last thing started was a puzzle: launch still opens Home
-  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Aiko as Black. Move feedback on.');
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Aiko as Black. Evaluation off · Feedback on.');
   const t = counter(page);
   await t('#play');
   await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Aiko');
