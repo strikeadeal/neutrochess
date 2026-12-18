@@ -21,7 +21,7 @@ const fakeLS = () => {
 };
 
 // ---------------------------------------------------------------- the engine check
-// Each position is scored as the post-game review scores it (ANALYSE: Stockfish, 50,000 nodes), without its time cap
+// Each position is scored as the post-game review scores it (ANALYSE: Stockfish, 200,000 nodes), without its time cap
 // and from an empty hash, so the result doesn't depend on the machine. Then classify() names each move's category.
 ANALYSE.maxMs = 1e9;
 const engine = nodeEngine(), scored = new Map();
@@ -164,10 +164,13 @@ test('the check fails a line with a bad move in it (a control)', async () => {
   // A Mistake fails the line whichever side plays it: 2…f6 weakens the king and blocks the knight's best square.
   assert.deepEqual(await kinds('1.e4 e5 2.Nf3 f6', 'b'), ['mistake']);
   assert.deepEqual(await kinds('1.e4 e5 2.Nf3 f6', 'w'), ['mistake']);
-  // An Inaccuracy fails it only when the learner plays it: 6…Nf6, where the review wants the usual 6…h6.
-  const nf6 = '1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Bf5 5.Ng3 Bg6 6.h4 Nf6';
-  assert.deepEqual(await kinds(nf6, 'b'), ['inaccuracy']);
-  assert.deepEqual(await kinds(nf6, 'w'), []);
+  // An Inaccuracy fails it only when the learner plays it: 2…Qe7 blocks the bishop (an Inaccuracy at 200,000 nodes and at
+  // 2,000,000). The Caro-Kann's 6…Nf6, this control at 50,000 nodes, is now a Blunder (2,000,000: a Mistake), and fails
+  // the line for both sides (DECISIONS.md#review-budget).
+  const qe7 = '1.e4 e5 2.Nf3 Qe7';
+  assert.deepEqual(await kinds(qe7, 'b'), ['inaccuracy']);
+  assert.deepEqual(await kinds(qe7, 'w'), []);
+  assert.deepEqual(await kinds('1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Bf5 5.Ng3 Bg6 6.h4 Nf6', 'w'), ['blunder']);
   // The Queen's Gambit Declined, which the house engine called an Inaccuracy at 2…e6 (§32), passes with Stockfish (§33).
   assert.deepEqual(await kinds('1.d4 d5 2.c4 e6 3.Nc3', 'b'), []);
 });

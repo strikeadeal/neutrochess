@@ -24,7 +24,7 @@ import { Position, START_FEN, QUEEN, KNIGHT, BISHOP, PAWN, moveFrom, moveTo, mov
 import { seedRandom, inBook, levelOf, ANALYSE, PUZZLE, pressure } from '../src/engine.js';
 import { OPPONENTS, STORY_CAST } from '../src/opponents.js';
 import { classify, moveInfo, accuracy, winChance, MATE } from '../src/review.js';
-import { parseSet, judgeAlternative, mateAfter, SEES } from '../src/puzzle.js';
+import { parseSet, judgeAlternative, mateAfter, SEES, confirmed } from '../src/puzzle.js';
 import { nodeEngine } from './sf-node.mjs';
 
 const OLD_REV = process.env.OLD_REV || '101ea79'; // the last commit with the house engine
@@ -333,6 +333,15 @@ else if (mode === 'ladder') {
   for (const [name, [pgn, end]] of Object.entries(games)) {
     const sans = pgn.replace(/\d+\.\s*/g, '').trim().split(/\s+/), r = [];
     for (const b of budgets) r.push(await labels(sans, end, at(b, name)));
+    // Try again's confirmation (§28) of each Mistake, Missed chance and Blunder: the played and the engine's move judged
+    // side by side at PUZZLE's budget, as app.js's verify() does. Confirmed: still loses the Mistake margin or a short mate.
+    const p = new Position(START_FEN), uci = sans.map((s) => { const m = p.moveFromSan(s), u = p.uci(m); p.make(m); return u; });
+    for (const [i, x] of r.entries()) for (const [k, c] of x.kinds.entries()) {
+      if (!['mistake', 'miss', 'blunder'].includes(c.kind) || !x.best[k] || x.best[k] === uci[k]) continue;
+      PUZZLE.maxMs = 1e9;
+      const j = await e.request({ game: `budget:${budgets[i]}:${name}`, fen: START_FEN, moves: uci.slice(0, k), opts: { judge: [uci[k], x.best[k]] } });
+      n[i].errors = (n[i].errors || 0) + 1; if (confirmed(j.scores[0], j.scores[1])) n[i].confirmed = (n[i].confirmed || 0) + 1;
+    }
     console.log(`\n${name}: accuracy ${budgets.map((b, i) => `${b}: ${r[i].acc.map((x) => x?.toFixed(1)).join('/')}`).join(', ')}`);
     sans.forEach((s, k) => {
       all++;
@@ -341,7 +350,7 @@ else if (mode === 'ladder') {
     });
   }
   console.log(`\n${all} moves.`);
-  budgets.forEach((b, i) => console.log(`${b}: same category as ${budgets[0]} for ${n[i].same}, as the referee for ${n[i].ref}`));
+  budgets.forEach((b, i) => console.log(`${b}: same category as ${budgets[0]} for ${n[i].same}, as the referee for ${n[i].ref}; Try again confirms ${n[i].confirmed || 0} of its ${n[i].errors || 0} Mistakes, Missed chances and Blunders`));
 } else if (mode === 'puzzles') {
   // §22's measurement of the puzzle rule, as the app judges: every solver move of every 10th shipped puzzle, and for
   // each the three most plausible other moves (checks, then captures), each judged beside the puzzle's move.

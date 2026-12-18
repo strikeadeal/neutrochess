@@ -108,8 +108,11 @@ export const MID_LEVELS = {
 export const levelOf = (level) => (typeof level === 'string' ? STORY_LEVELS[level] || MID_LEVELS[level] : LEVELS[level - 1]);
 export const HINT = { nodes: 300000, maxMs: 2000 };
 // The review (§18-19): every position at this budget, with the two best moves, so `second` says whether the best was
-// the only good one. Puzzles and Try again (§22, §28): two moves searched side by side, at this budget each.
-export const ANALYSE = { nodes: 50000, maxMs: 400 };
+// the only good one. It also drives move feedback, the evaluation bar and the courses' check, so they all agree
+// (DECISIONS.md#review-budget). Nodes decide; the cap only protects a slow or hot phone. Puzzles and Try again (§22,
+// §28): two moves searched side by side, at this budget each. Keep ANALYSE.nodes at or below 2 x PUZZLE.nodes, or the
+// review would search deeper than Try again's confirmation of it.
+export const ANALYSE = { nodes: 200000, maxMs: 1600 };
 export const PUZZLE = { nodes: 100000, maxMs: 500 };
 const HASH_MB = 16, MAX_MS = 8000; // the same hash everywhere, so a level plays the same on every device
 

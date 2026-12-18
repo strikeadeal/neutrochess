@@ -100,7 +100,7 @@ test('opening book', async () => {
 });
 
 // The games from REVIEW.md, scored the way app.js does: every position at ANALYSE, the last one exact. Without ANALYSE's
-// time cap, so the result is the same on any machine (the phone finishes 50,000 nodes well inside it: DECISIONS §33).
+// time cap, so the result is the same on any machine (the phone finishes 200,000 nodes inside it: DECISIONS.md#review-budget).
 ANALYSE.maxMs = 1e9;
 const engine = nodeEngine();
 let games = 0;
@@ -137,16 +137,17 @@ test('Légal\'s mate: 5.Nxe5 is brilliant', async () => {
 });
 
 // G2 and G3 as Stockfish sees them (DECISIONS §33). REVIEW.md's 19...dxe4 "missed chance" and 20.c4 "blunder" were the
-// house engine's; Stockfish at 40x the review's budget calls them both Inaccuracies, and 24...Nf3+ still mates.
+// house engine's; Stockfish at 2,000,000 nodes calls them both Inaccuracies, and 24...Nf3+ still mates. At 200,000 nodes
+// (DECISIONS.md#review-budget) 19.Nxe4 is a Mistake, not a Blunder (the referee: an Inaccuracy), and 20.c4 an Inaccuracy.
 test('G2: Tomasz\'s 19.Nxe4 and 20.c4', async () => {
   const { marks: m } = await review(`1. Nc3 d5 2. e3 Nf6 3. Be2 e5 4. Nf3 Nc6 5. Bb5 Bd6 6. d4 e4 7. Bxc6+ bxc6
 8. Ne5 Bxe5 9. dxe5 Ng4 10. Qd4 Qh4 11. g3 Qh3 12. Qc5 Bd7 13. Qa5 Qg2 14. Rf1 Nxe5
 15. Qxc7 Nf3+ 16. Ke2 Ng1+ 17. Ke1 Qxh2 18. Qe5+ Be6 19. Nxe4 dxe4 20. c4 Nf3+
 21. Ke2 Nxe5 22. Rb1 Bg4+ 23. Ke1 O-O-O 24. Bd2 Nf3+ 25. Kd1 Nxd2+ 26. Ke1 Nf3+
 27. Ke2 Nd4+ 28. Ke1 Nc2#`, 'mate');
-  assert.equal(m['19.Nxe4'].kind, 'blunder');
+  assert.equal(m['19.Nxe4'].kind, 'mistake');
   assert.equal(m['19...dxe4'].kind, 'inaccuracy', 'took the knight: 19...Nf3+ was better');
-  assert.equal(m['20.c4'].kind, 'mistake');
+  assert.equal(m['20.c4'].kind, 'inaccuracy');
   assert.equal(m['24...Nf3+'].kind, 'excellent', '24...Nd3# was there, but 24...Nf3+ still mates: just slower (§19)');
 });
 

@@ -63,6 +63,14 @@ test('stop: the search in progress is dropped, and the next request is answered'
   assert.equal((await ask('6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', { hint: true })).move, 'a1a8');
 });
 
+test('the review searches 200,000 nodes, never deeper than Try again confirms it; hints and puzzles keep their budgets', () => {
+  // DECISIONS.md#review-budget. maxMs is lifted at the top of this file; the shipped caps are 1,600 / 2,000 / 500 ms.
+  assert.equal(ANALYSE.nodes, 200000);
+  assert.equal(PUZZLE.nodes, 100000);
+  assert.equal(HINT.nodes, 300000);
+  assert.ok(ANALYSE.nodes <= 2 * PUZZLE.nodes, 'a judge searches two moves at PUZZLE.nodes each');
+});
+
 test('the same request gives the same move on any machine: searches are limited by nodes and depth, not time', async () => {
   const other = nodeEngine(), moves = ['e2e4', 'c7c5', 'g1f3', 'a7a6'];
   for (const level of [6, 7]) { // limited by depth, and by nodes, with time caps far away
