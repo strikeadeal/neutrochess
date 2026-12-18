@@ -6,7 +6,7 @@ import { OPPONENTS, STORY_CAST, ADDED, opponentById, avatarSvg } from './opponen
 import { RUNGS, BOSS, CHAPTERS, RULES, rungIndex, nextRung, isBeaten, isPassed, complete, canPlay, colourFor, settle, introScene, onwardScene, pendingScene, markSeen } from './story.js';
 import { createStore } from './store.js';
 import { readGame } from './pgn.js';
-import { evaluation, classify, moveInfo, accuracy, CATEGORIES, KEY, MATE, MATE_IN } from './review.js';
+import { evaluation, classify, moveInfo, accuracy, winChance, CATEGORIES, KEY, MATE, MATE_IN } from './review.js';
 import { Engine } from './engine.js';
 import {
   parseSet, pickPuzzle, dailyPuzzle, dateKey, progress as puzzleProgress, record, scoreOf, firstLook, judgeAlternative,
@@ -562,6 +562,7 @@ const plyRef = (i, san) => `${moveNo(i)}${((i + startSide()) & 1) === 0 ? '.' : 
 function tryLabel(t, say) { // say: spoken, for the announcement
   const ref = (i, san) => (say ? `move ${moveNo(i)}, ${say(san)}` : plyRef(i, san));
   if (t.shown) return `${say ? 'From the game' : 'Game'} · ${ref(t.k - 1, t.playedSan)}${say ? ', then' : ''} ${ref(t.k, t.pun.san)}`;
+  if (!t.move && mine) return `Practice ${mine.at + 1} of ${mine.list.length} · unrated`;
   return `Practice · ${t.move ? ref(t.k - 1, t.san) : `${COLOUR[t.pos.side]} to move`}`;
 }
 function tryLine(t, say = (x) => x) {
@@ -574,7 +575,7 @@ function tryLine(t, say = (x) => x) {
   if (t.ok === undefined) return `Checking ${say(t.san)}…`;
   if (t.ok) {
     const why = t.why ? ` ${t.why.text(say)}` : '';
-    return t.move === t.best ? `${why ? "That's it." : `${say(t.san)}: that's it.`}${why}` : `${say(t.san)} works too, as good as ${say(t.bestSan)}.${why}`;
+    return t.move === t.best ? `${why ? "That's it." : `${say(t.san)}: that's it.`}${why}` : `${say(t.san)} works too${why ? '.' : `, as good as ${say(t.bestSan)}.`}${why}`; // with a reason, the shorter form keeps the bubble in its panel
   }
   return t.move === t.played ? `${say(t.san)} is the move from the game. Try again.` : `Not ${say(t.san)}. Try again.`;
 }
@@ -609,7 +610,43 @@ function startTry() { // during a try, it starts that one over (and the key keep
   const v = retryAt(k);
   trying = { k, pos: displayPosition(), best: v.best, played: game.moves[k - 1], bestSan: reviewOf().better[k - 1].san, playedSan: sans[k - 1], sb: v.sb, move: null, pun: punishment(k) };
   computeLegal(); renderArrow(); renderStatus(); renderButtons();
-  announce(`Try again. ${COLOUR[trying.pos.side]} to move. ${tryLine(trying, spoken)}`);
+  if (mine) renderMoves(); // the set keeps the game's continuation out of sight until you leave the try
+  announce(`${mine ? `Practice, unrated, ${mine.at + 1} of ${mine.list.length}.` : 'Try again.'} ${COLOUR[trying.pos.side]} to move. ${tryLine(trying, spoken)}`);
+}
+// From your games (REVIEW.md 18 December rank 3): up to three recent mistakes of your own that Try again's deeper check
+// confirmed, one per game (its biggest drop), from finished computer and Story games whose check is complete. Worked
+// out from 'history' each time, kept in memory only, and practised with Try again on a reopened copy: unrated, unsaved.
+const MINE = 3;
+let mine = null; // { list: [{ id, k, g }], at } while practising the set
+function ownMistakes() {
+  const out = [], h = store.loadRecords('history');
+  for (const [id, e] of Object.entries(h).sort((x, y) => y[1].at - x[1].at)) {
+    if (out.length === MINE) break;
+    const g = e.g, s = e.s;
+    if (!s?.checked || g.mode === 'duo') continue; // no complete check yet; two players: whose mistake isn't known
+    const start = g.fen?.split(' ')[1] === 'b' ? 1 : 0, me = g.color === 'b' ? 1 : 0;
+    let at = 0, drop = -Infinity;
+    for (const [key, v] of Object.entries(s.checked)) {
+      const k = +key;
+      if (!v || ((start + k - 1) & 1) !== me) continue;
+      const d = winChance(s.evals[k - 1]) + winChance(s.evals[k]);
+      if (d > drop) { drop = d; at = k; }
+    }
+    if (at) out.push({ id, k: at, g });
+  }
+  return out;
+}
+function openMine(i) {
+  const list = mine?.list ?? ownMistakes(), e = list[i], h = e && store.loadRecords('history')[e.id];
+  if (!h?.s) { mine = null; if (homeOpen) renderPuzzleHome(); else openHome(true, 'puzzle'); return; } // gone since the list was drawn (another tab's games pushed it out): back to Puzzles, the row redrawn
+  const go = () => {
+    mine = { list, at: i };
+    adopt({ ...h.g, past: true });
+    setView(e.k);
+    startTry();
+  };
+  closeSub(false);
+  if (homeOpen) closeHome(go); else go();
 }
 // Show mate: the board goes to the position the game reached, then the recorded reply plays. Nothing is saved.
 function showPunishment() {
@@ -660,6 +697,7 @@ function adopt(g) {
   if (spinning) spinning.finish();
   clearTimeout(turnTimer); turnTimer = 0;
   clearTimeout(ptimer); ptimer = 0; judging = null; ptint = null; pnote = ''; phint = { ply: -1, level: 0 }; trying = null;
+  if (!g.past) mine = null;
   game = g;
   if (duo()) { game.players ||= { w: '', b: '' }; game.hintsBy ||= [0, 0]; game.undosBy ||= [0, 0]; }
   if (puzzled()) settlePuzzle();
@@ -1235,6 +1273,10 @@ function renderPuzzleHome() {
   $('pz-daily').classList.toggle('done', pr.dailyDone);
   $('pz-daily-board').hidden = !dailyKey; // today's puzzle on the board, once the set is here
   $('pz-daily').setAttribute('aria-label', `Puzzle of the day. ${$('pz-daily-sub').textContent}.`);
+  const own = ownMistakes(), names = [...new Set(own.map((e) => opponentById(e.g.opp)?.name).filter(Boolean))];
+  $('pz-mine').hidden = !own.length;
+  $('pz-mine-sub').textContent = own.length ? `${own.length} to practise · unrated · from games vs ${names.join(', ')}` : '';
+  $('pz-mine').setAttribute('aria-label', `From your games. ${$('pz-mine-sub').textContent}.`);
   const sel = $('pz-theme');
   if (!sel.options.length) sel.innerHTML = '<option value="any">Any theme</option>' + Object.entries(PRACTICE).map(([k, [name]]) => `<option value="${k}">${name}</option>`).join('');
   sel.value = PRACTICE[settings.ptheme] ? settings.ptheme : 'any';
@@ -2076,7 +2118,7 @@ function renderButtons() {
   $('btn-resign').hidden = ls || !!game?.result; $('btn-solution').hidden = !pz || !!P.done; $('btn-retry').hidden = !cz && (!pz || !P.done);
   $('btn-here').hidden = cz ? !C.done : pz || !game?.result; $('btn-here').disabled = !canPlayHere(); // once the game is over, Play here takes Resign's place (§26)
   // Story (§24): club rules, so no Hint or Undo at all (a button that never works would be a dead one).
-  $('btn-undo').hidden = ls || story() || past() || takebacksOff() || planning; $('btn-next').hidden = !ls || planning; $('btn-erase').hidden = !planning;
+  $('btn-undo').hidden = ls || story() || past() || takebacksOff() || planning; $('btn-next').hidden = (!ls && !(mine && past())) || planning; $('btn-erase').hidden = !planning;
   $('btn-hint').hidden = story() || (cz ? C.done : !pz && !!game?.result); $('btn-try').hidden = ls || !game?.result; // after the game, Try again takes Hint's place (§28)
   const retry = $('btn-try'), a = reviewOf();
   retry.disabled = !trying && !retryAt(viewPly);
@@ -2098,7 +2140,9 @@ function renderButtons() {
   $('btn-next').disabled = (cz && (!live || !ready)) || !!judging;
   $('btn-next').classList.toggle('ready', (!!P && !!P.done) || (cz && ready));
   if (plan) $('btn-next').setAttribute('aria-label', C.done && !C.queue.length ? 'Back to the course' : 'Next position');
-  else if (cz) $('btn-next').setAttribute('aria-label', C.done ? nextLabel(C) : 'Next, after this line'); else $('btn-next').removeAttribute('aria-label');
+  else if (cz) $('btn-next').setAttribute('aria-label', C.done ? nextLabel(C) : 'Next, after this line');
+  else if (mine && past()) $('btn-next').setAttribute('aria-label', mine.at + 1 < mine.list.length ? `Next position, ${mine.at + 2} of ${mine.list.length}` : 'Back to Puzzles');
+  else $('btn-next').removeAttribute('aria-label');
   $('btn-hint').disabled = !live || !isPlayerTurn() || viewPly !== null || !!judging || (plan && (C.help >= 3 || stageName(C) === 'Discover'));
   $('btn-hint').classList.toggle('busy', hintBusy);
   $('btn-undo').disabled = !canUndo();
@@ -2115,11 +2159,12 @@ function renderMoves() {
   const start = startSide(), current = viewPly === null ? game.moves.length : viewPly;
   let html = '';
   if (!sans.length) html = '<li class="empty">No moves yet</li>';
-  for (let i = 0; i < sans.length; i++) {
+  const upto = mine && trying ? trying.k - 1 : sans.length; // From your games: nothing after the position you practise
+  for (let i = 0; i < upto; i++) {
     const no = moveNo(i), white = ((i + start) & 1) === 0;
     if (white || i === 0) html += `<li><span class="num">${no}.${white ? '' : '..'}</span>`;
     html += `<button class="san" data-ply="${i + 1}" aria-label="${plyText(i + 1)}"${i + 1 === current ? ' aria-current="true"' : ''}>${sanHtml(i + 1)}</button>`;
-    if (!white || i === sans.length - 1) html += '</li>';
+    if (!white || i === upto - 1) html += '</li>';
   }
   ol.innerHTML = html;
   // Scrolling reads layout; doing it in the next frame keeps it out of the tap handler.
@@ -3008,6 +3053,7 @@ function pastList() {
 }
 // Opens a recent game on the game screen, over whatever was there: the game in progress stays in storage (aside()).
 function openPast(id) {
+  mine = null;
   const h = store.loadRecords('history')[id];
   if (!h) { renderRecords(); return; } // gone since the list was drawn (another tab took the move back)
   const go = () => { adopt({ ...h.g, past: true }); openSheet('sheet-over'); };
@@ -3389,7 +3435,8 @@ function wire() {
   $('btn-here').addEventListener('click', playHere);
   $('btn-solution').addEventListener('click', showSolution);
   $('btn-retry').addEventListener('click', () => (coursed() ? retryLine() : retryPuzzle()));
-  $('btn-next').addEventListener('click', () => (coursed() ? nextLine() : nextPuzzle()));
+  $('btn-next').addEventListener('click', () => (mine && past() ? (mine.at + 1 < mine.list.length ? openMine(mine.at + 1) : openHome(true, 'puzzle')) : coursed() ? nextLine() : nextPuzzle()));
+  $('pz-mine').addEventListener('click', () => { mine = null; openMine(0); });
   $('resign-confirm').addEventListener('click', () => { closeSheet(false); resign(); });
   $('scrim').addEventListener('click', () => closeSheet());
   for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => closeSheet());

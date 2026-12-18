@@ -1029,3 +1029,98 @@ for (const [name, extra] of [['bar alone', { feedback: false, evalBar: true }], 
     }
   });
 }
+
+// 18 December review (REVIEW.md), rank 3: Puzzles offers your own confirmed mistakes from recent finished games, worked
+// out from 'history' each time, practised with Try again and saved nowhere.
+const QUEEN3 = (extra = {}) => savedGame({ id: 'g-queen', opp: 'ofori', moves: ['d2d3', 'e7e5', 'g1f3', 'd8g5', 'a2a3', 'g5g6'], result: { result: '0-1', reason: 'resign' }, endedAt: Date.now(), ...extra });
+const HISTORY = (...games) => ({ 'neutrochess:v1:history': env({ games: Object.fromEntries(games.map((g, i) => [g.id, { at: Date.now() - i * 1000, g }])) }) });
+const puzzlesTab = async (page) => { await homeQuietly(page); await page.click('#tab-puzzle'); };
+
+test('18 December rank 3: From your games offers a checked mistake, unrated, with the continuation hidden, and saves nothing', async ({ page }) => {
+  const g = QUEEN3();
+  await seed(page, g, { ...SET(), ...HISTORY(g, duoGame({ id: 'd-old', moves: ['f2f3', 'e7e5', 'g2g4', 'd8h4'], result: { result: '0-1', reason: 'checkmate' }, endedAt: Date.now() - 5000 })) });
+  await page.goto('./');
+  await page.click('#continue-game');
+  if (await page.locator('#sheet-over.open').count()) await page.click('#over-board');
+  await page.click('#moves .san[data-ply="5"]');
+  await expect(page.locator('#btn-try')).toBeEnabled({ timeout: 60000 });
+  await expect.poll(() => page.evaluate(() => !!JSON.parse(localStorage.getItem('neutrochess:v1:history')).data.games['g-queen'].s), { timeout: 60000 }).toBe(true);
+  await puzzlesTab(page);
+  const before = await everything(page);
+  await expect(page.locator('#pz-mine')).toBeVisible();
+  await expect(page.locator('#pz-mine-sub')).toHaveText('1 to practise · unrated · from games vs Dr. Ofori'); // the two-player game isn't yours alone
+  await page.click('#pz-mine');
+  await expect(page.locator('#home')).not.toHaveClass(/open/);
+  await expect(page.locator('#try-tag')).toHaveText('Practice 1 of 1 · unrated');
+  await expect(page.locator('#opp-say')).toHaveText('Find a better move than a3.');
+  await expect(page.locator('#moves .san')).toHaveCount(4); // nothing after the position
+  await expect(page.locator('#btn-next')).toBeVisible();
+  await expect(page.locator('#btn-next')).toHaveAttribute('aria-label', 'Back to Puzzles');
+  await move(page, 'f3', 'g5');
+  await expect(page.locator('#opp-say')).toContainText(/That's it|works too/, { timeout: 10000 });
+  // Back to the game: the continuation, on request.
+  await page.click('#return-live');
+  await expect(page.locator('#moves .san')).toHaveCount(6);
+  await page.click('#btn-next');
+  await expect(page.locator('#home')).toHaveClass(/open/);
+  await expect(page.locator('#puzzle-setup')).toBeVisible();
+  expect(await everything(page)).toEqual(before); // records, puzzle rating and streak, history, saved games: unchanged
+});
+
+// A completed check of QUEEN3 as this build saves it (best 5.Bxg5, confirmed; 5.Nxg5 is as good).
+const QUEEN3_S = {"evals":[29,12,-2,3,965,-56,228],"best":["d2d4","d7d5","g1f3","b8c6","c1g5","g5e7","f3e5"],"second":[32,9,-2,-9,923,-100,74],"book":[false,true,true,false,false,false,false],"checked":{"5":{"best":"c1g5","sb":916}}};
+const CHECKED = (...games) => ({ 'neutrochess:v1:history': env({ games: Object.fromEntries(games.map((g, i) => [g.id, { at: Date.now() - i * 1000, g, s: QUEEN3_S }])) }) });
+
+test('18 December rank 3: a set of two, an alternative as good, Next, and a game pushed out of history meanwhile', async ({ page }) => {
+  await seed(page, savedGame({ opp: 'pip' }), { ...SET(), ...CHECKED(QUEEN3(), QUEEN3({ id: 'g-queen2', opp: 'aiko' })) });
+  await page.goto('./');
+  await waitState(page, 'player');
+  await puzzlesTab(page);
+  await expect(page.locator('#pz-mine-sub')).toHaveText('2 to practise · unrated · from games vs Dr. Ofori, Aiko');
+  await page.click('#pz-mine');
+  await expect(page.locator('#try-tag')).toHaveText('Practice 1 of 2 · unrated');
+  await expect(page.locator('#opp-name')).toHaveText('Dr. Ofori');
+  await move(page, 'f3', 'g5'); // the knight, not the engine's bishop
+  await expect(page.locator('#opp-say')).toContainText('Nxg5 works too.', { timeout: 10000 });
+  await expect(page.locator('#btn-next')).toHaveAttribute('aria-label', 'Next position, 2 of 2');
+  // Another tab's games push the second one out before Next.
+  await page.evaluate(() => { const k = 'neutrochess:v1:history', h = JSON.parse(localStorage.getItem(k)); delete h.data.games['g-queen2']; h.rev++; localStorage.setItem(k, JSON.stringify(h)); });
+  const before = await everything(page);
+  await page.click('#btn-next');
+  await expect(page.locator('#home')).toHaveClass(/open/);
+  await expect(page.locator('#puzzle-setup')).toBeVisible();
+  await expect(page.locator('#pz-mine-sub')).toHaveText('1 to practise · unrated · from games vs Dr. Ofori');
+  expect(await everything(page)).toEqual(before);
+});
+
+test('18 December rank 3: practice left half-way leaves nothing behind, and a daily puzzle in progress is still there', async ({ page }) => {
+  await seed(page, null, { ...SET(), ...CHECKED(QUEEN3()) });
+  await page.goto('./');
+  await page.click('#tab-puzzle');
+  await page.click('#pz-daily'); // today's puzzle, started and left
+  await expect(page.locator('#home')).not.toHaveClass(/open/);
+  await expect.poll(() => page.evaluate(() => !!localStorage.getItem('neutrochess:v1:puzzle'))).toBe(true);
+  await puzzlesTab(page);
+  const before = await everything(page);
+  await page.click('#pz-mine');
+  await expect(page.locator('#try-tag')).toHaveText('Practice 1 of 1 · unrated');
+  await move(page, 'h2', 'h3'); // a wrong try, then away mid-set
+  await expect(page.locator('#opp-say')).toHaveText('Not h3. Try again.', { timeout: 10000 });
+  await page.reload();
+  await expect(page.locator('#try-tag')).toBeHidden();
+  expect(await everything(page)).toEqual(before); // nothing kept from the practice: no record, rating, streak, history or game
+  await homeQuietly(page);
+  await expect(page.locator('#continue-puzzle')).toBeVisible(); // the daily puzzle, still in progress
+  await page.click('#continue-puzzle');
+  await expect(page.locator('#opp-name')).toHaveText('Puzzle of the day');
+});
+
+test('18 December rank 3: no row without a complete check of a game of your own', async ({ page }) => {
+  const g = QUEEN3({ id: 'g-unchecked' });
+  await seed(page, savedGame({ opp: 'pip' }), { ...SET(), ...HISTORY(g) }); // in history, never checked
+  await page.goto('./');
+  await waitState(page, 'player');
+  await puzzlesTab(page);
+  await expect(page.locator('#pz-daily')).toBeVisible();
+  await expect(page.locator('#pz-mine')).toBeHidden();
+});
