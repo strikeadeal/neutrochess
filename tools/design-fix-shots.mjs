@@ -3,8 +3,8 @@
 //   node tools/build.mjs && DIST=dist node tools/serve.mjs 4275 &      (and the build before, on another port)
 //   BASE_URL=http://localhost:4275/neutrochess/ node tools/design-fix-shots.mjs --rank=2 --out=review/2026-12-design/fixes/2/after
 import { webkit } from 'playwright';
-import { mkdirSync } from 'node:fs';
-import { dateKey } from '../src/puzzle.js';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { dateKey, parseSet, inTheme } from '../src/puzzle.js';
 import { RUNGS } from '../src/story.js';
 import { COURSES, readLine } from '../src/course.js';
 
@@ -138,7 +138,17 @@ const checked3 = async (p) => {
   await p.waitForFunction(() => !!JSON.parse(localStorage.getItem('neutrochess:v1:history')).data.games['g-shot'].s, null, { timeout: 60000 });
   await toHome(p); await tab('puzzle')(p);
 };
+// 18 December review, rank 4: five Mate in 1 first tries as the review's five (one clean, one helped, two missed) plus a
+// missed fork, then Puzzles on Mate in 1 and its latest miss again.
+const SET4 = parseSet(readFileSync(new URL('../src/puzzles.txt', import.meta.url), 'utf8'));
+const M1 = SET4.filter((p) => inTheme(p, 'mateIn1')).slice(0, 4), FORK = SET4.find((p) => inTheme(p, 'fork') && !inTheme(p, 'mateIn1'));
+const T4 = Date.now() - 864e5;
+const TRIES4 = { settings: settings({ mode: 'puzzle', ptheme: 'mateIn1' }), puzzles: env({ daily: {}, att: Object.fromEntries([[M1[0], 1], [M1[1], 0.5], [M1[2], 0], [M1[3], 0], [FORK, 0]].map(([p, sc], i) => [p.id, [T4 + i, sc, p.rating]])) }) };
 const RANKS = {
+  f4: [
+    ['01-puzzles', TRIES4, tab('puzzle')],
+    ['02-retry', TRIES4, async (p) => { await tab('puzzle')(p); if (await p.locator('#pz-retry:visible').count()) { await p.click('#pz-retry'); await wait(p, 1500); } }],
+  ],
   f3: [
     ['01-puzzles', MINE3, checked3],
     ['02-practice', MINE3, async (p) => { await checked3(p); if (await p.locator('#pz-mine:visible').count()) { await p.click('#pz-mine'); await wait(p, 900); } }],

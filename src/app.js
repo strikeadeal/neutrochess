@@ -10,7 +10,7 @@ import { evaluation, classify, moveInfo, accuracy, winChance, CATEGORIES, KEY, M
 import { Engine } from './engine.js';
 import {
   parseSet, pickPuzzle, dailyPuzzle, dateKey, progress as puzzleProgress, record, scoreOf, firstLook, judgeAlternative,
-  goalOf, goalSpoken, nudgeOf, aboutOf, solverColour, PRACTICE, confirmed, asGood, mateAfter,
+  goalOf, goalSpoken, nudgeOf, aboutOf, solverColour, PRACTICE, confirmed, asGood, mateAfter, inTheme,
 } from './puzzle.js';
 import {
   COURSES, courseById, lineById, lineSide, lineKey, readLine, moveText, markLearnt, markMissed, markClean, lineState, courseProgress, nextStep,
@@ -1030,6 +1030,27 @@ function fromHome(src = null, trigger = null) {
   });
 }
 
+// REVIEW.md 18 December rank 4: first tries in the chosen theme, joined from the saved attempts' ids to the set's themes.
+// retry: the theme's most recent miss, played again unrated (it's been seen, so it can't be rated). Nothing new is saved.
+function themeTries(set, data = puzzleData()) { // retry: the latest miss, after the puzzle last played if that was it
+  const att = data.att || {}, theme = PRACTICE[settings.ptheme] ? settings.ptheme : 'any', out = { clean: 0, helped: 0, missed: 0, retry: null };
+  const misses = [], last = (puzzled() ? game : store.loadGame('puzzle').game)?.pz?.id;
+  for (const p of set) {
+    const a = att[p.id];
+    if (!a || !inTheme(p, theme)) continue;
+    if (a[1] === 1) out.clean++; else if (a[1] > 0) out.helped++; else { out.missed++; misses.push([a[0], p]); }
+  }
+  misses.sort((x, y) => y[0] - x[0]);
+  out.retry = (misses.find(([, p]) => p.id !== last) || misses[0] || [])[1] || null;
+  return out;
+}
+function renderThemeTries() {
+  const t = puzzleSet && themeTries(puzzleSet), any = t && t.clean + t.helped + t.missed;
+  $('pz-tries').hidden = !t;
+  if (!t) return;
+  $('pz-tries-text').textContent = any ? `First tries here: ${t.clean} clean · ${t.helped} helped · ${t.missed} missed` : 'No first tries in this theme yet';
+  $('pz-retry').hidden = !t.retry;
+}
 // The next puzzle (Next, Start): near your rating plus the difficulty, in the theme, unseen first; or today's.
 // Leaving one you've started (a move or a hint) counts as a miss.
 async function nextPuzzle(src = null, trigger = $('btn-next')) {
@@ -1037,7 +1058,7 @@ async function nextPuzzle(src = null, trigger = $('btn-next')) {
   const set = puzzleSet || (await loadPuzzles());
   if (token !== nextToken || game !== current || homeOpen !== atHome || sheetOpen || readOnly || judging) return;
   const data = puzzleData(), att = data.att || {};
-  const p = set && (src === 'daily' ? dailyPuzzle(set)
+  const p = set && (src === 'daily' ? dailyPuzzle(set) : src === 'retry' ? themeTries(set, data).retry
     : pickPuzzle(set, { rating: puzzleProgress(data).rating, difficulty: settings.pdiff, theme: settings.ptheme, seen: (id) => id in att, not: puzzled() ? game.pz.id : null }));
   if (!p) { toast('Puzzles couldn’t be loaded. Try again.'); return; } // this puzzle stays, and isn't counted as left
   const saved = puzzleSaved(), P = saved?.pz;
@@ -1281,7 +1302,8 @@ function renderPuzzleHome() {
   if (!sel.options.length) sel.innerHTML = '<option value="any">Any theme</option>' + Object.entries(PRACTICE).map(([k, [name]]) => `<option value="${k}">${name}</option>`).join('');
   sel.value = PRACTICE[settings.ptheme] ? settings.ptheme : 'any';
   for (const b of $('diff-pick').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.diff === settings.pdiff));
-  if (!pzFail) setTimeout(() => loadPuzzles().then(() => { dailyBoards(); if (homeOpen && homeMode === 'puzzle') $('pz-daily-board').hidden = !dailyKey; }), 300); // in the background, so Start has it (after a failure, only a tap retries)
+  renderThemeTries();
+  if (!pzFail) setTimeout(() => loadPuzzles().then(() => { dailyBoards(); if (homeOpen && homeMode === 'puzzle') { $('pz-daily-board').hidden = !dailyKey; renderThemeTries(); } }), 300); // in the background, so Start has it (after a failure, only a tap retries)
 }
 
 // ---------------------------------------------------------------- courses (DECISIONS §32)
@@ -2025,9 +2047,9 @@ function renderOpponent() {
     const P = game.pz;
     $('opp-avatar').innerHTML = `<span class="seat-king p-${game.color === 'w' ? 'b' : 'w'}k"></span>`;
     $('opp-name').textContent = P.daily ? 'Puzzle of the day' : 'Puzzle';
-    chip.textContent = `Rated ${P.rating}`; chip.hidden = false;
+    chip.textContent = P.rated === false ? 'Practice · unrated' : `Rated ${P.rating}`; chip.hidden = false; // a puzzle seen before, or a retry, doesn't count
     $('me-name').textContent = 'You';
-    $('opp-panel').setAttribute('aria-label', `Puzzle, rated ${P.rating}`);
+    $('opp-panel').setAttribute('aria-label', P.rated === false ? 'Puzzle, practice, unrated' : `Puzzle, rated ${P.rating}`);
     $('me-panel').setAttribute('aria-label', 'You');
   } else if (coursed()) { // the top panel is the course (the other side's king), with Learn or Drill
     const { c, l } = lineOf(), kind = inPrinciple() ? (game.color === 'w' ? 'White' : 'Black') : game.cs.kind === 'learn' ? 'Learn' : 'Drill';
@@ -3588,7 +3610,8 @@ function wire() {
     abandoned();
   });
   $('pz-daily').addEventListener('click', e => fromHome('daily', e.currentTarget));
-  $('pz-theme').addEventListener('change', (e) => { settings.ptheme = e.target.value; persistSettings(); renderStart(); });
+  $('pz-theme').addEventListener('change', (e) => { settings.ptheme = e.target.value; persistSettings(); renderStart(); renderThemeTries(); });
+  $('pz-retry').addEventListener('click', (e) => fromHome('retry', e.currentTarget));
   $('diff-pick').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;

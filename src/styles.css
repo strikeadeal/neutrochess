@@ -837,6 +837,9 @@ details.note p { margin: 0 0 4px; }
 }
 .import-check { display: flex; align-items: flex-start; gap: var(--space); min-height: 4.5em; }
 .import-check .sheet-text { margin: 2px 0; }
+/* REVIEW.md 18 December rank 4: the chosen theme's first tries, and its last miss again, unrated */
+.pz-tries { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gap); margin: -4px 0 12px; padding: 0 4px; font-size: 14px; color: var(--text-dim); }
+.pz-tries .pill { margin-left: auto; background: var(--bg-elev2); color: var(--text); }
 .pz-theme select { /* 16 px or more: iOS zooms into a smaller field */
   min-width: 0; max-width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--control); font: inherit; font-size: max(16px, 1em); color: var(--text);
   background: rgba(0, 0, 0, 0.28); box-shadow: var(--recess);
