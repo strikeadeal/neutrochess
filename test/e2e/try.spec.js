@@ -57,7 +57,8 @@ test(`Try again at a mistake that stands: the game's move and a worse one are ta
   await expect(page.locator('#opp-say')).toHaveText('Find a better move than a3.', { timeout: 5000 });
   // The capture the engine didn't name: as good, accepted, and it stays.
   await move(page, altFrom, 'g5');
-  await expect(page.locator('#opp-say')).toHaveText(`${alt} works too, as good as ${better}.`, { timeout: 10000 });
+  // 18 December rank 1: taking the queen also stops the recorded reply, a queen move, so the right move says so.
+  await expect(page.locator('#opp-say')).toHaveText(`${alt} works too, as good as ${better}. It takes the queen on g5.`, { timeout: 10000 });
   await expect(sq(page, 'g5')).toHaveClass(/pz-ok/);
   await expect(sq(page, 'g5')).toHaveAttribute('aria-label', `g5, white ${alt[0] === 'N' ? 'knight' : 'bishop'}`);
   await page.waitForTimeout(1500); // no take-back comes
@@ -72,7 +73,10 @@ test(`Try again at a mistake that stands: the game's move and a worse one are ta
   expect(await storage(page)).toEqual(before);
   expect(before['neutrochess:v1:puzzles']).toBeUndefined();
 
-  // Any step leaves it: the game's own position and moves come back.
+  // Any step leaves it: the game's own position and moves come back. Since 18 December rank 1 the button first returns to
+  // the played move, then to the game.
+  await page.click('#return-live');
+  await expect(page.locator('#moves [aria-current="true"]')).toHaveAttribute('data-ply', '5');
   await page.click('#return-live');
   await expect(page.locator('#return-live')).toBeHidden();
   await expect(sq(page, 'g5')).toHaveAttribute('aria-label', 'g5');
@@ -83,7 +87,7 @@ test(`Try again at a mistake that stands: the game's move and a worse one are ta
   await san(page, 5).click();
   await page.click('#btn-try');
   await move(page, better === 'Nxg5' ? 'f3' : 'c1', 'g5');
-  await expect(page.locator('#opp-say')).toHaveText(`${better}: that's it.`);
+  await expect(page.locator('#opp-say')).toHaveText("That's it. It takes the queen on g5.");
   await page.click('#next-move'); // a step: the review again, and its answer
   await expect(page.locator('#opp-say')).toContainText(`${better} was better.`);
   expect(await storage(page)).toEqual(before);

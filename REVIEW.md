@@ -201,3 +201,4 @@ Build the set in memory. Reuse the retry judge, keep the original continuation h
 
 | Rank | Status | PR | Change and save impact |
 |---|---|---|---|
+| 1 · Why the better move works | Fixed | [#93](https://github.com/strikeadeal/neutrochess/pull/93) | Try again labels the practice board, says what a right move stops when the rules show it, replays the recorded punishment from the played move and returns to it. No saved data changes. |

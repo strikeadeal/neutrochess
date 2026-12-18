@@ -2,6 +2,27 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Try again explains the correction, 18 December 2026 (18 December review rank 1, [#93](https://github.com/strikeadeal/neutrochess/pull/93))
+
+**Browser checks.** Main df0a576 reproduced 393-correct.jpg: after Sam v Jo's 3…Nf6?? 4.Qxf7#, Try again at Nf6 accepts 3…g6 with "g6: that's it." while the strip still reads Nf6?? and nothing names the practice board or the reason. On the branch the bubble's first line reads "Practice · Black to move", then "Practice · 3…g6", with "That's it. It blocks the queen's path to f7." and a red arrow from h5 to f7 through g6. **Show mate** returns to the Nf6 position and plays 4.Qxf7# ("Game · 3…Nf6 4.Qxf7#", "After Nf6, White mates with Qxf7#."). **Back to 3…Nf6** ends the try at ply 6. [Before](review/2026-12-flagship/fixes/1/before/) and [after](review/2026-12-flagship/fixes/1/after/) WebKit captures at 393×852, scale 2, simulated 59/34 insets, default and 28 px root text: error, try, wrong, correct, show and back. The 28 px pairs match the default ones because the game screen's type is fixed. Retake with `node tools/design-fix-shots.mjs --rank=f1` against each served build.
+
+Three new tests in `design-review.spec.js` (“18 December rank 1”) fail on main and pass on the branch in Chromium: the labelled correction with the block, Show mate and the return with focus and nothing saved; leaving during the replay, and the replay under reduced motion; and Show reply with no reason claimed for a wrong move. `try.spec.js` changed on purpose: an accepted capture of the queen now adds "It takes the queen on g5.", and Back first returns to 3.a3, then to the game. A punishment missing from the record (no score at the next ply) hides Show mate by construction; no test reaches that state.
+
+**Performance.** `taskset -c 0,1 node tools/polish-perf.mjs` against main then the branch, Linux WebKit, a proxy, not A16 or ProMotion. Median / p95 / max ms: 53 menu taps 4/20/23 → 3/18/20, slide frames 16/49/165 → 16/35/112, two-player move frames 16/23/43 → 16/20/51. The change adds a label and one button's text to the status render during Try again only; the tool doesn't time Try again itself.
+
+**Automated checks.** All 165 unit tests passed. Local Chromium passed 306 of 308. Two throttled responsiveness cases failed in the full run, “the first tap after opening Home or switching modules” and “See the board and Result answer at once”; both passed when run alone on main df0a576 and on the branch. Local WebKit (`CI=1 --project=webkit`) passed 305 with the three standing offline exclusions skipped. No threshold, retry or skip changed.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Finish Sam v Jo with 3…Nf6?? 4.Qxf7#. Review → Nf6 → Try again. Check "Practice · Black to move" is readable above the prompt and the strip still shows Nf6??.
+- [ ] Play g6. Check "Practice · 3…g6", the red arrow h5–f7 through g6, and that the bubble doesn't run off the panel at the largest Dynamic Type.
+- [ ] Tap Show mate. Check the board goes back to Nf6, then the queen slides to f7 with the move sound. Repeat with Reduce Motion: no slide.
+- [ ] Tap Back to 3…Nf6. Check the review sits on Nf6, the same board orientation, and VoiceOver focus stays on the button, now Back to game.
+- [ ] With VoiceOver, hear "From the game · move 3, knight to f6, then move 4, queen takes f7, checkmate" once after Show mate.
+- [ ] After all of it, check Records, the puzzle rating and the game's PGN are unchanged.
+
+Not tested: VoiceOver itself, Dynamic Type, a record with no reply score.
+
 ## WebKit as its own CI job, 18 December 2026 ([#94](https://github.com/strikeadeal/neutrochess/pull/94))
 
 **Browser checks.** None: no app file changed. The problem was reproduced on GitHub Actions: run 50320849804 for [#93](https://github.com/strikeadeal/neutrochess/pull/93) passed the unit tests and Chromium (15 min 53 s), then was cancelled by the job's 40-minute limit after 21 minutes of WebKit with 275 tests passed and none failed. Main's two previous runs took 37 and 38 minutes in the same single job (WebKit 19 min 16 s and 20 min 25 s).
