@@ -151,12 +151,20 @@ Each estimate reads **impact / effort / risk**. Directions are proposals.
 | Online opponents, accounts, cloud coach and leaderboards | The game, review and return must work without a network or identity. |
 | Puzzle Rush, Storm and timed puzzle rewards | A time bonus competes with taking a second look. [Chess.com · help page](https://support.chess.com/en/articles/8608686-how-do-puzzles-work-on-chess-com) describes Rush separately from training. |
 | Premoves | Even with the longer Neutro wait, an untimed player gains no clock advantage. Queuing a move adds a way to commit on the wrong position. |
-| Engine controls, threads and the full network | Preserve single-threaded lite on Pages. [Engine decisions](DECISIONS.md#engine-and-opponent-strength) already separate playing strength from judging. |
+| Engine controls, threads and the full network | Each has a different benefit and cost on the installed phone. See [Engine trade-offs](#engine-trade-offs). |
 | Adaptive strength, a bot catalogue and a second engine | [Chess.com · help page](https://support.chess.com/en/articles/8614091-how-can-i-play-against-the-chess-com-bots) describes adaptive bots. [Lichess Mobile · source code](https://github.com/lichess-org/mobile/blob/515063ede257e54986de5c98a174d96d24bfb41a/lib/src/view/offline_computer/opponent_settings.dart#L14-L39) offers Maia. A stable rival makes a rematch easier to judge. |
 | Many themes, sound packs and new portrait sets | More assets to cache and more contrast combinations to check. Keep three boards and one recognisable cast. |
 | 3D and camera controls | Perspective spends square area and complicates targeting at 393 pt. |
 | Face-to-face tablet layout and landscape redesign | This player passes a portrait phone. The next player already gets the near side. |
 | Native haptics | Reliable installed Safari support not verified. Keep every cue visible. |
+
+### Engine trade-offs
+
+- **Engine controls.** Search limits, hash size and the number of lines shown let an experienced player trade response time and memory use for deeper analysis or a comparison of alternatives. Those choices add setup and testing, and changing the budget for play or judging can alter opponent strength or verdicts. The named opponents give this player a strength choice, while the coach has its own budget.
+- **Threads.** Parallel search could examine more positions in the same time, which could shorten a long reply or report. Extra threads could also compete with the coach for CPU time and increase heat and battery use. Stockfish's threaded WebAssembly build needs cross-origin isolation for `SharedArrayBuffer`. GitHub Pages does not provide the required response headers for this app.
+- **Full network.** Stockfish's larger evaluation network can assess positions more accurately and may improve move choices or judgements. It adds tens of megabytes to download and cache for offline play, uses more memory and can reduce the number of positions searched within the same time limit. The net effect on search quality, battery and response time was not tested on the iPhone 14 Pro. The review timings used single-threaded lite.
+
+[Engine and opponent strength](DECISIONS.md#engine-and-opponent-strength)
 
 ## What to protect
 
