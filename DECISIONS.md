@@ -493,6 +493,10 @@ Until activation, both releases stay cached and the old worker serves its own as
 - **Motion (§11.3, §15, §21, §32).** Move separate piece layers with transforms and keep shadows in the art. CSS filters, large blurred sheet shadows and forced layout/style reads in input or animation paths caused measurable repaint or delay. Motion ends by itself, with no idle animation loop. The two-player turn remains interruptible. The scene animation helper forces fresh style because Chromium once animated the old inert scene after Rematch.
 - **Interruptions (§11.4, §11.5).** Durable moves, a position guard on engine replies and re-arming on visibility changes matter because iOS suspends a page rather than always relaunching it.
 
+**Reopening Options, plan ([main run 50405527125](https://github.com/strikeadeal/neutrochess/actions/runs/50405527125)).** Options missed the 100 ms tap budget twice while Neutro and Move feedback were working. The settings rows already sit above Close ([live Options](review/options-reopen/before/393-53-live-options.jpg)). Leave them there unless Settings has borrowed them. Keep focus, the disabled explanations, the search and the timing checks.
+
+**Reopening Options, decision ([#104](https://github.com/strikeadeal/neutrochess/pull/104)).** Move the one settings list back only when its parent has changed. Write the disabled state and its explanation only when they change. The unchanged sheet now opens without removing and inserting the same controls or replacing the explanation text. Rejected delaying focus (the first control needs focus as the sheet opens), copying Settings (two sets to keep in step) and changing the 100 ms check (the tap still has to work during search). No saved data changes.
+
 <a id="accessibility"></a>
 
 ## Accessibility
