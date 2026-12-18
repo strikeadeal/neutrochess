@@ -8,6 +8,8 @@ Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 p
 
 **Automated checks.** All three focused Options tests passed in both Chromium and WebKit. Locally both throttled search tests missed the limit on 2915a94 across four runs each (worst response 148.5–270.5 ms without feedback and 237.9–418.1 ms with it). They also missed on the branch (345.4 and 241.4 ms). These runs do not establish a speed gain. No threshold, retry or search budget changed. Full suites run on the PR.
 
+**Timing.** Linux WebKit, `taskset -c 0,1 node tools/polish-perf.mjs`, a proxy, not A16 or ProMotion. Across 53 taps including Options, median / p95 / maximum in ms went from 7 / 31 / 189 on 2915a94 to 6 / 35 / 37 here. Slide frames went from 17 / 106 / 310 to 17 / 92 / 243. This series includes other controls and does not reproduce the Chromium search load.
+
 **On the installed iPhone 14 Pro.**
 
 - [ ] With Move feedback on, open and close Options while Neutro thinks. Check the first tap works, VoiceOver lands on Home and Close returns to Options on the board.
