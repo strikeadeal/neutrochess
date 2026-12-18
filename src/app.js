@@ -1337,10 +1337,11 @@ const noteSan = (r, i) => (((r.fen.split(' ')[1] === 'b' ? 1 : 0) + i) & 1 ? 'â€
 // The note box: n right moves on the board. Before your move in Learn: the opponent's last move and its note (dim), then
 // your move and why. In a drill your move's note shows once you've played it, or when help draws the move; the
 // opponent's notes stay hidden (they'd give the answer away). After a line, what to remember.
-function noteHtml(c, l, r, n, { kind, help = 0, wrong = '', done = false, colour = lineSide(c, l) }) {
+function noteHtml(c, l, r, n, { kind, help = 0, wrong = '', done = false, colour = lineSide(c, l), branch = '' }) {
   const start = r.fen.split(' ')[1] === 'b' ? 1 : 0, mine = (i) => ((start + i) & 1) === (colour === 'b' ? 1 : 0);
   if (done) return `<b>Remember</b> ${l.end}`;
-  if (wrong) return kind === 'learn' ? `Not ${wrong}. In this line, play <b>${noteSan(r, n)}</b>.` : `Not ${wrong}. Try again.`;
+  if (wrong && kind === 'learn') return `${offLine(wrong, branch)} In this line, play <b>${noteSan(r, n)}</b>.`;
+  if (wrong) return `Not ${wrong}. Try again.`;
   if (n < r.sans.length && mine(n)) {
     const them = kind === 'learn' && n > 0 && r.notes[n - 1] ? `<span class="them">${noteSan(r, n - 1)} ${r.notes[n - 1]}</span> ` : '';
     const level = kind === 'learn' ? 2 : help;
@@ -1431,16 +1432,27 @@ function principleRow(l, i, data, now) {
     ${st.state !== 'new' && l !== mixed ? `<button class="relearn" data-learn="${l.id}">Learn again</button>` : ''}</li>`;
 }
 
+// REVIEW.md 18 December rank 5: in Learn a move off the line is a different line, not a mistake. Where the course
+// branches there, the move starts another of its lines, named from the course itself.
+function branchOf(c, l, moves) { // the course's other lines (same start, same side) that play `moves`: { name, note }
+  if (!c?.lines) return null;
+  const at = moves.join(), other = c.lines.filter((x) => x !== l && x.fen === l.fen && lineSide(c, x) === lineSide(c, l) && readLine(c, x).uci.slice(0, moves.length).join() === at);
+  if (!other.length) return null;
+  // One line: its own note on that move says what it's for (the contrast, as authored). Several: just their names.
+  return { name: other.map((x) => x.name).join(' or '), note: other.length === 1 ? readLine(c, other[0]).notes[moves.length - 1] || '' : '' };
+}
+const offLine = (wrong, b) => (b ? `${wrong} leads to ${b.name}, also in this course${b.note ? `: ${b.note}` : '.'}` : `${wrong} is a different line.`);
 let noteShown = '';
 function renderCourseLine() {
   if (inPrinciple()) return renderPrinciple();
   const C = game.cs, { c, l, r } = lineOf(), wrong = wrongOn(), n = game.moves.length - (wrong ? 1 : 0), [k, all] = courseCount(game, n), f = C.fb;
-  const left = f ? `<span class="k-${f.ok ? 'good' : 'mistake'}">${f.san} ${kicon(f.ok ? 'good' : 'mistake')}<b>${f.ok ? 'Right' : 'Not the line'}</b></span>`
+  const off = f && !f.ok && C.kind === 'learn', mark = f && (f.ok ? 'good' : off ? 'book' : 'mistake');
+  const left = f ? `<span class="k-${mark}">${f.san} ${kicon(mark)}<b>${f.ok ? 'Right' : off ? 'Different line' : 'Not the line'}</b></span>`
     : `<span>${C.kind === 'learn' ? 'Learn' : 'Drill'} Â· ${l.name}</span>`;
   const right = !C.done ? `<span class="pz-goal">Move ${Math.min(k + 1, all)} of ${all}</span>`
     : C.kind === 'learn' ? '<span class="pz-goal">Line played</span>' : C.missed ? '<span class="k-inaccuracy"><b>Missed</b></span>' : '<span class="k-best"><b>Clean</b></span>';
   if (left + right !== fbShown) $('feedback').innerHTML = fbShown = left + right;
-  const note = noteHtml(c, l, r, n, { colour: game.color, kind: C.kind, help: C.help, wrong: wrong ? sans[n] : '', done: C.done });
+  const note = noteHtml(c, l, r, n, { colour: game.color, kind: C.kind, help: C.help, wrong: wrong ? sans[n] : '', done: C.done, branch: wrong && C.kind === 'learn' && branchOf(c, l, game.moves) });
   if (note !== noteShown) {
     $('course-note').innerHTML = noteShown = note;
     $('read-note').disabled = !note;
@@ -1586,7 +1598,9 @@ function courseMove(m, { dropped = false } = {}) {
   renderMoves(); renderCaptures(); renderStatus(); renderButtons();
   later(land, () => { if (!coursed() || game.id !== gid) return; sound.move(san); if (!ok) sound.error(true); else if (end) sound.end(true); });
   const note = ok && C.kind === 'drill' && r.notes[i] ? ` ${sayNote(r.notes[i])}` : '';
-  announce(ok ? `${spoken(san)}: right.${note}${end ? ' ' + lineEndText() : ''}` : `Not ${spoken(san)}.${C.kind === 'learn' ? ` In this line, play ${spoken(r.sans[i])}.` : ''}`);
+  const { c, l } = lineOf(), branch = !ok && C.kind === 'learn' && branchOf(c, l, game.moves);
+  announce(ok ? `${spoken(san)}: right.${note}${end ? ' ' + lineEndText() : ''}`
+    : C.kind === 'learn' ? `${offLine(spoken(san), branch)} In this line, play ${spoken(r.sans[i])}.` : `Not ${spoken(san)}.`);
   courseStep(land);
 }
 function courseBack() { // the wrong move goes back; then the help it earned shows
