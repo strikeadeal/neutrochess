@@ -2697,9 +2697,14 @@ const wdl = (opp, recs = Object.values(store.loadRecords())) => {
 const recText = (r) => (r.n ? `${plural(r.w, 'win')}, ${plural(r.d, 'draw')}, ${plural(r.l, 'loss', 'losses')}` : 'Not played yet'); // for VoiceOver
 
 // Your computer set-up in a few words, under Home's Play and its New game row (the spoken names say it in full).
-const takebackNote = () => settings.takebacks === false ? ' · Takebacks off' : '';
-const quickSetup = () => `${{ w: 'White', b: 'Black', r: 'Random colour' }[homeColor]} · Feedback ${settings.feedback ? 'on' : 'off'}` + takebackNote();
-const setupSub = () => (settings.evalBar ? 'Evaluation on · ' : '') + `Move feedback ${settings.feedback ? 'on' : 'off'}` + takebackNote();
+// REVIEW.md 18 December rank 6: both come from these words, so neither can drop an aid the other names.
+const aidsText = () => {
+  const e = settings.evalBar === true, f = !!settings.feedback;
+  return (e === f ? `Evaluation and feedback ${e ? 'on' : 'off'}` : `Evaluation ${e ? 'on' : 'off'} · Feedback ${f ? 'on' : 'off'}`)
+    + (settings.takebacks === false ? ' · Takebacks off' : '');
+};
+const quickSetup = () => `${{ w: 'White', b: 'Black', r: 'Random colour' }[homeColor]} · ${aidsText()}`;
+const setupSub = aidsText;
 const puzzleChoice = () => `${{ easier: 'Easier', normal: 'Normal', harder: 'Harder' }[settings.pdiff] || 'Normal'} · ${PRACTICE[settings.ptheme] ? PRACTICE[settings.ptheme][0] : 'any theme'}`;
 // The start button says what it starts, and under that the choices it starts it with. On Home: the game in progress
 // (§38), else your last computer set-up.

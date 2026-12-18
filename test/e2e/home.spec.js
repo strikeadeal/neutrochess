@@ -33,7 +33,7 @@ test('first launch: Home says what you can do, settings and records work before 
   await expect(page.locator('#up-next .next-card:visible .rc-title')).toHaveText(['Challenge Pip', 'Daily puzzle', 'Learn Italian Game']);
   await expect(page.locator('#next-story')).toHaveAttribute('aria-label', 'Challenge Pip. Play Pip as White. Story · Rung 1 of 13.');
   await expect(page.locator('#stats li')).toHaveText(['1,200?Puzzle rating', '0/13Rungs', '0/11Opponents', /^0\/\d+Studied$/]);
-  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Pip as White. Move feedback off.'); // Home's button: your last computer set-up
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Pip as White. Evaluation and feedback off.'); // Home's button: your last computer set-up
   await expect(page.locator('#play')).toBeInViewport();
   // The Computer module: the eleven opponents a radio group, all visible at once.
   await page.click('#tab-solo');
@@ -45,7 +45,7 @@ test('first launch: Home says what you can do, settings and records work before 
   await expect(page.locator('.opp-card[aria-checked="true"]')).toHaveText('Pip');
   await expect(page.locator('#plate-name')).toHaveText('Pip');
   await expect(page.locator('#plate-rec')).toHaveText('You haven’t played yet');
-  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Pip as White. Move feedback off.');
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Pip as White. Evaluation and feedback off.');
   await expect(page.locator('#play')).toBeInViewport();
   // Choosing changes what Play says, at once.
   await page.locator('.opp-card', { hasText: 'Tomasz' }).click();
@@ -55,7 +55,7 @@ test('first launch: Home says what you can do, settings and records work before 
   await page.locator('#color-pick button', { hasText: 'Random' }).click();
   await page.locator('#home-feedback').check();
   await expect(page.locator('#play-label')).toHaveText('Play Tomasz with a random colour');
-  await expect(page.locator('#play-sub')).toHaveText('Move feedback on');
+  await expect(page.locator('#play-sub')).toHaveText('Evaluation off · Feedback on');
   await expect(page.locator('#tab-solo .seat-art .glyph')).toHaveCount(1); // the bar's glyphs are line drawings (§38)
 
   // Settings, before any game, from Home's header.
@@ -116,7 +116,7 @@ test('choices saved before the redesign carry over: the tab, names, colour, oppo
   });
   await page.goto('./');
   await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true'); // §37: launch opens Home, whatever was played last
-  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Aiko as Black. Move feedback on.');
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Aiko as Black. Evaluation off · Feedback on.');
   await page.click('#tab-duo');
   await expect(page.locator('#name-1')).toHaveValue('Alice');
   await expect(page.locator('#name-2')).toHaveValue('Bob');
@@ -130,7 +130,7 @@ test('choices saved before the redesign carry over: the tab, names, colour, oppo
   await expect(page.locator('.opp-card[aria-checked="true"]')).toHaveText('Aiko');
   await expect(page.locator('#solo-setup #color-pick [aria-checked="true"]')).toHaveText('Black'); // one colour choice, as before
   await expect(page.locator('#home-feedback')).toBeChecked();
-  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Aiko as Black. Move feedback on.');
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Aiko as Black. Evaluation off · Feedback on.');
   await page.click('#tab-puzzle');
   await expect(page.locator('#diff-pick [aria-checked="true"]')).toHaveText('Harder');
   await expect(page.locator('#pz-theme')).toHaveValue('fork');

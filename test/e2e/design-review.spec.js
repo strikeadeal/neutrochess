@@ -22,7 +22,7 @@ test('a game in progress: Home\'s button continues it and New game is its own ro
   // One resume target, plus a separate action for replacing the game.
   await expect(page.locator('#play')).toBeHidden();
   await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', 'Continue vs Aiko. Move 2 · Your move.');
-  await expect(page.locator('#next-game')).toHaveAttribute('aria-label', 'New game vs Aiko. Computer · as Black · Move feedback on.');
+  await expect(page.locator('#next-game')).toHaveAttribute('aria-label', 'New game vs Aiko. Computer · as Black · Evaluation off · Feedback on.');
   await expect(page.locator('.tables + button')).toHaveId('next-game');
   // Continue: 1 tap, the same game.
   await page.click('#continue-game');
@@ -47,7 +47,7 @@ test('a game in progress: Home\'s button continues it and New game is its own ro
   await expect(page.locator('#sheet-over')).toHaveClass(/open/);
   await page.keyboard.press('Escape');
   await homeQuietly(page);
-  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Aiko as Black. Move feedback on.');
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Aiko as Black. Evaluation off · Feedback on.');
   await expect(page.locator('#next-game')).toBeHidden();
 });
 
@@ -82,7 +82,7 @@ test('Home before move one: the featured board invites the first move with its s
   await expect(feature).toHaveAttribute('aria-label', 'Play Rosa. White · Your move.'); // visible and spoken agree
   await expect(page.locator('#home')).not.toContainText('Not started · Your move');
   await expect(page.locator('#next-game .rc-title')).toHaveText('New game vs Rosa');
-  await expect(page.locator('#next-game .rc-sub')).toHaveText('White · Feedback off'); // what a new game would be
+  await expect(page.locator('#next-game .rc-sub')).toHaveText('White · Evaluation and feedback off'); // what a new game would be
   await expect(page.locator('#continue-story')).toBeVisible(); await expect(page.locator('#continue-puzzle')).toBeVisible();
   await feature.focus(); await page.keyboard.press('Enter'); // the same route, by keyboard: back to that board
   await onBoard(page);
@@ -94,10 +94,10 @@ test('Home before move one: the featured board invites the first move with its s
 });
 
 for (const [name, game, setup, want] of [
-  ['as Black, with the computer to move', savedGame({ opp: 'rosa', color: 'b', chose: 'b' }), { color: 'b' }, ['Play Rosa', '', 'Black · Rosa to move', 'Black · Feedback off']],
-  ['an imported position', savedGame({ opp: 'rosa', fen: 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', from: { by: 'fen', ply: 0 } }), {}, ['Play Rosa', 'Imported position', 'White · Your move', 'White · Feedback off']],
-  ['a Play here game, before its first new move', savedGame({ opp: 'rosa', moves: ['e2e4', 'e7e5'], from: { by: 'review', ply: 2 } }), {}, ['Play Rosa', 'Set position', 'White · Your move', 'White · Feedback off']],
-  ['two players', duoGame({ players: { w: 'Ada', b: 'Ben' } }), { names: ['Ada', 'Ben'] }, ['Play Ada v Ben', '', 'Ada moves first as White', 'White · Feedback off']],
+  ['as Black, with the computer to move', savedGame({ opp: 'rosa', color: 'b', chose: 'b' }), { color: 'b' }, ['Play Rosa', '', 'Black · Rosa to move', 'Black · Evaluation and feedback off']],
+  ['an imported position', savedGame({ opp: 'rosa', fen: 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', from: { by: 'fen', ply: 0 } }), {}, ['Play Rosa', 'Imported position', 'White · Your move', 'White · Evaluation and feedback off']],
+  ['a Play here game, before its first new move', savedGame({ opp: 'rosa', moves: ['e2e4', 'e7e5'], from: { by: 'review', ply: 2 } }), {}, ['Play Rosa', 'Set position', 'White · Your move', 'White · Evaluation and feedback off']],
+  ['two players', duoGame({ players: { w: 'Ada', b: 'Ben' } }), { names: ['Ada', 'Ben'] }, ['Play Ada v Ben', '', 'Ada moves first as White', 'White · Evaluation and feedback off']],
 ]) {
   test(`Home before move one, ${name}`, async ({ page }) => {
     await page.route('**/stockfish/**', (r) => r.abort());
@@ -1195,4 +1195,44 @@ test('18 December rank 5: Drill still says Not the line and stays silent before 
   await move(page, 'g1', 'f3');
   await expect(page.locator('#feedback')).toContainText('Not the line');
   await expect(page.locator('#course-note')).toHaveText('Not Nf3. Try again.');
+});
+
+// 18 December review (REVIEW.md), rank 6: Home's New game row and the Computer tab's Play button describe the same
+// choices in the same words, for all eight combinations of the evaluation bar, move feedback and takebacks.
+const AIDS = [
+  [false, false, true, 'Evaluation and feedback off'],
+  [true, false, true, 'Evaluation on · Feedback off'],
+  [false, true, true, 'Evaluation off · Feedback on'],
+  [true, true, true, 'Evaluation and feedback on'],
+  [false, false, false, 'Evaluation and feedback off · Takebacks off'],
+  [true, false, false, 'Evaluation on · Feedback off · Takebacks off'],
+  [false, true, false, 'Evaluation off · Feedback on · Takebacks off'],
+  [true, true, false, 'Evaluation and feedback on · Takebacks off'],
+];
+for (const [evalBar, feedback, takebacks, words] of AIDS) {
+  test(`18 December rank 6: ${words}, said the same on Home and in Computer`, async ({ page }) => {
+    await page.route('**/stockfish/**', (r) => r.abort());
+    await seed(page, savedGame({ opp: 'ofori', moves: ['e2e4'] }), SET({ opp: 'ofori', color: 'r', evalBar, feedback, takebacks }));
+    await page.goto('./');
+    await homeQuietly(page);
+    await expect(page.locator('#next-game .rc-sub')).toHaveText(`Random colour · ${words}`);
+    await expect(page.locator('#next-game')).toHaveAttribute('aria-label', `New game vs Dr. Ofori. Computer · random colour · ${words}.`);
+    await page.click('#tab-solo');
+    await expect(page.locator('#play-sub')).toHaveText(words);
+    await expect(page.locator('#play')).toHaveAttribute('aria-label', `Play Dr. Ofori with a random colour. ${words}.`);
+  });
+}
+
+test('18 December rank 6: the longest summary, Dr. Ofori with a random colour at large text, clips nothing and keeps Import reachable', async ({ page }) => {
+  await page.route('**/stockfish/**', (r) => r.abort());
+  await big(page);
+  await seed(page, savedGame({ opp: 'ofori', moves: ['e2e4'] }), SET({ opp: 'ofori', color: 'r', evalBar: true, feedback: false, takebacks: false }));
+  await page.goto('./');
+  await homeQuietly(page);
+  await noClipping(page, '#next-game');
+  await page.click('#tab-solo');
+  await noClipping(page, '.home-foot');
+  await page.locator('#home .screen-scroll:visible').evaluate((e) => { e.scrollTop = e.scrollHeight; });
+  await reachable(page, '#solo-setup');
+  await expect(page.locator('#go-import')).toBeVisible();
 });
