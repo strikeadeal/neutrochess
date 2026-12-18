@@ -50,8 +50,8 @@ test('open a course, learn a line, drill it, get corrected, finish, and see the 
   await expect(page.locator('#course-note')).toContainText('e4 Take the centre');
   expect((await cs(page)).hint).toMatchObject({ from: 20, to: 52 }); // e2-e4, the arrow
   await tap(page, 'd2'); await tap(page, 'd4');
-  await expect(page.locator('#feedback')).toContainText('Not the line');
-  await expect(page.locator('#course-note')).toHaveText('Not d4. In this line, play e4.');
+  await expect(page.locator('#feedback')).toContainText('Different line');
+  await expect(page.locator('#course-note')).toHaveText('d4 is a different line. In this line, play e4.');
   await expect.poll(async () => (await cs(page)).moves.length).toBe(0); // taken back by itself
   expect(await progress(page)).toEqual({}); // nothing recorded for a wrong move while learning
   await playRight(page); // e4

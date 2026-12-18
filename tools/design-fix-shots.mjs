@@ -144,7 +144,19 @@ const SET4 = parseSet(readFileSync(new URL('../src/puzzles.txt', import.meta.url
 const M1 = SET4.filter((p) => inTheme(p, 'mateIn1')).slice(0, 4), FORK = SET4.find((p) => inTheme(p, 'fork') && !inTheme(p, 'mateIn1'));
 const T4 = Date.now() - 864e5;
 const TRIES4 = { settings: settings({ mode: 'puzzle', ptheme: 'mateIn1' }), puzzles: env({ daily: {}, att: Object.fromEntries([[M1[0], 1], [M1[1], 0.5], [M1[2], 0], [M1[3], 0], [FORK, 0]].map(([p, sc], i) => [p.id, [T4 + i, sc, p.rating]])) }) };
+// 18 December review, rank 5: Learn's off-line move, as 393-other.jpg (1.d4 in the Giuoco Piano) and 393-line.jpg (then
+// 1.e4), and a move that starts another line of the course (5.Nf3 in the King's Indian Makogonov: the Bayonet's move).
+const courseAt = (cid, lid, ply, kind = 'learn') => { const c = COURSES.find((x) => x.id === cid), r = readLine(c, c.lines.find((l) => l.id === lid));
+  return { settings: settings({ mode: 'course' }), course: env({ id: 'c-five', mode: 'course', color: 'w', fen: r.fen, moves: r.uci.slice(0, ply), result: null, hints: 0, undos: 0, startedAt: now, endedAt: null,
+    cs: { course: cid, line: lid, kind, uci: r.uci, queue: [], help: 0, missed: false, done: false, fb: null } }) }; };
+const tapMove = (from, to, ms = 700) => async (p) => { await p.tap(`.sq[aria-label^="${from}"]`); await p.tap(`.sq[aria-label^="${to}"]`); await wait(p, ms); };
 const RANKS = {
+  f5: [
+    ['01-other', courseAt('italian', it.lines[0].id, 0), tapMove('d2', 'd4', 250)],
+    ['02-line', courseAt('italian', it.lines[0].id, 0), async (p) => { await tapMove('d2', 'd4', 2500)(p); await tapMove('e2', 'e4', 1200)(p); }],
+    ['03-branch', courseAt('kid', 'makogonov', 8), tapMove('g1', 'f3', 250)],
+    ['04-drill', courseAt('kid', 'makogonov', 8, 'drill'), tapMove('g1', 'f3', 250)],
+  ],
   f4: [
     ['01-puzzles', TRIES4, tab('puzzle')],
     ['02-retry', TRIES4, async (p) => { await tab('puzzle')(p); if (await p.locator('#pz-retry:visible').count()) { await p.click('#pz-retry'); await wait(p, 1500); } }],

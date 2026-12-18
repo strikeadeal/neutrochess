@@ -1167,3 +1167,32 @@ test('18 December rank 4: a theme with no first tries says so and offers no retr
   await expect(page.locator('#pz-tries-text')).toHaveText('No first tries in this theme yet');
   await expect(page.locator('#pz-retry')).toBeHidden();
 });
+
+// 18 December review (REVIEW.md), rank 5: in Learn a move off the line is a different line, with a neutral icon, and
+// where the course branches there it names the other line. Drill keeps "Not the line".
+const kid = COURSES.find((c) => c.id === 'kid'), mako = kid.lines.find((l) => l.id === 'makogonov'), bayonet = kid.lines.find((l) => l.id === 'bayonet');
+const makoLine = readLine(kid, mako);
+const LEARN5 = (kind) => ({ 'neutrochess:v1:course': env({ id: 'c-five', mode: 'course', color: 'w', fen: makoLine.fen, moves: makoLine.uci.slice(0, 8), result: null, hints: 0, undos: 0, startedAt: Date.now(), endedAt: null,
+  cs: { course: 'kid', line: 'makogonov', kind, uci: makoLine.uci, queue: [], help: 0, missed: false, done: false, fb: null } }), ...SET({ mode: 'course' }) });
+test('18 December rank 5: in Learn, a move that starts another line of the course is named as that line, without a mistake icon', async ({ page }) => {
+  await seed(page, null, LEARN5('learn'));
+  await page.goto('./');
+  await expect(page.locator('#opp-rating')).toHaveText('Learn');
+  await move(page, 'g1', 'f3'); // 5.Nf3, the Classical, where this line plays 5.h3
+  await expect(page.locator('#feedback')).toContainText('Different line');
+  await expect(page.locator('#feedback .kdot.k-mistake')).toHaveCount(0);
+  const why = readLine(kid, bayonet).notes[8]; // that line's own note on 5.Nf3: the contrast, as the course authors it
+  expect(why).toBe('Guard d4 and clear the way to castle.');
+  await expect(page.locator('#course-note')).toHaveText(`Nf3 leads to ${bayonet.name}, also in this course: ${why} In this line, play h3.`);
+  await expect(page.locator('#announcer')).toHaveText(`knight to f3 leads to ${bayonet.name}, also in this course: ${why} In this line, play pawn to h3.`);
+});
+
+test('18 December rank 5: Drill still says Not the line and stays silent before the move', async ({ page }) => {
+  await seed(page, null, LEARN5('drill'));
+  await page.goto('./');
+  await expect(page.locator('#opp-rating')).toHaveText('Drill');
+  await expect(page.locator('#course-note')).toHaveText('Your move: play the line from memory.');
+  await move(page, 'g1', 'f3');
+  await expect(page.locator('#feedback')).toContainText('Not the line');
+  await expect(page.locator('#course-note')).toHaveText('Not Nf3. Try again.');
+});

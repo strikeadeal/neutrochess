@@ -2,6 +2,25 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## A different line in Learn, 18 December 2026 (18 December review rank 5, [#98](https://github.com/strikeadeal/neutrochess/pull/98))
+
+**Browser checks.** Main f2db983 reproduced [393-other.jpg](review/2026-12-flagship/393-other.jpg): 1.d4 in the Italian's Learn reads "Not the line" with the orange `?` icon that move feedback uses for a mistake, then "Not d4. In this line, play e4." On the branch the same move reads "Different line" with the book icon and "d4 is a different line. In this line, play e4."; in the Makogonov line of the King’s Indian Defence, 5.Nf3 (where that line plays 5.h3) reads "Nf3 leads to Bayonet Attack, also in this course: Guard d4 and clear the way to castle. In this line, play h3." Drill still says "Not the line" and "Not Nf3. Try again." [Before](review/2026-12-flagship/fixes/5/before/) and [after](review/2026-12-flagship/fixes/5/after/) WebKit captures at 393×852, scale 2, simulated 59/34 insets, default and 28 px root text: the other move, the line after it, a branch inside the course, and Drill. Retake with `node tools/design-fix-shots.mjs --rank=f5`.
+
+Two tests in `design-review.spec.js` (“18 December rank 5”). The Learn test (neutral cue, no mistake icon, the other line named with its own note, the same words for VoiceOver with the moves spoken) fails on main and passes on the branch in Chromium. The Drill test passes on both: it guards what must stay. `courses.spec.js` changed on purpose: Learn's note for 1.d4 now reads "d4 is a different line. In this line, play e4."
+
+**Performance.** `taskset -c 0,1 node tools/polish-perf.mjs`, main f2db983 then the branch, twice each (Linux WebKit, a proxy, not A16 or ProMotion). Median / p95 / max ms: 53 menu taps 2/15/24 and 2/13/18 → 2/12/14 and 2/15/18; slide frames 16/29/117 and 16/27/89 → 16/28/82 and 16/30/80; two-player move frames 16/18/39 and 16/18/31 → 16/17/31 and 16/19/38; course row taps 6/13/17 and 7/10/11 → 7/13/16 and 7/10/10. Naming the other line reads the course's other lines, each parsed once and then kept: from the tap on f3 to the new note, the first off-line move after opening the Makogonov line took a median of 6 ms on main and 12 ms on the branch (nine loads each, twice, [off-line-probe.mjs](review/2026-12-flagship/fixes/5/off-line-probe.mjs)); the tap-to-selection path is unchanged.
+
+**Automated checks.** On the branch at main f2db983: all 165 unit tests passed, local Chromium passed 319 of 319 and local WebKit (`CI=1 --project=webkit`) passed 316 with the three standing offline exclusions skipped. The branch was then rebased onto a383e79 (rank 4) without conflicts in code; CI ran the suites on the result. No threshold, retry or skip changed.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Courses → Italian Game → Learn. Play 1.d4. Check "Different line" with the book icon, no orange `?`, and the note, then that the move is taken back.
+- [ ] In a course with a branch (King's Indian, 5.Nf3 in the Makogonov line), check the note names the other line and gives its reason, and fits the panel at the largest Dynamic Type.
+- [ ] In Drill, play a wrong move: "Not the line", "Not Nf3. Try again.", and nothing said before your move.
+- [ ] With VoiceOver, hear the note once, with the moves spoken ("knight to f3").
+
+Not tested: VoiceOver, Dynamic Type, every branch point on the phone (the eight are listed in DECISIONS).
+
 ## A theme's first tries and a retry of its misses, 18 December 2026 (18 December review rank 4, [#97](https://github.com/strikeadeal/neutrochess/pull/97))
 
 **Browser checks.** Main eb23c16 reproduced [393-streak.jpg](review/2026-12-flagship/393-streak.jpg): after four Mate in 1 first tries (one clean, one helped, two missed) Puzzles shows the rating, streak, best and solved for every theme together, and nothing finds a miss again. On the branch, under Theme, "First tries here: 1 clean · 1 helped · 2 missed"; Any theme counts all of them; **Retry a miss** opens the latest Mate in 1 miss with "Practice · unrated" where the chip said "Rated 403", and a second tap walks back to the miss before it. [Before](review/2026-12-flagship/fixes/4/before/) and [after](review/2026-12-flagship/fixes/4/after/) WebKit captures at 393×852, scale 2, simulated 59/34 insets, default and 28 px root text: Puzzles and the retry board. Retake with `node tools/design-fix-shots.mjs --rank=f4`.
