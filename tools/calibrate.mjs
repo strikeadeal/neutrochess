@@ -6,6 +6,7 @@
 //   node tools/calibrate.mjs pair <a> <b> <games>          a against b, colours alternating, 12 openings
 //   node tools/calibrate.mjs ladder <games> [from] [to]    new:(i+1) against new:i (OLD=1: the old engine's)
 //   node tools/calibrate.mjs tactics <a> [trials]          how often a plays a mate in one / takes a free queen
+//   node tools/calibrate.mjs budgets 50000 75000 500000   JSON rows for comparing node budgets on the fixed games
 //   node tools/calibrate.mjs labels                        review categories on the fixed games, old and new
 //   node tools/calibrate.mjs blunders <level> <opp> <games> a level's games against opp (a level, or sf:<nodes> for the
 //                                                          referee engine), each move it loses material on judged (§39)
@@ -164,7 +165,7 @@ async function labels(sans, end, score) {
     g.evals.push(r.score); g.best.push(r.move); g.second.push(r.second ?? null);
     if (i < g.moves.length) q.make(q.moveFromUci(g.moves[i]));
   }
-  return { kinds: sans.map((_, k) => classify(g, k + 1)), acc: accuracy(g.evals, true), best: g.best };
+  return { evals: g.evals, kinds: sans.map((_, k) => classify(g, k + 1)), acc: accuracy(g.evals, true), best: g.best };
 }
 
 // ---------- Blunders (DECISIONS §39): a move that loses a minor piece or more, judged by a referee ----------
@@ -291,6 +292,18 @@ else if (mode === 'ladder') {
     let hit = 0, n = 0;
     for (const t of T[kind]) for (let i = 0; i < trials; i++, n++) if (t.ok(await play(t.fen, [], `${kind}${n}`))) hit++;
     console.log(`${args[0]} ${kind === 'mate' ? 'plays a mate in one' : 'takes a free queen'}: ${(100 * hit / n).toFixed(0)}% (${hit}/${n}, ${T[kind].length} positions)`);
+  }
+} else if (mode === 'budgets') {
+  const e = nodeEngine();
+  for (const nodes of args.map(Number)) {
+    if (!Number.isSafeInteger(nodes) || nodes <= 0) throw Error('Expected a positive node count');
+    Object.assign(ANALYSE, { nodes, maxMs: 1e9 });
+    for (const [name, [pgn, end]] of Object.entries(REVIEW_GAMES)) {
+      const sans = pgn.replace(/\d+\.\s*/g, '').trim().split(/\s+/);
+      const a = await labels(sans, end, (fen, moves) => e.request({ game: name, fen, moves, opts: { analyse: true } }));
+      console.log(JSON.stringify({ nodes, name, moves: sans.map((san, i) =>
+        [san, a.kinds[i].kind, a.best[i], winChance(a.evals[i])]) }));
+    }
   }
 } else if (mode === 'labels') {
   // VS=cur: "old" is the Stockfish review as it was before §39 (CUR_REV), not the house engine.

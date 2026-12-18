@@ -147,7 +147,8 @@ test('G2: Tomasz\'s 19.Nxe4 and 20.c4', async () => {
   assert.equal(m['19.Nxe4'].kind, 'blunder');
   assert.equal(m['19...dxe4'].kind, 'inaccuracy', 'took the knight: 19...Nf3+ was better');
   assert.equal(m['20.c4'].kind, 'mistake');
-  assert.equal(m['24...Nf3+'].kind, 'excellent', '24...Nd3# was there, but 24...Nf3+ still mates: just slower (§19)');
+  // The 100,000-node search sees Nd3# but scores the longer win after Nf3+ in centipawns.
+  assert.deepEqual([m['24...Nf3+'].kind, m['24...Nf3+'].detail, m['24...Nf3+'].best], ['miss', 'mate in 1', 'e5d3']);
 });
 
 // REVIEW.md judged G3 by hand. The engine (here and at 40x the budget) disagrees on two points: 25.Rxe6 is its own

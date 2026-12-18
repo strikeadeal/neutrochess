@@ -2,6 +2,32 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Review at 100,000 nodes, 18 December 2026 ([#91](https://github.com/strikeadeal/neutrochess/pull/91))
+
+**Browser checks.** Compare [main 4b10c20](review/search/before/) and [the branch](review/search/after/) with `taskset -c 0,1 node tools/review-budget-shots.mjs review/search/after 4173` against each served build, changing the directory for main. Linux WebKit at 393×852, scale 2, simulated 59/34 insets and default and 28 px root text. Two CPUs are a proxy, not A16 or ProMotion. One cold run per length used the first 40 moves of the Aiko fixture and an 80-move extension with a fixed endgame. Both ran from Continue through saved scores including confirmations. The JSON rows give UCI command, last reported nodes, wall ms and engine ms. Exclude searchmoves confirmations from position statistics.
+
+| Measure | Main | Branch |
+|---|---:|---:|
+| Nodes min / median / max | 6,509 / 50,030 / 50,108 | 100,000 / 100,067 / 100,174 |
+| Below target at time cap | 1/242 | 0/242 |
+| Search median / p95 ms | 66.5 / 93 | 124 / 159 |
+| 40 / 80 moves, seconds | 8.25 / 12.68 | 12.12 / 22.14 |
+| Largest timer gap, 40 / 80 moves, ms | 267 / 305 | 273 / 476 |
+| Live feedback and bar median, ms | 256 | 328 |
+| Aiko reply median, ms | 502 | 501 |
+
+Five settled games per build timed 2.Nf3 from the move list changing, outside the repertoire with fixed pacing. The largest live timer gap rose from 34 to 75 ms. WebKit’s 4 ms timer probe includes scheduling delays and cannot attribute long tasks. No new main-thread search or ongoing work was added. Power, thermal behaviour and hardware timing need the phone.
+
+**Automated checks.** The [fixed-game comparison](review/search/labels.csv) covers 154 moves. Reproduce with `node tools/calibrate.mjs budgets 50000 60000 65000 75000 80000 90000 100000 500000`. G2’s 24…Nf3+ expectation now checks the missed mate and exact alternative. The old expectation passed on main. Two content digests reflect the changed Italian and London lessons. No category, course or timing threshold changed.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Reopen after the update, go offline and check a saved report retains its scores.
+- [ ] Enable feedback and the bar. Play by touch and check the rating appears before the reply.
+- [ ] With VoiceOver, compare the spoken blunder with the report and retry it.
+- [ ] At large Dynamic Type read the Italian and London hints and the challenge explanation.
+- [ ] Time fresh 40- and 80-move reports and check responsiveness, warmth and battery use during repeated reviews and after leaving.
+
 ## Sicilian Defence, 17 December 2026 ([#89](https://github.com/strikeadeal/neutrochess/pull/89))
 
 **Browser checks.** The [list on main e7c0bc3](review/sicilian/before/) ends with the King’s Indian. [After](review/sicilian/after/), Sicilian Defence follows it. WebKit captures at 393×852, scale 2, simulated 59/34 insets and default and 28 px root text show the list, both ends of the course, the information sheet and the first turn of each colour. Retake with `tools/design-fix-shots.mjs --rank=sicilian` and use `--only=list` on main. At 28 px scroll down to see Play as Black. The pinned Learn button still names the next line and colour.

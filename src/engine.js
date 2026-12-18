@@ -109,7 +109,7 @@ export const levelOf = (level) => (typeof level === 'string' ? STORY_LEVELS[leve
 export const HINT = { nodes: 300000, maxMs: 2000 };
 // The review (§18-19): every position at this budget, with the two best moves, so `second` says whether the best was
 // the only good one. Puzzles and Try again (§22, §28): two moves searched side by side, at this budget each.
-export const ANALYSE = { nodes: 50000, maxMs: 400 };
+export const ANALYSE = { nodes: 100000, maxMs: 1500 };
 export const PUZZLE = { nodes: 100000, maxMs: 500 };
 const HASH_MB = 16, MAX_MS = 8000; // the same hash everywhere, so a level plays the same on every device
 
