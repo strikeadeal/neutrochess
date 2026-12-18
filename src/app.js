@@ -150,14 +150,19 @@ class EngineClient {
   search(payload, timeoutMs) {
     this.cancel();
     this.start();
-    // The e2e tests read every request (window.__asks), and can make judge requests go unanswered (window.__holdJudge).
-    let held = false;
-    if (navigator.webdriver) { (window.__asks ||= []).push({ game: payload.game, opts: payload.opts }); held = !!(window.__holdJudge && payload.opts.judge); }
+    // The e2e tests read every request (window.__asks), can make judge requests go unanswered (window.__holdJudge) and
+    // can start review searches late (window.__slowReview, ms), so a reply and a second move come before a verdict.
+    let held = false, late = 0;
+    if (navigator.webdriver) {
+      (window.__asks ||= []).push({ game: payload.game, opts: payload.opts });
+      held = !!(window.__holdJudge && payload.opts.judge); late = payload.opts.analyse ? window.__slowReview || 0 : 0;
+    }
     const id = ++this.seq;
     return new Promise((resolve, reject) => {
       this.pending = { id, resolve, reject };
       this.timer = setTimeout(() => this.fail('timeout'), timeoutMs);
-      if (!held) this.engine.request(payload).then((r) => this.settle(id, r), (err) => this.settle(id, null, String(err && err.message || err)));
+      const go = () => { if (this.pending?.id === id) this.engine.request(payload).then((r) => this.settle(id, r), (err) => this.settle(id, null, String(err && err.message || err))); };
+      if (!held) { if (late) setTimeout(go, late); else go(); }
     });
   }
   settle(id, r, err) {
@@ -344,6 +349,7 @@ function analyse() {
       a.busy = false;
       a.fails++;
       renderEvaluation();
+      if (a.fails > 2) renderFeedback(); // given up: no move is waiting any more (18 December rank 2)
       if (sheetOpen === 'sheet-report') fillReport();
       setTimeout(analyse, 1000);
     });
@@ -445,9 +451,14 @@ function renderFeedback() {
   if (coursed()) { renderCourseLine(); return; }
   let k = game.feedback && !story() && !game.result ? sans.length : 0;
   while (k && moverAt(k - 1) !== playerSide()) k--;
-  const mk = k && markAt(k), i = k - 1, n = moveNo(i), white = ((i + startSide()) & 1) === 0;
-  const html = !mk ? '' : `<span class="k-${mk.kind}"><i class="fb-n">${n}${white ? '.' : '…'} </i>${sans[i]} ${kicon(mk.kind)}<b>${KIND[mk.kind][0]}</b></span>`
-    + (mk.better ? `<span class="k-best">${mk.better.san} ${kicon('best')}<b>Best</b></span>` : '');
+  const mk = k && markAt(k), i = k - 1, n = moveNo(i), white = ((i + startSide()) & 1) === 0, a = analysisOf();
+  const num = `<i class="fb-n">${n}${white ? '.' : '…'} </i>`;
+  // REVIEW.md 18 December rank 2: from the move until its verdict, the line names the move being checked, so a reply
+  // that comes first never leaves it empty. A newer move takes the line; an earlier verdict then marks only its move
+  // in the list. Nothing waits once the coach has given up.
+  const html = mk ? `<span class="k-${mk.kind}">${num}${sans[i]} ${kicon(mk.kind)}<b>${KIND[mk.kind][0]}</b></span>`
+    + (mk.better ? `<span class="k-best">${mk.better.san} ${kicon('best')}<b>Best</b></span>` : '')
+    : k && !(a && a.fails > 2) ? `<span class="fb-wait">${num}${sans[i]} · Checking…</span>` : '';
   if (html === fbShown) return;
   $('feedback').innerHTML = fbShown = html; // no fade-in: in WebKit it slowed the first tap after your move by ~100 ms
 }

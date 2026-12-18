@@ -121,6 +121,15 @@ const atNf6 = async (p) => {
 };
 const tryNf6 = async (p) => { await atNf6(p); await p.click('#btn-try'); await wait(p, 500); };
 const play = (from, to, ms = 900) => async (p) => { await p.tap(`.sq[aria-label^="${from}"]`); await p.tap(`.sq[aria-label^="${to}"]`); await wait(p, ms); };
+// 18 December review (REVIEW.md, review/2026-12-flagship), rank 2: Femi after 1.e4 e5, feedback and bar on, White plays
+// 2.Nf3. The review's search can be held back (window.__slowReview) so Femi's reply lands first, as 393-live.jpg found.
+const FEMI_E5 = { game: solo({ fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2', feedback: true, evalBar: true }), settings: settings({ feedback: true }) };
+const slowReview = (ms) => async (p) => p.addInitScript((t) => { window.__slowReview = t; }, ms);
+const nf3 = (then) => async (p) => {
+  await p.tap('.sq[aria-label^="g1"]'); await p.tap('.sq[aria-label^="f3"]');
+  await p.waitForFunction(() => document.querySelectorAll('#moves .san').length === 2, null, { timeout: 30000 }); await wait(p, 300);
+  if (then) await then(p);
+};
 const RANKS = {
   f1: [
     ['01-error', SAMJO, atNf6],
@@ -129,6 +138,11 @@ const RANKS = {
     ['04-correct', SAMJO, async (p) => { await tryNf6(p); await play('g7', 'g6', 1200)(p); }],
     ['05-show', SAMJO, async (p) => { await tryNf6(p); await play('g7', 'g6', 1200)(p); if (await p.locator('#show-why:visible').count()) { await p.click('#show-why'); await wait(p, 1500); } }],
     ['06-back', SAMJO, async (p) => { await tryNf6(p); await play('g7', 'g6', 1200)(p); await p.click('#return-live'); await wait(p, 700); }],
+  ],
+  f2: [
+    ['01-live', FEMI_E5, nf3(), slowReview(6000)],
+    ['02-verdict', FEMI_E5, nf3(async (p) => p.waitForSelector('#feedback .kdot', { timeout: 30000 }))],
+    ['03-next', FEMI_E5, nf3(async (p) => { await p.tap('.sq[aria-label^="f1"]'); await p.tap('.sq[aria-label^="c4"]'); await wait(p, 400); }), slowReview(6000)],
   ],
   // Use --only=list on the build before the Sicilian.
   sicilian: [
