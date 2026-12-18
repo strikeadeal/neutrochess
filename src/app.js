@@ -545,25 +545,82 @@ function nextKeyMoment() {
 // look for a better move. The engine's move is right and the move you played is wrong at once; any other is judged as a
 // puzzle's alternative is (§22), against the engine's move. A wrong move is taken back; a right one stays. Nothing is
 // saved: not the game, not the puzzle rating or history, not the records.
+// REVIEW.md 18 December rank 1: the practice board is labelled apart from the game strip, a right move says what it
+// stops when the rules can show it, and the recorded punishment replays only from the position the game reached.
+const plyRef = (i, san) => `${moveNo(i)}${((i + startSide()) & 1) === 0 ? '.' : '…'}${san}`;
+function tryLabel(t, say) { // say: spoken, for the announcement
+  const ref = (i, san) => (say ? `move ${moveNo(i)}, ${say(san)}` : plyRef(i, san));
+  if (t.shown) return `${say ? 'From the game' : 'Game'} · ${ref(t.k - 1, t.playedSan)}${say ? ', then' : ''} ${ref(t.k, t.pun.san)}`;
+  return `Practice · ${t.move ? ref(t.k - 1, t.san) : `${COLOUR[t.pos.side]} to move`}`;
+}
 function tryLine(t, say = (x) => x) {
+  if (t.shown) {
+    const n = mateAfter(t.pun.score);
+    const by = COLOUR[t.pun.piece >> 3], san = say(t.pun.san);
+    return `After ${say(t.playedSan)}, ${n === 1 ? `${by} mates with ${san}` : n ? `${san} starts mate in ${n}` : `${san} is ${by}'s best reply`}.`;
+  }
   if (!t.move) { const n = mateAfter(t.sb); return n && n <= MATE_IN ? `Find mate in ${n}.` : `Find a better move than ${say(t.playedSan)}.`; }
   if (t.ok === undefined) return `Checking ${say(t.san)}…`;
-  if (t.ok) return t.move === t.best ? `${say(t.san)}: that's it.` : `${say(t.san)} works too, as good as ${say(t.bestSan)}.`;
+  if (t.ok) {
+    const why = t.why ? ` ${t.why.text(say)}` : '';
+    return t.move === t.best ? `${why ? "That's it." : `${say(t.san)}: that's it.`}${why}` : `${say(t.san)} works too, as good as ${say(t.bestSan)}.${why}`;
+  }
   return t.move === t.played ? `${say(t.san)} is the move from the game. Try again.` : `Not ${say(t.san)}. Try again.`;
+}
+// The engine's reply to the played move, from the record: its best move and score at the next position. None at the
+// game's last move or before that position was scored.
+function punishment(k) {
+  const a = reviewOf(), uci = a?.best[k], score = a?.evals[k];
+  if (!uci || score == null) return null;
+  const p = gamePosition(k), m = p.moveFromUci(uci);
+  return m ? { uci, san: p.san(m), from: moveFrom(m), to: moveTo(m), piece: p.board[moveFrom(m)], score } : null;
+}
+const gamePosition = (ply) => { const p = new Position(game.fen); for (let i = 0; i < ply; i++) p.make(p.moveFromUci(game.moves[i])); return p; };
+// What a right move stops, only as far as the rules show it: the punishment must no longer be legal. A slider's path
+// through the square just played is a block; taking the punishing piece removes it. Otherwise say nothing.
+function whyNot(t, m) {
+  const P = t.pun, p = t.pos;
+  if (!P || p.legalMoves().some((x) => moveFrom(x) === P.from && moveTo(x) === P.to)) return null;
+  const to = moveTo(m), name = PIECE_NAMES[P.piece & 7], bare = P.san.replace(/[+#]$/, '');
+  if (to === P.from) return { text: () => `It takes the ${name} on ${sqName(P.from)}.` };
+  const dx = (P.to & 7) - (P.from & 7), dy = (P.to >> 4) - (P.from >> 4), step = Math.sign(dy) * 16 + Math.sign(dx);
+  if ([3, 4, 5].includes(P.piece & 7) && (!dx || !dy || Math.abs(dx) === Math.abs(dy))) {
+    for (let s = P.from + step; s !== P.to; s += step) {
+      if (s === to) return { ray: true, text: () => `It blocks the ${name}'s path to ${sqName(P.to)}.` };
+    }
+  }
+  return { text: (say) => `${say(bare)} is no longer possible.` };
 }
 function startTry() { // during a try, it starts that one over (and the key keeps its focus)
   const k = trying ? trying.k : viewPly;
   if (!trying && !retryAt(k)) return;
   setView(k - 1); // ends a try in progress
   const v = retryAt(k);
-  trying = { k, pos: displayPosition(), best: v.best, played: game.moves[k - 1], bestSan: reviewOf().better[k - 1].san, playedSan: sans[k - 1], sb: v.sb, move: null };
+  trying = { k, pos: displayPosition(), best: v.best, played: game.moves[k - 1], bestSan: reviewOf().better[k - 1].san, playedSan: sans[k - 1], sb: v.sb, move: null, pun: punishment(k) };
   computeLegal(); renderArrow(); renderStatus(); renderButtons();
   announce(`Try again. ${COLOUR[trying.pos.side]} to move. ${tryLine(trying, spoken)}`);
+}
+// Show mate: the board goes to the position the game reached, then the recorded reply plays. Nothing is saved.
+function showPunishment() {
+  const t = trying, P = t?.pun;
+  if (!P || t.shown) return;
+  Object.assign(t, { shown: true, ok: undefined, why: null, move: t.played, pos: gamePosition(t.k) });
+  ptint = null; selected = -1;
+  computeLegal(); renderBoard(); renderArrow(); renderStatus(); renderButtons();
+  setTimeout(() => {
+    if (trying !== t) return; // left, or started over
+    const m = t.pos.moveFromUci(P.uci);
+    t.pos.make(m); t.move = P.uci;
+    const land = renderBoard({ animate: true, move: m });
+    renderStatus();
+    later(land, () => { if (trying === t) sound.move(P.san); });
+    announce(`${tryLabel(t, spoken)}. ${tryLine(t, spoken)}`);
+  }, PZ.takeback / 2);
 }
 function attempt(m, dropped) {
   const t = trying, p = t.pos, san = p.san(m), uci = p.uci(m), to = moveTo(m), t0 = performance.now();
   p.make(m);
-  Object.assign(t, { move: uci, san, ok: undefined });
+  Object.assign(t, { move: uci, san, ok: undefined, why: null });
   selected = -1; hint = null;
   computeLegal();
   const land = renderBoard({ animate: !dropped, move: m, dropped });
@@ -572,6 +629,7 @@ function attempt(m, dropped) {
   const verdict = (ok) => {
     if (trying !== t || t.move !== uci) return; // left, or stale
     t.ok = ok; ptint = { sq: to, ok };
+    t.why = ok ? whyNot(t, m) : null;
     renderBoard(); renderStatus(); renderButtons();
     const wait = Math.max(0, land - (performance.now() - t0));
     later(wait, () => { if (trying !== t) return; if (!ok) sound.error(true); });
@@ -1684,10 +1742,7 @@ function renderCoords() {
 
 function displayPosition() {
   if (trying) return trying.pos; // Try again (§28): the position before your move, and your attempt
-  if (viewPly === null) return pos;
-  const p = new Position(game.fen);
-  for (let i = 0; i < viewPly; i++) p.make(p.moveFromUci(game.moves[i]));
-  return p;
+  return viewPly === null ? pos : gamePosition(viewPly);
 }
 
 // Renders the position; returns when (ms) the moving piece lands, for sounds and effects.
@@ -1855,9 +1910,10 @@ function setTurn(on) { // the Turn the board switch, on Home or in Options: the 
 function renderArrow() {
   let html = '';
   const mk = game && !trying && markAt(shownPly())?.better, arrow = hint && hint.to >= 0 && viewPly === null ? hint : mk; // a puzzle's second hint marks only the piece
+  const block = trying?.why?.ray && trying.pun; // Try again: the punishing piece's path, through the move that blocks it
   $('arrows').classList.toggle('better', !!mk); // review: the engine's move, in green
-  if (arrow) {
-    const a = visOf(arrow.from), b = visOf(arrow.to), col = mk ? 'rgba(40,170,80,.85)' : 'rgba(60,150,255,.85)';
+  if (arrow || block) {
+    const r = block || arrow, a = visOf(r.from), b = visOf(r.to), col = block ? 'rgba(220,70,60,.8)' : mk ? 'rgba(40,170,80,.85)' : 'rgba(60,150,255,.85)';
     const x1 = a.x + 0.5, y1 = a.y + 0.5, x2 = b.x + 0.5, y2 = b.y + 0.5;
     const len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len;
     const ex = x2 - ux * 0.32, ey = y2 - uy * 0.32;
@@ -1971,6 +2027,8 @@ function renderStatus() {
   renderEvaluation();
   bubble.classList.toggle('quiet', !thinking && !line);
   $('opp-say').textContent = line;
+  $('try-tag').hidden = !trying;
+  $('try-tag').textContent = trying ? tryLabel(trying) : '';
   const st = $('status');
   let text = '', alert = false;
   if (viewPly !== null) text = `Move ${viewPly} of ${game.moves.length}`;
@@ -1991,6 +2049,10 @@ function renderStatus() {
   $('opp-panel').classList.toggle('to-move', live && theirTurn);
   $('me-panel').classList.toggle('to-move', live && !theirTurn);
   $('return-live').hidden = viewPly === null;
+  $('return-live').textContent = trying ? `Back to ${plyRef(trying.k - 1, trying.playedSan)}` : 'Back to game';
+  const why = $('show-why'), P = trying?.pun;
+  why.hidden = !P || trying.shown;
+  if (P) why.textContent = mateAfter(P.score) ? 'Show mate' : 'Show reply';
   $('show-result').hidden = !game.result || viewPly !== null || lesson(); // §27: the result card, a tap away from the final board
   st.hidden = viewPly !== null;
   document.body.dataset.state = !game ? 'none' : game.result ? 'over' : thinking ? 'thinking' : isPlayerTurn() ? 'player' : 'waiting';
@@ -3412,7 +3474,8 @@ function wire() {
   }, { passive: true });
   $('prev-move').addEventListener('click', () => setView((viewPly === null ? game.moves.length : viewPly) - 1));
   $('next-move').addEventListener('click', () => { if (viewPly !== null) setView(viewPly + 1); });
-  $('return-live').addEventListener('click', () => setView(Infinity));
+  $('return-live').addEventListener('click', () => setView(trying ? trying.k : Infinity));
+  $('show-why').addEventListener('click', showPunishment);
   $('btn-try').addEventListener('click', startTry);
   $('next-mark').addEventListener('click', nextKeyMoment);
 

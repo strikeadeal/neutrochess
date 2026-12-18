@@ -112,7 +112,24 @@ const petrov = readLine(it, it.lines.find(l => l.id === 'petrov'));
 const lesson = ply => ({ settings: settings({ mode: 'course' }), course: env({ ...JSON.parse(DRILL).data,
   moves: petrov.uci.slice(0, ply), cs: { ...JSON.parse(DRILL).data.cs, line: 'petrov', kind: 'learn', uci: petrov.uci } }) });
 const scholar = { game: solo({ opp: 'pip', moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6'], evalBar: false }), settings: settings() };
+// 18 December review (REVIEW.md, review/2026-12-flagship). Rank 1: Sam v Jo, 3…Nf6?? 4.Qxf7#, Try again at Nf6.
+const SAMJO = { game: duo({ players: { w: 'Sam', b: 'Jo' }, moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6', 'h5f7'], result: { result: '1-0', reason: 'checkmate' }, endedAt: now }), settings: settings({ mode: 'duo', turn: false }) };
+const atNf6 = async (p) => {
+  if (await p.locator('#home.open').count()) { await p.click('#continue-game'); await wait(p, 900); }
+  if (await p.locator('#sheet-over.open').count()) { await p.click('#over-board'); await wait(p, 400); }
+  await p.click('#moves [data-ply="6"]'); await p.waitForSelector('#btn-try:not([disabled])', { timeout: 60000 }); await wait(p, 300);
+};
+const tryNf6 = async (p) => { await atNf6(p); await p.click('#btn-try'); await wait(p, 500); };
+const play = (from, to, ms = 900) => async (p) => { await p.tap(`.sq[aria-label^="${from}"]`); await p.tap(`.sq[aria-label^="${to}"]`); await wait(p, ms); };
 const RANKS = {
+  f1: [
+    ['01-error', SAMJO, atNf6],
+    ['02-try', SAMJO, tryNf6],
+    ['03-wrong', SAMJO, async (p) => { await tryNf6(p); await play('g8', 'f6', 300)(p); }],
+    ['04-correct', SAMJO, async (p) => { await tryNf6(p); await play('g7', 'g6', 1200)(p); }],
+    ['05-show', SAMJO, async (p) => { await tryNf6(p); await play('g7', 'g6', 1200)(p); if (await p.locator('#show-why:visible').count()) { await p.click('#show-why'); await wait(p, 1500); } }],
+    ['06-back', SAMJO, async (p) => { await tryNf6(p); await play('g7', 'g6', 1200)(p); await p.click('#return-live'); await wait(p, 700); }],
+  ],
   // Use --only=list on the build before the Sicilian.
   sicilian: [
     ['01-list', { settings: settings() }, tab('courses', true)],

@@ -890,3 +890,86 @@ test('teaching text: reading during a drill pauses the reply and keeps the next 
   await expect.poll(async () => (await stored(page, 'course')).moves.length).toBe(8);
   await expect(page.locator('#course-note')).toHaveText('Your move: play the line from memory.');
 });
+
+// 18 December review (REVIEW.md), rank 1: Try again names the practice board apart from the game strip, says what a right
+// move stops when the rules can show it, replays the recorded punishment only from the played position and returns to it.
+const SAMJO = () => duoGame({ players: { w: 'Sam', b: 'Jo' }, moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6', 'h5f7'], result: { result: '1-0', reason: 'checkmate' }, endedAt: Date.now() });
+const tryAtNf6 = async (page) => {
+  await page.goto('./');
+  await page.click('#continue-game');
+  if (await page.locator('#sheet-over.open').count()) await page.click('#over-board');
+  await page.click('#moves .san[data-ply="6"]');
+  await expect(page.locator('#btn-try')).toBeEnabled({ timeout: 60000 });
+  await page.click('#btn-try');
+};
+const everything = (page) => page.evaluate(() => Object.fromEntries(Object.entries(localStorage).sort()));
+
+test('18 December rank 1: a corrected move is labelled practice, shows what it blocks, and Show mate replays only from 3…Nf6', async ({ page }) => {
+  await seed(page, SAMJO(), SET({ mode: 'duo', turn: false }));
+  await tryAtNf6(page);
+  const before = await everything(page);
+  await expect(page.locator('#try-tag')).toHaveText('Practice · Black to move');
+  await expect(page.locator('#opp-say')).toHaveText('Find a better move than Nf6.');
+  await expect(page.locator('#show-why')).toHaveText('Show mate');
+  await expect(page.locator('#return-live')).toHaveText('Back to 3…Nf6');
+  // The game's move again: named as practice, taken back.
+  await move(page, 'g8', 'f6');
+  await expect(page.locator('#try-tag')).toHaveText('Practice · 3…Nf6');
+  await expect(page.locator('#opp-say')).toHaveText('Nf6 is the move from the game. Try again.');
+  await expect(page.locator('#try-tag')).toHaveText('Practice · Black to move', { timeout: 5000 });
+  // The right move: the strip still records Nf6, the label names g6, and the rules show the queen's path is blocked.
+  await move(page, 'g7', 'g6');
+  await expect(page.locator('#try-tag')).toHaveText('Practice · 3…g6');
+  await expect(page.locator('#opp-say')).toHaveText("That's it. It blocks the queen's path to f7.");
+  await expect(page.locator('#announcer')).toHaveText("That's it. It blocks the queen's path to f7.");
+  await expect(page.locator('#moves .san[data-ply="6"]')).toContainText('Nf6');
+  await expect(page.locator('#arrows line')).toHaveCount(1);
+  // Show mate: back to the position the game reached, then the recorded reply.
+  await page.click('#show-why');
+  await expect(page.locator('#try-tag')).toHaveText('Game · 3…Nf6 4.Qxf7#');
+  await expect(page.locator('#opp-say')).toHaveText('After Nf6, White mates with Qxf7#.');
+  await expect(sq(page, 'f7')).toHaveAttribute('aria-label', 'f7, white queen', { timeout: 5000 });
+  await expect(sq(page, 'f6')).toHaveAttribute('aria-label', 'f6, black knight');
+  await expect(page.locator('#announcer')).toHaveText('From the game · move 3, knight to f6, then move 4, queen takes f7, checkmate. After knight to f6, White mates with queen takes f7, checkmate.');
+  await expect(page.locator('#show-why')).toBeHidden();
+  // Back to 3…Nf6: the review at the played move, the same orientation, focus kept.
+  await page.locator('#return-live').focus();
+  await page.click('#return-live');
+  await expect(page.locator('#moves [aria-current="true"]')).toHaveAttribute('data-ply', '6');
+  await expect(page.locator('#return-live')).toHaveText('Back to game');
+  await expect(page.locator('#return-live')).toBeFocused();
+  await expect(page.locator('#try-tag')).toBeHidden();
+  await expect(sq(page, 'f7')).toHaveAttribute('aria-label', 'f7, black pawn');
+  expect(await everything(page)).toEqual(before); // nothing saved: game, history, records, puzzles
+});
+
+test('18 December rank 1: leaving during Show mate stops the replay, also with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await seed(page, SAMJO(), SET({ mode: 'duo', turn: false }));
+  await tryAtNf6(page);
+  await page.click('#show-why');
+  await page.click('#prev-move'); // a step ends the try before the reply plays
+  await page.waitForTimeout(1500);
+  await expect(page.locator('#moves [aria-current="true"]')).toHaveAttribute('data-ply', '4');
+  await expect(sq(page, 'd1')).toHaveAttribute('aria-label', 'd1, white queen');
+  await expect(page.locator('#try-tag')).toBeHidden();
+  // With reduced motion the replay still lands, without a slide.
+  await page.click('#moves .san[data-ply="6"]');
+  await page.click('#btn-try');
+  await page.click('#show-why');
+  await expect(sq(page, 'f7')).toHaveAttribute('aria-label', 'f7, white queen', { timeout: 5000 });
+});
+
+test('18 December rank 1: a non-mating punishment is offered as Show reply, and a wrong move claims no reason', async ({ page }) => {
+  // 2…Qg5?? 3.a3?: the punishment is a queen move, and a capture of the queen takes the piece that would make it.
+  await seed(page, savedGame({ opp: 'ofori', moves: ['d2d3', 'e7e5', 'g1f3', 'd8g5', 'a2a3', 'g5g6'], result: { result: '0-1', reason: 'resign' }, endedAt: Date.now() }), SET());
+  await page.goto('./');
+  await page.click('#continue-game');
+  if (await page.locator('#sheet-over.open').count()) await page.click('#over-board');
+  await page.click('#moves .san[data-ply="5"]');
+  await expect(page.locator('#btn-try')).toBeEnabled({ timeout: 60000 });
+  await page.click('#btn-try');
+  await expect(page.locator('#show-why')).toHaveText(/^Show (reply|mate)$/);
+  await move(page, 'h2', 'h3'); // wrong: no reason claimed
+  await expect(page.locator('#opp-say')).toHaveText('Not h3. Try again.', { timeout: 10000 });
+});
