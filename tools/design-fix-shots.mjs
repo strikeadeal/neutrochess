@@ -130,7 +130,20 @@ const nf3 = (then) => async (p) => {
   await p.waitForFunction(() => document.querySelectorAll('#moves .san').length === 2, null, { timeout: 30000 }); await wait(p, 300);
   if (then) await then(p);
 };
+// Rank 3: Dr. Ofori's resigned game (OFORI) in Recent games, checked once on screen, then Puzzles → From your games.
+const MINE3 = { game: OFORI, history: env({ games: { 'g-shot': { at: now, g: JSON.parse(OFORI).data } } }), settings: settings() };
+const checked3 = async (p) => {
+  await p.click('#continue-game'); await wait(p, 900);
+  if (await p.locator('#sheet-over.open').count()) await p.click('#over-board');
+  await p.waitForFunction(() => !!JSON.parse(localStorage.getItem('neutrochess:v1:history')).data.games['g-shot'].s, null, { timeout: 60000 });
+  await toHome(p); await tab('puzzle')(p);
+};
 const RANKS = {
+  f3: [
+    ['01-puzzles', MINE3, checked3],
+    ['02-practice', MINE3, async (p) => { await checked3(p); if (await p.locator('#pz-mine:visible').count()) { await p.click('#pz-mine'); await wait(p, 900); } }],
+    ['03-solved', MINE3, async (p) => { await checked3(p); if (await p.locator('#pz-mine:visible').count()) { await p.click('#pz-mine'); await wait(p, 900); await p.tap('.sq[aria-label^="f3"]'); await p.tap('.sq[aria-label^="g5"]'); await wait(p, 2500); } }],
+  ],
   f1: [
     ['01-error', SAMJO, atNf6],
     ['02-try', SAMJO, tryNf6],

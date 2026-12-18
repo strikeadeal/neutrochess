@@ -58,7 +58,7 @@ test(`Try again at a mistake that stands: the game's move and a worse one are ta
   // The capture the engine didn't name: as good, accepted, and it stays.
   await move(page, altFrom, 'g5');
   // 18 December rank 1: taking the queen also stops the recorded reply, a queen move, so the right move says so.
-  await expect(page.locator('#opp-say')).toHaveText(`${alt} works too, as good as ${better}. It takes the queen on g5.`, { timeout: 10000 });
+  await expect(page.locator('#opp-say')).toHaveText(`${alt} works too. It takes the queen on g5.`, { timeout: 10000 });
   await expect(sq(page, 'g5')).toHaveClass(/pz-ok/);
   await expect(sq(page, 'g5')).toHaveAttribute('aria-label', `g5, white ${alt[0] === 'N' ? 'knight' : 'bishop'}`);
   await page.waitForTimeout(1500); // no take-back comes
