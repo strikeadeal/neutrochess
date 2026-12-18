@@ -207,6 +207,7 @@ svg { display: block; }
 .feedback b { color: var(--k); font-weight: 750; }
 .feedback .kdot { margin: -2px 5px 0 0; }
 .feedback .fb-n { font-style: normal; }
+.feedback .fb-wait { color: var(--text-dim); font-weight: 600; } /* rank 2 (18 December): pending, quieter than a verdict */
 @media (max-width: 410px) { /* the move list just below has the move number */
   :root.fb .feedback { padding: 0 14px; gap: 10px; }
   :root.fb .feedback .fb-n { display: none; }

@@ -973,3 +973,59 @@ test('18 December rank 1: a non-mating punishment is offered as Show reply, and 
   await move(page, 'h2', 'h3'); // wrong: no reason claimed
   await expect(page.locator('#opp-say')).toHaveText('Not h3. Try again.', { timeout: 10000 });
 });
+// 18 December review (REVIEW.md), rank 2: from your move to its verdict the feedback line names the move being checked;
+// a quicker next move takes the line, and the late verdict marks only its own move, unannounced.
+const E4E5 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2';
+const rosaAt = (extra = {}) => savedGame({ opp: 'rosa', fen: E4E5, feedback: true, evalBar: false, ...extra });
+const said = (page) => page.evaluate(() => window.__said);
+const listen = (page) => page.addInitScript(() => {
+  window.__said = [];
+  new MutationObserver(() => { const t = document.getElementById('announcer')?.textContent; if (t) window.__said.push(t); })
+    .observe(document, { subtree: true, childList: true, characterData: true });
+});
+
+test('18 December rank 2: the feedback line says which move is being checked, and a late verdict stays on its move', async ({ page }) => {
+  await listen(page);
+  await page.addInitScript(() => { window.__slowReview = 2500; });
+  await seed(page, rosaAt(), SET());
+  await page.goto('./');
+  await waitState(page, 'player');
+  await move(page, 'g1', 'f3');
+  await expect(page.locator('#feedback')).toHaveText('2. Nf3 · Checking…');
+  await expect(page.locator('#feedback .kdot')).toHaveCount(0);
+  await waitState(page, 'player'); // Femi has answered, before the verdict
+  await expect(page.locator('#feedback')).toHaveText('2. Nf3 · Checking…');
+  await move(page, 'f1', 'c4'); // the next move, quicker than the first verdict
+  await expect(page.locator('#feedback')).toContainText('Bc4');
+  await expect(page.locator('#moves .san[data-ply="1"]')).toHaveAttribute('aria-label', /^Move 2, white: knight to f3, \w/, { timeout: 30000 });
+  await expect(page.locator('#feedback')).not.toContainText('Nf3');
+  await expect(page.locator('#feedback .kdot').first()).toBeVisible({ timeout: 30000 }); // Bc4's own verdict arrives
+  await expect(page.locator('#feedback')).toContainText('Bc4');
+  expect((await said(page)).filter((t) => t.startsWith('Move 2, white: knight to f3'))).toEqual([]); // never announced late
+});
+
+test('18 December rank 2: the pending line clears when the check fails or the move is taken back, and only feedback games have it', async ({ page }) => {
+  await page.route('**/stockfish/**', (r) => r.abort());
+  await seed(page, rosaAt(), SET());
+  await page.goto('./');
+  await waitState(page, 'player');
+  await move(page, 'g1', 'f3');
+  await expect(page.locator('#feedback')).toHaveText('2. Nf3 · Checking…');
+  await expect(page.locator('#feedback')).toHaveText('', { timeout: 60000 }); // the coach gave up (three tries, each up to 10 s): nothing waits
+});
+
+for (const [name, extra] of [['bar alone', { feedback: false, evalBar: true }], ['neither aid', { feedback: false }], ['both aids', { evalBar: true }]]) {
+  test(`18 December rank 2: ${name}`, async ({ page }) => {
+    await seed(page, rosaAt(extra), SET());
+    await page.goto('./');
+    await waitState(page, 'player');
+    await move(page, 'g1', 'f3');
+    if (extra.feedback === false) await expect(page.locator('#feedback')).toBeHidden();
+    else {
+      await expect(page.locator('#feedback')).toHaveText('2. Nf3 · Checking…');
+      await expect(page.locator('#feedback .kdot').first()).toBeVisible({ timeout: 30000 });
+      await page.click('#btn-undo'); // taken back: no pending line for a move that's gone
+      await expect(page.locator('#feedback')).toHaveText('');
+    }
+  });
+}

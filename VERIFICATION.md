@@ -2,6 +2,39 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Move feedback says which move it is checking, 18 December 2026 (18 December review rank 2, [#95](https://github.com/strikeadeal/neutrochess/pull/95))
+
+**Browser checks.** Main can't hold its check back on demand, so the main reproduction is the review's own [393-live.jpg](review/2026-12-flagship/393-live.jpg): Femi had answered 1.f3 while the feedback line was blank under "Checking…". The new tests seed Rosa after 1.e4 e5 with feedback on and play 2.Nf3 with the check delayed (a test hook, `window.__slowReview`); on main the line stays empty until the verdict, on the branch it reads "2. Nf3 · Checking…", a quick 3.Bc4 replaces it, and Nf3's late verdict lands only on its glyph in the move list, unannounced. [Before](review/2026-12-flagship/fixes/2/before/) and [after](review/2026-12-flagship/fixes/2/after/) captures (`node tools/design-fix-shots.mjs --rank=f2`, before served from the rank 1 build, which is main once [#93](https://github.com/strikeadeal/neutrochess/pull/93) merges): the live line, the verdict, and the next move; the before "live" capture shows the verdict already in, since main has no hook to delay it.
+
+Tests in `design-review.spec.js` (“18 December rank 2”): the pending line with a quick second move and an unannounced late verdict, and the line emptying when Stockfish fails, fail on main and pass on the branch in Chromium; of the three aid combinations, "both aids" (pending line, then Undo empties it) fails on main, "bar alone" and "neither aid" pass on both as coverage.
+
+**Coach and reply timing.** `ROUNDS=4 taskset -c 0,1 node tools/coach-probe.mjs <main> <branch>` (Linux WebKit, two CPUs: a proxy, not A16 or ProMotion), main df0a576 against this branch before its rebase onto rank 1 (rank 1 doesn't touch the live path), medians in ms, 32 rows in [timings.jsonl](review/2026-12-flagship/fixes/2/timings.jsonl):
+
+| Measure | Main | Branch |
+|---|---:|---:|
+| Launch to board | 347 | 341 |
+| Tap to highlight | 2 | 2 |
+| Femi reply, feedback off / on | 577 / 577.5 | 577 / 576.5 |
+| Neutro reply, feedback off / on | 1308 / 1454.5 | 1278.5 / 1501 |
+| Verdict after the move, Femi / Neutro | 253.5 / 298 | 233.5 / 274.5 |
+| Pending caption after the move | none | 0 (same frame as the move) |
+
+In all 16 feedback trials here the verdict arrived before the reply; the review's 1,831 ms late verdict was not reproduced on this host. Neutro's reply with feedback on was about 150–220 ms slower than with it off on both builds: the coach and the opponent share two CPUs. That contention is the same on main and the branch, and the coach budget in `src/engine.js` is unchanged.
+
+**Performance.** `taskset -c 0,1 node tools/polish-perf.mjs`, the rank 1 build then the branch, twice each (Linux WebKit, a proxy, not A16 or ProMotion). Median / p95 / max ms: 53 menu taps 2/13/15 and 2/14/16 → 2/13/15 and 2/15/19; slide frames 16/30/92 and 16/32/86 → 16/29/92 and 16/29/88; two-player move frames 16/20/38 and 16/18/37 → 16/17/37 and 16/19/36. The differences are within the spread between the two runs of each build.
+
+**Automated checks.** All 165 unit tests passed. Local Chromium passed 312 of 313: “every handover … (two players, throttled CPU)”, listed under Known flakes, failed in the full run and passed when run alone on the rank 1 base and on the branch. Local WebKit (`CI=1 --project=webkit`) passed 310 with the three standing offline exclusions skipped. No threshold, retry or skip changed.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Computer → Neutro, feedback on. Play 1.e4 and watch the line above the board: "1. e4 · Checking…" in grey, then the verdict. Note whether Neutro's reply ever lands first, and that the line still names e4 then.
+- [ ] Play two moves quickly against Pip: the line names the second move; the first move's glyph appears in the move list without being read out.
+- [ ] With VoiceOver, check only the verdict for the move just played is announced.
+- [ ] Turn on Airplane Mode after the app is cached, play a move, and check the line doesn't stay on "Checking…" if the check fails.
+- [ ] At the largest Dynamic Type the line fits without the move number clipping.
+
+Not tested: the phone's own timing (the review's late verdict was on the phone's numbers), VoiceOver itself, and a check failing for a reason other than a stopped worker.
+
 ## Try again explains the correction, 18 December 2026 (18 December review rank 1, [#93](https://github.com/strikeadeal/neutrochess/pull/93))
 
 **Browser checks.** Main df0a576 reproduced 393-correct.jpg: after Sam v Jo's 3…Nf6?? 4.Qxf7#, Try again at Nf6 accepts 3…g6 with "g6: that's it." while the strip still reads Nf6?? and nothing names the practice board or the reason. On the branch the bubble's first line reads "Practice · Black to move", then "Practice · 3…g6", with "That's it. It blocks the queen's path to f7." and a red arrow from h5 to f7 through g6. **Show mate** returns to the Nf6 position and plays 4.Qxf7# ("Game · 3…Nf6 4.Qxf7#", "After Nf6, White mates with Qxf7#."). **Back to 3…Nf6** ends the try at ply 6. [Before](review/2026-12-flagship/fixes/1/before/) and [after](review/2026-12-flagship/fixes/1/after/) WebKit captures at 393×852, scale 2, simulated 59/34 insets, default and 28 px root text: error, try, wrong, correct, show and back. The 28 px pairs match the default ones because the game screen's type is fixed. Retake with `node tools/design-fix-shots.mjs --rank=f1` against each served build.
