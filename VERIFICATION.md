@@ -2,6 +2,14 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Clocks stay deferred, 18 December 2026 (18 December review rank 9, [#103](https://github.com/strikeadeal/neutrochess/pull/103))
+
+**Browser checks.** None: no app code or screen changed, so there are no captures. The review's reasons ([393-pass.jpg](review/2026-12-flagship/393-pass.jpg)) are recorded under DECISIONS → Casual play, two players and set positions.
+
+**Automated checks.** All 165 unit tests passed and `node tools/check-doc-history.mjs` passes. CI runs the browser suites on the PR.
+
+**On the installed iPhone 14 Pro.** Nothing to check: the app is unchanged.
+
 ## Puzzle supply checked by theme and rating, 18 December 2026 (18 December review rank 8, [#102](https://github.com/strikeadeal/neutrochess/pull/102))
 
 **Browser checks.** None: nothing on screen or in the app changed, so there are no before and after captures. The new `tools/puzzle-supply.mjs` counts `src/puzzles.txt` by theme within 75, 150 and 300 points of Normal's target; its output is [supply.md](review/2026-12-flagship/fixes/8/supply.md). It reproduces the review's own counts at a fresh 1,200: 24 Mate in 1 and 10 Hanging piece puzzles in the first window. At 1,200 every theme has at least 27 puzzles within 150 points, and at 800 at least 20; below that, eight themes fall under 20 (at 600: Discovered attack 5, Skewer 7, Pin 10, Fork 11, Promotion 11, Mate in 3 13, Sacrifice 16, Hanging piece 17). Twenty is this check's own threshold, not a measurement. Rank 8 is deferred with these numbers; DECISIONS → Puzzles has the reasons.
