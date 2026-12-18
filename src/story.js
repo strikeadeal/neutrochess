@@ -82,7 +82,6 @@ const said = (p, k) => !!(p.seen && p.seen[k]);
 export const PROLOGUE = [
   { kind: 'title', kick: 'Story', title: 'The Ladder', text: 'Every chess club has a ladder. This one hangs by the door: thirteen brass plates, one above the other. The top plate has said Neutro for as long as anyone can remember.' },
   { kind: 'title', kick: 'Your plate', title: 'The bottom rung', text: 'Beat the player one rung above you, and you take their place. Lose, and you simply try again.' },
-  { kind: 'title', kick: 'Club rules', title: 'No takebacks. No hints.', text: RULES },
 ];
 
 const BOSS_ARRIVAL = [
@@ -98,16 +97,14 @@ export const FINALE = [
   { kind: 'title', kick: 'Story complete', title: 'Every rung stays open', text: 'Replay anyone on the ladder, any time, under club rules.' },
 ];
 
-// Before a game against rung `id`: the chapter's title and their first words the first time, then the challenge.
+// Before a game against rung `id`: one card, the challenge. The first time, it also carries the room you're entering
+// (`room`, a new chapter) and their first words (`text`); the boss arrives in his own cards first.
 export function introScene(p, id) {
-  const i = rungIndex(id), r = RUNGS[i], beats = [];
-  const firstOfChapter = RUNGS.findIndex((x) => x.ch === r.ch) === i;
-  if (firstOfChapter && !said(p, `ch:${r.ch}`) && !beaten(p, id)) beats.push({ kind: 'title', kick: `Chapter ${CHAPTERS[r.ch].n}`, title: CHAPTERS[r.ch].title, text: CHAPTERS[r.ch].text, seen: `ch:${r.ch}` });
-  const fresh = !beaten(p, id);
-  if (r.boss) { if (fresh && !said(p, 'boss')) beats.push(...BOSS_ARRIVAL.map((b, k) => (k ? b : { ...b, seen: 'boss' }))); }
-  else if (fresh && !said(p, `intro:${id}`)) beats.push({ kind: 'line', who: id, text: r.intro, seen: `intro:${id}` });
-  beats.push({ kind: 'challenge', who: id });
-  return beats;
+  const i = rungIndex(id), r = RUNGS[i], fresh = !beaten(p, id), seen = [], c = { kind: 'challenge', who: id };
+  if (RUNGS.findIndex((x) => x.ch === r.ch) === i && !said(p, `ch:${r.ch}`) && fresh) { c.room = r.ch; seen.push(`ch:${r.ch}`); }
+  if (r.boss) return [...(fresh && !said(p, 'boss') ? BOSS_ARRIVAL.map((b, k) => (k ? b : { ...b, seen: 'boss' })) : []), seen.length ? { ...c, seen } : c];
+  if (fresh && !said(p, `intro:${id}`)) { c.text = r.intro; seen.push(`intro:${id}`); }
+  return [seen.length ? { ...c, seen } : c];
 }
 
 // After your first win on a rung: their words, then the next rung's introduction (or, after Neutro, the finale).
@@ -132,6 +129,6 @@ export function pendingScene(p) {
 }
 
 // Marks a beat's scene as seen (when the beat is shown, so Skip and leaving count too).
-export function markSeen(p, beat, at) {
-  if (beat && beat.seen) (p.seen ||= {})[beat.seen] ||= at;
+export function markSeen(p, beat, at) { // seen: a key, or a card's several
+  if (beat && beat.seen) for (const k of [].concat(beat.seen)) (p.seen ||= {})[k] ||= at;
 }

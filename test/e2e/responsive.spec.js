@@ -293,9 +293,7 @@ test('buttons work immediately after every Story screen change', async ({ page, 
   await hitTest(page, '#home');
   await page.click('#tab-story', { timeout: 5000 });
   await hitTest(page, '#home');
-  await open('#story-room [data-rung="rosa"]', 'story-scene'); // her introduction, a card at a time
-  await hitTest(page, '#story-scene');
-  await page.click('#beat-next', { timeout: 5000 }); // straight on: the challenge
+  await open('#story-room [data-rung="rosa"]', 'story-scene'); // her challenge, the first card (18 December review rank 7)
   await expect(page.locator('#beat-next')).toHaveText('Play as White', { timeout: 3000 });
   await hitTest(page, '#story-scene');
   await open('beat-skip', 'story-scene', false); // Not now: the Story module again

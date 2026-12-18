@@ -154,7 +154,21 @@ const tapMove = (from, to, ms = 700) => async (p) => { await p.tap(`.sq[aria-lab
 // 393-setup.jpg; then Dr. Ofori, random colour, evaluation off, feedback on and takebacks off, the longest summary.
 const FEMI6 = { game: solo({ opp: 'femi', moves: ['e2e4', 'e7e5'], evalBar: true, feedback: true }), settings: settings({ opp: 'femi', feedback: true, evalBar: true }) };
 const OFORI6 = { settings: settings({ opp: 'ofori', oppAdded: undefined, color: 'r', feedback: true, evalBar: false, takebacks: false }) };
+// 18 December review, rank 7: Play Pip from a fresh ladder (393-story.jpg, 393-pip.jpg), and after beating Pip her
+// words then Rosa's challenge (393-promoted.jpg, 393-rosa.jpg). Continue is tapped until the card offers the game.
+const toChallenge = (beaten) => async (p) => {
+  await tab('story')(p); await p.click('#play'); await wait(p, 500);
+  if (beaten) { await wait(p, 300); return; }
+  for (let i = 0; i < 8 && !((await p.locator('#beat-next').textContent()) || '').startsWith('Play as'); i++) { await p.click('#beat-next'); await wait(p, 350); }
+};
+const PIP_WON = { settings: settings(), story: env({ beaten: { pip: { at: 1, gid: 'g', ladder: RUNGS.length } }, seen: { prologue: 1, 'ch:0': 1, 'intro:pip': 1 } }) };
 const RANKS = {
+  f7: [
+    ['01-first', { settings: settings() }, async (p) => { await tab('story')(p); await p.click('#play'); await wait(p, 500); }],
+    ['02-pip', { settings: settings() }, toChallenge(false)],
+    ['03-won', PIP_WON, toChallenge(true)],
+    ['04-rosa', PIP_WON, async (p) => { await toChallenge(true)(p); await p.click('#beat-next'); await wait(p, 500); }],
+  ],
   f6: [
     ['01-home', FEMI6, async (p) => { await wait(p, 300); if (!(await p.locator('#home.open').count())) { await p.click('#btn-options'); await p.click('#opt-home'); await wait(p, 600); } }],
     ['02-setup', FEMI6, async (p) => { if (!(await p.locator('#home.open').count())) { await p.click('#btn-options'); await p.click('#opt-home'); await wait(p, 600); } await tab('solo')(p); }],

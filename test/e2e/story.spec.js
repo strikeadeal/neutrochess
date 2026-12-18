@@ -69,14 +69,13 @@ test('Story from Home: the prologue at your own pace, the first challenge, then 
   await expect(page.locator('#beat-title')).toBeFocused(); // VoiceOver reads each card from its heading
   await page.waitForTimeout(1500);
   await expect(page.locator('#beat-title')).toHaveText('The Ladder'); // nothing moves on by itself
-  for (const t of ['The bottom rung', 'No takebacks. No hints.', 'The front room', 'Pip']) {
+  for (const t of ['The bottom rung', 'Pip']) { // the rules wait for the challenge (18 December review rank 7)
     await page.click('#beat-next');
     await expect(page.locator('#beat-title')).toHaveText(t);
     await expect(page.locator('#beat-title')).toBeFocused();
   }
-  await expect(page.locator('#beat-text')).toContainText('I learned how the horse moves');
-  await page.click('#beat-next');
-  await expect(page.locator('#beat-kick')).toHaveText('Rung 1 of 13');
+  await expect(page.locator('#beat-say')).toContainText('I learned how the horse moves');
+  await expect(page.locator('#beat-kick')).toHaveText('Rung 1 of 13 · The front room');
   await expect(page.locator('#beat-facts')).toContainText('Club rules: no takebacks, no hints, no move feedback');
   await expect(page.locator('#beat-next')).toHaveText('Play as White');
   await page.click('#beat-next');
@@ -160,7 +159,6 @@ test('moving up: a win moves you up and introduces the next opponent; a draw or 
   await expect(page.locator('#beat-text')).toContainText('Rosa’s next');
   await page.click('#beat-next');
   await expect(page.locator('#beat-title')).toHaveText('Rosa');
-  await page.click('#beat-next');
   await expect(page.locator('#beat-next')).toHaveText('Play as Black');
   await page.click('#beat-next');
   await waitState(page, 'player'); // Rosa (White) moved first
@@ -229,6 +227,7 @@ test('leaving mid-game: a Story game resumes on relaunch, from Home and from the
   await page.click('#tab-story');
   await expect(page.locator('#play-label')).toHaveText('Continue against Rosa');
   await expect(page.locator('#story-room [data-rung="rosa"] small')).toHaveText('In progress');
+  await expect(page.locator('#story-room [data-rung="rosa"] .rung-next')).toHaveCount(0); // one state on a live rung (18 December review rank 7)
   await page.click('#play');
   await waitState(page, 'player');
   expect((await hook(page)).game).toMatchObject({ opp: 'rosa', moves: 4 });
@@ -272,7 +271,8 @@ test('progress is never lost: a game that ended before the ladder moved is settl
   await expect(page.locator('#story-scene')).not.toHaveClass(/open/);
   await page.click('#play');
   await expect(page.locator('#story-scene')).toHaveClass(/open/); // Pip's words, not yet seen
-  await page.click('#beat-skip'); // to Rosa's challenge
+  await expect(page.locator('#beat-skip')).toBeHidden(); // only Rosa's challenge follows Pip's words now (18 December review rank 7): nothing to skip
+  await page.click('#beat-next'); // to Rosa's challenge
   await expect(page.locator('#beat-next')).toHaveText('Play as White');
   const b = await context.newPage();
   await b.goto('./');
@@ -413,7 +413,7 @@ for (const [name, w, h] of [['SE', 375, 667], ['393x852', 393, 852]]) {
     await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html{font-size:28px!important}'; document.head.append(s); }));
     await page.goto('./');
     await ladder(page);
-    for (const kind of ['title', 'title', 'title', 'title', 'line', 'challenge']) { // the prologue, chapter I, Pip, her challenge
+    for (const kind of ['title', 'title', 'challenge']) { // the prologue, then Pip's challenge (18 December review rank 7)
       await expect(page.locator('#story-scene')).toHaveAttribute('data-kind', kind);
       const sc = page.locator('#story-scene .screen-scroll');
       for (const where of [0, 1e5]) {

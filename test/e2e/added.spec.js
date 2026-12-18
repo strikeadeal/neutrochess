@@ -96,10 +96,8 @@ test('Story, a new climber: Tomasz, then Femi, then Margit; only a win moves you
   await expect(page.locator('#story-room [data-rung="femi"]')).toHaveAttribute('aria-label', 'Rung 6, Femi, rated about 1200: next.');
   await expect(page.locator('#story-room [data-rung="margit"]')).toHaveCount(0); // not a button yet
   await expect(page.locator('#play-label')).toHaveText(/^Play Femi as /);
-  await page.click('#play'); // Femi's introduction (a new rung's story card), then his challenge
-  await expect(page.locator('#beat-title')).toHaveText('Femi');
-  await expect(page.locator('#beat-text')).toHaveText('“I’m Femi. Tomasz builds; I set fire to it. Here, have a pawn.”');
-  await page.click('#beat-next');
+  await page.click('#play'); // Femi's challenge, with his first words on it (18 December review rank 7)
+  await expect(page.locator('#beat-say')).toHaveText('“I’m Femi. Tomasz builds; I set fire to it. Here, have a pawn.”');
   await expect(page.locator('#beat-kick')).toHaveText('Rung 6 of 13');
   await expect(page.locator('#beat-title')).toHaveText('Femi');
   await expect(page.locator('#beat-text')).toHaveText('Gambit player. Gives a pawn to get at your king.');
@@ -126,8 +124,7 @@ test('Story, a new climber: Tomasz, then Femi, then Margit; only a win moves you
   await expect(page.locator('#beat-text')).toContainText('Margit’s next');
   await page.click('#beat-next');
   await expect(page.locator('#beat-title')).toHaveText('Margit');
-  await expect(page.locator('#beat-text')).toContainText('I wait for you to');
-  await page.click('#beat-next');
+  await expect(page.locator('#beat-say')).toContainText('I wait for you to');
   await expect(page.locator('#beat-kick')).toHaveText('Rung 7 of 13');
   await page.click('#beat-next');
   await waitState(page, 'player');
@@ -174,8 +171,8 @@ test('Story, climbed past before they came: the next opponent is unchanged, the 
   await page.click('#tab-story');
   await page.click('#go-ladder');
   await page.click('#story-body [data-rung="femi"]');
-  await expect(page.locator('#beat-title')).toHaveText('Femi'); // his introduction first: they haven't met
-  await page.click('#beat-next');
+  await expect(page.locator('#beat-title')).toHaveText('Femi');
+  await expect(page.locator('#beat-say')).toContainText('I’m Femi'); // his first words on his challenge: they haven't met (18 December review rank 7)
   await expect(page.locator('#beat-kick')).toHaveText('Rung 6 of 13 · new');
   await page.click('#beat-next');
   await waitState(page, 'player');
