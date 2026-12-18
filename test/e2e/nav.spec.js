@@ -160,14 +160,14 @@ test('today\'s puzzle: 1 from Home, 3 from a game, 1 in Puzzles; once it\'s solv
   await waitState(page, 'player');
   const t = counter(page);
   await t('#btn-options'); await t('#opt-home'); await t('#next-puzzle');
-  await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Puzzle of the day');
+  await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Daily puzzle'); // one name (18 December review QW3)
   expect(t.n).toBe(3);
   await homeQuietly(page);
   await page.click('#tab-puzzle');
   await expect(page.locator('#pz-daily-board')).toBeVisible(); // today's puzzle, on the board
   t.from();
   await t('#pz-daily');
-  await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Puzzle of the day');
+  await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Daily puzzle'); // one name (18 December review QW3)
   expect(t.n).toBe(1);
 });
 

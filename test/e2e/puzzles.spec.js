@@ -340,12 +340,12 @@ test('the puzzle of the day, theme practice and difficulty', async ({ page }) =>
   await seed(page, null, { 'neutrochess:v1:settings': env({ sound: false, mode: 'puzzle' }) });
   await page.goto('./');
   await page.click('#tab-puzzle');
-  await expect(page.locator('#pz-daily')).toContainText('A new one every day');
+  await expect(page.locator('#pz-daily-sub')).toHaveText(/^(Mate in \d|Checkmate|Find the win)$/); // today's goal, as on Home (18 December review QW3)
   await page.click('#pz-daily');
   await yourMove(page);
   const p = await puz(page);
   expect(p.daily).toBe(await page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }));
-  await expect(page.locator('#opp-name')).toHaveText('Puzzle of the day');
+  await expect(page.locator('#opp-name')).toHaveText('Daily puzzle'); // one name (18 December review QW3)
   await page.click('#btn-solution');
   await expect(page.locator('#feedback')).toContainText('Solution', { timeout: 10000 });
   await page.click('#btn-options');

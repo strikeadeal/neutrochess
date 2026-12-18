@@ -2,6 +2,25 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Daily puzzle named once, and the course first on Courses' button, 18 December 2026 (18 December review quick win 3, [#104](https://github.com/strikeadeal/neutrochess/pull/104))
+
+**Browser checks.** Main reproduced [393-puzzles.jpg](review/2026-12-flagship/393-puzzles.jpg) and [393-large-courses.jpg](review/2026-12-flagship/393-large-courses.jpg): Home said "Daily puzzle" over "Find the win" while Puzzles said "Puzzle of the day" over "A new one every day", and at 28 px the pinned button read "Learn · Giuoco Piano: c3 and d4" over "White · Italian Game · line 1 of 8". On the branch Puzzles reads "Daily puzzle" over "Find the win", the board's panel says "Daily puzzle", and the button reads "Learn Italian Game" over "Giuoco Piano: c3 and d4 · White · line 1 of 8", wrapping after a dot, never before one. [Before](review/2026-12-flagship/fixes/qw3/before/) and [after](review/2026-12-flagship/fixes/qw3/after/) WebKit captures at 393×852, scale 2, simulated 59/34 insets, default and 28 px root text: Home, Puzzles and Courses. Home's row is unchanged, so its pair matches. Retake with `node tools/design-fix-shots.mjs --rank=fq3`.
+
+Two tests in `design-review.spec.js` (“18 December QW3”) fail on main and pass on the branch in Chromium: the same name and goal on Home, in Puzzles, in the row's spoken label and on the board; and the 28 px button leading with the course, keeping line, side and count, unclipped. Changed on purpose: `courses.spec.js`, `nav.spec.js`, `open-tables.spec.js`, `puzzles.spec.js` and rank 3's practice test in `design-review.spec.js` expected "Puzzle of the day", "A new one every day" or "Learn · <line>".
+
+**Performance.** `taskset -c 0,1 node tools/polish-perf.mjs` (Linux WebKit, a proxy, not A16 or ProMotion), main da1e5dd and the branch interleaved, three runs of main and four of the branch. Median / p95 / max ms: 53 menu taps 3/14/18, 2/14/25 and 2/13/15 on main → 3/16/26, 3/18/27, 2/18/20 and 2/13/21; slide frames 16/34/98, 16/34/122 and 16/29/88 → 16/34/117, 16/35/128, 16/31/105 and 16/29/103; two-player move frames 16/18/32, 16/19/43 and 16/18/30 → 16/18/30, 16/20/41, 16/18/33 and 16/19/29. The menu taps include the Puzzles and Courses tabs this change touches, so a per-tab probe (25 taps of each tab, two runs each, interleaved) followed: medians are the same on every tab (Puzzles 2 ms, Courses 6 ms on main against 6 and 5 ms), with Courses' p90 7 and 8 ms on main against 9 and 10 ms and its max 9 and 12 against 15 and 13. The added work, today's goal from `dailyPuzzle` and `goalOf`, takes 0.07 ms a call in Node. The tail differences are within the spread between main's own runs; no regression is attributed to the change.
+
+**Automated checks.** RESULTS_PLACEHOLDER
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Open Home, then Puzzles. Check both say "Daily puzzle" with the same goal, and the puzzle's board says "Daily puzzle" above it.
+- [ ] With VoiceOver on the Puzzles row, hear "Daily puzzle", the goal and the colour to play.
+- [ ] At the largest Dynamic Type, open Courses with no lines due. Check the pinned button leads with the course name and no line of its subtitle starts with a dot.
+- [ ] Solve the daily puzzle. Check Puzzles says "Done today" and Records says "Daily puzzle: done today".
+
+Not tested: VoiceOver, Dynamic Type on the phone.
+
 ## The next opponent first in Story, 18 December 2026 (18 December review rank 7, [#101](https://github.com/strikeadeal/neutrochess/pull/101))
 
 **Browser checks.** Main 713179c reproduced [393-pip.jpg](review/2026-12-flagship/393-pip.jpg): Play Pip on a fresh ladder took five Continue taps (three prologue cards, the room, Pip's greeting) before Play as White, and the tendency that matters ("Leaves pieces hanging.") was on the last card. On the branch it takes two (The Ladder, The bottom rung); Pip's card reads "Rung 1 of 13 · The front room", Pip, "Brand new to chess. Leaves pieces hanging.", her greeting in quotes, then Rated about 200, You play White and "Club rules: no takebacks, no hints, no move feedback". After beating Pip, her words take one Continue to Rosa's card ([393-rosa.jpg](review/2026-12-flagship/393-rosa.jpg)), down from two. Skip and Not now stay. [Before](review/2026-12-flagship/fixes/7/before/) and [after](review/2026-12-flagship/fixes/7/after/) WebKit captures at 393×852, scale 2, simulated 59/34 insets, default and 28 px root text: the first card after Play, Pip's challenge, Pip's words after a win, and Rosa's challenge. Retake with `node tools/design-fix-shots.mjs --rank=f7`.

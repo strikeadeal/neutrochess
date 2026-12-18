@@ -40,7 +40,7 @@ test('the first four tables fit in pairs and the daily can be retried in place',
   await page.unroute('**/puzzles.txt');
   await page.tap('#next-puzzle');
   await waitState(page, 'player');
-  await expect(page.locator('#opp-name')).toHaveText('Puzzle of the day');
+  await expect(page.locator('#opp-name')).toHaveText('Daily puzzle'); // one name (18 December review QW3)
 });
 
 test('all four saves, a separate daily and review total, then one column at 28 px', async ({ page }) => {

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { seed, savedGame, duoGame, waitState, move, sq, noClipping, reachable, START } from './helpers.js';
 import { COURSES, readLine } from '../../src/course.js';
-import { dateKey, parseSet, inTheme } from '../../src/puzzle.js';
+import { dateKey, parseSet, inTheme, dailyPuzzle, goalOf } from '../../src/puzzle.js';
 import { RUNGS } from '../../src/story.js';
 
 const env = (data, schema = 1) => JSON.stringify({ schema, rev: 1, tab: 'seed', at: 0, data });
@@ -1113,7 +1113,7 @@ test('18 December rank 3: practice left half-way leaves nothing behind, and a da
   await homeQuietly(page);
   await expect(page.locator('#continue-puzzle')).toBeVisible(); // the daily puzzle, still in progress
   await page.click('#continue-puzzle');
-  await expect(page.locator('#opp-name')).toHaveText('Puzzle of the day');
+  await expect(page.locator('#opp-name')).toHaveText('Daily puzzle'); // one name (18 December review QW3)
 });
 
 test('18 December rank 3: no row without a complete check of a game of your own', async ({ page }) => {
@@ -1282,4 +1282,37 @@ test('18 December rank 7: after a win, one Continue from the last opponent\'s wo
     await noClipping(page, '#story-scene');
     await reachable(page, '#story-scene');
   }
+});
+
+// 18 December review quick win 3: one name for the daily puzzle, with its goal, on Home and in Puzzles; at 28 px the
+// Courses button names the course, since the course's row can sit below it.
+test('18 December QW3: Home and Puzzles both say Daily puzzle with today\'s goal; the board says it too', async ({ page }) => {
+  const goal = goalOf(dailyPuzzle(parseSet(readFileSync(new URL('../../src/puzzles.txt', import.meta.url), 'utf8'))));
+  await seed(page, null, SET());
+  await page.goto('./');
+  await expect(page.locator('#next-puzzle .rc-title')).toHaveText('Daily puzzle');
+  await expect(page.locator('#next-puzzle .rc-sub')).toHaveText(goal);
+  await page.click('#tab-puzzle');
+  await expect(page.locator('#pz-daily .pz-daily-text')).toContainText('Daily puzzle');
+  await expect(page.locator('#pz-daily-sub')).toHaveText(goal);
+  await expect(page.locator('#pz-daily')).toHaveAttribute('aria-label', new RegExp(`^Daily puzzle\\. ${goal} · (White|Black) to play\\.$`));
+  await expect(page.locator('#home')).not.toContainText('Puzzle of the day');
+  await page.click('#pz-daily');
+  await onBoard(page);
+  await expect(page.locator('#opp-name')).toHaveText('Daily puzzle');
+});
+
+test('18 December QW3: at 28 px the Courses button leads with the course and keeps the line, side and count', async ({ page }) => {
+  await big(page);
+  await seed(page, null, SET());
+  await page.goto('./');
+  await page.click('#tab-courses');
+  await expect(page.locator('#play-label')).toHaveText('Learn Italian Game');
+  await expect(page.locator('#play-sub')).toHaveText('Giuoco Piano: c3 and d4 · White · line 1 of 8');
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Learn Italian Game. Giuoco Piano: c3 and d4\u00a0· White\u00a0· line 1 of 8.');
+  await noClipping(page, '#play');
+  // A drill already named its course and count; with nothing due it names the course too.
+  await page.click('[data-course="italian"]');
+  await expect(page.locator('#courses-play-label')).toHaveText('Learn Italian Game');
+  await noClipping(page, '#courses-play');
 });

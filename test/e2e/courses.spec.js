@@ -40,7 +40,8 @@ test('open a course, learn a line, drill it, get corrected, finish, and see the 
   await page.click('[data-course="italian"]');
   await expect(page.locator('#courses')).toHaveClass(/open/);
   await expect(page.locator('#courses-title')).toHaveText('Italian Game');
-  await expect(page.locator('#courses-play-label')).toHaveText('Learn · Giuoco Piano: c3 and d4');
+  await expect(page.locator('#courses-play-label')).toHaveText('Learn Italian Game'); // the course first (18 December review QW3)
+  await expect(page.locator('#courses-play-sub')).toHaveText('Giuoco Piano: c3 and d4 · White · line 1 of 8');
 
   // Learn: the move is drawn and explained before you play it; a different move is taken back, with no penalty.
   await page.click('#courses-play');
@@ -94,7 +95,7 @@ test('open a course, learn a line, drill it, get corrected, finish, and see the 
   await expect(page.locator('#courses')).toHaveClass(/open/);
   await expect(page.locator('#courses-body .ladder-status')).toHaveText('1 of 8 lines learnt.');
   await expect(page.locator('#courses-body [data-line="giuoco"] small')).toHaveText('White · Learnt · next drill tomorrow');
-  await expect(page.locator('#courses-play-label')).toHaveText('Learn · Black plays …d6 first');
+  await expect(page.locator('#courses-play-sub')).toHaveText(/^Black plays …d6 first · /); // the course first (18 December review QW3)
   await expect(page.locator('#courses [data-back]')).toHaveAttribute('aria-label', 'Back to game');
   await page.click('#courses [data-back]'); // to the game screen it was opened over
   await expect(page.locator('#courses')).not.toHaveClass(/open/);
@@ -180,8 +181,8 @@ test('existing progress is kept: a finished course shows its new lines, and a dr
   await expect(page.locator('#courses-body [data-line="d6"] small')).toHaveText('White · Learnt · next drill in 2 days');
   await expect(page.locator('#courses-body [data-line="petrov"] small')).toHaveText('White · New · 8 moves to learn');
   await expect(page.locator('#courses-body .rung-no')).toHaveText(['1', '2', '3', '4', '5', '6', '7', '8']); // the first lines keep their numbers
-  await expect(page.locator('#courses-play-label')).toHaveText('Learn · Petrov: 2…Nf6');
-  await expect(page.locator('#courses-play-sub')).toHaveText('White · Italian Game · line 4 of 8');
+  await expect(page.locator('#courses-play-label')).toHaveText('Learn Italian Game'); // the course first (18 December review QW3)
+  await expect(page.locator('#courses-play-sub')).toHaveText('Petrov: 2…Nf6 · White · line 4 of 8');
   await page.click('#courses-play'); // and a new line learns like any other
   await expect(page.locator('#opp-rating')).toHaveText('Learn');
   await playLine(page);
@@ -344,7 +345,8 @@ test('Finding 4: the game report names the line you played, not the course as yo
   await expect(qgd.locator('.cr-mark')).toHaveText('From your game');
   await expect(qgd).toHaveAccessibleName(/^From your game\. 3\.Nf3: a Queen’s Gambit Declined\. /);
   await expect(page.locator('#courses-body .rung-name').first()).toHaveText('Rubinstein: 4.e3');
-  await expect(page.locator('#courses-play-label')).toHaveText('Learn · Rubinstein: 4.e3');
+  await expect(page.locator('#courses-play-label')).toHaveText('Learn Nimzo-Indian Defence'); // the course first (18 December review QW3)
+  await expect(page.locator('#courses-play-sub')).toHaveText(/^Rubinstein: 4\.e3 · /);
   await page.click('#courses [data-back]');
   await page.click('#btn-options'); await page.click('#opt-home');
   await page.click('#tab-courses');

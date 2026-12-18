@@ -163,6 +163,13 @@ const toChallenge = (beaten) => async (p) => {
 };
 const PIP_WON = { settings: settings(), story: env({ beaten: { pip: { at: 1, gid: 'g', ladder: RUNGS.length } }, seen: { prologue: 1, 'ch:0': 1, 'intro:pip': 1 } }) };
 const RANKS = {
+  // 18 December review, quick win 3: the daily puzzle named the same on Home (393-return.jpg) and in Puzzles
+  // (393-puzzles.jpg) with its goal, and the Courses button at 28 px (393-large-courses.jpg).
+  fq3: [
+    ['01-home', { ...CLUB, settings: settings() }, async () => {}],
+    ['02-puzzles', { ...CLUB, settings: settings() }, tab('puzzle')],
+    ['03-courses', { settings: settings() }, tab('courses')],
+  ],
   f7: [
     ['01-first', { settings: settings() }, async (p) => { await tab('story')(p); await p.click('#play'); await wait(p, 500); }],
     ['02-pip', { settings: settings() }, toChallenge(false)],

@@ -1284,16 +1284,22 @@ function renderPuzzleLine() {
   if (left + right !== fbShown) $('feedback').innerHTML = fbShown = left + right;
 }
 
-// Home's Puzzles tab: your rating and streaks, the puzzle of the day, the theme and the difficulty.
+// The Daily puzzle row: today's goal (once the set is here, as on Home's row) and your days in a row; or done.
+function dailySub(pr) {
+  const run = pr.dailyRun === 1 ? 'Keep yesterday’s streak going' : pr.dailyRun ? `${pr.dailyRun} days in a row` : '';
+  const daily = !pr.dailyDone && !pzFail && puzzleSet && dailyPuzzle(puzzleSet);
+  $('pz-daily-sub').textContent = pr.dailyDone ? `Done today${pr.dailyRun > 1 ? ` · ${pr.dailyRun} days in a row` : ''}`
+    : pzFail ? 'Couldn’t load. Tap to try again.' : [daily && goalOf(daily), run].filter(Boolean).join(' · ') || 'A new one every day';
+  $('pz-daily').setAttribute('aria-label', `Daily puzzle. ${daily ? `${goalOf(daily)} · ${solverColour(daily)} to play${run ? ` · ${run}` : ''}` : $('pz-daily-sub').textContent}.`);
+}
+// Home's Puzzles tab: your rating and streaks, the daily puzzle, the theme and the difficulty.
 function renderPuzzleHome() {
   const pr = puzzleProgress(puzzleData());
   $('pz-rating').textContent = pr.rating.toLocaleString('en') + (pr.provisional ? '?' : '');
   $('pz-streak').textContent = pr.streak; $('pz-best').textContent = pr.best; $('pz-solved').textContent = pr.solved;
-  $('pz-daily-sub').textContent = pr.dailyDone ? `Done today${pr.dailyRun > 1 ? ` · ${pr.dailyRun} days in a row` : ''}`
-    : pzFail ? 'Couldn’t load. Tap to try again.' : pr.dailyRun === 1 ? 'Keep yesterday’s streak going' : pr.dailyRun ? `${pr.dailyRun} days in a row` : 'A new one every day';
+  dailySub(pr);
   $('pz-daily').classList.toggle('done', pr.dailyDone);
   $('pz-daily-board').hidden = !dailyKey; // today's puzzle on the board, once the set is here
-  $('pz-daily').setAttribute('aria-label', `Puzzle of the day. ${$('pz-daily-sub').textContent}.`);
   const own = ownMistakes(), names = [...new Set(own.map((e) => opponentById(e.g.opp)?.name).filter(Boolean))];
   $('pz-mine').hidden = !own.length;
   $('pz-mine-sub').textContent = own.length ? `${own.length} to practise · unrated · from games vs ${names.join(', ')}` : '';
@@ -1303,7 +1309,7 @@ function renderPuzzleHome() {
   sel.value = PRACTICE[settings.ptheme] ? settings.ptheme : 'any';
   for (const b of $('diff-pick').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.diff === settings.pdiff));
   renderThemeTries();
-  if (!pzFail) setTimeout(() => loadPuzzles().then(() => { dailyBoards(); if (homeOpen && homeMode === 'puzzle') { $('pz-daily-board').hidden = !dailyKey; renderThemeTries(); } }), 300); // in the background, so Start has it (after a failure, only a tap retries)
+  if (!pzFail) setTimeout(() => loadPuzzles().then(() => { dailyBoards(); if (homeOpen && homeMode === 'puzzle') { $('pz-daily-board').hidden = !dailyKey; renderThemeTries(); dailySub(puzzleProgress(puzzleData())); } }), 300); // in the background, so Start has it (after a failure, only a tap retries)
 }
 
 // ---------------------------------------------------------------- courses (DECISIONS §32)
@@ -1701,10 +1707,11 @@ function stepOf(c, data, now) { // what the course's button starts: [label, sub,
       l === mixed ? 'Solve five of six without help' : st.kind === 'learn' ? 'Lesson ' + (c.lines.indexOf(l) + 1) + ' of 6' : plural(n, 'review'),
       () => startLine(c.id, first, st.kind, st.lines.slice(1))];
   }
-  if (st.kind === 'learn') { const l = lineById(c, first); return [`Learn · ${l.name}`, `${sideName(c, l)} · ${c.name} · line ${c.lines.indexOf(l) + 1} of ${c.lines.length}`, () => startLine(c.id, first, 'learn')]; }
+  // Each label leads with the course: at large text the course's row can sit below the button (18 December review QW3). A dot never starts a wrapped line.
+  if (st.kind === 'learn') { const l = lineById(c, first); return [`Learn ${c.name}`, [l.name, sideName(c, l), `line ${c.lines.indexOf(l) + 1} of ${c.lines.length}`].join('\u00a0· '), () => startLine(c.id, first, 'learn')]; }
   const go = () => startLine(c.id, first, 'drill', st.lines.slice(1));
   // A drill names its course: Home's headline total is every course's.
-  return st.due ? [`Drill ${n} ${c.name} line${n === 1 ? '' : 's'}`, `${drillSide(c, st.lines)} · most overdue first`, go] : [n === 1 ? 'Drill the line again' : `Drill all ${n} lines`, `${drillSide(c, st.lines)} · ${c.name} · nothing due`, go];
+  return st.due ? [`Drill ${n} ${c.name} line${n === 1 ? '' : 's'}`, `${drillSide(c, st.lines)} · most overdue first`, go] : [n === 1 ? `Drill the ${c.name} line again` : `Drill all ${n} ${c.name} lines`, `${drillSide(c, st.lines)} · nothing due`, go];
 }
 // The course Home's Courses tab starts: the one with a line most overdue, else the last one opened, else the first.
 function courseTarget(data = courseData(), now = Date.now()) {
@@ -2060,7 +2067,7 @@ function renderOpponent() {
   } else if (puzzled()) { // the top panel is the puzzle (the defending side's king); the bottom one is you
     const P = game.pz;
     $('opp-avatar').innerHTML = `<span class="seat-king p-${game.color === 'w' ? 'b' : 'w'}k"></span>`;
-    $('opp-name').textContent = P.daily ? 'Puzzle of the day' : 'Puzzle';
+    $('opp-name').textContent = P.daily ? 'Daily puzzle' : 'Puzzle';
     chip.textContent = P.rated === false ? 'Practice · unrated' : `Rated ${P.rating}`; chip.hidden = false; // a puzzle seen before, or a retry, doesn't count
     $('me-name').textContent = 'You';
     $('opp-panel').setAttribute('aria-label', P.rated === false ? 'Puzzle, practice, unrated' : `Puzzle, rated ${P.rating}`);
@@ -2937,7 +2944,7 @@ function hubCourse(data = courseData(), now = Date.now()) { // [course, label, s
   return c ? [c, ...stepOf(c, data, now)] : null;
 }
 let dailyKey = '';
-function dailyBoards() { // today's puzzle as you'll see it (after the opponent's move): Home's row and Puzzles' Puzzle of the day
+function dailyBoards() { // today's puzzle as you'll see it (after the opponent's move): Home's row and Puzzles' Daily puzzle
   const p = puzzleSet && dailyPuzzle(puzzleSet);
   if (!p || p.id === dailyKey) return;
   const pos = new Position(p.fen);
@@ -3067,7 +3074,7 @@ function renderRecords() {
     <section aria-labelledby="rec-pz"><h3 class="rec-head" id="rec-pz">Puzzles</h3>
       <div class="pz-card"><p class="pz-big"><b>${pr.rating.toLocaleString('en')}${pr.provisional ? '?' : ''}</b><span>Puzzle rating</span></p>
       <div class="pz-stats"><p><b>${pr.streak}</b><span>Streak</span></p><p><b>${pr.best}</b><span>Best</span></p><p><b>${pr.solved}</b><span>Solved</span></p></div></div>
-      <p class="note">Puzzle of the day: ${pr.dailyDone ? 'done today' : 'not done today'}${pr.dailyRun ? ` · ${pr.dailyRun} day${pr.dailyRun === 1 ? '' : 's'} in a row` : ''}.</p></section>
+      <p class="note">Daily puzzle: ${pr.dailyDone ? 'done today' : 'not done today'}${pr.dailyRun ? ` · ${pr.dailyRun} day${pr.dailyRun === 1 ? '' : 's'} in a row` : ''}.</p></section>
     <section aria-labelledby="rec-duo"><h3 class="rec-head" id="rec-duo">Two players</h3>
       ${duoRows ? `<ul class="h2h-list">${duoRows}</ul>` : '<p class="note">Games between two named players show here.</p>'}</section>`;
 }
