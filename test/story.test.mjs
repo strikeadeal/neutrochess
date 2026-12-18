@@ -138,18 +138,22 @@ test('colours alternate from one Story game to the next, starting with White', (
 test('scenes: each opponent is introduced once, chapters open with their title, the boss arrives, the finale follows Neutro', () => {
   const p = {};
   const first = introScene(p, 'pip');
-  assert.deepEqual(first.map((b) => b.kind), ['title', 'line', 'challenge']);
-  assert.equal(first[0].title, 'The front room');
+  assert.deepEqual(first.map((b) => b.kind), ['challenge'], 'one card: the room, Pip and her first words, then play');
+  assert.equal(first[0].room, 0);
+  assert.equal(first[0].text, RUNGS[0].intro);
+  assert.deepEqual(first[0].seen, ['ch:0', 'intro:pip']);
   for (const b of first) markSeen(p, b, 1);
-  assert.deepEqual(introScene(p, 'pip').map((b) => b.kind), ['challenge'], 'only the challenge the second time');
+  assert.deepEqual(introScene(p, 'pip'), [{ kind: 'challenge', who: 'pip' }], 'only the challenge the second time');
   settle(p, { id: 'pip', gid: 'g', outcome: 'win', at: 2 });
   const on = onwardScene(p, 'pip');
   assert.equal(on[0].who, 'pip');
-  assert.deepEqual(on.map((b) => b.kind), ['line', 'line', 'challenge'], "Pip's words, then Rosa's introduction");
+  assert.deepEqual(on.map((b) => b.kind), ['line', 'challenge'], "Pip's words, then Rosa's introduction");
   assert.equal(on[1].who, 'rosa');
+  assert.equal(on[1].text, RUNGS[1].intro);
+  assert.equal(on[1].room, undefined, 'the same room');
   // A new chapter opens with its title.
   for (const r of RUNGS.slice(1, 4)) settle(p, { id: r.id, gid: r.id, outcome: 'win', at: 3 });
-  assert.equal(onwardScene(p, 'priya')[1].title, 'The long tables');
+  assert.equal(CHAPTERS[onwardScene(p, 'priya')[1].room].title, 'The long tables');
   for (const r of RUNGS.slice(4, BOSS)) settle(p, { id: r.id, gid: r.id, outcome: 'win', at: 4 });
   const boss = onwardScene(p, 'emil');
   assert.deepEqual(boss.map((b) => b.kind), ['line', 'boss', 'boss', 'boss', 'challenge']);
@@ -163,7 +167,7 @@ test('scenes: each opponent is introduced once, chapters open with their title, 
   // Short: no beat is longer than a few lines on a phone.
   // The ladder catches up on what was missed: the prologue first, then an unseen first win's words, once.
   const q = {};
-  assert.deepEqual(pendingScene(q).map((b) => b.kind), ['title', 'title', 'title', 'title', 'line', 'challenge'], 'prologue, then chapter I and Pip');
+  assert.deepEqual(pendingScene(q).map((b) => b.kind), ['title', 'title', 'challenge'], 'prologue, then Pip in the front room');
   for (const b of pendingScene(q)) markSeen(q, b, 1);
   assert.equal(pendingScene(q), null);
   settle(q, { id: 'pip', gid: 'x', outcome: 'win', at: 2 });
@@ -251,7 +255,7 @@ test('scenes for progress from before: the news of the new plates once, and neve
   const p = before('tomasz', { seen: { prologue: 1, 'onward:tomasz': 1 } });
   const news = pendingScene(p);
   assert.deepEqual(news[0], { ...ADDED_NEWS, seen: 'added' });
-  assert.deepEqual(news.slice(1).map((b) => [b.kind, b.who]), [['line', 'aiko'], ['challenge', 'aiko']], 'then the next challenge, unchanged: Aiko');
+  assert.deepEqual(news.slice(1).map((b) => [b.kind, b.who]), [['challenge', 'aiko']], 'then the next challenge, unchanged: Aiko');
   assert.match(news[1].text, /^Tomasz says/, 'her words as before: a player who passed Joon never met him');
   assert.ok(ADDED_NEWS.text.length <= 180);
   for (const b of news) markSeen(p, b, 1);

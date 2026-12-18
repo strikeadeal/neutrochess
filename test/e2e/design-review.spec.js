@@ -1236,3 +1236,50 @@ test('18 December rank 6: the longest summary, Dr. Ofori with a random colour at
   await reachable(page, '#solo-setup');
   await expect(page.locator('#go-import')).toBeVisible();
 });
+
+// 18 December review rank 7: the next opponent introduced on the card you play from. Who they are and how they play
+// come first, the room and their first words on the same card, the rules where you commit, and Skip stays.
+test('18 December rank 7: Play Pip reaches the challenge in two taps, with the room, her tendency, her words and the rules on it', async ({ page }) => {
+  await seed(page, null, SET());
+  await page.goto('./');
+  await page.click('#tab-story');
+  await page.click('#play');
+  await expect(page.locator('#beat-title')).toHaveText('The Ladder');
+  await expect(page.locator('#beat-skip')).toBeVisible(); // Skip stays
+  let taps = 0;
+  while (!((await page.locator('#beat-next').textContent()) || '').startsWith('Play as') && taps < 8) { await page.click('#beat-next'); taps++; }
+  expect(taps).toBe(2); // the two prologue cards; five on main
+  await expect(page.locator('#beat-kick')).toHaveText('Rung 1 of 13 · The front room');
+  await expect(page.locator('#beat-title')).toHaveText('Pip');
+  await expect(page.locator('#beat-text')).toHaveText('Brand new to chess. Leaves pieces hanging.');
+  await expect(page.locator('#beat-say')).toHaveText(`“${RUNGS[0].intro}”`);
+  // The tendency before the greeting, the rules among the facts above the button.
+  expect(await page.locator('#beat > *:not([hidden])').evaluateAll((els) => els.map((e) => e.id).filter(Boolean))).toEqual(['beat-art', 'beat-kick', 'beat-title', 'beat-text', 'beat-say', 'beat-facts']);
+  await expect(page.locator('#beat-facts')).toContainText('Club rules: no takebacks, no hints, no move feedback');
+  expect(Object.keys(await stored(page, 'story').then((p) => p.seen))).toEqual(expect.arrayContaining(['prologue', 'ch:0', 'intro:pip']));
+  // Not now, then the same button: nothing new to read, so it starts the game, as before.
+  await page.click('#beat-skip');
+  await page.click('#play');
+  await expect(page.locator('#story-scene')).not.toHaveClass(/open/);
+  await waitState(page, 'player');
+  await expect(page.locator('#opp-name')).toHaveText('Pip');
+});
+
+test('18 December rank 7: after a win, one Continue from the last opponent\'s words to the next challenge; large text keeps the card readable', async ({ page }) => {
+  await big(page);
+  await seed(page, null, { ...SET(), 'neutrochess:v1:story': env({ beaten: { pip: { at: 1, gid: 'g', ladder: RUNGS.length } }, seen: { prologue: 1, 'ch:0': 1, 'intro:pip': 1 } }) });
+  await page.goto('./');
+  await page.click('#tab-story');
+  await page.click('#play'); // Pip's words, not yet read
+  await expect(page.locator('#beat-text')).toContainText('Rosa’s next');
+  await page.click('#beat-next');
+  await expect(page.locator('#beat-title')).toHaveText('Rosa');
+  await expect(page.locator('#beat-say')).toHaveText(`“${RUNGS[1].intro}”`);
+  await expect(page.locator('#beat-next')).toHaveText(/^Play as /);
+  const sc = page.locator('#story-scene .screen-scroll');
+  for (const where of [0, 1e5]) {
+    await sc.evaluate((e, y) => { e.scrollTop = y; }, where);
+    await noClipping(page, '#story-scene');
+    await reachable(page, '#story-scene');
+  }
+});

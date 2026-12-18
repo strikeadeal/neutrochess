@@ -3123,7 +3123,7 @@ function rungPlate(p, r, i, next = nextRung(p), sg = storyInProgress()) {
   const cls = `rung${won ? ' climbed' : ''}${skip ? ' passed' : ''}${here ? ' next' : ''}${r.boss ? ' boss' : ''}`;
   const inner = `<span class="rung-no" aria-hidden="true">${i + 1}</span><span class="avatar" aria-hidden="true">${avatarSvg(o)}</span>`
     + `<span class="rung-text"><span class="rung-name">${o.name}</span><small>${playing ? 'In progress' : `Rated ${o.rating}`}</small></span>`
-    + (won ? '<i class="rung-won" aria-hidden="true"></i>' : here ? '<b class="rung-next" aria-hidden="true">Next</b>' : skip ? '<b class="rung-new" aria-hidden="true">New</b>' : '');
+    + (won ? '<i class="rung-won" aria-hidden="true"></i>' : here && !playing ? '<b class="rung-next" aria-hidden="true">Next</b>' : skip ? '<b class="rung-new" aria-hidden="true">New</b>' : '');
   return canPlay(p, r.id) || playing
     ? `<li><button class="${cls}" data-rung="${r.id}" aria-label="Rung ${i + 1}, ${o.name}, rated about ${o.rating}: ${state}.">${inner}</button></li>`
     : `<li><div class="${cls} locked"><span class="sr-only">Rung ${i + 1}: </span>${inner}<span class="sr-only">, ${state}.</span></div></li>`;
@@ -3184,7 +3184,7 @@ function challenge(id, quick = false) {
   if (!canPlay(p, id)) return;
   if (sg && sg.opp === id) { resumeStory(); return; }
   const beats = introScene(p, id);
-  if (quick && beats.length === 1) playRung(id); else playScene(beats);
+  if (quick && beats.length === 1 && !beats[0].seen) playRung(id); else playScene(beats); // nothing new to read
 }
 function playRung(id) {
   const sg = storyInProgress(), go = () => { closeScene(false); closeSub(false); if (homeOpen) closeHome(() => newStory(id)); else newStory(id); };
@@ -3214,11 +3214,12 @@ function showBeat(refresh = false) { // refresh: another tab moved the ladder; t
   el.dataset.kind = b.kind;
   el.classList.toggle('dark', b.kind === 'boss' || (ch && i === BOSS));
   $('beat-art').innerHTML = o ? `<span class="avatar">${avatarSvg(o)}</span>` : EMBLEM;
-  const kick = ch ? `${i === BOSS ? 'The final rung' : rungOf(o.id)}${isBeaten(p, o.id) ? ' · beaten' : isPassed(p, o.id) ? ' · new' : ''}` : b.kind === 'line' ? '' : b.kick || '';
+  const kick = ch ? `${i === BOSS ? 'The final rung' : rungOf(o.id)}${b.room != null ? ` · ${CHAPTERS[b.room].title}` : isBeaten(p, o.id) ? ' · beaten' : isPassed(p, o.id) ? ' · new' : ''}` : b.kind === 'line' ? '' : b.kick || '';
   $('beat-kick').textContent = kick; $('beat-kick').hidden = !kick;
   $('beat-title').textContent = o && !b.title ? o.name : b.title || o.name;
   $('beat-text').textContent = ch ? o.blurb : b.kind === 'line' || (b.who && b.kind === 'boss') ? `“${b.text}”` : b.text;
   $('beat-text').classList.toggle('said', !ch && !!b.who);
+  $('beat-say').textContent = ch && b.text ? `“${b.text}”` : ''; $('beat-say').hidden = !(ch && b.text); // their first words, after who they are
   const r = ch && wdl(o.id), colour = colourName(colourFor(p));
   $('beat-facts').innerHTML = !ch ? '' : [`Rated about ${o.rating}`, `You play ${colour}`, 'Club rules: no takebacks, no hints, no move feedback', r.n ? `Your record: ${recText(r)}` : '']
     .filter(Boolean).map((t) => `<li>${t}</li>`).join('');
