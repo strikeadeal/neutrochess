@@ -1283,3 +1283,22 @@ test('18 December rank 7: after a win, one Continue from the last opponent\'s wo
     await reachable(page, '#story-scene');
   }
 });
+
+test('reopening unchanged Options keeps the controls and explanations in place', async ({ page }) => {
+  await seed(page, savedGame({ opp: 'rosa' }), SET({ opp: 'rosa' }));
+  await page.goto('./');
+  await waitState(page, 'player');
+  await page.click('#btn-options');
+  await page.click('#opt-legal');
+  await page.click('#sheet-options [data-close]');
+  await page.evaluate(() => {
+    window.changedRows = [];
+    new MutationObserver(records => {
+      for (const r of records) window.changedRows.push(r.target.id);
+    }).observe(document.getElementById('sheet-options'), { subtree: true, childList: true });
+  });
+  await page.click('#btn-options');
+  await expect(page.locator('#opt-home')).toBeFocused();
+  await expect(page.locator('#opt-legal')).not.toBeChecked();
+  expect(await page.evaluate(() => window.changedRows)).toEqual([]);
+});

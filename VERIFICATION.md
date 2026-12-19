@@ -2,6 +2,19 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Reopening Options during search, 18 December 2026 ([#104](https://github.com/strikeadeal/neutrochess/pull/104))
+
+**Browser checks.** [Main 3f78882](https://github.com/strikeadeal/neutrochess/actions/runs/50405527125) stopped before build and deploy. With Move feedback on, throttled Chromium took 108.9 and 115.9 ms at worst from click to Options opening (limit below 100 ms). WebKit passed. The previous green main and [#103](https://github.com/strikeadeal/neutrochess/pull/103) have the same app and test. The timings vary. The log does not isolate a cause. On 2915a94 the new `reopening unchanged Options` test caught four changes to child lists on reopening, two to the sheet and one to each explanation. On the branch it saw none. [Before](review/options-reopen/before) and [after](review/options-reopen/after) match byte for byte in WebKit at both sizes (`tools/design-fix-shots.mjs --rank=3 --only=53-live-options`).
+
+**Automated checks.** All three focused Options tests passed in both Chromium and WebKit. Locally both throttled search tests missed the limit on 2915a94 across four runs each (worst response 148.5–270.5 ms without feedback and 237.9–418.1 ms with it). They also missed on the branch (345.4 and 241.4 ms). These runs do not establish a speed gain. No threshold, retry or search budget changed. Full suites run on the PR.
+
+**Timing.** Linux WebKit, `taskset -c 0,1 node tools/polish-perf.mjs`, a proxy, not A16 or ProMotion. Across 53 taps including Options, median / p95 / maximum in ms went from 7 / 31 / 189 on 2915a94 to 6 / 35 / 37 here. Slide frames went from 17 / 106 / 310 to 17 / 92 / 243. This series includes other controls and does not reproduce the Chromium search load.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] With Move feedback on, open and close Options while Neutro thinks. Check the first tap works, VoiceOver lands on Home and Close returns to Options on the board.
+- [ ] Change Show legal moves in Settings, then return to Options at large text. Check the switch, Share and Game report and their explanations.
+
 ## Clocks stay deferred, 18 December 2026 (18 December review rank 9, [#103](https://github.com/strikeadeal/neutrochess/pull/103))
 
 **Browser checks.** None: no app code or screen changed, so there are no captures. The review's reasons ([393-pass.jpg](review/2026-12-flagship/393-pass.jpg)) are recorded under DECISIONS → Casual play, two players and set positions.

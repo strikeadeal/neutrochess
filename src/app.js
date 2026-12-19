@@ -2565,7 +2565,11 @@ function openSheet(id) {
   if (sheetOpen) closeSheet(false);
   lastFocus = document.activeElement;
   sheetOpen = id;
-  if (id === 'sheet-options') { $(id).querySelector('[data-close]').before($('settings-list')); fillOptions(); }
+  if (id === 'sheet-options') {
+    const list = $('settings-list');
+    if (list.parentElement !== $(id)) $(id).querySelector('[data-close]').before(list);
+    fillOptions();
+  }
   if (id === 'sheet-over') fillGameOver();
   if (id === 'sheet-report') { fillReport(); $('report-status').parentElement.scrollTop = 0; }
   if (id === 'sheet-end') { $('end-resign-w').textContent = `${nameOf(WHITE)} resigns`; $('end-resign-b').textContent = `${nameOf(BLACK)} resigns`; }
@@ -3275,7 +3279,11 @@ function fillOptions() {
   $('opt-turn').checked = settings.turn;
   $('opt-flip').disabled = !game;
   // Unavailable commands stay in place, disabled, and say when they'll work (REVIEW.md 2026-12 design rank 3).
-  const unless = (id, why) => { $(id).disabled = !!why; $(`${id}-why`).textContent = why; };
+  const unless = (id, why) => {
+    const reason = $(`${id}-why`);
+    if ($(id).disabled !== !!why) $(id).disabled = !!why;
+    if (reason.textContent !== why) reason.textContent = why;
+  };
   unless('opt-share', lesson() ? 'Games only' : !game?.moves.length ? 'After a move' : '');
   unless('opt-report', lesson() ? 'Games only' : readOnly ? 'After a reload' : !game?.result ? 'After the game' : '');
 }
