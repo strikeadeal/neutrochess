@@ -62,7 +62,7 @@ See [how the app works now](DECISIONS.md), the [original decision log](DECISIONS
   - **Themes:** practise one theme (mate in 1, 2 or 3, fork, pin, skewer, discovered attack, hanging piece, sacrifice, back-rank mate, promotion, endgame or opening). Under the theme, Puzzles counts your first tries in it ("First tries here: 1 clean · 1 helped · 2 missed"), and **Retry a miss** plays your latest miss in that theme again. A retry, like any puzzle you've seen before, says **Practice · unrated** above the board and doesn't change your rating or streak.
   - **Puzzle of the day:** the same one for everyone each day, with a tick when done and your days in a row. A recorded miss still counts towards those days.
   - **From your games:** once a finished computer or Story game has been fully checked, its biggest confirmed mistake of yours can come back here. The row says how many (up to three, one per game, newest games first) and against whom. Tap it to practise each position with Try again, labelled "Practice 1 of 3 · unrated", without the rest of the game in the move list; **Next** goes to the next one, and **Back to …** shows the game. Nothing is saved: no rating, streak, daily tick, record or game changes. Two-player games aren't included. DECISIONS → [Review, feedback and trying again](DECISIONS.md#review-feedback-and-trying-again).
-  - A puzzle in progress is kept when you leave it, and a game in progress is kept while you solve puzzles: both have a card at the top of Home, one tap back. The 3,000 puzzles come from the Lichess puzzle database and work offline. DECISIONS.md §22 has the rules and why.
+  - A puzzle in progress is kept when you leave it, and a game in progress is kept while you solve puzzles: both have a card at the top of Home, one tap back. The 3,067 puzzles come from the Lichess puzzle database and work offline. DECISIONS.md §22 has the rules and why.
 - **Courses** shows your next lesson and reviews due. Tap a course to pick a particular topic.
   - **Middlegame Principles** covers threats, piece activity, pawn breaks, entry squares, attacks and exchanges. Play both colours across 30 positions. First follow an example, then recognise a plan, try it on the board and adjust it to a different situation. You can use **Play here** after an exercise to see how the game might continue.
   - **Hint** gives a clue, then highlights a piece, then shows an example move. Other sound moves can also earn credit. An unlisted move gets a prompt to try the lesson’s goal. A mistake or hint puts the exercise back into review. Solve it independently to master the lesson. Reviews rotate through the teaching positions.
@@ -186,9 +186,9 @@ Layout tests depend on font widths. If a layout test passes locally and fails in
 - **`tools/module-shots.mjs --polish`** and **`tools/polish-perf.mjs`** reproduce the [WebKit screens](review/polish/) and [timing checks](VERIFICATION.md). After its six rounds `polish-perf.mjs` times a separate course series: each opening's row, its "i" and Close where the build has them, and Back. For [Takebacks](review/takebacks/), add `--only=takebacks --out=review/takebacks/after` to the screenshot command. For the earlier build use `--before --only=takebacks --out=review/takebacks/before`.
 - **`tools/coach-probe.mjs`** repeats the [review's paired probe](review/2026-12-flagship/EVIDENCE.md#timing-protocol) against two served builds under `taskset -c 0,1`: first highlight, the opponent's reply, the move's caption and its verdict against Femi and Neutro with feedback off and on, one JSON line per trial.
 
-- **`tools/make-puzzles.mjs`:** builds `src/puzzles.txt`, the 3,000 puzzles the game ships, from the Lichess puzzle database (DECISIONS.md §22). To rebuild from a newer download:
+- **`tools/make-puzzles.mjs`:** builds `src/puzzles.txt`, the 3,067 puzzles the game ships, from the Lichess puzzle database (DECISIONS.md §22). To extend a release without replacing existing IDs or the daily rotation:
   1. Download `https://database.lichess.org/lichess_db_puzzle.csv.zst` (about 300 MB) somewhere outside the repository.
-  2. Run `node tools/make-puzzles.mjs path/to/lichess_db_puzzle.csv.zst` (about 20 s; Node 22.15 or later reads the `.zst` directly, otherwise decompress it with `zstd -d` and pass the `.csv`). `--count=3000` and `--daily=365` change the size.
+  2. Run `node tools/make-puzzles.mjs path/to/lichess_db_puzzle.csv.zst --extend=src/puzzles.txt` (Node 22.15 or later reads the `.zst` directly, otherwise decompress it with `zstd -d` and pass the `.csv`). This fills short themes at 600–800. To reproduce this expansion use the December 2026 database and the set from `2915a94`. Without `--extend` the tool builds a fresh set (`--count=3000`, `--daily=365` by default), which can replace IDs and daily choices. Use `--out=path` to write a separate file.
   3. Run `npm test`: it checks every puzzle in the new file with the app's rules core.
 - **`tools/puzzle-supply.mjs`:** counts the shipped puzzles by theme within 75, 150 and 300 points of Normal's target for players rated 600 to 2,000 (or the ratings given), as a Markdown table. DECISIONS → [Puzzles](DECISIONS.md#puzzles).
 - **`tools/puzzle-shots.mjs`:** puzzle screenshots (Home's Puzzles tab, a puzzle, a right move, a wrong move, a hint, solved, a move the engine accepted) at SE and Pro Max sizes, into `review/puzzles/`.
@@ -243,7 +243,7 @@ src/            the app as deployed (plain ES modules, no framework)
   pieces.js       the 2D view's vector pieces (the first release's piece set)
   store.js        versioned, tab-safe localStorage (two-player games are envelope schema 2, Story games schema 3)
   puzzle.js       puzzles: the set's format, checking, choosing, rating, hints, the solving rule (no DOM, no engine)
-  puzzles.txt     generated: the 3,000 puzzles (tools/make-puzzles.mjs)
+  puzzles.txt     generated: the 3,067 puzzles (tools/make-puzzles.mjs)
   story.js        Story mode: the ladder, moving up, colours, the story's words (no DOM, no engine)
   course.js       opening lines and notes, each opening's "i" page, course catalogue, review schedule and progress
   principles.js   middlegame lessons, position choices, acceptable moves and explanations
@@ -264,7 +264,7 @@ test/           unit tests (node --test) and e2e/ (Playwright)
 - **The 2D view's vector pieces** (`src/pieces.js`) are the first release's original artwork.
 - **Nothing third-party is bundled or served, with four exceptions.** There are no fonts (it uses the iPhone's system font) and no CDNs.
 - **The first exception is the opening book** (`src/book.js`): the move orders of the named openings in [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), which is public-domain data (CC0 1.0). No names or other content are included. CC0 requires nothing, but the source is credited here and in About.
-- **The second is the puzzles** (`src/puzzles.txt`): 3,000 puzzles chosen from the [Lichess puzzle database](https://database.lichess.org/#puzzles), also released under CC0. Each keeps its Lichess id, position, moves, rating, the themes the app uses and its opening family's name. The game never contacts Lichess. Credited here and in About.
+- **The second is the puzzles** (`src/puzzles.txt`): 3,067 puzzles chosen from the [Lichess puzzle database](https://database.lichess.org/#puzzles), also released under CC0. Each keeps its Lichess id, position, moves, rating, the themes the app uses and its opening family's name. The game never contacts Lichess. Credited here and in About.
 - **The third is the sounds** (`src/sounds/`): `Move`, `Capture`, `GenericNotify` and `Error` from Lichess's standard sound set ([lichess-org/lila](https://github.com/lichess-org/lila), `public/sound/standard`), unchanged. Lila's `COPYING.md` lists them under "Exceptions (non-free)" with no licence stated, so they aren't covered by this project's MIT licence. They're bundled for private use; replace them before any public or commercial release.
 - **The fourth is the engine** (`src/stockfish/`): [Stockfish](https://github.com/official-stockfish/Stockfish) 19 as built for the web by [nmrugg/stockfish.js](https://github.com/nmrugg/stockfish.js) (the "lite" single-threaded WebAssembly build, with its small network built in), unchanged. It's **GPL-3.0**, not MIT. It's bundled because the app is for private play, which was the owner's decision (DECISIONS.md §33). Any public release must meet the GPL for it: keep its notices (they're at the top of the loader) and offer its source, or replace it.
 - **The MIT licence requires** keeping the copyright and licence notice with copies of the code. Nothing else is required for this project's own code; Stockfish's terms are above.
@@ -285,18 +285,11 @@ Turn on Evaluation bar in Computer setup for a Stockfish score from White’s pe
 
 ## What's next, and what was left out
 
-The 7 December play review revisits the November findings and ranks the next work after Story, puzzles and post-game analysis. It includes cross-tab save and update reproductions, screenshots, build briefs and an installed iPhone 14 Pro checklist. [Read the review](REVIEW.md).
+The [18 December review](REVIEW.md) compares daily offline play with Chess.com and Lichess. Its implementation table links the changes and lists what stays deferred.
 
-**Done:** pass-and-play on one phone (DECISIONS.md §21); puzzles from the Lichess database (§22); opening courses to learn and drill (§32).
+**Done.** Pass-and-play on one phone, PGN and FEN import, play from a position, opening and middlegame courses, and practice from your own games. Puzzles tracks first tries by theme. The offline set now has at least twenty puzzles per theme within 150 points of Normal's target for ratings 600 to 800.
 
-**Next, in order:**
-
-1. PGN/FEN import, and play from any position.
-2. Puzzles drawn from your own blunders (the post-game review already finds them), in the same puzzle flow.
-3. A bigger puzzle set, downloaded on demand once you've seen most of the 3,000 near your rating, and per-theme progress on Home.
-4. Optional time controls against the computer (and a chess clock for two players).
-5. A face-to-face layout for two players with the device flat on a table, in 2D on iPad (DECISIONS.md §21 explains why not on a phone).
-6. Haptics, if iOS ever exposes them to the web.
+**Later.** Check the supply by theme again before growing the offline set. Downloads on demand and clocks for either mode stay deferred. A face-to-face layout for two players with the device flat on a table would suit an iPad (§21 explains why not on a phone). Haptics depend on iOS exposing them to the web.
 
 **Deliberately left out:**
 
