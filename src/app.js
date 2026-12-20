@@ -6,6 +6,7 @@ import { OPPONENTS, STORY_CAST, ADDED, opponentById, avatarSvg } from './opponen
 import { RUNGS, BOSS, CHAPTERS, RULES, rungIndex, nextRung, isBeaten, isPassed, complete, canPlay, colourFor, settle, introScene, onwardScene, pendingScene, markSeen } from './story.js';
 import { createStore } from './store.js';
 import { readGame } from './pgn.js';
+import { gameRating } from './rating.js';
 import { evaluation, classify, moveInfo, accuracy, winChance, CATEGORIES, KEY, MATE, MATE_IN } from './review.js';
 import { Engine } from './engine.js';
 import {
@@ -490,6 +491,25 @@ function fillMarks() {
   $('over-marks').textContent = duo() ? `Accuracy: ${nameOf(WHITE)} ${pct(acc[WHITE])}, ${nameOf(BLACK)} ${pct(acc[BLACK])}.`
     : `Accuracy: you ${pct(acc[playerSide()])}, ${opp().name} ${pct(acc[playerSide() ^ 1])}.`;
 }
+// Keep the result card and the partial report free of estimates.
+function fillGameRating(scores, me) {
+  const section = $('game-rating');
+  section.hidden = !scores;
+  if (!scores) return;
+  const list = section.querySelector('dl'), note = section.querySelector('p');
+  list.replaceChildren();
+  const { ranges, reason } = gameRating(game, scores);
+  if (reason) { note.textContent = reason; return; }
+  for (const side of [me, me ^ 1]) {
+    const name = document.createElement('dt'), value = document.createElement('dd');
+    name.textContent = $(side === me ? 'report-me' : 'report-opp').textContent;
+    value.textContent = ranges[side]?.join(' to ') ?? 'Too few decisions';
+    list.append(name, value);
+  }
+  note.textContent = 'In testing, 106 of 134 human ratings fell within their range. Results were less reliable at the extremes.' +
+    (duo() ? '' : ' Computer play may differ.');
+}
+
 // The game report: accuracy and how many moves of each kind, per side. Fills in as the analysis runs.
 function fillReport() {
   const a = reviewOf(), me = duo() ? WHITE : playerSide(), done = reviewDone(a), acc = done ? accuracies() : [null, null]; // two players: White, then Black
@@ -510,6 +530,7 @@ function fillReport() {
   $('graph-help').textContent = traced ? 'White above · Black below · Tap to review' : failed ? 'No evaluation for this game' : 'The evaluation draws here as moves are checked';
   $('report-me').textContent = duo() ? nameOf(WHITE) : 'You';
   $('report-opp').textContent = duo() ? nameOf(BLACK) : opp().name;
+  fillGameRating(done && !failed ? a : null, me);
   const reach = `The counts cover moves 1–${checked}.`;
   $('report-status').textContent = failed ? (checked && checked < n ? `The game couldn't be fully checked. ${reach} Try again later.` : 'The game couldn\'t be checked. Try again later.')
     : !done ? `Checking move ${checked + 1} of ${n}…${checked ? ` ${reach}` : ''}`

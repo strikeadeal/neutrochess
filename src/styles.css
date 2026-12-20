@@ -1016,3 +1016,12 @@ button.rung:active { opacity: .8; }
   :root.principle .game { grid-template-rows: auto 0 0 auto minmax(0, 1fr) auto; }
   :root.principle .course-note { height: 100%; }
 }
+
+/* A side's name can wrap independently of its range at large text sizes. */
+#game-rating { border-block: 1px solid var(--hair); margin: 10px 4px; padding: 10px 0; font-size: min(.94em, 22px); }
+#game-rating h3 { font-size: 1em; color: var(--accent); margin: 0; }
+#game-rating dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; margin: 6px 0; }
+#game-rating dl:empty { display: none; }
+#game-rating dt { overflow-wrap: anywhere; }
+#game-rating dd { margin: 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+#game-rating p { color: var(--text-dim); margin: 4px 0 0; font-size: .92em; }

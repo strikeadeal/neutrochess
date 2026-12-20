@@ -1,0 +1,17 @@
+development slopes for count and loss 17.948343693880403 -13.843070055717073
+fit 0 56 sides [ 950, 1850 ]
+fit 1 82 sides [ 1150, 2050 ]
+fit 2 49 sides [ 1450, 2100 ]
+test MAE, training mean 299 accuracy 277
+test covered 106 of 134 MAE 272 bias -74 mean width 855
+comparison group 0 covered 38 of 53 MAE 313 bias -67 mean width 900
+rating band 0 covered 23 of 32 MAE 348 bias 348 mean width 900
+comparison group 1 covered 47 of 57 MAE 279 bias -75 mean width 900
+rating band 1 covered 47 of 48 MAE 123 bias -35 mean width 864
+comparison group 2 covered 21 of 24 MAE 165 bias -89 mean width 650
+rating band 2 covered 36 of 54 MAE 359 bias -359 mean width 821
+eligible sides / games represented [ [ 187, 97 ], [ 134, 72 ] ]
+IDs by rating band, in split order
+jdz389EB RUIzGCAn fXk3mBRg rLP8drCE Znw1NXT7 vaJZCqRo lNQeq9RM NYjTZQO6 JFpuEuod PNTc0PWJ dxmApO5W D5wmRNee THAfGjmS 8nrsnJxi 3A0v3rZm 3PUNLXoo UC0R8APb T87H73Aj zdFN4qsg hZMQaFMf oY22y5zV I3n4UPTz DBa6ori0 TMzmHMFF dkWJP5Mb AuPD1Slu tnpLGDin 4XxpTrjz o4dhDgoF S5XmZOhM 0RDr0b69 0xJsJYPQ BeM4imoX zvbApGhh zNJrcHXQ RPdqGxZF noiin2LJ k28IehIa rrUwsL8Y mqrWRUw7 62pF3xxt DugpoTLP aS6UEMX1 JUeA2t2u CWjDKWHl HOCBlEz3 epgzgYOj GiOF7n8B 3PXX0kBZ AGlw2S8p fcSYSkMJ dvXnC1Wq lHXUiCRe t2OQpFmw pKhSqM3K wPdRT6Pv 46TGJuT7 gtC51Ex7 GB7aMneJ JRzMEncs 0KDR8N9X K2WB4be2 o9G85eqS haKfsab1 T2Ht1c4Q 8EwYnXBv X0zWzbdP ANfUvnoz s5Rn3SiH ATQTByvI
+rFLdfbbL UGPRMCrm QTVeTYsm BXeKWqsb OrIHxIlC DwJ3Shfi yq5w1pg4 f3L0xOaN mgaCuiGJ IeGYMKic kCaF0gOy wgvmKxWc evOqN20R yJhSKlvy 6O0XZcgd h31O8Xqp nSQ5odjA pD6g341x WZVc3E9o b679x3AB sNZUYdzn mepBz6uY QxzBczl3 O2BTQpce tORCdPmI wrb0anqh nwkUzyIK W8ToRspJ iLfA2Omv aGJDlET9 8uwt2Onu rDE1X043 nNzFOfbi svuXTjUK jBHkb8sj 3Qx5Iw3q lPRvDVie ZGrMQqcP QVhPgbIB a1i6TcMy cSa9NgY6 Odf2z96M OQiFqxRA UdLYLeAQ cCjDCTdI uw8HnAjC Cv3NtCXh MCfnYdng 1XVQQukS azJPg3vc a1nD5YDf dR64Zi66 oyMsjA2q K2Pp7NFY GGuDw5Qq 81jztf6U wYEJPxV9 D7X4bthe l5c19IYS 8tJESn7e O8tkzXcf 4sLSGW2Z kGAHxwoU H4Ruq5QC P5pfGKPN 11kC2FJa zYd3Ptze ohTj6zws ZWVh6b1a FIvXnwOy
+0JJ4ygL3 toMrnQDX YhbA5FvB 8tbRAY2T ELr4EhzB doh9uvKM M9M7kLHO kXyx78tV oEJAEinW gsfCY9Yv IRMxyPBK Ydk8bOGu agOBDdUw X1OkE6BN RqJBL4NA iAMsOfGw JSntywsD 4b2AqVxE voInZwhR g34CLyc7 EqCHQlaW hBCo8x0y N7XYSaKE 9xd5KC5R G1IUpPqW SrsAkAQg fAgBbWKo t3pPetpM wr0L1Xrr dkgCZExm kA6MGkDK ub6iqGtB 3WABRBoa zbx4D9xq Bnmw4Cqq rdgXACM1 TDKjKvV7 nVq9WEAa C44TvuLg d1Dr3L5a 2UmjtZtb gSVRxO2I 7ULUXQD1 DH4bPoq0 sfFyhrS5 H9p1qR98 jKudSKek VQ96Igsu AZtfS1if rvLCCcVD 5LZPDjyd FvHEY63Y 7Hfzft7O yRsxEBVn ignlOSH3 Hy17qRRY yHCAAJkO 8tycDWj2 m1c54BzZ rZFlDHqI SyW6e4bp BKlUrA53 Kik2lKwb QuvuUiJO CEk1ea3B jj4MM9Dx LlMoxmBc Cj0vca6Y TwDCbSBv crNferDY

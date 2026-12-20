@@ -1,0 +1,15 @@
+constant { intercept: 1650, slope: 0 } leave-one-game-out MAE 305 radius 500 width sample { n: 46, mae: 322, bias: 52, covered: 36 } test { n: 49, mae: 294, bias: 58, covered: 44 }
+accuracy { intercept: 1075, slope: 7.47 } leave-one-game-out MAE 302 radius 450 width sample { n: 46, mae: 284, bias: 48, covered: 36 } test { n: 49, mae: 280, bias: 47, covered: 38 }
+length { intercept: 1545, slope: 1.44 } leave-one-game-out MAE 308 radius 450 width sample { n: 46, mae: 302, bias: 57, covered: 35 } test { n: 49, mae: 308, bias: 74, covered: 41 }
+errors { intercept: 1976, slope: -1155.24 } leave-one-game-out MAE 265 radius 500 width sample { n: 46, mae: 306, bias: 78, covered: 35 } test { n: 49, mae: 289, bias: 79, covered: 42 }
+cp { intercept: 1950, slope: -5.15 } leave-one-game-out MAE 279 radius 500 width sample { n: 46, mae: 295, bias: 69, covered: 36 } test { n: 49, mae: 275, bias: 66, covered: 43 }
+clipped { intercept: 2201, slope: -21.95 } leave-one-game-out MAE 248 radius 450 width sample { n: 46, mae: 292, bias: 64, covered: 36 } test { n: 49, mae: 297, bias: 94, covered: 41 }
+loss { intercept: 2321, slope: -316.96 } leave-one-game-out MAE 247 radius 450 width sample { n: 46, mae: 293, bias: 61, covered: 37 } test { n: 49, mae: 308, bias: 100, covered: 38 }
+test band 0 { n: 14, mae: 429, bias: 429, covered: 6 }
+test band 1 { n: 17, mae: 238, bias: 145, covered: 15 }
+test band 2 { n: 18, mae: 279, bias: -198, covered: 17 }
+eligible sides / games represented [ [ 92, 47 ], [ 46, 24 ], [ 49, 26 ] ]
+IDs by band, in split order
+jdz389EB RUIzGCAn fXk3mBRg rLP8drCE Znw1NXT7 vaJZCqRo lNQeq9RM NYjTZQO6 JFpuEuod PNTc0PWJ dxmApO5W D5wmRNee THAfGjmS 8nrsnJxi 3A0v3rZm 3PUNLXoo UC0R8APb T87H73Aj zdFN4qsg hZMQaFMf oY22y5zV I3n4UPTz DBa6ori0 TMzmHMFF dkWJP5Mb AuPD1Slu tnpLGDin 4XxpTrjz o4dhDgoF S5XmZOhM 0RDr0b69 0xJsJYPQ BeM4imoX zvbApGhh zNJrcHXQ RPdqGxZF noiin2LJ k28IehIa rrUwsL8Y mqrWRUw7
+rFLdfbbL UGPRMCrm QTVeTYsm BXeKWqsb OrIHxIlC DwJ3Shfi yq5w1pg4 f3L0xOaN mgaCuiGJ IeGYMKic kCaF0gOy wgvmKxWc evOqN20R yJhSKlvy 6O0XZcgd h31O8Xqp nSQ5odjA pD6g341x WZVc3E9o b679x3AB sNZUYdzn mepBz6uY QxzBczl3 O2BTQpce tORCdPmI wrb0anqh nwkUzyIK W8ToRspJ iLfA2Omv aGJDlET9 8uwt2Onu rDE1X043 nNzFOfbi svuXTjUK jBHkb8sj 3Qx5Iw3q lPRvDVie ZGrMQqcP QVhPgbIB a1i6TcMy
+0JJ4ygL3 toMrnQDX YhbA5FvB 8tbRAY2T ELr4EhzB doh9uvKM M9M7kLHO kXyx78tV oEJAEinW gsfCY9Yv IRMxyPBK Ydk8bOGu agOBDdUw X1OkE6BN RqJBL4NA iAMsOfGw JSntywsD 4b2AqVxE voInZwhR g34CLyc7 EqCHQlaW hBCo8x0y N7XYSaKE 9xd5KC5R G1IUpPqW SrsAkAQg fAgBbWKo t3pPetpM wr0L1Xrr dkgCZExm kA6MGkDK ub6iqGtB 3WABRBoa zbx4D9xq Bnmw4Cqq rdgXACM1 TDKjKvV7 nVq9WEAa C44TvuLg d1Dr3L5a
