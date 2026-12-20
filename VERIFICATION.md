@@ -2,6 +2,26 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Playing strength in the game report, 20 December 2026 ([#106](https://github.com/strikeadeal/neutrochess/pull/106))
+
+**Browser checks.** The four tests in `rating.spec.js` passed in Chromium and WebKit. They cover the offline report from history, the accessibility tree, two players, help, the unfinished check and a short mate. [Before on 96054c6](review/game-rating/before/) and [after](review/game-rating/after/) show the report and the counts at 393×852, safe areas 59 and 34, default and 28 px text. The ranges scroll with the report above Close and Start review. The result card stays unchanged.
+
+**Timing.** Two-CPU WebKit, a proxy, not A16 or ProMotion. Run `taskset -c 0,1 node tools/rating-shots.mjs before 4275` and `after 4276` against separately served builds. The 70-ply stored example took 0.0013 ms per pair of ranges at default text and 0.0016 ms at large text over 10,000 calls. Median synchronous click and layout times over 20 batches of ten, in ms, with p95 in parentheses follow. These exclude animation, engine time and touch latency. No evidence of a visible delay.
+
+| Text | Result before | Result after | Report before | Report after |
+|---|---:|---:|---:|---:|
+| Default | 2.65 (2.9) | 2.45 (3.1) | 18.25 (20.5) | 17.1 (19.8) |
+| 28 px | 2.5 (2.9) | 2.25 (3.5) | 17.05 (18.2) | 16.35 (19.7) |
+
+**Automated checks.** 172 unit tests passed including five in `test/rating.test.mjs`. The [calibration scripts](review/game-rating/) reproduced the ranges, including omissions, on all 210 games. The 90 fresh games gave 106 of 134 eligible human ratings inside the ranges. Full browser suites run on the PR. No threshold or retry policy changed.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] After updating, reopen a checked game in Recent games in Airplane Mode. Check that accuracy is immediate and Review gives the same ranges on reopening.
+- [ ] With VoiceOver, read each name and range, including “to”, the scale and the testing note. Check the order as Black and in two-player play.
+- [ ] At large Dynamic Type scroll to Blunder and tap Start review. Both actions should stay above the home indicator.
+- [ ] Finish a game with a hint or Undo. Check the explanation instead of ranges and try a key moment again.
+
 ## More puzzles near 600, 18 December 2026 (18 December review rank 8, [#105](https://github.com/strikeadeal/neutrochess/pull/105))
 
 **Browser checks.** At a rating of 600, mark the original five nearby discovered attacks as tried. On 2915a94 the new `18 December rank 8` test in Chromium drew an unseen puzzle 279 points from Normal's target of 500. The nearest remaining one was 164 away. The test passed in Chromium and WebKit on the branch, with a new rated puzzle in that theme within 150 and the same five first tries. [Before](review/2026-12-flagship/fixes/8/before) and [after](review/2026-12-flagship/fixes/8/after) show the next puzzle and About at both text sizes (`tools/design-fix-shots.mjs --rank=supply`). The draw varies. No tap path changed.
