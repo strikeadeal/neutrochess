@@ -13,7 +13,9 @@ Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 p
 | Default | 2.65 (2.9) | 2.45 (3.1) | 18.25 (20.5) | 17.1 (19.8) |
 | 28 px | 2.5 (2.9) | 2.25 (3.5) | 17.05 (18.2) | 16.35 (19.7) |
 
-**Automated checks.** 172 unit tests passed including five in `test/rating.test.mjs`. The [calibration scripts](review/game-rating/) reproduced the ranges, including omissions, on all 210 games. The 90 fresh games gave 106 of 134 eligible human ratings inside the ranges. Full browser suites run on the PR. No threshold or retry policy changed.
+**Automated checks.** 172 unit tests passed including five in `test/rating.test.mjs`. The [calibration scripts](review/game-rating/) reproduced the ranges, including omissions, on all 210 games. The 90 fresh games gave 106 of 134 eligible human ratings inside the ranges. [CI on 2db14f0](https://github.com/strikeadeal/neutrochess/actions/runs/50618507911) passed 338 Chromium and 335 WebKit tests. The three existing WebKit offline reload skips remain. The new test goes offline after opening a stored result, before Review.
+
+**Local Chromium.** 333 of 338 passed. The solo update timed out waiting for reload at `offline.spec.js:111`. On 96054c6 the same test passed and the two-player update timed out at line 149 (9/10 passed). The solo test passed three isolated runs on each build. Four throttled checks missed limits during the full run with other checks overlapping. Feedback during search took 106.7 ms, switching modules had a 380 ms gap, following Story in another tab took 94.9 ms and handover had a 140 ms long task. The module and Story checks passed separately on both builds. In three further runs of both search modes and handover, each build passed five of nine. Feedback missed once on each, handover three times on the branch and twice on main, search without feedback once on main. These results do not isolate a cause. No threshold or retry policy changed.
 
 **On the installed iPhone 14 Pro.**
 
