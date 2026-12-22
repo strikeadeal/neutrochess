@@ -723,12 +723,12 @@ svg { display: block; }
    (6 + 5), so the colour, feedback and import stay on the first screen at 393 x 852 as with eight; three across
    with large text. A third row of four pushed Move feedback under the start button. */
 .lineup { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(3.4em, 54px, 15%), 1fr)); gap: var(--step) 2px; }
-.opp-card { position: relative; width: 100%; min-height: 44px; padding: 5px 0 2px; display: flex; flex-direction: column; align-items: center; gap: 5px; border-radius: var(--radius); }
-.opp-card .avatar { --av: 2.95em; max-width: 48px; max-height: 48px; box-shadow: var(--portrait); transition: transform var(--press-time); }
-.opp-card .nm { max-width: 100%; padding: 2px 4px; border-radius: 999px; font-size: 0.72em; font-weight: 650; line-height: 1.2; color: var(--text-dim); text-align: center; }
-.opp-card[aria-checked="true"] .avatar { box-shadow: 0 0 0 2px var(--rim), 0 0 0 4px var(--accent); }
-.opp-card[aria-checked="true"] .nm { background: var(--accent); color: var(--accent-ink); }
-.opp-card:active .avatar { transform: scale(0.96); }
+:is(.opp-card, .coach-card) { position: relative; width: 100%; min-height: 44px; padding: 5px 0 2px; display: flex; flex-direction: column; align-items: center; gap: 5px; border-radius: var(--radius); }
+:is(.opp-card, .coach-card) .avatar { --av: 2.95em; max-width: 48px; max-height: 48px; box-shadow: var(--portrait); transition: transform var(--press-time); }
+:is(.opp-card, .coach-card) .nm { max-width: 100%; padding: 2px 4px; border-radius: 999px; font-size: 0.72em; font-weight: 650; line-height: 1.2; color: var(--text-dim); text-align: center; }
+:is(.opp-card, .coach-card)[aria-checked="true"] .avatar { box-shadow: 0 0 0 2px var(--rim), 0 0 0 4px var(--accent); }
+:is(.opp-card, .coach-card)[aria-checked="true"] .nm { background: var(--accent); color: var(--accent-ink); }
+:is(.opp-card, .coach-card):active .avatar { transform: scale(0.96); }
 /* Beaten: a small tick on the portrait (the plate and Records have the numbers) */
 .face { position: relative; }
 .won { display: none; position: absolute; right: -2px; bottom: -1px; width: 17px; height: 17px; border-radius: 50%; background: #2a2925; box-shadow: 0 0 0 1.5px var(--success); }
@@ -957,8 +957,8 @@ button.rung:active { opacity: .8; }
 @media (max-height: 700px) { /* iPhone SE-class: tighter, so the start button and the choices share one screen */
   .home-head { min-height: 54px; }
   .brand h1 { font-size: min(1.22em, 30px); }
-  .opp-card { padding: var(--step) 2px 2px; gap: 3px; }
-  .opp-card .avatar { --av: 2.85em; }
+  :is(.opp-card, .coach-card) { padding: var(--step) 2px 2px; gap: 3px; }
+  :is(.opp-card, .coach-card) .avatar { --av: 2.85em; }
   .plate { padding: 10px 12px; }
   .field { margin-bottom: 6px; }
   .field-label { margin-bottom: var(--step); }
@@ -1025,3 +1025,42 @@ button.rung:active { opacity: .8; }
 #game-rating dt { overflow-wrap: anywhere; }
 #game-rating dd { margin: 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 #game-rating p { color: var(--text-dim); margin: 4px 0 0; font-size: .92em; }
+
+/* ---------- The coach (DECISIONS.md#coach) ----------
+   Her panel takes the opponent's row and the room above it, at one height, so the board never moves. */
+.coach-note, #coach-more { display: none; }
+:root.coached { --opp-h: 182px; --coach-fs: clamp(15px, .88rem, 21px); }
+:root.coached #opp-bubble, :root.coached #match-mode { display: none; }
+:root.coached .player.opp { display: grid; grid-template: 42px minmax(0, 1fr) / 42px minmax(0, 1fr) auto; gap: 4px 10px; padding: 7px 14px; align-items: center; }
+:root.coached .player.opp .avatar { --av: 42px; }
+:root.coached .player.opp .who { max-width: none; }
+.coached .coach-note { grid-area: 2 / 1 / 3 / -1; align-self: stretch; display: flex; flex-direction: column; min-height: 0; }
+.coach-note p { margin: 0; }
+.coach-head { flex: none; height: 24px; font-size: clamp(17px, .9rem, 20px); line-height: 24px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.coach-head b { color: var(--k); font-weight: 750; }
+.coach-head .kdot { margin: -2px 5px 0 0; }
+.coach-text { flex: 1 1 0; min-height: 0; overflow: hidden; font-size: var(--coach-fs); line-height: 1.27; }
+.coach-text.dim { color: var(--text-dim); }
+.coach-keys { flex: none; display: flex; gap: var(--gap); height: 44px; margin: -3px 0; } /* 44px to touch, 38px to look at: the border is clear */
+.coach-keys button, #coach-more { border: 0 solid transparent; border-width: 3px 0; border-radius: 22px; background: var(--bg-elev2) padding-box; font-size: clamp(14px, .82rem, 18px); font-weight: 700; white-space: nowrap; }
+.coach-keys button { flex: 1 1 0; }
+.coach-keys #coach-back { background-color: var(--accent); color: var(--accent-ink); }
+.coach-keys:not(:has(> :not([hidden]))) { display: none; } /* no buttons: the words have their room */
+.coached #coach-more:not([hidden]) { grid-area: 1 / 3; display: block; min-width: 64px; height: 44px; margin: -1px 0; padding: 0 12px; }
+@media (max-height: 700px) { /* small phones: only what she says, in two lines */
+  :root.coached { --coach-fs: clamp(15px, .88rem, 18px); --opp-h: calc(72px + 2.54 * var(--coach-fs)); }
+  :root.coached .player.opp { display: block; position: relative; padding: 5px 12px; }
+  :root.coached .player.opp .avatar, :root.coached .player.opp .who { display: none; }
+  .coached .coach-note { height: 100%; }
+  .coached #coach-more:not([hidden]) { position: absolute; top: 0; right: 12px; margin: 0; border-width: 4px 0 14px; }
+  .coach-keys button { font-size: clamp(14px, .82rem, 16px); }
+}
+#coach-body p { margin: 0 4px 10px; line-height: 1.4; }
+#coach-title .kdot { margin: 0 6px 0 4px; }
+.btn-pair:has(> #coach-sheet-show[hidden]) { grid-template-columns: 1fr; }
+
+.coach-card .tag { white-space: nowrap; position: absolute; left: 50%; bottom: -3px; transform: translateX(-50%); padding: 1px 5px; border-radius: 999px; background: var(--bg-elev2); box-shadow: 0 0 0 1.5px var(--rim); color: var(--text); font: 750 clamp(10px, .6em, 12px)/1.2 system-ui, sans-serif; }
+.over-coach { margin: 0 4px var(--space); }
+.over-coach p { margin: 0 0 8px; line-height: 1.35; }
+.over-coach b { color: var(--accent); }
+.over-coach small { color: var(--text-dim); }

@@ -2,6 +2,40 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## A coach to play against, 22 December 2026 ([#109](https://github.com/strikeadeal/neutrochess/pull/109))
+
+**Browser checks.** Playwright WebKit at 393×852, scale 2, safe areas 59 and 34, at default and 28 px text, against main at 395b21a: [before](review/coach/before/) is the same position against Marco with Move feedback, [after](review/coach/after/) is with Bea. They show starting a game, a new player with no history, a good move, an inaccuracy, a blunder with Show me and Take back, the longest explanation of 4,452, and the result card. The board is 393 px wide in both builds. `coach.spec.js` covers starting, resuming, stopping, Take back, Show me, Play on, More, the summary and her panel at seven screen sizes and two text sizes. `coach-old.spec.js` serves 395b21a beside this build: it leaves her games alone and still opens the casual one.
+
+**Explanations.** [The sets, results and method](review/coach/README.md). 150 held-out moves: none false, read by an AI and not a titled player. 14,524 comments from 716 games replayed by a separate program: none false now, 2 in the last unseen batch of 5,826, both one en passant capture, since fixed and tested. Near misses she must not claim are in `test/explain.test.mjs`: a pinned defender, a fork that loses the forking piece and a "hanging" piece that is tactically protected.
+
+**Timing.** `tools/coach-perf.mjs`, Playwright WebKit restricted to two CPUs (`taskset -c 0,1`), the same twelve moves against Marco's setting, four rounds alternating with main at 395b21a. Bea's build was dc87ecc; only the line-up and her greeting changed after it. A proxy, not A16 or ProMotion. Median of each round, and the slowest single move of the 48:
+
+| Milliseconds | main | with Bea |
+|---|---|---|
+| Your move to the verdict | 339–372, slowest 431 | 330–346, slowest 423 |
+| Your move to the reply | 202–406, slowest 1,434 | 352–407, slowest 2,307 |
+| Options opening while the engines work | 86–104, slowest 134 | 25–30, slowest 66 |
+
+On main the reply came before the verdict in 27 of 48 moves. Bea's never did. That wait is the cost: her median reply is up to about 180 ms later than main's in the same round.
+
+**Strength.** 1,000 games a pair with `tools/calibrate.mjs coach:<level>`, 95% margins. Each setting against the one below: 90% ±1, 86% ±2, 81% ±2, 96% ±1, 64% ±3, 66% ±3, 61% ±3, 65% ±3, 81% ±2, from Pip's up to Dr. Ofori's. Against the opponent with a playing style at the same setting: Marco 53%, Tomasz 49%, Femi 53%, Margit 50%, Aiko 47%, all ±3. The other five have no style, so nothing differs. The opponents' own settings and code path are unchanged. Not measured against people.
+
+**Automated checks.** All 202 unit tests passed. At dc87ecc CI passed 364 of 366 end-to-end tests in Chromium and 361 of 363 in WebKit, with the three standing offline exclusions skipped. The same two failed in both. They were right: they found Bea crowding Computer: in a row of her own she pushed Import into the start button's fade. She now takes the line-up's empty twelfth place, the tab is as tall as on main with CI's fonts and with Inter, and both pass. The large-text captures then showed her greeting cut off at the panel's edge; it now drops a sentence that doesn't fit, and `her greeting drops a sentence…` fails without that. `keyboard and VoiceOver paths…` in `home.spec.js` changed on purpose: the arrow keys now pass through Bea between Pip and Neutro. No threshold or retry policy changed. The timings and captures came from a temporary CI workflow on the PR, removed before merge, because WebKit isn't installed here.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Computer, then Bea, then Play. The board is the same size as against Pip, and nothing on screen moves as she speaks.
+- [ ] Play 1.e4 and give away a piece within ten moves. She stops with a hint. Take back returns the piece and the hint stays. Do it again: she gives the reason and plays on.
+- [ ] While she waits, lock the phone for a minute, then close the app from the switcher and open it. The same move and the same words are there.
+- [ ] Tap Show me. The moves play out, then tap the board: the game is where it was.
+- [ ] With VoiceOver, make a good move and a bad one. Each time the label and reason are read once, then her move, and neither cuts the other off. When she waits, Take back, Show me and Play on are reachable by swiping.
+- [ ] At the largest accessibility text size, More shows the whole explanation and scrolls.
+- [ ] Play ten quick moves. Her reply never feels stuck, and Options opens at once while she thinks.
+- [ ] Take the phone offline, finish a game with her, and read the result card. The next step opens the matching puzzles or your own move.
+- [ ] Update from the previous version with a game against the computer in progress. It is still on Home, and starting one with Bea leaves it there.
+
+**Not tested.** Whether the coaching improves anyone's play, the words read by a coach or a titled player, her strength against people, real iPhone speed, and speech in a real VoiceOver.
+
 ## Opponents that take, finish, promote and pause like people, 22 December 2026 (21 December review ranks 1, 3, 4 and 8, [#108](https://github.com/strikeadeal/neutrochess/pull/108))
 
 **Browser checks.** Playwright Chromium at 393×852, scale 2, safe areas 59 and 34, against main at babd7f6. Twelve replies from each position in the app, the commonest captured at default and 28 px text:

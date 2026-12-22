@@ -1,4 +1,4 @@
-// One of the training games, with the coach's scores. No rating in the save.
+// One of the training games, with the analyst's scores. No rating in the save.
 import { readFileSync } from 'node:fs';
 import { savedGame, seed } from './helpers.js';
 
