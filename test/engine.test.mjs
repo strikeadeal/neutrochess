@@ -245,3 +245,7 @@ test('Marco pushes the pawn nobody can stop (rank 3)', async () => {
   const n = await tries('marco', '5k2/8/8/3p1p1p/2nP1P1P/p4K1P/8/8 b - - 0 58');
   assert.ok(n.a3a2 >= 60, `a2 ${n.a3a2}`);
 });
+test('Aiko mates in one more often than not, whatever her style leans to (rank 3)', async () => {
+  const n = await tries('aiko', '6k1/6p1/2b2n1P/pp6/PP6/4b3/5rp1/3K4 b - - 0 51'); // g1=Q#; Bf3+ and Rd2+ mate later
+  assert.ok(n.g2g1q >= 100 && n.g2g1q <= 190, `g1=Q# ${n.g2g1q}`);
+});

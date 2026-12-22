@@ -124,7 +124,7 @@ export function seedRandom(seed) {
 // nothing; push: a pawn nobody can stop; trade: a piece for one worth the same, when winning. Then two scores in
 // centipawns: cap, where a lead stops counting, and mate, how far above that a mate in one stands (half as far for mate
 // in two, and so on).
-const EYE = { take: 3.5, free: 1, push: 1, trade: 1, cap: 5000, mate: 140 };
+const EYE = { take: 3.5, free: 1, push: 2, trade: 1, cap: 5000, mate: 140 };
 const VAL = [0, 1, 3, 3, 5, 9, 0];
 
 // Material a move wins on the square it lands on, a promotion counted: what it takes, less what's then taken back.
@@ -317,7 +317,7 @@ export class Engine {
     if (L.temp && winning) for (const m of roots) if (unstoppable(pos, m) && !pool.some((x) => x.m === m)) pool.push({ move: pos.uci(m), m, s: pool.at(-1).s });
     if (L.temp) for (const x of pool) x.lead = seen(pos, x.m, back, K, winning);
     const lean = style && style.aggression !== 1 ? (style.aggression - 1) * 40 : 0;
-    if (lean) for (const x of pool) x.s += lean * pressure(pos, x.m);
+    if (lean) for (const x of pool) if (Math.abs(x.s) < MATE_BOUND) x.s += lean * pressure(pos, x.m);
     const pick = temp > 0 ? softmaxPick(pool, temp, K) : { move: l.best }; // no weakening: Stockfish's own choice
     return { move: pick.move, score: (l.find((x) => x.move === pick.move) || l[0]).s, depth: l[0].depth, nodes: l[0].nodes, quick: moveTo(pos.moveFromUci(pick.move)) === back, close: l[1]?.s > l[0].s - 25 };
   }
