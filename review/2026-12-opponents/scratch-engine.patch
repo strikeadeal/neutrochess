@@ -1,0 +1,31 @@
+--- a/src/engine.js
++++ b/src/engine.js
+@@ -121,7 +121,7 @@
+ 
+ function softmaxPick(scored, temp) {
+   // Clamp so that "mate" isn't infinitely attractive to weak levels (they can miss mates).
+-  const clamp = (s) => Math.max(-1500, Math.min(1500, s));
++  const clamp = (s) => Math.max(-(+process.env.CLAMP||1500), Math.min(+process.env.CLAMP||1500, s));
+   const top = Math.max(...scored.map((x) => clamp(x.s)));
+   const w = scored.map((x) => Math.exp((clamp(x.s) - top) / temp));
+   let r = rng() * w.reduce((a, c) => a + c, 0);
+@@ -241,7 +241,8 @@
+     let temp = L.temp;
+     const variety = temp < 12 && pos.full <= 5; // opening variety for the strongest levels
+     if (variety) temp = 12;
+-    if (L.blunder && rng() < L.blunder) {
++    const took = (() => { if (!moves.length) return false; const p = new Position(fen); for (const u of moves.slice(0, -1)) p.make(p.moveFromUci(u)); return !!p.board[moveTo(p.moveFromUci(moves.at(-1)))]; })();
++    if (L.blunder && rng() < L.blunder && !(process.env.EYE && took)) {
+       const scored = roots.map((m) => {
+         pos.make(m);
+         let s = -staticEval(pos);
+@@ -257,6 +258,9 @@
+     const margin = L.margin ?? (temp >= 25 ? Infinity : temp * 4);
+     const pool = l.filter((x) => x.s >= l[0].s - margin).map((x) => ({ ...x, m: pos.moveFromUci(x.move) }));
+     const lean = style && style.aggression !== 1 ? (style.aggression - 1) * 40 : 0;
++    // Scratch only: what a person's eye goes to first gets a head start: the piece just taken back, and a queen over a lesser promotion.
++    const E = +process.env.EYE || 0, prev = moves.length > 0 && moves.at(-1).slice(2, 4);
++    if (E) for (const x of pool) { if (x.move.slice(2, 4) === prev && process.env.TOOK !== '0' && took) x.s += E; if (/[nbr]$/.test(x.move) && x.move.length === 5) x.s -= E; }
+     if (lean) for (const x of pool) x.s += lean * pressure(pos, x.m);
+     const pick = temp > 0 ? softmaxPick(pool, temp) : { move: l.best }; // no weakening: Stockfish's own choice
+     return { move: pick.move, score: (l.find((x) => x.move === pick.move) || l[0]).s, depth: l[0].depth, nodes: l[0].nodes };

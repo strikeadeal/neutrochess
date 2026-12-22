@@ -1,0 +1,414 @@
+[Event "Opponent review, by hand"]
+[Round "1"]
+[White "Tomasz"]
+[Black "By hand"]
+[Result "1-0"]
+[Termination "checkmate"]
+
+1. e4 e5 2. Bc4 Nc6 3. Nc3 Bc5 4. Qh5 Nf6 5. Qxf7# {Tomasz, "patient and positional, likes long games", played 4.Qh5 and mated me on f7 on move 5. A scholar's mate from the slow positional one. The mate was my own careless move, but the raid isn't him.} 1-0
+
+[Event "Opponent review, by hand"]
+[Round "2"]
+[White "Femi"]
+[Black "By hand"]
+[Result "1-0"]
+[Termination "checkmate"]
+
+1. e4 e5 2. f4 Nf6 3. Nc3 exf4 4. e5 d5 5. exf6 {Femi opened 1.e4 e5 2.f4, a King's Gambit. Exactly the person on the card.} 5... Qxf6 6. Qe2+ Be7 7. Nxd5 Qe5 8. Qxe5 Nc6 9. Bb5 Bd7 10. Bxc6 Bxc6 11. Qxe7# {Femi traded into the mate cleanly: 11.Qxe7# taken at once.} 1-0
+
+[Event "Opponent review, by hand"]
+[Round "3"]
+[White "By hand"]
+[Black "Pip"]
+[Result "1-0"]
+[Termination "checkmate"]
+
+1. e4 d6 2. Nf3 e6 3. d4 Nd7 4. Bc4 a6 5. Nc3 Qg5 6. O-O Qf4 7. Bxf4 Ndf6 8. d5 g6 9. dxe6 Nd5 {Pip's queen went to g5 (my knight takes it) and then to f4 (my bishop takes it). Two queen hangs in a row to pieces that were just sitting there.} 10. Nxd5 Bg7 11. Nxc7+ Ke7 12. Nxa8 Nh6 13. Ng5 Rg8 14. Nc7 fxe6 15. Bxd6+ Kf6 16. Qf3+ Kxg5 17. Qf4+ Kh5 18. Be2+ Ng4 19. Bxg4+ Kh4 20. Bf3# 1-0
+
+[Event "Opponent review, by hand"]
+[Round "4"]
+[White "By hand"]
+[Black "Rosa"]
+[Result "1-0"]
+[Termination "checkmate"]
+
+1. e4 e6 2. Nf3 d5 3. Bb5+ Nc6 4. exd5 a6 5. O-O axb5 6. dxc6 Qd3 {Rosa, who "trades whenever possible", let my pawn take her knight on c6 for nothing and didn't take back with the b-pawn. She put her queen on d3, where my c-pawn takes it. Beginners hang queens to bishops across the board, less often one square in front of a pawn when there's an obvious recapture.} 7. cxd3 f6 8. cxb7 Bxb7 {Two moves running Rosa ignored my pawn sitting on c6 about to take on b7 with a fork of rook and bishop. 7...f6 is just a move.} 9. Nc3 Nh6 10. b3 Bd6 11. Nxb5 Ra3 12. Nxd6+ cxd6 {Rosa put a rook on a3 in front of my bishop on c1 while I had two captures pending. Third time she's given something to a piece it was directly in front of.} 13. Bxa3 Nf5 14. Qc2 Bxf3 15. Qc8+ Kf7 16. Qxh8 Bc6 17. Rfc1 Be4 {Be4, straight in front of my d3 pawn. Rosa has now given away knight, queen, rook and bishop in 17 moves, each one square from the thing that takes it. A 400 leaves pieces hanging; this is offering them.} 18. dxe4 d5 19. exf5 g5 20. Qxh7+ Ke8 21. Qe7# 1-0
+
+[Event "Opponent review, by hand"]
+[Round "5"]
+[White "Ines"]
+[Black "By hand"]
+[Result "1-0"]
+[Termination "checkmate"]
+
+1. d4 d5 2. c4 Nf6 3. cxd5 Nxd5 4. e4 e6 5. exd5 exd5 6. Nc3 Nc6 7. a3 Be7 8. h3 O-O 9. Nf3 Bf5 10. Be2 Re8 11. Be3 Bf6 12. O-O Qd7 13. Bb5 Rad8 14. Bxc6 Qxc6 15. a4 a5 16. g4 Bg6 17. Rc1 h5 18. Re1 Qd7 19. Nh2 hxg4 20. hxg4 Rxe3 21. Rxe3 Bxd4 22. Qxd4 Qd6 23. Rh3 b6 24. Re1 Qf4 25. Qxf4 d4 26. Qxd4 Rxd4 27. Re8# {Ines finished with 26.Qxd4! Rxd4 27.Re8#: a queen offer for a back-rank mate, played in 0.3 s. Correct and stylish, but the instant reply is what felt machine-made.} 1-0
+
+[Event "Opponent review, by hand"]
+[Round "6"]
+[White "By hand"]
+[Black "Aiko"]
+[Result "0-1"]
+[Termination "resign"]
+
+1. e4 c5 2. Nf3 Nc6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 e5 6. Ndb5 d6 7. Bg5 a6 8. Na3 b5 9. Nd5 Be7 10. Bxf6 Bxf6 11. c3 Bg5 12. Nc2 O-O 13. a4 bxa4 14. Rxa4 Ne7 15. Bb5 Nxd5 16. Qxd5 Be6 17. Qxd6 Qxd6 18. Bxa6 Qd2+ 19. Kf1 Qd1+ {18...Qd2+ 19...Qd1+ forking my rook on a4: exactly "sees forks you don't". Very Aiko.} 20. Ne1 Qxa4 21. Bb5 Qxb5+ 22. c4 Qxc4+ 23. Kg1 Ra1 24. h4 Bf4 25. f3 Rxe1+ 0-1
+
+[Event "Opponent review, by hand"]
+[Round "7"]
+[White "Tomasz"]
+[Black "By hand"]
+[Result "1-0"]
+[Termination "resign"]
+
+1. e4 e5 2. Bc4 Nf6 3. d3 c6 4. Nc3 Be7 5. Qe2 O-O 6. Nf3 d6 7. Bb3 Bg4 8. Bd2 Nbd7 9. d4 a5 10. Be3 Qc7 11. d5 h6 12. a3 cxd5 13. Nxd5 Nxd5 14. Bxd5 Nf6 15. c4 Nxd5 16. cxd5 Rfc8 17. Qd3 Qd7 18. Nd2 b5 19. O-O b4 20. h3 Bxh3 21. f3 Bxg2 22. Kxg2 f5 23. exf5 Rf8 24. Rac1 Rxf5 25. Ne4 Rh5 26. Rh1 Rf8 27. axb4 Rxf3 28. Kxf3 Qg4+ 29. Kxg4 1-0
+
+[Event "Opponent review, by hand"]
+[Round "8"]
+[White "By hand"]
+[Black "Neutro"]
+[Result "0-1"]
+[Termination "resign"]
+
+1. e4 e6 2. Nf3 d5 3. exd5 exd5 4. d4 Nf6 5. Bd3 Bd6 6. O-O O-O 7. Re1 h6 8. Nc3 a6 9. Bg5 hxg5 10. Nxg5 g6 11. Qf3 Nc6 12. Qh3 Bxh3 0-1
+
+[Event "Opponent review, by hand"]
+[Round "9"]
+[White "By hand"]
+[Black "Pip"]
+[Result "1-0"]
+[Termination "checkmate"]
+
+1. e4 d6 2. Qh5 Bd7 3. Bc4 Bc6 4. Qxf7+ Kd7 5. Qf5+ Ke8 6. Bf7# 1-0
+
+[Event "Opponent review, by hand"]
+[Round "10"]
+[White "By hand"]
+[Black "Margit"]
+[Result "0-1"]
+[Termination "resign"]
+
+1. e4 e5 2. d4 Nf6 3. dxe5 Nxe4 4. Bd3 d5 5. exd6 Nxd6 6. Nf3 Qe7+ 7. Be3 Nc6 8. O-O Be6 9. Nc3 O-O-O 10. Re1 Nf5 11. Bxf5 Bxf5 12. Nd5 Qe4 {Margit, "solid as a wall", put her queen on e4 on the e-file in front of my rook with only my bishop between: any bishop move wins it. That's a 12th move oversight a solid 1300 makes sometimes; the reply took 0.37 s.} 13. Bg5 Rxd5 {I take that back: after 13.Bg5 she had 13...Rxd5! with a discovered counter-attack, a piece up. The queen on e4 was a four-move trick played in 0.37 s, by somebody billed as a wall.} 14. Rxe4 Rxd1+ 15. Rxd1 Bxe4 16. c3 Bxf3 17. gxf3 h5 18. Kg2 a6 19. a4 h4 20. b4 Rh5 21. Bf4 Nb8 22. Rd5 Rxd5 23. Kf1 Nd7 24. Kg2 b6 25. Kf1 Rd1+ 26. Kg2 Rd5 27. Kh3 c6 {Margit gave a check on d1 and went straight back to d5, a piece up. It reads as filling time.} 28. Kg4 Nf6+ 29. Kxh4 Be7 30. Be5 Rxe5 0-1
+
+[Event "Opponent review, by hand"]
+[Round "11"]
+[White "By hand"]
+[Black "Dr. Ofori"]
+[Result "0-1"]
+[Termination "resign"]
+
+1. e4 c6 2. Nf3 d5 3. Bb5 cxb5 0-1
+
+[Event "Opponent review, by hand"]
+[Round "12"]
+[White "By hand"]
+[Black "Marco"]
+[Result "0-1"]
+[Termination "resign"]
+
+1. d4 d5 2. Nf3 Nf6 3. Bf4 Bg4 4. e3 Nbd7 5. Bd3 Nh5 6. c4 dxc4 7. Bxc4 a6 8. Qb3 e6 9. O-O Nb6 10. Be2 Qd5 11. Bg3 Qxb3 12. axb3 Bd6 13. Nc3 g6 14. Bxd6 cxd6 15. h3 Bxf3 16. Bxf3 Rb8 17. Rfc1 d5 18. Na4 Na8 {Marco says "Charge!" and "attacks early". So far: trades queens on move 11, then answers a knight on a4 by dropping his own knight back to a8, in the corner, when he could simply have traded. Nothing about this is an attacker.} 19. Rc3 Rf8 20. Rac1 Ke7 21. Rc8 Rbxc8 22. Rxc8 Rxc8 23. Nb6 f5 {Marco's rook on c8 and my knight on b6 were attacking each other's friends: he could take the knight with Na8xb6 or move the rook. He played f5. It isn't an attack, and it isn't an oversight I recognise: the piece I'd just moved was hitting his rook.} 24. Nxc8+ Kf7 25. Nb6 Nxb6 26. Be2 h6 27. Bxh5 gxh5 28. Kh2 Kg8 29. Kg3 Kh7 30. f4 Kh8 31. Kf2 Kg7 {Marco is a knight up in a simple ending and has now played Kg8, Kh7, Kh8, Kg7 in four moves. The man who charges is pacing in a corner.} 32. Kg3 a5 33. Kf2 Kh8 34. Kg3 Na8 35. Kf2 h4 36. Kf3 Nc7 37. Kf2 Nb5 38. Kf3 b6 39. Kf2 Kh7 40. Kf3 a4 41. Kf2 Kg6 42. bxa4 Kf6 43. Kf3 Nd6 44. Kf2 Nc4 45. Kf3 Kg6 46. g3 Nxb2 47. gxh4 Nc4 48. Kg3 b5 49. Kf3 bxa4 50. Kg3 Kf6 51. Kf3 Kg6 52. Kg3 Kf7 {Marco now has a passed a-pawn with a clear run as well as the extra knight, and plays Kf6, Kg6, Kf7 again. Any beginner who can count to a8 pushes it.} 53. Kf3 a3 54. Kg3 e5 55. Kf3 h5 56. Kg3 Kf8 57. Kf3 exd4 58. exd4 Nb2 59. Ke2 Nc4 60. Kd3 Nd6 {Marco has a pawn on a3 that needs two moves to queen, and my king is nowhere near it. He's played Kf8, exd4, Nb2, Nc4, Nd6. He doesn't see that the pawn wins. This is the moment I stopped believing there was anybody there.} 61. Kc2 Ne8 62. Kb1 Kg8 63. Ka2 Kf8 64. Kxa3 Ng7 65. Kb4 Ne6 {He let me walk over and take the a-pawn that should have won him the game.} 0-1
+
+[Event "Opponent review, by hand"]
+[Round "13"]
+[White "Aiko"]
+[Black "By hand"]
+[Result "1-0"]
+[Termination "resign"]
+
+1. e4 d5 2. exd5 Nf6 3. d4 Nxd5 4. Nf3 g6 5. Bc4 Bg7 6. c3 O-O 7. O-O Nb6 8. Be2 Nc6 9. Bf4 Bf5 10. Nbd2 e5 11. dxe5 Nxe5 12. Nxe5 Bxe5 13. Bxe5 Re8 14. f4 c6 15. Rf2 Qe7 16. g4 Rad8 17. gxf5 Nd7 18. Kh1 Nxe5 19. Qf1 {My knight took Aiko's bishop on e5 and she didn't take back with the f-pawn; she played Qf1. Same shape as Priya's king: the piece that just captured is standing there, free, and she looks elsewhere.} 19... Ng4 20. Bxg4 gxf5 21. Bf3 Qe3 22. Nc4 Qe6 23. Re2 f6 24. Qg1+ Kf8 25. Qc5+ 1-0
+
+[Event "Opponent review, by hand"]
+[Round "14"]
+[White "Joon"]
+[Black "By hand"]
+[Result "1-0"]
+[Termination "resign"]
+
+1. e4 c5 2. Nf3 e6 3. d4 cxd4 4. Nxd4 Nc6 5. Nc3 Nf6 6. Be3 Bb4 7. Nxc6 bxc6 8. Bd3 d5 9. exd5 cxd5 10. O-O O-O 11. Nb5 a6 12. c3 e5 13. Na7 Be7 14. Nxc8 Rxc8 15. Bxa6 Rb8 16. b4 d4 17. cxd4 exd4 18. Qxd4 Qxd4 19. Bxd4 Rfd8 20. Bc5 Bxc5 21. bxc5 Rb2 22. c6 Rc2 23. Rfc1 Rxc1+ 24. Rxc1 Ne8 25. Bc4 g6 26. f3 Nc7 27. g4 Kf8 28. g5 Ke7 29. a4 Rc8 30. a5 Kd8 31. a6 h6 32. Rd1+ Ke7 33. Rd7+ Kf8 34. gxh6 Kg8 35. a7 1-0
+
+[Event "Opponent review, by hand"]
+[Round "15"]
+[White "By hand"]
+[Black "Emil"]
+[Result "0-1"]
+[Termination "resign"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Bd3 h6 8. O-O hxg5 9. Nxg5 dxc4 10. Bxc4 Nb6 11. Qd3 Nxc4 12. Qxc4 Nd5 13. Nge4 c6 14. Rac1 f5 15. a3 fxe4 16. Nxe4 a5 17. Rfd1 Qe8 18. Nc5 Bg5 19. e4 Nf4 20. Qc3 Qh5 21. Qg3 Ne2+ 0-1
+
+[Event "Opponent review, by hand"]
+[Round "16"]
+[White "Margit"]
+[Black "By hand"]
+[Result "1-0"]
+[Termination "resign"]
+
+1. e4 d5 2. exd5 Nf6 3. d4 Nxd5 4. Nf3 g6 5. Be2 Bg7 6. O-O O-O 7. Re1 Nc6 8. c3 Bg4 9. Bg5 Nb6 10. a4 a5 11. Bh4 Qd7 12. Nbd2 Rfe8 13. Ne4 Nxd4 14. cxd4 Bxf3 15. Bxf3 Bxd4 16. Re2 Nxa4 17. Rxa4 Be5 18. Qxd7 1-0
+
+[Event "Opponent review, by hand"]
+[Round "17"]
+[White "By hand"]
+[Black "Priya"]
+[Result "1-0"]
+[Termination "checkmate"]
+
+1. e4 e5 2. Nf3 Nf6 3. Bc4 Nxe4 4. Nc3 b5 5. O-O Nd6 {4...b5 out of nowhere: Priya had just won a pawn on e4 and her knight was attacked; she pushed the b-pawn onto my bishop's diagonal, then moved the knight next move anyway. Felt random, not like a plan.} 6. Bxb5 e4 7. Re1 h6 8. d3 Be7 9. dxe4 Nxb5 10. Nxb5 Nc6 11. c3 f6 12. e5 Bb4 {Priya, "punishes loose pieces", answered e5 with Bb4, straight into my c3 pawn, instead of taking on e5 with the f-pawn she had just moved there to do that. f6 then forgetting why f6: no thread between moves.} 13. cxb4 fxe5 14. Nxe5 O-O 15. Qd5+ Kh8 16. Ng6+ Kh7 17. Nxf8+ Qxf8 18. Nxc7 Bb7 19. Nxa8 Kh8 20. Nc7 d6 21. Qf7 Qxf7 22. Bf4 Qxc7 23. Rad1 Qc8 24. Bxd6 Qf5 25. Rd2 a5 26. bxa5 Kh7 27. Re6 Qg6 28. Rxg6 Kg8 {I took Priya's queen on g6 with my rook. Her king on h7 stood next to it and could just take back. She played Kg8. Nobody of any strength leaves the rook there: your queen has just been taken on that square, and the recapture is the first thing you look at. Worst moment so far.} 29. Rg3 h5 30. Bf4 Kf7 31. Rd6 g5 32. Bxg5 Ne5 33. Rgd3 Be4 34. R3d4 Bxg2 35. f3 Bh3 36. Kf2 Nxf3 37. Kxf3 h4 38. Rf4+ Kg7 39. Rd7+ Bxd7 40. a6 Bc8 41. b4 Kg6 42. b5 Kh5 43. b6 Kxg5 44. b7 Bd7 45. b8=Q Bc6+ 46. Ke3 Kh6 47. a7 h3 48. Rf8 Kg6 49. a8=Q Bxa8 50. Qxa8 Kg5 51. Qf3 Kh6 52. Rg8 Kh7 53. Qf7+ Kh6 54. Qg6# 1-0
+
+[Event "Opponent review, by hand"]
+[Round "18"]
+[White "By hand"]
+[Black "Dr. Ofori"]
+[Result "0-1"]
+[Termination "resign"]
+
+1. e4 e5 2. Nf3 Nf6 3. Nxe5 d6 4. Nf3 Nxe4 5. d4 d5 6. Bd3 Nc6 7. O-O Be7 8. Nc3 f5 9. Re1 O-O 10. Bf4 Be6 11. a3 a6 12. h3 Bf6 13. Be3 Kh8 14. Ne2 Qe7 15. c3 Rae8 16. Bf4 Qd8 17. Ne5 Bxe5 18. dxe5 Qh4 19. Bxe4 dxe4 20. g3 Qxh3 21. Qc1 h6 0-1
+
+[Event "Opponent review, by hand"]
+[Round "19"]
+[White "By hand"]
+[Black "Tomasz"]
+[Result "0-1"]
+[Termination "checkmate"]
+
+1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. e3 O-O 5. Bd3 d5 6. Nf3 c5 7. O-O Nc6 8. cxd5 Nxd5 9. Nxd5 Qxd5 10. a3 c4 11. axb4 cxd3 12. Qxd3 e5 13. e4 Nxb4 14. exd5 Nxd3 15. dxe5 h6 16. Rd1 Nb4 17. d6 Bg4 18. Be3 Rfc8 19. Rxa7 Rxa7 20. Bxa7 Nc6 21. Rd4 Nxd4 22. Nxd4 Rc1# 0-1
+
+[Event "Opponent review, by hand"]
+[Round "20"]
+[White "By hand"]
+[Black "Femi"]
+[Result "0-1"]
+[Termination "checkmate"]
+
+1. d4 d5 2. c4 dxc4 3. Nc3 Nf6 4. e4 e5 5. Bxc4 Bb4 6. Nf3 Nxe4 7. O-O Nd6 8. Nxe5 c6 9. Qh5 O-O 10. Bd3 g6 11. Nxg6 fxg6 12. Bxg6 Qe7 13. Bg5 Qg7 14. Bd3 Qf7 15. Qh6 Bf5 16. Bxf5 Nxf5 17. a3 Bxc3 18. bxc3 Nxh6 19. Bxh6 Re8 20. Rfe1 Qg6 21. Rxe8+ Qxe8 22. Re1 Qxe1# 0-1
+
+[Event "Opponent review, by hand"]
+[Round "21"]
+[White "By hand"]
+[Black "Priya"]
+[Result "0-1"]
+[Termination "checkmate"]
+
+1. e4 e5 2. Ke2 Qh4 3. Kf3 Qf4+ 4. Ke2 Qxe4# 0-1
+
+[Event "Opponent review, by hand"]
+[Round "22"]
+[White "Marco"]
+[Black "By hand"]
+[Result "0-1"]
+[Termination "checkmate"]
+
+1. e4 e5 2. Bc4 Nf6 3. d3 Nc6 4. Nf3 Bc5 5. Bg5 O-O 6. O-O d6 7. Bb3 h6 8. Be3 g5 9. c3 Bxe3 10. Qe1 Bg4 11. Qxe3 {I took Marco's bishop on e3 and he slid his queen to e1 instead of taking back with the pawn; he took back a move later. It cost nothing this time, but people recapture. That's four opponents who don't.} 11... Bxf3 12. gxf3 Nh5 13. Re1 Nf4 14. Bd1 Qf6 15. Be2 Rad8 16. Na3 h5 17. Bf1 g4 18. fxg4 hxg4 19. Nc2 Qg7 20. Kh1 f5 21. exf5 Rxf5 22. d4 exd4 23. Nxd4 Nxd4 24. Bd3 Re5 25. Qxf4 {23...Nxd4 24.Bd3. Marco again didn't take back on d4, where a pawn or the queen could; he moved a bishop somewhere else.} 25... Rxe1+ 26. Rxe1 Nf3 27. Bc4+ d5 28. Qg5 {28.Qg5, the queen onto a square my knight covers, from Marco.} 28... Nxg5 29. f4 dxc4 30. fxg5 Qxg5 31. h4 Rd1 32. Kg2 Qd2+ 33. Kh1 Rxe1# 0-1
+
+[Event "Opponent review, by hand"]
+[Round "23"]
+[White "Rosa"]
+[Black "By hand"]
+[Result "1-0"]
+[Termination "resign"]
+
+1. e4 d5 2. exd5 Qxd5 3. d4 Nc6 4. Nc3 Bg4 5. Nxd5 O-O-O 6. Qxg4+ Kb8 7. Nf4 Rxd4 8. c3 Rd5 9. Nxd5 e6 10. Qxg7 Bxg7 11. Bc4 Ne5 12. Ne3 Nxc4 13. Nh3 Nxe3 14. Ke2 Nf5 15. Rd1 Nf6 16. a3 Ng4 17. Rf1 Re8 18. Kd3 Nxf2+ 19. Nxf2 Be5 20. Ke2 f6 21. Ke1 Rg8 22. b4 c6 23. Ne4 h5 24. g3 Nxg3 25. Nd6 {I took a knight off Rosa on g3 with the h-pawn waiting to take back; instead 25.Nd6 straight into my bishop. She neither recaptured nor moved the rook I was attacking.} 25... Bxd6 26. Rg1 Be5 27. Kf2 Ne4+ 28. Kf1 Rxg1+ 29. Kxg1 Bxc3 30. Rb1 Bd2 31. Bb2 e5 32. Ra1 Bf4 33. h4 Kc7 34. Kh1 Nc5 35. bxc5 f5 36. Bc3 e4 37. Rb1 e3 38. Bf6 e2 39. Re1 Kd7 40. Bh8 {40.Bh8: Rosa tucks her bishop into the far corner while my pawn is on e2. A move for its own sake.} 40... Bg3 41. Rxe2 f4 42. Kg1 f3 43. Rd2+ 1-0
+
+[Event "Opponent review, by hand"]
+[Round "24"]
+[White "By hand"]
+[Black "Ines"]
+[Result "0-1"]
+[Termination "resign"]
+
+1. e4 d5 2. Nf3 dxe4 3. Ng5 Nf6 4. Nc3 Bg4 5. Bc4 e6 6. h4 Bxd1 7. Nxd1 Bd6 8. c3 c6 9. f3 Bg3+ 10. Ke2 Be5 11. fxe4 Nxe4 12. Nxe4 Bc7 13. d4 Qe7 14. g3 h6 15. Bf4 Bxf4 16. gxf4 g6 17. Kf3 Nd7 18. Ndf2 a5 19. Rhe1 O-O-O 20. Rad1 Rhf8 21. Bb3 Qxh4 22. Rh1 Qe7 23. Rh2 a4 24. Bc2 g5 25. Rdh1 f5 26. fxg5 fxe4+ 0-1
+
+[Event "Opponent review, by hand"]
+[Round "25"]
+[White "Pip"]
+[Black "By hand"]
+[Result "1-0"]
+[Termination "resign"]
+
+1. d4 e5 2. h4 Nf6 3. Nf3 e4 4. a4 exf3 5. g4 fxe2 6. Bxe2 d5 7. b3 Bb4+ 8. c3 O-O 9. Qd2 Bd6 10. Ba3 Bf5 11. gxf5 Bxa3 12. Qg5 Ng4 13. Kd2 Qxg5+ 14. hxg5 Bd6 15. Bxg4 Bf4+ 16. Kd1 Nd7 17. g6 Nf6 18. Bh3 Rfe8 19. Rg1 hxg6 20. Rf1 Bd6 21. a5 g5 22. Bg4 Nxg4 23. f3 Nh2 24. Rg1 Re3 25. Rg3 Bf4 26. Nd2 Rae8 27. Rg1 Re1+ 28. Rxe1 Rxe1+ 29. Kxe1 Nxf3+ 30. Nxf3 g4 31. Rc1 gxf3 32. Ra1 f2+ 33. Kf1 Kh7 34. b4 Kh6 35. Ra3 Kg5 36. Kxf2 Kxf5 37. Ra2 Ke4 38. Re2+ Kd3 39. b5 Bd6 40. Rc2 Kxc2 41. Ke2 a6 42. Kf2 Kxc3 43. Kf3 axb5 44. a6 b4 45. a7 b3 46. a8=Q {Pip simply marched the a-pawn from a5 to a8 while I pushed mine. That's just how a beginner plays, the best thing he did.} 46... b2 47. Qf8 b1=Q 48. Qxf7 Bg3 49. Kg4 Qg1 50. Kg5 Qxd4 51. Qf1 Qf2 52. Qb1 Qg1 53. Qxg1 1-0
+
+[Event "Opponent review, by hand"]
+[Round "26"]
+[White "Priya"]
+[Black "By hand"]
+[Result "1-0"]
+[Termination "resign"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d3 Be7 5. O-O O-O 6. Bb3 d6 7. Bg5 h6 8. Be3 Be6 9. Bxe6 fxe6 10. a3 d5 11. Nbd2 dxe4 12. Nxe4 Nxe4 13. dxe4 Qxd1 14. Raxd1 Rf7 15. Rd3 Rd8 16. Rc1 Rxd3 17. cxd3 Bf6 18. Ne1 Rd7 19. Rxc6 {Priya took a defended knight on c6 with her rook, 19.Rxc6 bxc6. "Every piece counts."} 19... bxc6 20. Bxa7 c5 21. Bxc5 Kf7 22. g3 Be7 23. Nf3 Bxc5 24. Kf1 Rxd3 25. Nxe5+ Kf6 26. Nxd3 Be7 27. e5+ Kf5 28. h3 g5 29. Ke2 h5 30. Ke3 Bc5+ 31. Kf3 Bd4 32. g4+ Kg6 33. b4 hxg4+ 34. hxg4 Kf7 35. Ke4 1-0
+
+[Event "Opponent review, by hand"]
+[Round "27"]
+[White "Tomasz"]
+[Black "By hand"]
+[Result "1-0"]
+[Termination "resign"]
+
+1. d4 e6 2. c4 d5 3. Nc3 Nf6 4. e3 Be7 5. Qa4+ c6 6. Nf3 O-O 7. Qc2 Nbd7 8. a3 dxc4 9. Ne5 b5 10. Nxc6 Bb7 11. Nxd8 Raxd8 12. Qd1 Bd6 13. Na2 e5 14. Be2 {Tomasz's knight went c3-a2 and the queen c2-d1 while a queen up for two pieces. Passive, but he's meant to be patient. Fits.} 14... Rfe8 15. Kf1 e4 16. Bd2 1-0
+
+[Event "Opponent review, by hand"]
+[Round "28"]
+[White "By hand"]
+[Black "Pip"]
+[Result "1-0"]
+[Termination "checkmate"]
+
+1. a3 c6 2. b3 h5 3. h3 Qb6 4. g3 Qa5 5. Bg2 Rh7 6. Nc3 Rh6 7. Nf3 Na6 8. O-O g5 9. e4 Nc5 10. d4 Kd8 11. Bxg5 a6 12. Bxh6 b5 13. dxc5 Bxh6 14. b4 Bb7 15. bxa5 f6 16. e5 d6 17. Qd4 Bc8 18. exf6 Bg4 19. fxe7+ Ke8 20. Qxd6 Bc8 21. Qg6+ Kxe7 22. Rad1 Be3 23. fxe3 Bxh3 24. Bxh3 Kf8 25. Qxc6 Kf7 26. Ng5+ Kg7 27. Qg6+ Kh8 28. Qh7# 1-0
+
+[Event "Opponent review, by hand"]
+[Round "29"]
+[White "By hand"]
+[Black "Priya"]
+[Result "0-1"]
+[Termination "resign"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d3 Be7 {Priya played the Giuoco Piano from habit (3...Bc5 4.c3 Nf6), then 5...Be7: the bishop goes back a move after it arrived, attacked by nothing. It's as if somebody else sat down on move 5.} 6. O-O Rb8 7. Re1 d6 8. d4 Na5 9. Bd3 Bg4 10. Be3 c5 11. dxe5 dxe5 12. Nbd2 Qxd3 {I left the bishop on d3 loose and Priya took it at once: "punishes loose pieces" is true on this move.} 13. Nxe5 Bxd1 0-1
+
+[Event "Opponent review, by hand"]
+[Round "30"]
+[White "Rosa"]
+[Black "By hand"]
+[Result "1-0"]
+[Termination "resign"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. Ba4 Bc5 5. c3 O-O 6. d4 d6 7. Bc2 h6 8. O-O exd4 9. h3 Bb6 10. Nxd4 {8...exd4 9.h3: Rosa left the pawn on d4 with the c-pawn standing ready. She came back for it with the knight a move later.} 10... Re8 11. Nxc6 bxc6 12. Qf3 Ba6 13. c4 Bxc4 14. Re1 d5 15. Bd2 dxe4 16. Qc3 Qd7 17. Na3 Nd5 18. Qxc4 e3 19. Red1 1-0
+
+[Event "Opponent review, by hand"]
+[Round "31"]
+[White "By hand"]
+[Black "Aiko"]
+[Result "0-1"]
+[Termination "resign"]
+
+1. d4 d5 2. c4 dxc4 3. e4 e6 4. Bxc4 Nf6 5. Nf3 Nxe4 6. O-O Nd6 7. Nc3 Be7 8. d5 Nxc4 9. dxe6 Bxe6 10. Qxd8+ Kxd8 11. b3 Nd6 12. Rd1 Kc8 13. Bf4 Nc6 14. h3 h6 15. g4 Rd8 16. Rac1 h5 17. gxh5 Nf5 18. Kh2 a6 19. Ng5 Rh8 20. Nxe6 fxe6 21. Ne4 Rf8 22. b4 Rh8 23. a4 Bxb4 24. Ng5 Re8 25. Rb1 a5 26. Bg3 Ra6 27. Nf7 Rb6 28. Nd6+ cxd6 {26...Ra6 27.Nf7 Rb6: Aiko had a knight fork coming on d6 and let it come.} 29. Bxd6 Bxd6+ 0-1
+
+[Event "Opponent review, by hand"]
+[Round "32"]
+[White "Femi"]
+[Black "By hand"]
+[Result "1-0"]
+[Termination "resign"]
+
+1. e4 c5 2. Nf3 d6 3. d4 Nf6 4. Bb5+ Bd7 5. Bxd7+ Nbxd7 6. Nc3 g6 7. Qe2 Bg7 8. dxc5 Nxc5 9. e5 O-O 10. exf6 exf6 11. Qd1 d5 12. Nd4 {Femi, the gambit player who wants my king, has traded bishops on d7, traded on c5 and shuffled Qe2-d1. Nothing here says Femi except 2.f4 in the first game.} 12... Re8+ 13. Nce2 a6 14. c3 b5 15. O-O Qb6 16. g3 Rac8 17. Nf4 Ne6 18. Nfe2 f5 19. Be3 Nxd4 20. Bxd4 Bxd4 21. Qxd4 Rxe2 22. Qxb6 1-0
+
+[Event "Opponent review, by hand"]
+[Round "33"]
+[White "By hand"]
+[Black "Joon"]
+[Result "0-1"]
+[Termination "checkmate"]
+
+1. g4 d5 2. Bg2 h5 3. h3 e5 4. e3 hxg4 5. Bxd5 Qxd5 6. Rh2 Be7 7. hxg4 Rxh2 8. Nc3 Qg2 9. d4 Qxf2# 0-1
+
+[Event "Opponent review, by hand"]
+[Round "34"]
+[White "Emil"]
+[Black "By hand"]
+[Result "1-0"]
+[Termination "resign"]
+
+1. Nf3 d6 2. Nc3 Nf6 3. d4 g6 4. h3 Bg7 5. a4 O-O 6. e4 c6 7. Be2 Nbd7 8. Be3 e5 9. a5 exd4 10. Qxd4 Re8 11. Qxd6 1-0
+
+[Event "Opponent review, by hand"]
+[Round "35"]
+[White "Neutro"]
+[Black "By hand"]
+[Result "1-0"]
+[Termination "resign"]
+
+1. e4 d5 2. exd5 Qxd5 3. Nc3 Qd8 4. Nf3 Nf6 5. d4 e6 6. Bd3 b6 7. Qe2 Bb7 8. Bg5 Be7 9. h4 O-O 10. O-O-O Nbd7 11. Ne5 c5 12. dxc5 Nxc5 13. Bxh7+ 1-0
+
+[Event "Opponent review, by hand"]
+[Round "36"]
+[White "By hand"]
+[Black "Rosa"]
+[Result "0-1"]
+[Termination "resign"]
+
+1. a4 Nf6 2. h4 e5 3. Ra3 Bxa3 4. bxa3 a5 5. e4 h6 6. Nf3 Nxe4 7. Qe2 g5 8. d4 h5 9. dxe5 Ke7 10. Be3 g4 11. Nbd2 Nxf2 12. Bxf2 Kf8 13. Ne4 d5 {Rosa's knight has eaten e4 and f2; 9...Ke7 and 12...Kf8 walk the king about while my queen lines up. Reads like a real beginner.} 14. Qd2 Nd7 15. Qh6+ Rxh6 0-1
+
+[Event "Opponent review, by hand"]
+[Round "37"]
+[White "Tomasz"]
+[Black "By hand"]
+[Result "1-0"]
+[Termination "resign"]
+
+1. e4 f5 2. exf5 Nf6 3. Nf3 e6 4. fxe6 dxe6 5. c3 Bd6 6. Be2 O-O 7. O-O e5 8. Na3 e4 9. Nd4 Bg4 10. Bxg4 Nxg4 11. Qxg4 Qf6 12. d3 Nd7 13. Qh3 c5 14. Ne2 Rae8 15. dxe4 1-0
+
+[Event "Opponent review, by hand"]
+[Round "38"]
+[White "By hand"]
+[Black "Rosa"]
+[Result "1-0"]
+[Termination "checkmate"]
+
+1. d4 d5 2. Bf4 c5 3. e3 c4 4. Nf3 e6 5. Be2 Nd7 6. O-O Qb6 7. b3 cxb3 8. axb3 Ngf6 9. Nc3 Qd8 10. e4 dxe4 {The Rosa I meet this time grabs and swaps pawns (cxb3, dxe4). That's more like her card, though 7.Qb6 then 9.Qd8 is a wander.} 11. Nxe4 Be7 12. Nxf6+ Nxf6 13. Ne5 Ng4 14. Bxg4 h5 15. Qf3 hxg4 16. Nxg4 Ba3 {16...Ba3: Rosa parks a bishop next to my rook's a-file, unprotected, right after I took on g4. She had O-O and Qxd4 to choose from. This is the same move as 11...Ra3 last game: a piece put on a square something looks straight at.} 17. Rxa3 Qh4 18. Bg3 Qh7 19. Ne5 Qf5 20. Qxf5 exf5 21. Nd3 f4 22. Re1+ Kd7 23. d5 Re8 24. Rxa7 Rxe1+ 25. Nxe1 Rxa7 26. Bxf4 Ra6 27. g4 Re6 28. Nf3 Re2 29. Kf1 Rxf2+ 30. Kxf2 b6 31. Kg3 f6 32. Bb8 b5 33. Nd4 Ke8 34. h4 Kf7 35. h5 Kg8 36. h6 Bb7 37. Kh4 g5+ 38. Kh5 Kh8 39. h7 Kxh7 40. Nxb5 Kh8 41. d6 Ba6 42. d7 Kg7 43. Nd6 Kh8 44. Ne8 f5 45. d8=Q Bb5 46. Kg6 Bf1 47. Nc7# {45.d8=Q Bb5 46.Kg6 Bf1 47.Nc7#: down a queen and a knight for a bishop, Rosa shuffles and gets mated. A 400 often does play it out.} 1-0
+
+[Event "Opponent review, by hand"]
+[Round "39"]
+[White "By hand"]
+[Black "Ines"]
+[Result "0-1"]
+[Termination "resign"]
+
+1. d4 d5 2. c4 dxc4 3. e4 b5 4. Bxc4 bxc4 5. Nf3 e6 6. O-O Nf6 7. Nc3 Be7 8. e5 Nfd7 9. Ne4 Nf8 10. Bg5 Bb7 11. Bxe7 Qxe7 12. Nc5 Bd5 13. Qa4+ Nfd7 14. Rac1 O-O 0-1
+
+[Event "Opponent review, by hand"]
+[Round "40"]
+[White "Marco"]
+[Black "By hand"]
+[Result "1-0"]
+[Termination "resign"]
+
+1. e4 a6 2. h4 h6 3. c4 b5 4. cxb5 axb5 5. Na3 Nc6 6. Be2 e6 7. d4 b4 8. Nb1 Nf6 9. e5 Nd5 10. Bc4 d6 11. Nf3 Nb6 12. Bb5 Be7 13. Bxc6+ Bd7 14. g3 O-O 15. d5 exd5 16. Bxa8 d4 17. Be4 Re8 18. O-O dxe5 19. a4 Bb5 20. a5 Bxf1 21. Qxf1 1-0
+
+[Event "Opponent review, by hand"]
+[Round "41"]
+[White "Dr. Ofori"]
+[Black "By hand"]
+[Result "1-0"]
+[Termination "resign"]
+
+1. e4 e5 2. f4 Nc6 3. Nf3 Nf6 4. Nxe5 Nxe5 5. fxe5 Nxe4 6. Qe2 d5 7. exd6 Qxd6 8. Nc3 Qe7 9. Nxe4 Bf5 10. Nc3 Qxe2+ 11. Bxe2 Bxc2 12. d3 O-O-O 13. Kd2 Bxd3 14. Bxd3 Rxd3+ 15. Kxd3 Be7 16. Rb1 Rd8+ 17. Kc2 c5 18. Re1 Bf6 19. Ne4 Bd4 20. Bf4 1-0
+
+[Event "Opponent review, by hand"]
+[Round "42"]
+[White "By hand"]
+[Black "Dr. Ofori"]
+[Result "0-1"]
+[Termination "resign"]
+
+1. e4 e5 2. Nf3 Nf6 3. Bc4 Bd6 4. c3 O-O 5. d4 exd4 {Dr. Ofori, billed at 2000, answered 3.Bc4 with 3...Bd6, blocking his own d-pawn and shutting in the bishop on c8. No 2000 plays that on move three; it's what the engine likes when the book has run out.} 6. cxd4 Bb4+ {3...Bd6 then 6...Bb4+: Ofori's bishop has gone d6-b4 in the first six moves, a 2000 playing a beginner's opening after two book moves.} 7. Bd2 a5 8. O-O Nxe4 9. Bxb4 axb4 10. d5 d6 11. Qd4 Nf6 0-1
+
+[Event "Opponent review, by hand"]
+[Round "43"]
+[White "Aiko"]
+[Black "By hand"]
+[Result "1-0"]
+[Termination "resign"]
+
+1. d4 e5 2. dxe5 Nc6 3. f4 d6 4. Nf3 Nh6 5. exd6 Bxd6 6. e4 O-O 7. a4 Bg4 8. h3 Re8 9. hxg4 Rxe4+ 10. Be2 Bxf4 11. Qxd8+ 1-0
+
+[Event "Opponent review, by hand"]
+[Round "44"]
+[White "By hand"]
+[Black "Pip"]
+[Result "0-1"]
+[Termination "resign"]
+
+1. d4 d5 2. Nf3 Na6 3. Bf4 Nb4 4. e3 a6 5. c3 Nc6 6. Nbd2 g6 7. Bd3 Na5 8. O-O b6 9. Qa4+ c6 10. Ne5 b5 11. Nxc6 Nxc6 12. Qd1 Nh6 13. Qf3 e6 14. a4 Rb8 15. axb5 Be7 16. Bxb8 g5 17. e4 dxe4 {15.axb5 Be7 16.Bxb8 g5: I took a pawn, then a rook. Pip's knight on c6 could take the bishop on b8 straight away, and took neither.} 18. Bxe4 Ng8 19. Bxc6+ Kf8 20. Be5 Bd6 21. Bxh8 Bxh2+ {20.Be5 Bd6: Pip leaves the rook on h8 to my bishop, but at least blocks something. A beginner could do that.} {21.Bxh8 Bxh2+: Pip gives a bishop for a check. Wrong, and exactly what a new player does.} 22. Kxh2 Ke7 23. Qxf7+ Kxf7 0-1
+
+[Event "Opponent review, by hand"]
+[Round "45"]
+[White "By hand"]
+[Black "Priya"]
+[Result "0-1"]
+[Termination "resign"]
+
+1. Na3 b6 2. Nh3 Nc6 3. f3 e5 4. c3 Ba6 5. e4 Qh4+ 6. g3 Qh5 7. Bxa6 Qxh3 8. Kf2 Bxa3 9. bxa3 h5 10. Qe2 Nge7 11. d4 d6 12. Bg5 h4 13. dxe5 Rd8 {13.dxe5 Rd8 14.Bxd8: Priya put a rook where my bishop on g5 looks straight at it.} {Correction to the last note: Priya's own knight on e7 blocks the bishop on g5, so 13...Rd8 gave nothing away. My misreading.} 14. Bxe7 Nxe7 15. exd6 Rxd6 16. Bc4 Ng6 17. Rad1 O-O 18. Kg1 Rfd8 19. Rxd6 cxd6 0-1
+
+[Event "Opponent review, by hand"]
+[Round "46"]
+[White "By hand"]
+[Black "Joon"]
+[Result "0-1"]
+[Termination "resign"]
+
+1. d4 d5 2. c4 c6 3. Nc3 e6 4. e4 Ne7 5. Nf3 h6 6. e5 b6 7. Bd3 Nf5 8. O-O dxc4 {5.Nf3 h6 6.e5 b6: Joon, "careful from move one", answers e4 with ...h6 and ...b6. Nothing's wrong, but the replies feel unconnected.} 9. Bxf5 exf5 10. Nh4 Qxh4 11. g3 Qg4 12. d5 Qxd1 13. Rxd1 Bd7 14. dxc6 Bxc6 15. Be3 h5 16. Rac1 Be7 17. Bg5 Bxg5 0-1
+
