@@ -32,6 +32,41 @@ for (const [name, words, focus, eased] of [
   });
 }
 
+test('the game opens before she has read your past games, and her words follow', async ({ page }) => {
+  await seed(page, null, history('weak'));
+  await page.goto('./');
+  await page.click('#tab-solo');
+  await page.click('.opp-card[data-opp="pip"]');
+  await page.reload(); // nothing read yet, and Pip chosen, so nothing is read ahead
+  await page.click('#tab-solo');
+  const at = await page.evaluate(() => { document.querySelector('.coach-card').click(); document.querySelector('#play').click(); const g = window.__nc.coach(); return { focus: g.focus, open: document.querySelector('#home').classList.contains('open') }; });
+  expect(at).toEqual({ focus: null, open: false }); // the same task as the tap: a dozen games took 160 ms (DECISIONS.md#habits)
+  await expect(page.locator('#coach-text')).toHaveText(/^In 4 of your last 10 games, /);
+  expect((await read(page, 'coach-game')).data.focus).toEqual(FOCUS);
+});
+
+const sizes = async (page, check) => {
+  for (const [w, h] of [[393, 852], [375, 667], [320, 568]]) for (const px of [16, 22, 28, 34]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.evaluate((v) => { document.documentElement.style.setProperty('font-size', `${v}px`, 'important'); dispatchEvent(new Event('resize')); }, px);
+    const t = await page.evaluate(() => { const e = document.getElementById('coach-text'); return { said: e.textContent, over: e.scrollHeight - e.clientHeight }; });
+    expect(t.over, `${w}x${h} at ${px} px: ${t.said}`).toBeLessThanOrEqual(1);
+    check(t.said);
+  }
+};
+for (const [name, extra, whole] of [
+  ['what keeps coming up', { focus: { group: 'double', habit: 'lined', in: 4, of: 10 }, hi: 'Hi, I’m Bea. In 4 of your last 10 games, you let in a double attack, a pin, a skewer or a discovered attack. Watch for pieces lined up with your king or queen. That’s where pins and skewers come from.' }, /a discovered attack\.|^Tactics allowed: 4 of your last 10 games\.$/],
+  ['what has eased', { eased: 'loose', hi: 'In 4 of 6 earlier games with me, you left something that could be won. In the last 5, not once.' }, /not once/], // never only the half that went wrong
+  ['the habit coming up', { color: 'b', chose: 'b', moves: ['e2e4', 'e7e5', 'g1f3', 'd8h4'], stop: 4, focus: FOCUS, said: { 4: { ply: 4, fen: 'x', uci: 'd8h4', san: 'Qh4', kind: 'blunder', before: -30, now: 1000, sort: 'reason', how: 'take', habit: 'loose', why: 'My knight can take your queen on h4 for nothing.', better: '', hint: 'Look at what can take your queen on h4.', line: { after: true, moves: ['f3h4'] }, arrows: [] } } }, /Look at what can take your queen on h4\.$/],
+]) {
+  test(`${name}: her words fit at any size, and always say the whole of it`, async ({ page }) => {
+    await seed(page, null, inGame(extra));
+    await page.goto('./?debugsafe=59,34');
+    await expect(page.locator('#coach-text')).not.toBeEmpty();
+    await sizes(page, (said) => expect(said).toMatch(whole));
+  });
+}
+
 test('each claim opens its game at the move, and the game in progress stays', async ({ page }) => {
   await seed(page, null, history('weak'));
   await start(page);

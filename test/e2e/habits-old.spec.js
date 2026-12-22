@@ -22,7 +22,7 @@ test.beforeAll(async () => {
 test.afterAll(() => { server?.kill(); if (dir) rmSync(dir, { recursive: true, force: true }); });
 
 const K = 'neutrochess:v1:', env = (data, schema = 1) => JSON.stringify({ schema, rev: 1, tab: 'new', at: 0, data });
-const FOCUS = { group: 'loose', habit: 'loose', in: 4, of: 10 }, HINT = 'This is what we’re working on. Look at what can take your queen on h4.';
+const FOCUS = { group: 'loose', habit: 'loose', in: 4, of: 10 }, HINT = 'Look at what can take your queen on h4.';
 const note = { ply: 4, fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2', uci: 'd8h4', san: 'Qh4', kind: 'blunder', before: -30, now: 1000, sort: 'reason', how: 'take', habit: 'loose', why: 'My knight can take your queen on h4 for nothing.', better: '', hint: HINT, line: { after: true, moves: ['f3h4'] }, arrows: [] };
 const settings = { [`${K}settings`]: env({ sound: false, mode: 'coach', withCoach: true }) };
 const game = savedGame({ mode: 'coach', opp: 'bea', plays: 'marco', color: 'b', chose: 'b', moves: ['e2e4', 'e7e5', 'g1f3', 'd8h4'], feedback: true, hi: 'Hello.', said: { 4: note }, slips: [], stop: 4, focus: FOCUS, eased: 'trade' });

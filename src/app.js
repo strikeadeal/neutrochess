@@ -21,7 +21,7 @@ import { plans, principles, mixed } from './principles.js';
 import { startSession, unlocked, exercise, stageName, miss, choose, tryMove as tryPlanMove, advance, passed, recordSession } from './plan-session.js';
 import { explain, HABITS } from './explain.js';
 import { BAD, THEME, stepOf as coachStep, playsLike, settle as settleStep, greeting, stops, takeaway } from './coach.js';
-import { GROUPS, WINDOW, RECENT, NEED, look, habits, opening, groupOf, answers } from './habits.js';
+import { GROUPS, WINDOW, RECENT, NEED, look, habits, opening, brief, groupOf, answers } from './habits.js';
 import { sound, unlockAudio, resumeAudio, setSoundEnabled } from './sound.js';
 import { LOOK } from './look.js';
 import { pieceUrl } from './pieces.js';
@@ -754,20 +754,24 @@ function coachSays(k) { // position k has just been scored, so the move that rea
   const n = { ply: k, fen, uci: move, san: sans[k - 1], kind: mk.kind, before, now,
     ...explain(p, { move, kind: mk.kind, before, now, best: a.lines[k - 1]?.pv, reply: a.lines[k]?.pv, alt: a.lines[k - 1]?.alt }) };
   const slip = slipAt(fen), live = !game.result && game.moves.length === k;
-  const ours = !!game.focus && groupOf(n) === game.focus.group; // what you're working on (DECISIONS.md#habits)
   if (game.focus && answers(n, game.focus.group)) n.why += ' That’s what we’re working on.';
   if (slip && !BAD.includes(n.kind) && n.now < slip.now) n.why = `Better than ${slip.san}.${n.why ? ` ${n.why}` : ''}`;
   game.said[k] = n;
-  if (live && ours) n.hint = `This is what we’re working on. ${n.hint}`;
-  if (live && stops(n, !!slip, ours)) { game.stop = k; cancelEngine(); }
+  if (live && stops(n, !!slip, workingOn(n))) { game.stop = k; cancelEngine(); }
   if (!persist()) return;
-  const words = `${KIND[n.kind][0]}. ${stopped() ? `${n.hint} Bea is waiting. Take back, show me, or play on.` : saySans(wordsOf(n)[0] || '')}`.trim();
+  const words = `${KIND[n.kind][0]}. ${stopped() ? `${hintsOf(n)[0]} Bea is waiting. Take back, show me, or play on.` : saySans(wordsOf(n)[0] || '')}`.trim();
   if (live && !stopped()) coachWords = words; else announce(words, true);
 }
 const saySans = (t) => t.replace(/(?<![\w-])(?:O-O(?:-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?)[+#]?(?![\w-])/g, (m) => (/^[a-h][1-8]$/.test(m) ? m : spoken(m)));
 // The words for the panel, longest first; it shows the first that fits.
 const sentences = (t) => t.split(/(?<=\.) (?=[A-Z])/).map((_, i, all) => all.slice(0, all.length - i).join(' ')); // the whole, then without its last sentence, and so on
 const wordsOf = (n) => (n.why ? [n.better && `${n.why} ${n.better}`, ...sentences(n.why), n.hint] : []).filter(Boolean); // whole sentences only
+const workingOn = (n) => !!game.focus && groupOf(n) === game.focus.group; // the habit this game is for (DECISIONS.md#habits)
+const hintsOf = (n) => [workingOn(n) && `This is what we’re working on. ${n.hint}`, n.hint].filter(Boolean);
+function helloOf(g) { // what the games show is never cut to half of it: 'not once' stays with what it was
+  const claim = g.eased ? 'not once.' : g.focus && GROUPS[g.focus.group].did, all = sentences(g.hi || '');
+  return claim ? [...all.filter((t) => t.includes(claim)), brief(g)] : all;
+}
 const yourPly = () => { let k = viewPly ?? game.moves.length; if (viewPly === null) while (k && !ownMove(k)) k--; return k; };
 const shownNote = () => game.said[yourPly()] || null;
 const slipAt = (fen, uci) => game.slips.findLast((s) => s.fen === fen && (!uci || s.uci === uci));
@@ -788,11 +792,11 @@ function renderCoach() {
   else if (viewPly !== null && viewPly > 0 && !ownMove(viewPly)) { const mk = markAt(viewPly); head = mk ? verdict(sans[viewPly - 1], mk.kind) : `Bea played ${sans[viewPly - 1]}`; text = mk ? [caption(mk)] : []; }
   else if (n) {
     head = verdict(n.san, n.kind);
-    text = hold && !n.open ? [n.hint] : wordsOf(n);
+    text = hold && !n.open ? hintsOf(n) : wordsOf(n);
     if (!text.length && viewPly === null && !game.result) { const m = inMind(k); if (m) { text = [`Keep in mind: ${m[0].toLowerCase()}${m.slice(1)}`]; dim = true; } }
   }
   else if (viewPly === null && k && !game.result && !(a && a.fails > 2)) { head = `${sans[k - 1]} · Looking…`; dim = true; }
-  else if (viewPly === null && !game.result) text = k ? ['I couldn’t check that one, so I’ll play on.'] : sentences(game.hi || '');
+  else if (viewPly === null && !game.result) text = k ? ['I couldn’t check that one, so I’ll play on.'] : helloOf(game);
   const line = !!(demo || (!trying && !again && n?.why && n.line?.moves.length));
   const keys = { back: hold, show: line, go: hold || !!demo, games: !k && viewPly === null && !game.result && !!(game.focus || game.eased), more: !!n?.why && (BAD.includes(n.kind) || line) && !(hold && !n.open) && !trying && !again };
   const key = JSON.stringify([head, text, dim, keys]);
@@ -872,7 +876,7 @@ function fillCoachSheet() {
   for (const u of n.line?.moves || []) { const m = p.moveFromUci(u); line.push(p.san(m)); p.make(m); }
   $('coach-title').innerHTML = `${n.san} ${kicon(n.kind)}${KIND[n.kind][0]}`;
   $('coach-body').innerHTML = [n.why, n.better, line.length > 1 && `${n.line.after ? 'After' : 'Instead of'} ${n.san}: ${line.join(' ')}`, HABITS[n.habit] && `To practise: ${HABITS[n.habit]}`,
-    game.focus && groupOf(n) === game.focus.group && `In ${game.focus.in} of the ${game.focus.of} games before this one, ${GROUPS[game.focus.group].did}.`]
+    workingOn(n) && `In ${game.focus.in} of the ${game.focus.of} games before this one, ${GROUPS[game.focus.group].did}.`]
     .filter(Boolean).map((t) => `<p>${esc(t)}</p>`).join('');
   $('coach-sheet-show').hidden = !line.length;
 }
@@ -916,8 +920,10 @@ function seenGames(max = Infinity) { // max: how many new ones to look at now
   return out;
 }
 const lookAhead = () => { if (homeOpen && homeOpp === COACH.id && !seenGames(1)) setTimeout(lookAhead); }; // a game at a time, so Play finds them done
-function fillHabits() {
-  const seen = seenGames(), h = habits(seen), last = seen.slice(0, WINDOW), withMe = last.filter((g) => g.coached).length, others = last.length - withMe;
+function fillHabits(n = 0) {
+  const seen = seenGames(n);
+  if (!seen) { $('habits-body').innerHTML = '<p>Looking through your games…</p>'; setTimeout(fillHabits, n ? 0 : 150, 1); return; }
+  const h = habits(seen), last = seen.slice(0, WINDOW), withMe = last.filter((g) => g.coached).length, others = last.length - withMe;
   const row = ({ game: g, case: c }) => {
     const start = store.loadRecords(g.coached ? 'coach-history' : 'history')[g.id]?.g.fen.split(' ')[1] === 'b' ? 1 : 0, ply = c.ply - 1 + start, move = `${(ply >> 1) + 1}${ply & 1 ? '…' : '.'}${c.san}`;
     const what = `${move} · ${KIND[c.kind][0]}${c.back ? ', taken back' : ''}`, when = new Date(g.at || 0).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
@@ -1075,12 +1081,12 @@ function newStory(id) {
 const coachPlays = () => playsLike(coachStep(store.load('coach'), store.loadRecords('history'), store.loadRecords()), settings.coachPick || 0);
 function newCoach(chose, color = chose === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : chose) {
   cancelEngine();
-  const plays = coachPlays(), d = store.load('coach'), h = habits(seenGames()), f = h.focus, says = opening(h), level = greeting(d, plays);
+  const plays = coachPlays(), d = store.load('coach');
   const g = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     mode: 'coach', opp: COACH.id, plays, color, chose, fen: START_FEN, moves: [], result: null, hints: 0, undos: 0, startedAt: Date.now(), endedAt: null,
-    feedback: true, hi: says ? `${d?.last ? '' : 'Hi, I’m Bea. '}${says}` : level, said: {}, slips: [], stop: null,
-    focus: f && { group: f.group, habit: f.habit, in: f.in.length, of: f.of }, eased: h.eased?.group ?? null,
+    feedback: true, hi: greeting(d, plays), said: {}, slips: [], stop: null,
+    focus: null, eased: null,
   };
   rememberOpp(COACH.id);
   settings.color = chose; settings.flip = false; settings.mode = 'coach';
@@ -1091,8 +1097,21 @@ function newCoach(chose, color = chose === 'r' ? (Math.random() < 0.5 ? 'w' : 'b
   if (planning) setPlanning(false, true);
   adopt(g);
   sound.start();
-  announce(`New game with Bea, your coach. You play ${color === 'w' ? 'white' : 'black'}. ${says ? `I’ll play like ${opponentById(plays).name}. ` : ''}${g.hi}`);
-  applyUpdateIfWaiting();
+  // What your games show, at once if they've been looked at (lookAhead). If not, the game opens first: a dozen took 160 ms.
+  const greet = (n = 0) => {
+    if (game !== g) return;
+    const seen = seenGames(n);
+    if (!seen) { setTimeout(greet, n ? 0 : 150, 1); return; } // once the board is on screen, then a game at a time
+    const h = habits(seen), f = h.focus, says = opening(h);
+    if (says) {
+      Object.assign(g, { hi: `${d?.last ? '' : 'Hi, I’m Bea. '}${says}`, focus: f && { group: f.group, habit: f.habit, in: f.in.length, of: f.of }, eased: h.eased?.group ?? null });
+      if (!persist()) return;
+      renderCoach();
+    }
+    announce(`New game with Bea, your coach. You play ${color === 'w' ? 'white' : 'black'}. ${says ? `I’ll play like ${opponentById(plays).name}. ` : ''}${g.hi}`);
+    applyUpdateIfWaiting();
+  };
+  greet();
 }
 function startFromHome(mode = homeMode, start = null) {
   if (mode !== 'duo' && homeOpp === COACH.id) { newCoach(homeColor); return; }

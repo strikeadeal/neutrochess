@@ -74,6 +74,9 @@ export function habits(seen) {
   return { games: last.length, active, eased, focus: active.find((h) => h.group === mine[0]?.focus) ?? active[0] ?? null };
 }
 
+// The same in one line, for large text: focus and eased as a game keeps them.
+export const brief = ({ focus, eased }) => (eased ? `${GROUPS[eased].name}: not once in our last ${RECENT} games.` : `${GROUPS[focus.group].name}: ${focus.in} of your last ${focus.of} games.`);
+
 // A good move that is the answer to what you're working on: how it was good says so (explain.js).
 const ANSWER = { loose: ['safe'], threat: ['safe'], chance: ['take'], tactic: ['fork', 'double', 'skewer', 'pin', 'held', 'discovered', 'trapped', 'guard', 'grab', 'attacked'] };
 export const answers = (n, group) => !BAD.includes(n.kind) && !!n.why && !!ANSWER[group]?.includes(n.how);
