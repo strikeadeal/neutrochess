@@ -35,7 +35,7 @@ test('normal play\'s eight levels are exactly as calibrated (§33, §39, 21 Dece
     { depth: 2, top: 5, temp: 185, blunder: 0.13 },
     { depth: 3, top: 4, temp: 90, blunder: 0.06, recapture: true },
     { depth: 4, top: 3, temp: 80, margin: 150, blunder: 0 },
-    { nodes: 3500, top: 3, temp: 40, margin: 150, blunder: 0 },
+    { nodes: 3500, top: 3, temp: 37, margin: 150, blunder: 0 },
     { nodes: 600000, top: 1, temp: 0, blunder: 0, maxMs: 6000 },
   ]);
   assert.deepEqual(OPPONENTS.map((o) => o.level), [1, 2, 3, 4, 5, '5a', '5b', '5c', 6, 7, 8]);
