@@ -1,6 +1,6 @@
 // Post-game review (DECISIONS §18-19): every move gets a category and each side an accuracy. The scores come from
 // the engine worker; `moveInfo` looks at one position with the rules core. No DOM, no engine: unit-tested in Node.
-import { moveFrom, moveTo, movePromo, FLAG_EP } from './chess.js';
+import { moveFrom, moveTo, movePromo, FLAG_EP, VALUE } from './chess.js';
 
 export const MATE = 31000, MATE_BOUND = 30000; // as in engine.js (the main thread never loads the engine)
 // Drops in the mover's win chance (-1..1) that separate the categories: Lichess's cut-offs for inaccuracy, mistake
@@ -49,7 +49,6 @@ export function classify(g, k) {
 
 // What a move risks. sac: the moved piece can then be taken for a net gain of 2+ pawns (en prise, or attacked by
 // something cheaper). obvious: a capture or a check evasion.
-const VALUE = [0, 1, 3, 3, 5, 9, 0];
 export function moveInfo(pos, m) {
   const to = moveTo(m), me = pos.side, took = pos.board[to] ? VALUE[pos.board[to] & 7] : (m & FLAG_EP ? 1 : 0);
   const obvious = !!took || pos.inCheck(), v = VALUE[movePromo(m) || pos.board[moveFrom(m)] & 7];

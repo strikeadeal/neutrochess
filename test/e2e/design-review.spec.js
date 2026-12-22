@@ -1012,7 +1012,7 @@ test('18 December rank 2: the pending line clears when the check fails or the mo
   await waitState(page, 'player');
   await move(page, 'g1', 'f3');
   await expect(page.locator('#feedback')).toHaveText('2. Nf3 · Checking…');
-  await expect(page.locator('#feedback')).toHaveText('', { timeout: 60000 }); // the coach gave up (three tries, each up to 10 s): nothing waits
+  await expect(page.locator('#feedback')).toHaveText('', { timeout: 60000 }); // the analyst gave up (three tries, each up to 10 s): nothing waits
 });
 
 for (const [name, extra] of [['bar alone', { feedback: false, evalBar: true }], ['neither aid', { feedback: false }], ['both aids', { evalBar: true }]]) {

@@ -7,7 +7,7 @@
 // that sees what a move captures, not what it loses). Stockfish can't give that view: its shallowest search already
 // resolves captures, and its network is trained to see them coming.
 import { openingMove } from './repertoire.js';
-import { START_FEN, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, moveFrom, moveTo, movePromo, setPieceSquareTables, Position } from './chess.js';
+import { START_FEN, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, moveFrom, moveTo, movePromo, setPieceSquareTables, Position, VALUE, gain } from './chess.js';
 
 export const MATE = 31000, MATE_BOUND = 30000; // a mate in n plies scores MATE - n (review.js reads the same scale)
 
@@ -125,18 +125,6 @@ export function seedRandom(seed) {
 // centipawns: cap, where a lead stops counting, and mate, how far above that a mate in one stands (half as far for mate
 // in two, and so on).
 const EYE = { take: 3.5, free: 1, push: 2, trade: 1, cap: 5000, mate: 140 };
-const VAL = [0, 1, 3, 3, 5, 9, 0];
-
-// Material a move wins on the square it lands on, a promotion counted: what it takes, less what's then taken back.
-function gain(pos, m) {
-  const got = VAL[pos.board[moveTo(m)] & 7] + (movePromo(m) ? VAL[movePromo(m)] - 1 : 0);
-  pos.make(m);
-  let by = 0, cheap = 99;
-  for (const r of pos.legalMoves()) if (moveTo(r) === moveTo(m) && (!movePromo(r) || movePromo(r) === QUEEN)) { const c = VAL[pos.board[moveFrom(r)] & 7] || 20; if (c < cheap) { cheap = c; by = r; } }
-  const lost = by ? Math.max(0, gain(pos, by)) : 0;
-  pos.unmake();
-  return got - lost;
-}
 
 // A passed pawn move that wins the race alone: only pawns and a king left against it, and the king too far away.
 function unstoppable(pos, m) {
@@ -155,12 +143,12 @@ function unstoppable(pos, m) {
 
 // How many temperatures of head start a move gets. `back` is the square the opponent just captured on, or -1.
 function seen(pos, m, back, K, winning) {
-  const to = moveTo(m), v = VAL[pos.board[to] & 7];
+  const to = moveTo(m), v = VALUE[pos.board[to] & 7];
   if (v || movePromo(m)) {
     const g = gain(pos, m);
     if (movePromo(m) ? g >= 3 : to === back && g >= 0) return K.take;
     if (g >= 3) return K.free;
-    if (winning && v >= 3 && v === VAL[pos.board[moveFrom(m)] & 7]) return K.trade;
+    if (winning && v >= 3 && v === VALUE[pos.board[moveFrom(m)] & 7]) return K.trade;
   }
   return unstoppable(pos, m) ? K.push : 0;
 }
@@ -221,7 +209,7 @@ export class Engine {
     if (this.lines && s.startsWith('info ') && s.includes(' pv ')) { // a batch is one line per MultiPV slot, slot 1 first
       const t = s.split(' '), at = (k) => t[t.indexOf(k) + 1], sc = t.indexOf('score');
       if ((+at('multipv') || 1) === 1) this.lines.push([]);
-      this.lines.at(-1)?.push({ move: at('pv'), s: toScore(t[sc + 1], +t[sc + 2]), depth: +at('depth'), nodes: +at('nodes'), bound: /bound$/.test(t[sc + 3]) });
+      this.lines.at(-1)?.push({ move: at('pv'), pv: s.slice(s.indexOf(' pv ') + 4), s: toScore(t[sc + 1], +t[sc + 2]), depth: +at('depth'), nodes: +at('nodes'), bound: /bound$/.test(t[sc + 3]) });
     }
     if (this.wait && s.startsWith(this.wait.word)) { const w = this.wait; this.wait = null; w.resolve(s); }
   }
@@ -250,7 +238,7 @@ export class Engine {
 
   // The app's requests ({ game, fen, moves, opts }, as engine-worker.js took them before §33):
   //   opts.level (1-8 or a Story rung) [+ style]: { move, score }; opts.hint: { move, score };
-  //   opts.analyse: { move, score, second, book }; opts.judge: [moves] → { scores }: each move's score for the mover.
+  //   opts.analyse: { move, score, second, book, pv, alt: { score, pv } }, the best line and the next; opts.judge: [moves] → { scores }: each move's score for the mover.
   request(req) {
     const epoch = this.epoch;
     const run = this.chain.then(() => (epoch === this.epoch ? this.serve(req) : Promise.reject('cancelled')));
@@ -269,8 +257,11 @@ export class Engine {
     const roots = pos.legalMoves();
     if (!roots.length) return { move: null, score: 0 };
     if (opts.analyse) {
-      const l = (await this.go(fen, moves, { multipv: Math.min(2, roots.length), ...ANALYSE })).last;
-      return { move: l[0].move, score: l[0].s, second: l[1] ? l[1].s : null, book: await inBook(pos), depth: l[0].depth, nodes: l[0].nodes, ms: Date.now() - t0 };
+      const full = await this.go(fen, moves, { multipv: Math.min(2, roots.length), ...ANALYSE }), l = full.last;
+      // The lines, for the coach's reasons (DECISIONS.md#coach-reasons). A limit's stop cuts lines short, so each is the longer of the two batches'.
+      const pv = [...l, ...full].filter((x) => x.move === l[0].move).reduce((a, x) => (x.pv.length > a.length ? x.pv : a), '').trim().split(' ');
+      const alt = full.find((x) => x.move !== l[0].move);
+      return { move: l[0].move, score: l[0].s, second: l[1] ? l[1].s : null, pv, alt: alt ? { score: alt.s, pv: alt.pv.trim().split(' ') } : null, book: await inBook(pos), depth: l[0].depth, nodes: l[0].nodes, ms: Date.now() - t0 };
     }
     if (opts.hint) { const l = (await this.go(fen, moves, HINT)).last; return { move: l[0].move, score: l[0].s, depth: l[0].depth, nodes: l[0].nodes, ms: Date.now() - t0 }; }
     if (fen === START_FEN) {

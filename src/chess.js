@@ -463,3 +463,17 @@ export class Position {
 export const pieceAt = (pos, sq) => pos.board[sq];
 export const pieceColor = (p) => p >> 3;
 export const pieceType = (p) => p & 7;
+
+// What a piece is worth, by type, in pawns.
+export const VALUE = [0, 1, 3, 3, 5, 9, 0];
+
+// Material a move wins on the square it lands on, a promotion counted: what it takes, less what's then taken back.
+export function gain(pos, m) {
+  const got = VALUE[pos.board[moveTo(m)] & 7] + (movePromo(m) ? VALUE[movePromo(m)] - 1 : 0);
+  pos.make(m);
+  let by = 0, cheap = 99;
+  for (const r of pos.legalMoves()) if (moveTo(r) === moveTo(m) && (!movePromo(r) || movePromo(r) === QUEEN)) { const c = VALUE[pos.board[moveFrom(r)] & 7] || 20; if (c < cheap) { cheap = c; by = r; } }
+  const lost = by ? Math.max(0, gain(pos, by)) : 0;
+  pos.unmake();
+  return got - lost;
+}

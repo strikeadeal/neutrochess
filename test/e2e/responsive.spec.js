@@ -76,7 +76,7 @@ async function settled(page) {
 // nothing about iOS (CoreAudio). It is reported separately (tools/webkit-check.mjs, VERIFICATION.md).
 const SOUND_OFF = { 'neutrochess:v1:settings': JSON.stringify({ schema: 1, rev: 1, data: { sound: false } }) };
 
-// With move feedback the coach worker rates every position of the game alongside the opponent's search.
+// With move feedback the analyst worker rates every position of the game alongside the opponent's search.
 for (const feedback of [false, true]) test(`engine search never blocks taps (full strength, throttled CPU${feedback ? ', move feedback on' : ''})`, async ({ page, browserName }) => {
   await page.addInitScript(probe);
   // No sheet slide: each tap would otherwise wait for it to finish. WebKit can't throttle the CPU and the search is capped

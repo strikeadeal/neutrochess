@@ -116,7 +116,7 @@ for (let run = 0; run < 2 && step('review'); run++) {
   await p.close();
 }
 
-// 5. Memory with both searches running: Neutro thinking while the coach rates your move (move feedback on). Measured on
+// 5. Memory with both searches running: Neutro thinking while the analyst rates your move (move feedback on). Measured on
 // the page's own web content process (the one that appears when it opens).
 for (let run = 0; run < 2 && step('memory'); run++) {
   const before = procs();

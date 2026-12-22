@@ -251,14 +251,14 @@ function requestHint() {
 }
 
 // ---------------------------------------------------------------- move analysis: feedback and review (DECISIONS §18-20)
-// A second worker (`coach`, with its own engine memory) scores every position, one small search at a time, and each
+// A second worker (`analyst`, with its own engine memory) scores every position, one small search at a time, and each
 // move gets its category as the scores arrive. With move feedback on it keeps up with the game as it's played;
 // otherwise it starts when the game ends, and the review carries on from wherever feedback got to. It never touches
 // the opponent's worker, so the opponent's strength and timing are unchanged. Undo drops the positions it took back;
 // leaving the game pauses it.
 // Per position i: evals (score for the side to move), best (the engine's move, UCI), better ({ san, from, to } of
 // it), second (the next move's score), book; per move: info (moveInfo). With the game's moves, that's what classify() reads.
-const coach = new EngineClient();
+const analyst = new EngineClient();
 let analysis = null, ratePly = 0; // ratePly: your move played this session, whose rating VoiceOver hears
 let trying = null; // Try again (§28): { k, pos, best, played, bestSan, playedSan, sb, move, san, ok }, in memory only
 const analysisOf = () => (analysis && game && analysis.gid === game.id ? analysis : null);
@@ -270,7 +270,7 @@ function stopAnalysis() {
     analysis.early = analysis.busy = false;
     analysis.epoch++;
   }
-  coach.cancel();
+  analyst.cancel();
 }
 function trimAnalysis() { // after undo: the scores for positions that no longer exist
   const a = analysisOf(), n = game.moves.length;
@@ -336,7 +336,7 @@ function analyse() {
   const epoch = a.epoch, live = () => analysis === a && a.epoch === epoch;
   a.busy = true;
   // Its own memory: the game's searches were scored with the opponent's style.
-  coach.search({ game: a.gid + ':review', fen: game.fen, moves: game.moves.slice(0, target), opts: { analyse: true } }, 10000)
+  analyst.search({ game: a.gid + ':review', fen: game.fen, moves: game.moves.slice(0, target), opts: { analyse: true } }, 10000)
     .then((r) => {
       if (!live()) return;
       a.busy = false;
@@ -356,7 +356,7 @@ function analyse() {
     });
 }
 // The first confirmed retry should not wait for the last score. After play the opponent worker
-// is free until a retry is offered. Keep the coach's sequential scoring pass independent.
+// is free until a retry is offered. Keep the analyst's sequential scoring pass independent.
 const ERRORS = ['mistake', 'miss', 'blunder'];
 const ownMove = k => duo() || moverAt(k - 1) === playerSide();
 const candidate = (a, k) => a.best[k - 1] && ownMove(k) && ERRORS.includes(markAt(k)?.kind);
@@ -377,7 +377,7 @@ function verify(a) {
   };
   if (early) a.early = true;
   else a.busy = true;
-  const worker = early ? engine : coach;
+  const worker = early ? engine : analyst;
   worker.search({ game: a.gid + ':review', fen: game.fen, moves: game.moves.slice(0, k - 1), opts: { judge: [game.moves[k - 1], best] } }, 10000)
     .then((r) => done(r.scores), () => done(null));
 }
@@ -456,7 +456,7 @@ function renderFeedback() {
   const num = `<i class="fb-n">${n}${white ? '.' : '…'} </i>`;
   // REVIEW.md 18 December rank 2: from the move until its verdict, the line names the move being checked, so a reply
   // that comes first never leaves it empty. A newer move takes the line; an earlier verdict then marks only its move
-  // in the list. Nothing waits once the coach has given up.
+  // in the list. Nothing waits once the analyst has given up.
   const html = mk ? `<span class="k-${mk.kind}">${num}${sans[i]} ${kicon(mk.kind)}<b>${KIND[mk.kind][0]}</b></span>`
     + (mk.better ? `<span class="k-best">${mk.better.san} ${kicon('best')}<b>Best</b></span>` : '')
     : k && !(a && a.fails > 2) ? `<span class="fb-wait">${num}${sans[i]} · Checking…</span>` : '';
