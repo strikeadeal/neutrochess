@@ -35,13 +35,13 @@ test('the previous app plays on as before and leaves everything of the coach’s
   page.on('pageerror', (e) => errors.push(e.message));
   await seed(page, savedGame({ id: 'casual', opp: 'rosa', moves: ['d2d4', 'd7d5'] }), { ...hers, [`${K}settings`]: env({ sound: false, mode: 'coach', withCoach: true, coachPick: 1, opp: 'rosa' }) });
   await page.goto(OLD);
-  await expect(page.locator('#home')).toHaveClass(/open/);
-  await expect(page.locator('#home')).not.toContainText('Bea');
-  await page.click('#continue-game');
   await expect(page.locator('#opp-name')).toHaveText('Rosa'); // your last opponent, not Pip
   await waitState(page, 'player');
   await move(page, 'c2', 'c4');
   await waitState(page, 'player');
+  await page.click('.actions button >> nth=0');
+  await page.click('#opt-home');
+  await expect(page.locator('#home')).not.toContainText(/\bBea\b/);
   expect(await keep(page)).toEqual(hers);
   expect(errors).toEqual([]);
 });

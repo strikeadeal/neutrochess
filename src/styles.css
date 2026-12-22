@@ -1060,9 +1060,10 @@ button.rung:active { opacity: .8; }
 .btn-pair:has(> #coach-sheet-show[hidden]) { grid-template-columns: 1fr; }
 
 .coach-row { grid-column: 1 / -1; }
-.coach-card { width: 100%; min-height: 56px; display: flex; align-items: center; gap: var(--space); padding: 6px 12px; border-radius: var(--radius); background: var(--surface); box-shadow: var(--edge); text-align: left; }
-.coach-card .avatar { --av: 44px; }
-.coach-card small { display: block; font-size: var(--caption); color: var(--text-dim); }
+.coach-card { width: 100%; min-height: 48px; display: flex; align-items: center; gap: var(--space); padding: 4px 12px; border-radius: var(--radius); background: var(--surface); box-shadow: var(--edge); text-align: left; }
+.coach-card .avatar { --av: 36px; }
+.coach-card small { display: block; font-size: var(--caption); line-height: 1.2; color: var(--text-dim); }
+.coach-card b { line-height: 1.2; }
 .coach-card[aria-checked="true"] .avatar { box-shadow: 0 0 0 2px var(--rim), 0 0 0 4px var(--accent); }
 .coach-card[aria-checked="true"] b { color: var(--accent); }
 .over-coach { margin: 0 4px var(--space); }

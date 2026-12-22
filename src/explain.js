@@ -145,7 +145,7 @@ function pattern(pos, steps, won, at, owed = 0) {
   const queen = steps.slice(0, at + 1).findIndex((s) => s.side === A && s.promo);
   if (queen >= 0) return { ...base, how: 'promotes', square: steps[queen].to, at: queen };
   // It takes something that looks guarded, but whatever takes back lets something else go.
-  const cost = r1.cap && r2 && r2.to !== r1.to ? ransom(pos, r1) : null;
+  const cost = r1.cap && !(r1.m & FLAG_EP) && r2 && r2.to !== r1.to ? ransom(pos, r1) : null; // en passant, the piece isn't on the square to be taken back on
   if (cost) return { ...base, how: 'grab', target: [r1.cap, r1.to], then: cost };
   const ignored = r1.cap && r2 && r2.to !== r1.to && after(pos, r1.m, () => pos.legalMoves().some((m) => moveTo(m) === r1.to)); // why not take back? Not shown
   // Only a line. Worth telling if it's short and its first move does something: takes, checks, or attacks a piece.

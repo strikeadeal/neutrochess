@@ -752,7 +752,7 @@ function coachSays(k) { // position k has just been scored, so the move that rea
   const p = gamePosition(k - 1), fen = p.fen(), move = game.moves[k - 1], before = a.evals[k - 1], now = a.evals[k];
   const n = { ply: k, fen, uci: move, san: sans[k - 1], kind: mk.kind, before, now,
     ...explain(p, { move, kind: mk.kind, before, now, best: a.lines[k - 1]?.pv, reply: a.lines[k]?.pv, alt: a.lines[k - 1]?.alt }) };
-  const slip = game.slips.findLast((s) => s.fen === fen), live = !game.result && game.moves.length === k;
+  const slip = slipAt(fen), live = !game.result && game.moves.length === k;
   if (slip && !BAD.includes(n.kind) && n.now < slip.now) n.why = `Better than ${slip.san}.${n.why ? ` ${n.why}` : ''}`;
   game.said[k] = n;
   if (live && stops(n, !!slip)) { game.stop = k; cancelEngine(); }
@@ -765,7 +765,8 @@ const saySans = (t) => t.replace(/(?<![\w-])(?:O-O(?:-O)?|[KQRBN]?[a-h]?[1-8]?x?
 const wordsOf = (n) => (n.why ? [n.better && `${n.why} ${n.better}`, ...n.why.split(/(?<=\.) (?=[A-Z])/).map((_, i, all) => all.slice(0, all.length - i).join(' ')), n.hint] : []).filter(Boolean); // whole sentences only
 const yourPly = () => { let k = viewPly ?? game.moves.length; if (viewPly === null) while (k && !ownMove(k)) k--; return k; };
 const shownNote = () => game.said[yourPly()] || null;
-const retrying = () => { const s = game.slips.at(-1); return !game.result && viewPly === null && s && isPlayerTurn() && s.fen === pos.fen() ? s : null; };
+const slipAt = (fen, uci) => game.slips.findLast((s) => s.fen === fen && (!uci || s.uci === uci));
+const retrying = () => (!game.result && viewPly === null && game.slips.length && isPlayerTurn() && slipAt(pos.fen())) || null;
 // The last thing she told you to practise in this game, for a move that needs no words.
 function inMind(k) {
   for (let i = k; i > 0; i--) { const n = game.said[i]; if (n && BAD.includes(n.kind) && n.sort !== 'none') return HABITS[n.habit]; }
@@ -829,7 +830,7 @@ function keepSlip() { // the move about to be taken back, if it was a slip: what
   while (k && !ownMove(k)) k--;
   const n = game.said[k];
   if (!n || !BAD.includes(n.kind)) return null;
-  game.slips.push({ ...n, back: true });
+  if (!slipAt(n.fen, n.uci)) game.slips.push({ ...n, back: true });
   return n;
 }
 // Show me: the moves that show the reason, on the board, from the position they start in. The game is untouched.

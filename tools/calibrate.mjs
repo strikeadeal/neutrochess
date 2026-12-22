@@ -3,6 +3,7 @@
 // level 3 as it was before §33 (read from git at OLD_REV), cur:3 Stockfish's level 3 as it was before §39 (CUR_REV),
 // and a level can be a Story rung (new:captain, old:champion) or one of the three added later (new:5a, Femi; 5b, Margit; 5c, Joon).
 // new: and cur: levels play with their character's style, as the app does (DECISIONS.md#added; before it, pair and ladder had none).
+// coach:3 is the coach at Marco's setting: new:3 without the style (DECISIONS.md#coach).
 //   node tools/calibrate.mjs pair <a> <b> <games>          a against b, colours alternating, 12 openings
 //   node tools/calibrate.mjs ladder <games> [from] [to]    new:(i+1) against new:i (OLD=1: the old engine's)
 //   node tools/calibrate.mjs tactics <a> [trials]          how often a plays a mate in one / takes a free queen
@@ -61,9 +62,9 @@ const lv = (x) => (/^\d+$/.test(x) ? +x : x);
 // A player: async (startFen, moves, gameId) => uci.
 async function player(spec) {
   const [kind, level] = spec.split(':');
-  if (kind === 'new' || kind === 'cur') {
-    const e = kind === 'new' ? nodeEngine() : nodeEngine((await curEngine()).Engine);
-    const style = [...OPPONENTS, ...STORY_CAST].find((o) => String(o.level) === level)?.style;
+  if (kind === 'new' || kind === 'cur' || kind === 'coach') {
+    const e = kind !== 'cur' ? nodeEngine() : nodeEngine((await curEngine()).Engine);
+    const style = kind === 'coach' ? undefined : [...OPPONENTS, ...STORY_CAST].find((o) => String(o.level) === level)?.style;
     return async (fen, moves, game) => (await e.request({ game, fen, moves, opts: { level: lv(level), style } })).move;
   }
   const O = await oldEngine();

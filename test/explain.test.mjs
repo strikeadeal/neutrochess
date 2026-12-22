@@ -107,6 +107,9 @@ test('a guard that can’t afford to take back', () => {
   const pawn = say('rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', 'f3', { kind: 'mistake', before: 65, now: 65, best: 'exd5 c6 dxc6 Nxc6 Bc4', reply: 'e5 d4 dxe4 dxe5' });
   assert.equal(pawn.sort, 'fact');
   assert.ok(!/looks guarded/.test(pawn.why), pawn.why);
+  // Taken en passant, the pawn isn't on the square it would be taken back on, so that isn't said of it (found by the unseen games: soeJ8zOl, 16...c5).
+  const ep = say('r2qr1k1/1pp2ppb/p4n1p/3P2P1/2PQp3/2N1B2P/PPP2P2/2KR3R b - - 0 16', 'c5', { kind: 'mistake', best: 'hxg5 Bxg5', reply: 'dxc6 Qxd4 Rxd4 hxg5 cxb7 Rab8' });
+  assert.doesNotMatch(ep.why, /on c6|looks guarded/);
 });
 
 test('a short run of moves is told; a long one is only a fact', () => {
@@ -183,4 +186,18 @@ test('praise for what earns it, and silence for the rest', () => {
   assert.equal(why('4k3/8/8/3p4/4N3/8/3P4/4K3 w - - 0 1', 'Nc3', { ...good, kind: 'great', best: 'Nc3 Ke7', reply: 'Ke7', alt: { score: -300, line: 'd3' } }), 'You found the one that works. Every other move was a mistake or worse.');
   assert.equal(why('r1r5/1b1p1pk1/pqn1p1p1/1p1nP1N1/8/P2Q4/1P1B1PPP/1BR2RK1 w - - 7 22', 'Nxf7', { ...good, kind: 'brilliant', best: 'Nxf7 Nce7', reply: 'Nce7 Rxc8 Rxc8 Nd6' }), 'You offered your knight, and the engine agrees it works.');
   assert.equal(say('6k1/5ppp/8/8/8/3Q4/8/3R2K1 w - - 0 1', 'Qd8#', { ...good, best: 'Qd8#' }), null, 'mate needs no comment');
+});
+
+test('the measured sets: the committed results are what she says today, and every slip gets an answer', async () => {
+  const { comment } = await import('../tools/explain-set.mjs'), { readFileSync } = await import('node:fs');
+  const read = (f) => JSON.parse(readFileSync(new URL(`../review/coach/${f}.json`, import.meta.url), 'utf8'));
+  for (const set of ['tuning', 'held-out']) {
+    const rows = read(set), results = read(`${set}-results`);
+    assert.equal(rows.length, 150);
+    rows.forEach((r, i) => {
+      const s = comment(r), w = results[i];
+      assert.deepEqual([r.id, s?.sort ?? 'quiet', s?.why ?? '', s?.better ?? ''], [w.id, w.sort, w.why, w.better], r.id);
+      if (['inaccuracy', 'mistake', 'miss', 'blunder'].includes(r.kind)) assert.ok(s.why && HABITS[s.habit], r.id);
+    });
+  }
 });

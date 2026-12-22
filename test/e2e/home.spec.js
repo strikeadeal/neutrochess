@@ -408,7 +408,7 @@ test('keyboard and VoiceOver paths: tabs and choices by arrow keys, activation b
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('.opp-card', { hasText: 'Rosa' })).toBeFocused();
   await expect(page.locator('#plate-name')).toHaveText('Rosa');
-  await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft'); // wraps back to Neutro
+  for (const who of ['Pip', 'Bea']) { await page.keyboard.press('ArrowLeft'); await expect(page.locator('#plate-name')).toHaveText(who); } await page.keyboard.press('ArrowLeft'); // past the coach's row, and wraps back to Neutro
   await expect(page.locator('#plate-name')).toHaveText('Neutro');
   // A VoiceOver double-tap is a click on the focused element.
   await page.focus('#color-pick [data-color="b"]');
