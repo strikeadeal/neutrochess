@@ -124,7 +124,7 @@ export function seedRandom(seed) {
 // nothing; push: a pawn nobody can stop; trade: a piece for one worth the same, when winning. Then two scores in
 // centipawns: cap, where a lead stops counting, and mate, how far above that a mate in one stands (half as far for mate
 // in two, and so on).
-const EYE = { take: 3.5, free: 1, push: 3, trade: 1, cap: 5000, mate: 140 };
+const EYE = { take: 3.5, free: 1, push: 1, trade: 1, cap: 5000, mate: 140 };
 const VAL = [0, 1, 3, 3, 5, 9, 0];
 
 // Material a move wins on the square it lands on, a promotion counted: what it takes, less what's then taken back.
@@ -168,7 +168,8 @@ function seen(pos, m, back, K, winning) {
 // Pick by score and head start (x.lead).
 function softmaxPick(scored, temp, K) {
   // Clamp so that "mate" isn't infinitely attractive to weak levels (they can miss mates).
-  const v = scored.map(({ s, lead }) => (s > MATE_BOUND ? K.cap + K.mate / Math.ceil((MATE - s) / 2) : Math.max(-1500, Math.min(K.cap, s))) + lead * temp);
+  // A mate gets no head start, so a slower one can't pass a quicker one.
+  const v = scored.map(({ s, lead }) => (s > MATE_BOUND ? K.cap + K.mate / Math.ceil((MATE - s) / 2) : Math.max(-1500, Math.min(K.cap, s)) + lead * temp));
   const top = Math.max(...v), w = v.map((x) => Math.exp((x - top) / temp));
   let r = rng() * w.reduce((a, c) => a + c, 0);
   for (let i = 0; i < scored.length; i++) { r -= w[i]; if (r <= 0) return scored[i]; }
@@ -311,7 +312,10 @@ export class Engine {
     const l = await this.go(fen, moves, { multipv: Math.min(roots.length, variety ? Math.max(3, L.top) : L.top), depth: L.depth, nodes: L.nodes, maxMs: L.maxMs, searchmoves: roots.length < all.length ? roots.map((m) => pos.uci(m)) : undefined });
     const margin = L.margin ?? (temp >= 25 ? Infinity : temp * 4);
     const pool = l.filter((x) => x.s >= l[0].s - margin).map((x) => ({ ...x, m: pos.moveFromUci(x.move), lead: 0 }));
-    if (L.temp) for (const x of pool) x.lead = seen(pos, x.m, back, K, l[0].s >= 500);
+    const winning = l[0].s >= 500;
+    // Won, with a pawn nobody can stop: pushing it is always among the choices, even below the level's few lines.
+    if (L.temp && winning) for (const m of roots) if (unstoppable(pos, m) && !pool.some((x) => x.m === m)) pool.push({ move: pos.uci(m), m, s: pool.at(-1).s });
+    if (L.temp) for (const x of pool) x.lead = seen(pos, x.m, back, K, winning);
     const lean = style && style.aggression !== 1 ? (style.aggression - 1) * 40 : 0;
     if (lean) for (const x of pool) x.s += lean * pressure(pos, x.m);
     const pick = temp > 0 ? softmaxPick(pool, temp, K) : { move: l.best }; // no weakening: Stockfish's own choice
