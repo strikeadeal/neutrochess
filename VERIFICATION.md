@@ -2,7 +2,7 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
-## How far the opponents play like people, 21 December 2026 ([#NN](https://github.com/strikeadeal/neutrochess/pull/NN))
+## How far the opponents play like people, 21 December 2026 ([#107](https://github.com/strikeadeal/neutrochess/pull/107))
 
 A review only. Nothing in `src/` changed, so there is no before and after, no timing against main and no new test. No saved data changes.
 
