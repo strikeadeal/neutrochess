@@ -2,6 +2,20 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## How far the opponents play like people, 21 December 2026 ([#NN](https://github.com/strikeadeal/neutrochess/pull/NN))
+
+A review only. Nothing in `src/` changed, so there is no before and after, no timing against main and no new test. No saved data changes.
+
+**Browser checks.** 46 full games against all thirteen opponents through the built app at aea88a9, in Playwright Chromium at 393×852, without an engine. The [play log](review/2026-12-opponents/PLAYLOG.md) lists them. Four findings from bulk runs were checked again in the app, six replies each. [Priya not taking back](review/2026-12-opponents/priya-no-recapture.jpg), [Marco not pushing](review/2026-12-opponents/marco-wont-push.jpg), [Femi promoting to a knight](review/2026-12-opponents/femi-promotes-to-knight.jpg) and [Pip's range](review/2026-12-opponents/report-pip.jpg) are the captures. They are from Chromium, not WebKit, at default text only. Only the report simulates the safe areas.
+
+**Measurements.** [RESULTS.txt](review/2026-12-opponents/RESULTS.txt) has every figure and [METHOD.md](review/2026-12-opponents/METHOD.md) says how each was made, what was decided before the results and what was added later. Printing it again from the same data without Maia-2 gave the same text line for line.
+
+**Automated checks.** 172 unit tests passed. Local Chromium passed 337 of 338. `every handover` in `responsive.spec.js` found two long tasks of 104 and 51 ms. Run five times alone, it failed four on this branch and four on aea88a9. #106 recorded the same test missing its limit on both builds. No threshold or retry policy changed. `@playwright/test` wasn't installed here, so the run used the preinstalled Playwright of the same version, 1.63.0. WebKit isn't installed here. CI runs it on the PR.
+
+**On the installed iPhone 14 Pro.** Not tested. The five checks for this review, and the six still open from 18 December, are in [REVIEW.md](REVIEW.md#checks-for-the-installed-iphone-14-pro).
+
+**Not tested.** Pip against people of his own strength, any opponent's results against people, and whether people notice the flaws in the order given.
+
 ## Playing strength in the game report, 20 December 2026 ([#106](https://github.com/strikeadeal/neutrochess/pull/106))
 
 **Browser checks.** The four tests in `rating.spec.js` passed in Chromium and WebKit. They cover the offline report from history, the accessibility tree, two players, help, the unfinished check and a short mate. [Before on 96054c6](review/game-rating/before/) and [after](review/game-rating/after/) show the report and the counts at 393×852, safe areas 59 and 34, default and 28 px text. The ranges scroll with the report above Close and Start review. The result card stays unchanged.

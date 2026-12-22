@@ -1,176 +1,367 @@
-# NeutroChess against Chess.com on iPhone 14 Pro · 18 December 2026
+# What makes the opponents feel unlike people · 21 December 2026
 
-[Reviewed build 173328d](https://github.com/strikeadeal/neutrochess/tree/173328d) · [16 December review](https://github.com/strikeadeal/neutrochess/blob/f170f92/REVIEW.md) · [Play log, paired captures and measurements](review/2026-12-flagship/EVIDENCE.md)
+[Reviewed build aea88a9](https://github.com/strikeadeal/neutrochess/tree/aea88a9) · [18 December review](https://github.com/strikeadeal/neutrochess/blob/aea88a9/REVIEW.md) · [Method](review/2026-12-opponents/METHOD.md) · [Play log](review/2026-12-opponents/PLAYLOG.md) · [Results](review/2026-12-opponents/RESULTS.txt)
 
-## Verdict
+**The opponents make about the right number of mistakes up to Priya, but the wrong ones.** They pass up moves anyone would see, such as taking back a queen, then find something no person would think of. Priya takes back a piece 65% of the time. Players rated 800–999 do it 90% of the time in the same positions. Lowering the noise doesn't fix that: it mostly makes her stronger.
 
-NeutroChess already gives this player a full game, an annotated report and a way to try again offline. It beats the Chess.com guest route for access to that report. Spend the next release showing why a correction works, keeping live feedback useful when the engine falls behind and bringing missed positions back for practice.
+Based on 46 games by hand through the app, 4,634 through the shipped engine and 3,315 by people on Lichess. "People" below means Lichess rapid players in the band that holds the opponent's label, answering the same positions. Ranges in brackets are 95% intervals. The reviewer is an AI, not a player of any rating.
 
-## Method and sources
+## The ranked list
 
-Follow the decision a player makes next. Can the player start the intended game, tell what happened, fix it and find it tomorrow? Rank by likely frequency and cost of getting it wrong on one phone. Impact, effort and regression risk are estimates. Effort and risk break close calls. A label is low effort, work across screens is medium, and new scheduling or durable state is high. The first three cover the correction, the wait on every assisted move and the next session. Personal mistakes edge out theme statistics because the player has already lost something in those exact positions. No usage telemetry.
+Worst first: how badly it breaks the feeling, times how often it is met. **App** marks a flaw from the app around the opponent, not its moves.
 
-Tested current main after [#82](https://github.com/strikeadeal/neutrochess/pull/82). Keep the five fixes in #83–#87. #88 and #89 expanded the openings. #91 changed the shared analysis budget and three course answers. [The previous review with its fixes recorded](https://github.com/strikeadeal/neutrochess/blob/173328d/REVIEW.md#implementation-status) remains the implementation record.
+| Rank | Flaw | Who | Headline figure | Effort | Risk |
+|---:|---|---|---|---|---|
+| 1 | [Passes up the obvious move](#1-passes-up-the-obvious-move) | All but Neutro, worst Pip to Priya | Priya takes back 65% (61–68), people 90% (88–92) | Medium | Medium |
+| 2 | [Plays moves out of nowhere](#2-plays-moves-out-of-nowhere) | All but Neutro, worst Pip to Priya | Priya 3.1 a game, people 0.4 (of 3,534 moves) | High | Medium |
+| 3 | [Can't finish a won game](#3-cant-finish-a-won-game) | All but Neutro | Priya pushes a pawn nobody can stop 16% (12–21), people 41% (35–48) | Medium | Medium |
+| 4 | [Every reply takes the same half second](#4-every-reply-takes-the-same-half-second) · App | All | Spread within a game 0.17–0.22 of the average, people 0.84–1.26 | Low | Low |
+| 5 | [Never resigns](#5-never-resigns) · App | Tomasz up | 0 of 33 lost games for Aiko, people 56% (41–71) | Medium | Medium |
+| 6 | [Too few mistakes for the label](#6-too-few-mistakes-for-the-label) | Tomasz up | Tomasz 5.0% (4–6), people 11.5% (10–13) | Medium | High |
+| 7 | [Can't be told apart by their moves](#7-cant-be-told-apart-by-their-moves) | Most, Rosa and Dr. Ofori above all | About 300 games to tell Femi from Margit | High | Medium |
+| 8 | [Promotes to a knight, bishop or rook](#8-promotes-to-a-knight-bishop-or-rook) | All but Neutro | Priya 30% (21–42), people 1% (0–6) | Low | Low |
+| 9 | [Puts pieces in front of pawns](#9-puts-pieces-in-front-of-pawns) | Pip to Priya | Priya 0.28 in 40 moves (0.22–0.35), people 0.06 (0.04–0.10) | Low | Medium |
+| 10 | [Hardly ever castles](#10-hardly-ever-castles) | Pip, Rosa, Marco | Rosa 25% (22–28), people 52% (45–59) | Low | Low |
+| 11 | [The report can't show the opponent's rating](#11-the-report-cant-show-the-opponents-rating) · App | Pip to Priya, Emil | Lowest range starts at 950 | Low | Low |
 
-Playwright WebKit, mobile touch, 393 × 852 CSS px. NeutroChess used `?debugsafe=59,34`. [All 74 pairs](review/2026-12-flagship/EVIDENCE.md#capture-index) use scale 2, default and 28 px root text. The display target is the installed @3x phone. Linux fonts, simulated insets and root text cannot establish the installed result. Native apps, VoiceOver, speaker quality, battery and ProMotion not tested.
+**If only one thing is built,** build rank 1. Rank 8 is the quick win.
 
-Both reference sites ran signed out at the same viewport. Each column below gives the source unless a cell says otherwise. [Full sequences and exceptions](review/2026-12-flagship/EVIDENCE.md) include the Chess.com observations without copying its images. [Lichess Mobile](https://github.com/lichess-org/mobile/tree/515063ede257e54986de5c98a174d96d24bfb41a) is a separate **source code** check.
+## The flaws
 
-| Flow | NeutroChess | Chess.com · played in browser | Lichess · played in browser |
-|---|---|---|---|
-| Computer | [Femi, ~1200](review/2026-12-flagship/393-setup.jpg), won in 38 | [Intermediate → Sven, 1100](https://www.chess.com/play/computer/Sven-BOT), lost in 19 | [Level 4 of 8](review/2026-12-flagship/393-li-setup.jpg), lost in four |
-| Report → practice | [2.g4](review/2026-12-flagship/393-review.jpg) → [Try again](review/2026-12-flagship/393-retry.jpg). Repeated and corrected a two-player error | Three counts, then account prompt. Full review and Retry not tested | [Local analysis](review/2026-12-flagship/393-li-summary.jpg) → three White blunders → [2.f4 accepted](review/2026-12-flagship/393-li-better.jpg) → [next solution](review/2026-12-flagship/393-li-solution.jpg) |
-| Five mates in one | Wrong rook move on two, nudge on three | [Puzzles](https://www.chess.com/puzzles/rated) → Nd4 incorrect, Retry → Nc7#. Hint on three | [Bf7 rejected](review/2026-12-flagship/393-li-miss.jpg), Ng4# accepted. [Hint](review/2026-12-flagship/393-li-hint.jpg) on three |
-| Lesson and progression | Italian Learn and clean Drill. [Beat Pip](review/2026-12-flagship/393-win.jpg) → Rosa | [Sindarov challenge](https://www.chess.com/lessons/play-like-javokhir-sindarov/sindarov-vs-bluebaum) through …g5, opened Review Challenge. Sign-up to save progress | [Rook lesson](review/2026-12-flagship/393-li-rook.jpg) → [drill](review/2026-12-flagship/393-li-drill.jpg) → [2/6](review/2026-12-flagship/393-li-learnt.jpg) |
-| Two players and import | [Sam v Jo](review/2026-12-flagship/393-pair.jpg) to mate. [PGN](review/2026-12-flagship/393-import.jpg) → [3.Bc4](review/2026-12-flagship/393-imported.jpg) | [Analysis](https://www.chess.com/analysis) loaded the score. Last Move → dragged Bc4. Played both sides to mate as a variation | [Import PGN](review/2026-12-flagship/393-li-import.jpg) opened at the end. [Dragged Bc4](review/2026-12-flagship/393-li-drag.jpg). [Played both sides to mate](review/2026-12-flagship/393-li-both.jpg) |
-| Force-close | [Same position](review/2026-12-flagship/393-restart.jpg) with origin stopped | [Grook](https://www.chess.com/play/computer) offered Continue. It restored 1.e4 c5 | [Before](review/2026-12-flagship/393-li-stop.jpg) → [verification page](review/2026-12-flagship/393-li-restart.jpg). Resume not verified |
+### 1. Passes up the obvious move
 
-White played f3 and g4 in all three games to invite an early punishment. Local Stockfish chose White's later moves against Femi and all moves against Pip. A legal-move script exposed the king against Sven. These games test feedback, not Elo. No equivalent Story ladder or dedicated pass-and-play surfaced on the guest web routes. Analysis allowed both colours. The native equivalents for two players are documented at rank 9. No claim about signed-in limits.
+**Who and how often.** Everyone but Neutro. How often each one takes back a piece just captured, in positions from people's games:
 
-### What #91 cost
+| Opponent | Takes back | People | Takes a free piece | People | Ignores the obvious | People |
+|---|---:|---:|---:|---:|---:|---:|
+| Pip* | 24% (18–31) of 148 | 80% (73–85) | 21% | 60% | 52% of 205 | 12% |
+| Rosa | 41% (33–49) of 148 | 80% (73–85) | 37% | 60% | 42% of 205 | 12% |
+| Marco | 57% (53–61) of 563 | 91% (88–93) | 50% | 73% | 34% of 200 | 9% |
+| Priya | 65% (61–68) of 710 | 90% (88–92) | 56% | 72% | 34% of 310 | 8% |
+| Tomasz | 78% (75–80) of 878 | 91% (89–93) | 69% | 79% | 25% of 322 | 4% |
+| Femi | 78% (75–80) of 1,011 | 93% (92–95) | 68% | 81% | 27% of 355 | 6% |
+| Margit | 82% (80–85) of 1,011 | 93% (92–95) | 73% | 81% | 23% of 355 | 6% |
+| Joon | 82% (79–84) of 1,171 | 95% (93–96) | 74% | 83% | 24% of 495 | 5% |
+| Aiko | 83% (80–85) of 1,171 | 95% (93–96) | 74% | 83% | 23% of 495 | 5% |
+| Ines | 86% (84–88) of 1,297 | 94% (92–95) | 78% | 85% | 22% of 526 | 5% |
+| Dr. Ofori | 86% (84–88) of 1,359 | 93% (92–95) | 77% | 84% | 22% of 662 | 5% |
+| Emil | 88% (86–89) of 1,396 | 93% (92–94) | 75% | 81% | 21% of 644 | 6% |
 
-Linux WebKit, `taskset -c 0,1`, **a proxy, not A16 or ProMotion**. [Protocol](review/2026-12-flagship/EVIDENCE.md#timing-protocol) · [32 trials](review/2026-12-flagship/timings.jsonl) · [polish-perf output](review/2026-12-flagship/polish.txt). Medians in ms. The same saved position after e4 e5 bypassed the book. White played Nf3. Fixed pacing, sound and evaluation off. Alternated builds. No flagship speed comparison.
+\*Against 400–599, the lowest band there is. "Ignores the obvious" means another move where Maia-2, a model of human play, gives one move 90% or more. In her own full games Priya ignores it 46% of the time.
 
-| Interval | n per build | Before #91 · 4b10c20 | Main · 173328d |
+**It isn't harmless.** The referee puts the cost at 15 points of winning chance or more in 35% (22–51) of the 37 times Priya didn't take back. People in those same positions lost that much 8% of the time.
+
+**From the games.**
+
+- [Priya, game 17](review/2026-12-opponents/priya-no-recapture.jpg): White's rook has just taken her queen on g6, next to her king. She played 28…Kg8. `8/1b4pk/2nB2Rp/P7/8/8/PP1R1PPP/6K1 b`. Asked 200 times she took it 56 times.
+- Rosa, game 4: after 6.dxc6 she played 6…Qd3, and 7.cxd3 won the queen. She took the pawn back 33 times in 200. `r1bqkbnr/1pp2ppp/2P1p3/1p6/8/5N2/PPPP1PPP/RNBQ1RK1 b kq`
+- Marco, game 22: after 9…Bxe3 he played 10.Qe1, not 10.fxe3. That turned a level game into one five pawns worse. He took back 130 times in 200. `r1bq1rk1/ppp2p2/2np1n1p/4p1p1/4P3/1BPPbN2/PP3PPP/RN1Q1RK1 w`
+
+**Cause, confirmed.** `softmaxPick` in [src/engine.js](src/engine.js) picks among Stockfish's scores and nothing else. When a position is already good or bad, several quiet moves score close to the capture, so they are picked nearly as often. In game 17 the raw scores ran from −529 to −664 at a temperature of 120. The app never asks which move catches the eye.
+
+Tunnel vision isn't the cause. Priya's moves miss the capture about as often without it. Over 150 of the same games, where people took back 93%:
+
+| Priya with | Takes back | Mistakes, 100 games |
+|---|---:|---:|
+| Shipped settings | 65% (60–71) | 13.3% (12–15) |
+| No tunnel vision | 67% (61–72) | not measured |
+| Temperature 40 | 75% (69–80) | not measured |
+| Both | 74% (68–78) | 5.6% (5–6) |
+| A 300 cp head start for taking back (scratch copy) | **83% (79–87)** | 12.0% (11–13) |
+
+People in those 100 games made 15.9% (15–17). So turning the noise down more than halves her mistakes and still leaves her not taking back. A head start for the obvious move closes about two thirds of the gap and barely changes how often she slips. What it does to her results wasn't measured.
+
+**Impact:** highest. It turns up in most games against the weaker opponents, and it was the first thing noticed by hand. **Effort:** medium. **Risk:** medium, because each level needs its results checked. **Direction:** [brief 1](#1--take-the-obvious-move).
+
+### 2. Plays moves out of nowhere
+
+**Who and how often.** Moves that Maia-2 gives under 0.5% at that rating, over 80 people's games:
+
+| Opponent | Out of nowhere | People | Per side, per game |
 |---|---:|---:|---:|
-| Navigation to first successful square tap | 16 | 1,183.5 | 1,302.5 |
-| Pointer down to selection and legal targets in the DOM | 16 | 5 | 4.5 |
-| Move list entry to Femi reply, feedback off / on | 4 each | 580.5 / 582 | 578 / 578.5 |
-| Same, Neutro | 4 each | 3,415.5 / 4,504 | 3,153.5 / 5,785 |
-| Move to feedback, Femi / Neutro | 4 each | 784 / 1,010 | 1,831 / 2,781 |
+| Pip* | 37% of 3,009 | 7.3% | 7.0 against 1.4 |
+| Rosa | 21% of 3,009 | 7.3% | 3.9 against 1.4 |
+| Marco | 18% of 2,404 | 3.5% | 2.7 against 0.5 |
+| Priya | 14% of 3,534 | 1.9% | 3.1 against 0.4 |
+| Tomasz, Femi, Margit | 10–12% of about 3,000 | 2.0–2.2% | 1.9–2.2 against 0.4 |
+| Joon, Aiko | 8–9% of 4,411 | 1.5% | 2.3–2.5 against 0.4 |
+| Ines, Dr. Ofori, Emil | 7–8% of 4,349–5,589 | 1.2–1.4% | 2.1–2.6 against 0.3–0.5 |
 
-[The budget change](src/engine.js#L109-L113) doubled coach nodes from 50,000 to 100,000 and raised the cap from 400 to 1,500 ms. Opponent limits stayed put. With feedback, Neutro took longer in all four paired trials. The ranges overlap. Femi's [deliberate pause](src/app.js#L194-L206) still dominated his reply. His verdict arrived after his reply in every main trial. The 119 ms launch difference includes automation scheduling. Selection preceded the reply search and measures a DOM update, not light from the screen.
+Every interval is within two points, clear of the people's. From Ines up some of these are strong moves people miss, so the share there overstates the flaw. How much isn't measured.
 
-[polish-perf](tools/polish-perf.mjs) separately recorded 53 menu taps per build. Median / p95 went from 6 / 38 to 5 / 34 ms. Two-player move frame intervals went from 16 / 32 to 16 / 36 ms. Neither series establishes a change in finger response. Check the coach on the phone before risking the [gain in agreement with deeper analysis](DECISIONS.md#review-feedback-and-trying-again).
+**What a person would do.** Something with a visible reason: develop, attack, defend, take. The opponents' quiet moves often have none.
 
-## What NeutroChess does well
+**From the games.**
 
-- **A useful report without a login.** [Femi's report](review/2026-12-flagship/393-report.jpg) has the graph, both accuracies and move classes in [Chess.com app review · help page](https://support.chess.com/en/articles/10328363-how-do-i-use-game-review-on-the-app). It names the biggest error even in a win. [Sven · played in browser](https://www.chess.com/play/computer/Sven-BOT) stopped the guest at three counts. [Lichess · played in browser](review/2026-12-flagship/393-li-summary.jpg) also gave a full report, after explicitly starting local analysis.
-- **A lesson turns into recall.** Compare the same position before d4 in [Learn](review/2026-12-flagship/393-learn-centre.jpg) and [Drill](review/2026-12-flagship/393-drill-centre.jpg). The reason and arrow disappear. [A clean finish](review/2026-12-flagship/393-drill-end.jpg) advances [local progress](review/2026-12-flagship/393-progress.jpg) and starts [spaced review](README.md#how-to-play). The [Chess.com challenge · played in browser](https://www.chess.com/lessons/play-like-javokhir-sindarov/sindarov-vs-bluebaum) taught well but asked for sign-up to keep the result.
-- **It gets back to the board.** [Before the kill](review/2026-12-flagship/393-stop.jpg) → [relaunch](review/2026-12-flagship/393-restart.jpg) → [another reply offline](review/2026-12-flagship/393-offline.jpg). [Chess.com · played in browser](https://www.chess.com/play/computer) also recovered the game, via Continue with network access. Direct return with the server down matters more on this phone than synchronisation.
+- Marco, game 12, a knight up with a pawn running: 48…b5, 50…Kf6, 52…Kf7, 56…Kf8, 61…Ne8, 62…Kg8, 63…Kf8. Of his 104 scored moves, 27 were out of nowhere.
+- Priya, game 17: 11…f6 opens her own king, then 12.e5 Bb4 puts the bishop in front of the c-pawn. Winning chance went from 37% to 19%, then from 25% to 6%. `r1bqk2r/p1ppb1p1/2n2p1p/1N2P3/8/2P2N2/PP3PPP/R1BQR1K1 b kq`
+- Tomasz, game 27: 9.Ne5 where 9.Bxc4 simply takes the pawn. Maia gives Bxc4 96%. `r1bq1rk1/pp1nbppp/2p1pn2/8/2pP4/P1N1PN2/1PQ2PPP/R1B1KB1R w KQ`
 
-## Ranked improvements
+**Cause, confirmed for the choice, suspected for the share.** The same `softmaxPick`. At depth 1 to 3 many quiet moves score within the temperature of the best, and each gets a fair chance whether or not it has a point. No setting separates how much of this comes from the shallow search and how much from the temperature.
 
-Each estimate reads **impact / effort / risk**. Directions are proposals.
+**Impact:** high. Harder to put into words than rank 1, but met every game. **Effort:** high. **Risk:** medium. **Direction:** [brief 2](#2--give-quiet-moves-a-reason).
 
-### 1. Show why the better move works
+### 3. Can't finish a won game
 
-**High / medium / medium.** [Jo allowed mate in one](review/2026-12-flagship/393-error.jpg). After [repeating Nf6](review/2026-12-flagship/393-wrong.jpg), [g6 earned “that's it”](review/2026-12-flagship/393-correct.jpg). The pawn is on g6 while the strip still says Nf6??. The player must work out which position counts and why the queen can no longer reach f7.
+**Who and how often.** All but Neutro. Three signs:
 
-[Chess.com · help page](https://support.chess.com/en/articles/10328363-how-do-i-use-game-review-on-the-app) offers Show, Hide, Best and Retry. [Lichess · played in browser](review/2026-12-flagship/393-li-next.jpg) separates the played move, exercise number and solution.
+| Opponent | Pushes a pawn nobody can stop | People | Moves from five pawns up to mate, against itself |
+|---|---:|---:|---:|
+| Pip | 5% (2–13) of 77 | 42% (31–53) | 50.5, only 7 of 40 games got there |
+| Rosa | 12% (6–21) of 77 | 42% (31–53) | 47.5 |
+| Marco | 13% (9–18) of 198 | 53% (46–60) | 44.5 |
+| Priya | 16% (12–21) of 240 | 41% (35–48) | 45.5 |
+| Tomasz | 34% (27–42) of 144 | 60% (52–67) | 36.5 |
+| Femi | 25% (20–31) of 211 | 46% (40–53) | 35.5 |
+| Margit | 25% (19–31) of 211 | 46% (40–53) | 30.5 |
+| Joon | 36% (29–43) of 189 | 57% (49–63) | 27.5 |
+| Aiko | 42% (35–49) of 189 | 57% (49–63) | 27.5 |
+| Ines | 41% (34–49) of 166 | 54% (46–61) | 30.5 |
+| Dr. Ofori | 40% (31–50) of 92 | 67% (57–76) | 26.5 |
+| Emil | 38% (30–45) of 157 | 66% (59–73) | 32.5 |
 
-**Direction.** Label the practice position, show the verified punishment beside the defence and return explicitly to the played move.
+People below 1200 took a median of 10.5 to 15.5 moves when they went on to mate. That leaves out the games that ended in a resignation, so the gap looks wider than it is. Aiko's and Ines's intervals for the pawn just meet the people's.
 
-### 2. Keep late feedback attached to the right move
+**They pass up mate for a slower mate.** Against herself Aiko mated in one 60% (56–64) of 585 times. Every miss the referee judged (20 of 20) kept a forced mate. Among people rated 1000–1199, 10 of 16 misses did. On people's positions, which are less one-sided, the opponents mate in one as often as people from Rosa up, so the miss itself isn't the flaw. Playing around is.
 
-**High when enabled / medium / medium.** [Femi has already answered](review/2026-12-flagship/393-live.jpg) while the bar says Checking and the feedback space is empty. [A settled verdict](review/2026-12-flagship/393-verdict.jpg) is clear. On main the median verdict against Femi arrived over a second after the reply. A quick next move can displace it. Neutro also merits a contention check.
+**From the games.**
 
-[Sven · played in browser](https://www.chess.com/play/computer/Sven-BOT) acknowledged f3 before classifying it and offered a line. Keep NeutroChess's rule against revealing the opponent's reply.
+- [Marco, game 12](review/2026-12-opponents/marco-wont-push.jpg): 58…Nb2 and 59…Nc4, with a pawn two squares from queening and White's king too far away. He pushed it 17 times in 200 at move 58, never in the game, and lost it. `5k2/8/8/3p1p1p/2nP1P1P/p4K1P/8/8 b`
+- Aiko, against herself: with 51…g1=Q mate on the board she played 51…Bf3+ 64 times in 200. `6k1/6p1/2b2n1P/pp6/PP6/4b3/5rp1/3K4 b`
 
-**Direction.** Use the reserved strip for “Nf3 · Checking”, retain late verdicts on their moves and measure concurrent searches on the phone before changing budgets.
+**Cause, confirmed for the mates, suspected for the rest.** `softmaxPick` limits every score to ±1,500, so mate in one, mate in nine and a queen up all tie. With the limit lifted in a scratch copy, Aiko mated in one 72% (61–81) of 78 times. Marco's knight and king moves scored within 90 of pushing the pawn, too close for a temperature of 160 to tell apart.
 
-### 3. Bring a player's own mistakes back tomorrow
+**Impact:** high. It turns the end of a lost game into waiting. **Effort:** medium. **Risk:** medium: Pip and Rosa should still let a win slip. **Direction:** [brief 3](#3--finish-the-game).
 
-**High / medium / medium.** [The biggest swing](review/2026-12-flagship/393-report.jpg) leads straight to [a retry](review/2026-12-flagship/393-retry.jpg). Once another game takes its place the player must find the right game in [Recent games](DECISIONS.md#history). [Try again](src/app.js#L544-L583) keeps no practice record. The player who most needs another attempt has to remember where to look.
+### 4. Every reply takes the same half second
 
-[Lichess · played in browser](review/2026-12-flagship/393-li-better.jpg) makes corrections a numbered sequence with Next. [Chess.com · help page](https://support.chess.com/en/articles/8613856-why-should-i-pay-for-premium-on-chess-com) describes practice suggestions based on the game. Neither establishes a cross-game queue.
+**App.** All thirteen. Timed over the 46 games in the app:
 
-**Direction.** Offer a short, unrated set drawn from confirmed mistakes in local history. Start with a list computed on demand.
+| | Median once out of the opening | Spread within a game (sd over average) |
+|---|---:|---:|
+| Pip, Rosa, Marco | 0.64–0.68 s | 0.17–0.22 |
+| Priya, Tomasz | 0.57–0.60 s | 0.21 |
+| Femi, Margit, Joon, Aiko | 0.42–0.49 s | 0.19–0.21 |
+| Ines, Dr. Ofori, Emil | 0.29–0.41 s | 0.19–0.20 |
+| Neutro | 1.49 s | 0.36 |
+| People, every band | 6–8 s | 0.84–1.26 |
 
-### 4. Let a missed theme guide the next five puzzles
+People take 2–3 s to take back, 6–8 s on other moves, and over 20 s on one move in ten. They play against a clock, so compare the shape, not the length. The better the opponent, the faster it answers, which is backwards.
 
-**Medium / medium / low.** [A corrected miss cost 120](review/2026-12-flagship/393-solve-2.jpg). [A nudge earned half credit](review/2026-12-flagship/393-solve-3.jpg). After five finishes [Mate in 1 shows four solved and a streak of two](review/2026-12-flagship/393-streak.jpg). Those are global totals. Nothing there locates the miss after Next.
+**From the games.** Ines, game 5: 26.Qxd4, a queen offer that forces mate, in 0.3 s. Dr. Ofori: a tenth of the replies came within 0.09 s.
 
-[Chess.com Custom Puzzles · help page](https://support.chess.com/en/articles/8608686-how-do-puzzles-work-on-chess-com) shows per-theme success and a previous failures filter. [Lichess · played in browser](review/2026-12-flagship/393-li-solve-5.jpg) kept recent outcomes in sight.
+**Cause, confirmed.** `maybeEngineMove` in [src/app.js](src/app.js) waits `thinkMs × (0.7 to 1.3)`, whatever the position. `thinkMs` falls from 700 for Pip to 300 for Neutro.
 
-**Direction.** Show clean, helped and missed first tries for the chosen theme. Offer unrated retries by joining [saved IDs](src/puzzle.js#L164-L190) to local themes. Keep the daily run separate.
+**Impact:** high. It's there on every move, though a quick opponent is also pleasant. **Effort:** low. **Risk:** low if capped. **Direction:** pick the wait from the position, after the search and never by searching longer. Quick for a forced move, taking back and known openings. Longer, now and then, when the best moves score close or the player has just done something unexpected. Keep today's average. Cap it at about 2.5 s, so the phone never feels slow.
 
-### 5. Explain a useful alternative in Learn
+### 5. Never resigns
 
-**Medium / medium / low.** [1.d4 in the Italian](review/2026-12-flagship/393-other.jpg) gets “Not the line” and a mistake symbol. The wording is accurate. The symbol can imply bad chess. [After e4](review/2026-12-flagship/393-line.jpg) the lesson goes back to explaining plans.
+**App.** No opponent ever resigns. From five pawns down the opponents went on to lose without resigning in all 316 judged games against themselves (0 of 33 for Aiko, 0–10%). People in that spot resigned:
 
-[Bluebaum vs Sindarov · played in browser](https://www.chess.com/lessons/play-like-javokhir-sindarov/sindarov-vs-bluebaum) explained the extra pawn after Qxd2, acknowledged Bxd4 as an alternative and asked for the other capture.
+| Rating | Lost games where the loser resigned |
+|---|---:|
+| 400–599 | 35% (24–47) of 63 |
+| 800–999 | 41% (29–53) of 59 |
+| 1000–1199 | 41% (28–56) of 46 |
+| 1400–1599 | 56% (41–71) of 39 |
+| 1900–2099 | 76% (62–86) of 46 |
 
-**Direction.** Use a neutral “Different line” cue and author a few position-specific contrasts where courses already branch. Keep exact recall and silence before a Drill move.
+They held on for a median of 3.5 to 9 moves first. Up to Marco, playing on fits a beginner. From Tomasz up it starts to feel wrong, and for Dr. Ofori and Emil it's plainly out of character. Priya is on the line.
 
-### 6. Make the Home shortcut tell the whole truth
+**From the games.** Against themselves, 88% of Aiko's games ended in mate, 92% of Priya's and 95% of Tomasz's. Among people it was 27% at 1400–1599. By hand, all seven of the reviewer's wins had to be played out to mate, Rosa's in game 38 with a queen and knight against a bishop.
 
-**Medium / low / low.** [Setup](review/2026-12-flagship/393-setup.jpg) says evaluation and feedback are on. [New game vs Femi](review/2026-12-flagship/393-return.jpg) drops evaluation. The [two summaries](src/app.js#L2547-L2548) still differ. A player expecting unaided play discovers the bar on the board.
+**Cause, confirmed.** [src/app.js](src/app.js) only ever calls `resign` for a person at the board.
 
-[Chess.com bot options · played in browser](https://www.chess.com/play/computer) separated Evaluation Bar from Move Feedback. Its crown introduction also explained the cost of help.
+**Not a flaw: draw offers.** People agree a draw in 0–1% of games in every band.
 
-**Direction.** Generate both summaries from the same choices, name active aids and disabled takebacks, and retain replacement confirmation.
+**Impact:** medium. Met in every game won against these opponents. **Effort:** medium. **Risk:** medium: a resignation has to count as a win in Records and Story, and the player should still get to mate sometimes. **Direction:** from Tomasz up, resign on some games only, after several moves in a row far behind, never with a mate for the player in sight in the next move or two. The result `resign` already exists, so old saves can stay as they are. Test that against the previous release before relying on it.
 
-### 7. Give the next opponent a clearer introduction
+### 6. Too few mistakes for the label
 
-**Medium / medium / low.** [Story](review/2026-12-flagship/393-story.jpg) already states the rules. Five Continue taps separate Play Pip from the first colour commitment unless skipped. [The room](review/2026-12-flagship/393-pip.jpg) says less about the next game than [Pip's tip](review/2026-12-flagship/393-promoted.jpg) about [Rosa](review/2026-12-flagship/393-rosa.jpg).
+**Who and how often.** Moves that lose 15 points of winning chance or more, from the same positions:
 
-[Sven · played in browser](https://www.chess.com/play/computer/Sven-BOT) introduced his defensive style before play. [Lichess · played in browser](review/2026-12-flagship/393-li-setup.jpg) made level selection compact but impersonal.
+| Opponent (label) | Mistakes | People in the band |
+|---|---:|---:|
+| Pip (200) | 26.7% (25–28) of 2,613 | 16.1% (15–18), 400–599 |
+| Rosa (400) | 16.5% (15–18) of 2,613 | 16.1% (15–18) |
+| Marco (600) | 15.6% (14–18) of 1,252 | 15.1% (13–17) |
+| Priya (800) | 13.3% (12–15) of 3,114 | 15.9% (15–17) |
+| Tomasz (1100) | **5.0% (4–6)** of 1,836 | 11.5% (10–13) |
+| Femi (1200) | 4.4% (4–5) of 1,907 | 9.5% (8–11) |
+| Margit (1300) | 3.4% (3–4) of 1,907 | 9.5% (8–11) |
+| Joon (1400) | 4.4% (4–5) of 2,759 | 9.6% (9–11) |
+| Aiko (1500) | 3.8% (3–5) of 2,759 | 9.6% (9–11) |
+| Ines (1750) | 2.5% (2–3) of 2,722 | 7.6% (7–9) |
+| Dr. Ofori (2000) | 2.7% (2–3) of 3,328 | 6.9% (6–8) |
+| Emil (2250) | 1.4% (1–2) of 3,880 | 5.1% (4–6) |
 
-**Direction.** Put the rival and one playing tendency first. Combine the room and greeting, show rules at commitment and keep Skip. Preserve the eleven choices and thirteen rungs.
+Pip to Priya fit their labels. Then there is a cliff: Tomasz makes no more mistakes than people rated 1650–1849 (6.0% (5–7) against 7.6% (7–9) in their positions). A player who beats Priya meets someone who almost never slips. The [18 December review](https://github.com/strikeadeal/neutrochess/blob/aea88a9/REVIEW.md#what-to-protect) saw the same step in matches: Tomasz scored 95.3% against Priya.
 
-### 8. Expand thin puzzle groups before enlarging the whole set
+**From the games.** Tomasz lost none of his five games to the reviewer, whose play was careless. That is feel, not a measurement. In bulk, his searched moves are mistakes 3.7% of the time and his tunnel vision ones 28%, so his few slips are wild and the rest is clean.
 
-**Low today / medium / medium.** [Normal, Mate in 1](review/2026-12-flagship/393-streak.jpg) draws from 309 positions overall. At a fresh 1,200 just 24 lie in the initial window. Hanging pieces have ten. [Counts and selection](review/2026-12-flagship/EVIDENCE.md#five-puzzles-each) show where variety may run short. Five attempts did not establish exhaustion.
+**Cause, suspected.** Priya searches two moves deep and Tomasz three, with his temperature cut from 120 to 75 and tunnel vision from 13% to 6%, all at one step.
 
-[Chess.com · help page](https://support.chess.com/en/articles/8608686-how-do-puzzles-work-on-chess-com) lets the player combine theme and rating range. That intersection matters more than the headline total.
+**What's uncertain.** The referee is Stockfish and so are the opponents, which flatters them. Lichess ratings also run higher than FIDE at club level. Neither can be sized here, and no opponent has a rating from games against people. The step between Priya and Tomasz doesn't depend on either.
 
-**Direction.** Check unseen supply by band first. Fill sparse bands in a future static release, retaining existing IDs, daily choices and offline availability. Defer on-demand downloads.
+**Impact:** medium, high for a player stuck between Priya and Tomasz. **Effort:** medium. **Risk:** high: strength, Story's ladder and records all lean on it. **Direction:** don't retune for this alone. Do ranks 1 to 3 first, since each makes the opponents stronger, and pay for them with mistakes people make: missing a quiet threat or a long diagonal. Then judge the step again. Leave the labels until there are results against people.
 
-### 9. Keep clocks optional and last
+### 7. Can't be told apart by their moves
 
-**Low / high / high.** [Passing to Jo](review/2026-12-flagship/393-pass.jpg) already takes a turn of the phone. A running clock changes the cost of every handover, engine pause and suspension. None of the sampled practice needed a flag.
+**Who and how often.** Games needed to tell two opponents apart, estimated from 200 games each, using king-side moves, trades, castling, captures and pawn moves:
 
-[Chess.com · played in browser](https://www.chess.com/play/computer) offered No Timer and timed presets. [Play in Person · help page](https://support.chess.com/en/articles/8583716-how-do-i-play-in-person-against-a-friend-on-the-app) offers clocks and board flips. [Lichess Mobile · source code](https://github.com/lichess-org/mobile/blob/515063ede257e54986de5c98a174d96d24bfb41a/lib/src/view/over_the_board/configure_over_the_board_game.dart#L85-L108) distinguishes unlimited play from a clock.
+| Pair | Best clue | Games |
+|---|---|---:|
+| Femi and Tomasz | Moves near the king | about 155 |
+| Femi and Margit | Moves near the king | about 300 |
+| Femi with and without a style | Moves near the king | about 450 |
+| Aiko and Joon | Castling by move 15 | about 520 |
+| Rosa and Marco | Moves near the king | about 37 |
+| People 800–999 and 1650–1849 | Castling by move 15 | about 22 |
 
-**Direction.** Defer both clocks. If timed practice becomes a goal, start with an untimed default, one increment preset and explicit background rules before saving a timed game.
+- **Rosa** "trades whenever possible", but takes 17% (13–21) of 316 even trades. People take 21% (17–25), and Priya takes more than she does.
+- **Dr. Ofori**, "endgame specialist", isn't better there than his neighbours. His average loss in endgames is 1.0 point against 2.9 before, Ines 1.2 against 3.1, Emil 0.8 against 2.3.
+- **Marco, Femi and Aiko** have a lean towards the king, and still attack it less than people do in the same positions (Marco 17% of moves, people 21%).
 
-## Quick wins
+What does set them apart is the opening. Femi's King's Gambit felt like her blurb, and so did Joon's main lines.
 
-1. **Correct [What's next](README.md#whats-next-and-what-was-left-out) in the next documentation change.** It still says 7 December and ranks PGN/FEN import first. [How to play](README.md#how-to-play) already describes both. The [paste sheet](review/2026-12-flagship/393-import.jpg) accepted PGN and [play continued](review/2026-12-flagship/393-imported.jpg). FEN was offered, not separately played. Mark import done and link the current review without hard-coding another date. High confidence, low effort and risk.
-2. Ship rank 6 independently. Test all eight switch combinations, Random and Dr. Ofori. Keep Import reachable.
-3. Use “Daily puzzle” on [Home](review/2026-12-flagship/393-return.jpg) and in [Puzzles](review/2026-12-flagship/393-puzzles.jpg). Put the goal on both. At [28 px](review/2026-12-flagship/393-large-courses.jpg), lead the pinned action with “Italian Game” when the [course row](review/2026-12-flagship/393-courses.jpg) disappears below it. Retain the variation, side and due count.
+**From the games.** Tomasz, "patient and positional", opened game 1 with 4.Qh5 and mated on f7. Marco, who "attacks early", traded queens and parked a knight on a8 in game 12. Femi, "gives a pawn to get at your king", went Qe2 and back to d1 in game 32.
 
-### Open ranks from 16 December
+**Cause, confirmed.** The lean is at most 40 cp × (aggression − 1), which is 28 for Marco, against a temperature of 160. Rosa, Priya, Joon, Dr. Ofori, Ines and Emil have no style at all in [src/opponents.js](src/opponents.js).
 
-| Old rank | Decision and reason |
+**Impact:** medium. A player who meets one opponent at a time may not notice. **Effort:** high. **Risk:** medium. **Direction:** one habit each, strong enough to see within a few games. Rosa takes every even trade. Dr. Ofori heads for endgames when ahead. Marco throws pawns at a castled king. Prove it with `tell` under 25 games. Changing Rosa's blurb is the cheap alternative.
+
+### 8. Promotes to a knight, bishop or rook
+
+**Who and how often.** All but Neutro. Not found by hand, only in bulk: promotions to something other than a queen, in people's positions, where people do it 1–7% of the time.
+
+| Opponent | Share | Opponent | Share |
+|---|---:|---|---:|
+| Pip | 53% (32–73) of 19 | Margit | 16% (9–28) of 56 |
+| Rosa | 35% (19–55) of 23 | Joon | 20% (12–30) of 71 |
+| Marco | 33% (21–47) of 46 | Aiko | 10% (5–19) of 72 |
+| Priya | 30% (21–42) of 70 | Ines | 23% (15–34) of 77 |
+| Tomasz | 12% (6–24) of 50 | Dr. Ofori | 17% (9–28) of 59 |
+| Femi | 18% (10–29) of 61 | Emil | 16% (9–26) of 69 |
+
+The intervals for Aiko and Tomasz overlap the people's here, and Ines's just meets it. Against themselves all three clear it: 17% (13–21) for Aiko, 23% (19–28) for Ines and 26% for Tomasz.
+
+**From the games.** [Femi, checked in the app](review/2026-12-opponents/femi-promotes-to-knight.jpg): 39.exf8=N, with a queen on offer. Six tries in the app gave three knights, two rooks and one queen. In 200 tries: rook 76, queen 54, knight 44, bishop 26. `2k2r2/pp1nP2p/8/2p4p/6p1/6P1/PP4K1/8 w`
+
+**Cause, confirmed.** When the new piece will be taken back at once, all four promotions score the same and `softmaxPick` rolls a die.
+
+**Impact:** medium. Rare, but unmistakable. **Effort:** low. **Risk:** low. **Direction:** drop the other three unless one scores well above the queen, as it does when it mates or avoids stalemate. A rule of a few lines, with a unit test.
+
+### 9. Puts pieces in front of pawns
+
+**Who and how often.** Moves that put a piece where a pawn takes it, per 40 moves, in people's positions (Poisson intervals on the counts):
+
+| Opponent | Per 40 moves | People |
+|---|---:|---:|
+| Pip | 1.16 (0.92–1.44) | 0.27 (0.16–0.42) |
+| Rosa | 0.70 (0.52–0.92) | 0.27 (0.16–0.42) |
+| Marco | 0.38 (0.30–0.47) | 0.15 (0.10–0.21) |
+| Priya | 0.28 (0.22–0.35) | 0.06 (0.04–0.10) |
+
+From Tomasz up it's 0.05–0.07 against 0.02–0.04, too rare to matter. People lose pieces mostly by forgetting one that is already attacked.
+
+**From the games.** Rosa, game 4: 6…Qd3 in front of the c-pawn and 17…Be4 in front of the d-pawn. Between them 11…Ra3 went in front of a bishop. Pip, game 3: 5…Qg5 and, when it wasn't taken, 6…Qf4. Priya, game 17: 12…Bb4 in front of the c-pawn.
+
+**Cause, confirmed.** `play` judges tunnel vision moves by a look one move deep that doesn't see the piece taken back below Tomasz. Priya's tunnel vision moves are mistakes 43% (38–48) of the time, her searched ones 9%. Searched moves at Pip's and Rosa's depth of one add to it.
+
+**Impact:** medium. Charming from Pip, odd from Priya. **Effort:** low. **Risk:** medium, since it's most of what keeps them weak. **Direction:** keep the slips and change their kind. Let tunnel vision see a pawn that takes, and miss the piece left hanging elsewhere. Leave Pip as he is.
+
+### 10. Hardly ever castles
+
+**Who and how often.** Castled at any point, 400 games each: Pip 7% (5–9), Rosa 25% (22–28), Marco 36% (33–40). People: 52% (45–59) at 400–599 and 52% (49–56) at 600–799. Priya up match people, 57% against 59%. These games are against themselves, not from people's positions.
+
+**From the games.** Rosa walked her king about in the opening of game 36. Pip's went to f6 in game 3 and was mated.
+
+**Cause, suspected.** At depth 1 or 2, castling scores no better than a dozen other quiet moves.
+
+**Impact:** low. It suits Pip and can pass for style in Marco. **Effort:** low. **Risk:** low. **Direction:** include castling among the moves with a reason in [brief 2](#2--give-quiet-moves-a-reason). No separate work.
+
+### 11. The report can't show the opponent's rating
+
+**App.** After a game with Pip, "Rated 200" at the table, the report reads [950 to 1850](review/2026-12-opponents/report-pip.jpg). The lowest range starts at 950 and the highest ends at 2100, so Pip, Rosa, Marco and Priya (200–800) and Emil (2250) can never be inside one. By the referee's scores, over 80 sides each (60 for Emil), Pip would get 950–1850 71% of the time and Emil 1450–2100 70%. Those scores come from another engine, so the split is approximate. The floor and ceiling are exact.
+
+**From the games.** Games 23 and 38, Rosa (400): "950 to 1850" for her too.
+
+**Cause, confirmed.** The three ranges in [src/rating.js](src/rating.js) were fitted on people's games, and the report already warns that "Computer play may differ".
+
+**Impact:** low, and only after the game. It does tell the player that the badge and the report disagree. **Effort:** low. **Risk:** low. **Direction:** leave the opponent's range out of games against the computer and keep the player's.
+
+## Opponent by opponent
+
+| Opponent | Feels human | Gives it away first |
+|---|---|---|
+| **Pip** | Marches the a-pawn home and gives up a bishop for a check. | Doesn't take back a piece three times in four. |
+| **Rosa** | Grabs pawns, walks her king about and plays on to mate a queen down. | Puts the queen where a pawn takes it. Doesn't love trades. |
+| **Marco** | Makes mistakes at the rate of a 600. | Shuffles his king while a pawn waits to queen. |
+| **Priya** | Takes a loose bishop at once, and her strength fits her label. | Leaves a rook next to her king after it takes her queen. |
+| **Tomasz** | Finds a back-rank mate when it's there. | Slips no more than people 600 points above him, then plays Qh5. |
+| **Femi** | Plays the King's Gambit and means it. | Promotes to a knight. After the opening the gambler is gone. |
+| **Margit** | Wins a piece and keeps everything covered. | Drifts once she's ahead: a check on d1, then straight back. |
+| **Joon** | Knows his lines and punished 1.g4 in nine moves. | The same careful half second for every move, booked or not. |
+| **Aiko** | Forked a rook with two queen checks. | Plays a slower mate over mate in one, and never resigns. |
+| **Ines** | Trades queens when ahead and mates on the back rank. | Offers her queen for a forced mate in 0.3 s. |
+| **Dr. Ofori** | Punishes loose pieces calmly. | 3…Bd6 in front of his own d-pawn (37 times in 200), and no special endgame. |
+| **Emil** | Wins a piece with a knight check and never looks lost. | Answers in 0.29 s, with too few slips for any person. |
+| **Neutro** | Isn't meant to. A robot that plays like one. | Nothing. Two games by hand and four in bulk showed no flaw. It thinks longest and repeats moves against itself, which suits it. |
+
+Small samples by hand: two to five games each.
+
+## What already feels human
+
+Protect these when fixing the list.
+
+- **Openings.** From Marco up, 39 to 49 different first five plies in 400 games each (Emil 44 in 230). Rosa has 146, and Pip hardly repeats one. The handover to the engine is no worse than the moves after it.
+- **Mistakes that follow difficulty.** Priya slips 6% of the time when the choice doesn't matter and up to 41% when it does. People run from 8% to 42%.
+- **Priya's, Rosa's and Marco's strength** for their labels. Any fix to ranks 1–3 has to keep it.
+- **Beginners who play on.** Up to Marco, don't add resignation.
+- **What they say.** The lines at the end of a game still sound like each of them.
+- **Mate in one, missed by Pip.** He mates 11% (7–18) of the time, where people at 400–599 manage 29%. His blurb says so.
+- **The fix for [a queen for a minor piece](DECISIONS-HISTORY.md)** (§39). It wasn't seen from Tomasz up in the games by hand.
+
+## Leads
+
+Each lead from the brief, and where it ended.
+
+| Lead | Outcome |
 |---|---|
-| 6 · Computer shortcut | Keep as 6. Active evaluation still disappears. Compact switches keep Import in view. |
-| 7 · Recognisable tables | Keep the wording fix above. Drop the redraw. [One-column returns](review/2026-12-flagship/393-large-return.jpg) preserve distinct names and positions. No mistaken return reproduced. |
-| 8 · Corrected move | Promote to 1. The g6 board still disagrees with the game strip, and the played references show how to separate them. |
-| 9 · Story | Keep as 7. The extra taps occur on first visits and Skip works. Give a live rung one state when revising the card. |
-| 10 · Home transition | Drop from the build queue. [Earlier overlap](review/2026-12-16-review/normal.mp4) warrants a phone check. No lost tap observed on the sampled return. Menu timings alone cannot decide a motion change. |
-| 11 · Large Courses | Keep as quick win 3. The pinned action remains available. A clearer name costs less than a new header. |
+| 1 · Dither when winning | **Ranked 3.** The probe holds: Aiko mated in one 60% (56–64) of 585 times against herself, close to the probe's 22 of 38. In people's positions she mates as often as they do (83% against 76%), so the flaw is playing around, not blindness. `calibrate.mjs tactics` still shows 100%, because its positions have no slower mate to choose. |
+| 2 · Random mistakes | **Ranked 1, 2 and 9.** Which move is wrong isn't human. **Overruled:** unrelated to difficulty (see above), and no tilt. After a mistake the chance of another rises about as much as for people: Priya 22% from 12%, people 34% from 13%; Tomasz 12% from 5%, people 27% from 10%. |
+| 3 · Timing | **Ranked 4.** Confirmed, and stronger opponents do answer faster. |
+| 4 · Resigning and draws | **Resigning ranked 5.** The probe holds: 92% of Priya's games end in mate. **Draw offers overruled.** |
+| 5 · Skin-deep characters | **Ranked 7.** Confirmed. |
+| 6 · The join after the opening | **Overruled as its own flaw.** Average loss in the first four moves after it is no worse than later (Aiko 3.2 against 3.8, Dr. Ofori 2.8 against 3.1). Moves out of nowhere are as common (Priya 15.6%, then 15.9%). It stands out because the moves before it are so human. **Unusual openings** drew sensible replies in the few games tried by hand. Not tested in bulk. |
+| 7 · Swings and labels | **Label ranked 6 and 11. Steadiness overruled as its own flaw.** Nearly all swing less than people, but only Joon's and Aiko's intervals clear them, and most of it follows from fewer mistakes. Priya's swing is about two thirds of people's (2.6 against 4.1 points), not half, and the intervals overlap. |
 
-## Flagship features left out on purpose
+Also dropped: moving a piece back and forth, noted several times by hand. In the first 30 moves the opponents do it no more than people.
 
-[Scope and earlier decisions](README.md#whats-next-and-what-was-left-out). None reopened.
+## What not to build
 
-| Leave out | Reason for this phone |
-|---|---|
-| Online opponents, accounts, cloud coach and leaderboards | The game, review and return must work without a network or identity. |
-| Puzzle Rush, Storm and timed puzzle rewards | A time bonus competes with taking a second look. [Chess.com · help page](https://support.chess.com/en/articles/8608686-how-do-puzzles-work-on-chess-com) describes Rush separately from training. |
-| Premoves | Even with the longer Neutro wait, an untimed player gains no clock advantage. Queuing a move adds a way to commit on the wrong position. |
-| Engine controls, threads and the full network | Preserve single-threaded lite on Pages. [Engine decisions](DECISIONS.md#engine-and-opponent-strength) already separate playing strength from judging. |
-| Adaptive strength, a bot catalogue and a second engine | [Chess.com · help page](https://support.chess.com/en/articles/8614091-how-can-i-play-against-the-chess-com-bots) describes adaptive bots. [Lichess Mobile · source code](https://github.com/lichess-org/mobile/blob/515063ede257e54986de5c98a174d96d24bfb41a/lib/src/view/offline_computer/opponent_settings.dart#L14-L39) offers Maia. A stable rival makes a rematch easier to judge. |
-| Many themes, sound packs and new portrait sets | More assets to cache and more contrast combinations to check. Keep three boards and one recognisable cast. |
-| 3D and camera controls | Perspective spends square area and complicates targeting at 393 pt. |
-| Face-to-face tablet layout and landscape redesign | This player passes a portrait phone. The next player already gets the near side. |
-| Native haptics | Reliable installed Safari support not verified. Keep every cue visible. |
-
-## What to protect
-
-**Play.** Keep the [full-width board and targets](review/2026-12-flagship/393-selected.jpg), turn marker, quiet notation, promotion guard, Plan and [disabled reasons](review/2026-12-flagship/393-options.jpg). Preserve the [equal tables](review/2026-12-flagship/393-home.jpg), six labelled tabs, one-tap returns, replacement check and separate Story, puzzle and course saves. No seventh tab.
-
-**Opponents.** Keep Femi's [gambling line after defeat](review/2026-12-flagship/393-result.jpg) and Pip's [handover to Rosa](review/2026-12-flagship/393-promoted.jpg). The [calibration](DECISIONS.md#added) gives the four steps from Tomasz through Aiko 61.4–67.1% for the stronger bot across 768 games per step. Priya to Tomasz was much steeper at 95.3% in 192 games. Watch that step before adding another rival. Bot scores cannot establish human ratings or a wall for this player.
-
-**Touch and sound.** The [drag](review/2026-12-flagship/393-drag.jpg) kept a landing outline. Mouse drags landed on all three boards in WebKit. Finger occlusion and drag feel not tested. [Touch code](src/app.js#L2240-L2251) starts a drag at 6 px, lifts the piece 0.45 square and scales it to 1.25. [Motion settings](src/look.js#L1-L3) specify a 170 ms slide. [Lichess Mobile · source code](https://github.com/lichess-org/mobile/blob/515063ede257e54986de5c98a174d96d24bfb41a/lib/src/model/settings/board_preferences.dart#L261-L278) offers magnification and 150 ms or zero animation. Those are configured values. Keep reduced motion and interruptible turns.
-
-[Local sounds](src/sound.js#L1-L22) distinguish captures, a sharper check and two knocks for castling, 90 ms apart. Keep [mute](review/2026-12-flagship/393-settings.jpg) and visible equivalents. [Lichess Mobile · source code](https://github.com/lichess-org/mobile/blob/515063ede257e54986de5c98a174d96d24bfb41a/lib/src/view/settings/sound_settings_screen.dart#L41-L63) has volume and theme controls. No listening comparison made.
+- **Less noise.** Lower temperature or no tunnel vision makes Priya far stronger (mistakes 13.3% to 5.6%) and still not human.
+- **`Skill Level` or `UCI_Elo`.** Already rejected with reasons. Both also choose by score alone.
+- **Always mating, always taking back.** People miss both. Aim for their rate, not 100%.
+- **Longer searches to look thoughtful.** They change strength with the speed of the phone. Wait after the search.
+- **Maia or a second engine in the app.** Another download, more memory and a second style to keep in step. Use it to measure, not to play.
+- **Draw offers.** People hardly make them.
+- **Bad days on purpose.** Not shown to be missing, and hard to tell from a bug.
+- **New labels** without games against people.
 
 ## Checks for the installed iPhone 14 Pro
 
-- [ ] Update from Pages, wait for installation, play Femi, force-close and reopen in flight mode. Check turn, one reply only, artwork and a complete report. Repeat while the coach is busy. [The offline simulation had mixed results](review/2026-12-flagship/EVIDENCE.md#shared-board-import-and-return).
+None of this review ran on the phone.
+
+- [ ] Play Priya and trade queens. Count how often she takes back. Expect about two in three.
+- [ ] Play Dr. Ofori for ten moves. Say whether the instant replies feel like a machine, and whether taking back should be faster than the rest.
+- [ ] Get a queen up on Aiko. Note the move where a person would have resigned.
+- [ ] Finish a game with Pip and open the report. Check whether "Rated 200" and "950 to 1850" read as a contradiction.
+- [ ] Let someone who doesn't know the app play Rosa and Marco with the names covered. Ask which was which.
+
+**Still open from 18 December:**
+
+- [ ] Update from Pages, wait for installation, play Femi, force-close and reopen in flight mode. Check turn, one reply only, artwork and a complete report. Repeat while the coach is busy.
 - [ ] From e4 e5 play Nf3 against Femi and Neutro with feedback off and on. Record first highlight, reply and verdict separately, cold and after ten moves. Check heat, skipped frames and whether a fast next move hides a judgement.
 - [ ] Drag to an edge, cancel, castle and promote. Check finger clearance, cue timing, silent switch and mute. Tap during a two-player turn. Repeat with Reduce Motion.
 - [ ] Use the largest Dynamic Type and VoiceOver. Check the Home shortcut, course action, fixed feedback strip, Jo's corrected move and return to Nf6. Hear the side, move and verdict once. Keep controls clear of both insets.
@@ -179,34 +370,48 @@ Each estimate reads **impact / effort / risk**. Directions are proposals.
 
 ## Build briefs
 
-### 1 · Explain the correction
+All three change `play` in [src/engine.js](src/engine.js) and need no new saved fields, no longer search and no second thread. Build them one at a time, in this order. Judge each by the people's rate, and hold strength level with `node tools/calibrate.mjs pair new:<level> old:<level> 400`: the new version should score 45–55%. Record the setting and result in DECISIONS.md. Neutro stays as it is.
 
-Start with [Sam v Jo](review/2026-12-flagship/393-error.jpg). Keep the game strip as history. During a retry put “Practice · Black to move” above the board, then “Practice · 3…g6”. Offer “Show mate” and “Back to 3…Nf6”. Replay 4.Qxf7# only from the recorded Nf6 position. On the corrected board show that g6 blocks the queen's diagonal from h5 to f7. Verify the ray and legal moves. If the record cannot prove a threat, show only the verified move.
+### 1 · Take the obvious move
 
-Reuse [Try again](src/app.js#L544-L583). No new saved fields. Test a repeated error, equal alternative, no recorded punishment, interrupted playback, VoiceOver and reduced motion. Returning must restore the exact ply, focus and orientation. Compare PGN, accuracy, history and puzzle rating before and after.
+Give a move a head start before `softmaxPick`, the way the style lean already works: one for taking back on the square just captured on, a smaller one for taking a free piece. Skip tunnel vision when a piece has just been taken. Set the size per level, starting from the 300 cp tried here for Priya. Pay for it with more misses of quiet threats, so she doesn't get stronger. Do rank 8 in the same function, as its own change.
 
-### 2 · Show what the coach is checking
+Keep Pip clumsy: aim him at half to two thirds, not 80%.
 
-Reserve the existing line from the first tap. Associate pending and completed feedback with game ID, position and ply. On a fast second move keep the newer caption and update only the earlier notation. Give the fixed-size verdict a readable detail view through the existing move tap. Clear pending state on failure, Undo, replacement and review. Never announce a stale verdict or an opponent suggestion during play.
+**Proof.** `node tools/opponent-review.mjs same priya <800-999 games>`, then `features`: takes back from 65% to at least 85% (people 90%, 88–92). Free pieces from 56% to 68% or more (people 72%, 70–74). `judge` on 100 games: mistakes between 12% and 17%. Repeat for each level against its band. `ask priya 200 "8/1b4pk/2nB2Rp/P7/8/8/PP1R1PPP/6K1 b - - 0 28"`: Kxg6 at least 150 times. The unit test plays that position with a fixed seed and fails on main.
 
-First measure with [the same paired probe](review/2026-12-flagship/EVIDENCE.md#timing-protocol) and on the phone. If contention repeats, compare deferring coach work during the strongest reply against the present schedule. Check the cost to verdict time too. Keep the 100,000-node judgement, no board movement and no new game setting. Test rapid moves, bar alone, both aids, neither aid and Story.
+### 2 · Give quiet moves a reason
 
-### 3 · Practise a recent mistake
+Among the pool, favour moves a person can explain: develops a new piece, castles, attacks something, defends something attacked, moves a passed pawn. Mark down moves that undo the last one, walk the king with queens on, or go back to the first rank for nothing. Use a small table of points read from the board, with no extra search. Keep it well under the scores of real threats.
 
-Add “From your games” within Puzzles, with a count and the source game. Start with up to three recent confirmed solo or Story mistakes by the player, one per game. Use completed checks in the [last 50 games](src/app.js#L380-L387). Ignore partial, missing and unconfirmed checks. Leave two-player identity out until the player can choose a side.
+Do this after brief 1, which already removes some of these moves. Measure first how many are left.
 
-Build the set in memory. Reuse the retry judge, keep the original continuation hidden until requested and label the session “Practice · unrated”. Show position in set, Next and return to the game. Avoid a new mandatory save or copies of games. Test no eligible positions, history eviction, an alternative as good, interrupted practice and a live daily puzzle. Confirm identical first-try records, streaks, standings, saved games and PGNs after leaving.
+**Proof.** `maia.py` on the same 80 games: Priya's out of nowhere from 14.0% to under 7% (people 1.9%), Rosa's from 21% to under 12% (7.3%), Aiko's from 8.4% to under 5% (1.5%). Castled ever for Rosa and Marco above 40% (people 52%). Mistakes and `pair` results unchanged. Reply time in the app within 5 ms of main, on two-CPU WebKit and labelled a proxy.
+
+### 3 · Finish the game
+
+Once clearly winning, choose by progress. Rank mates by length instead of flattening them at 1,500, with a limit that grows by level so Pip and Rosa still wander. Favour pushing a pawn nobody can stop, queening it, and trading pieces when ahead. Don't touch positions that aren't won.
+
+**Proof.** `same`: Priya pushes the runner from 16% to 35% or more (people 41%, 35–48), Marco from 13% to 40% or more (53%, 46–60). `bots priya 400`, then `judge`: five pawns up to mate from a median 45.5 moves to under 25. Aiko's mate in one against herself from 60% to about 75% (people 76%, 69–82), not 100%. `pair` stays at 45–55%.
+
+## Carried forward from 18 December
+
+- **Quick win 3, partly open.** Home's row says "Daily puzzle", the Puzzles screen still "Puzzle of the day". At large text the pinned Courses action still needs checking for the opening's name.
+- **Clocks (rank 9), deferred** in [#103](https://github.com/strikeadeal/neutrochess/pull/103). Rank 4 here doesn't need them.
+- **Home transition.** The overlap seen on 16 December still wants a phone check, above.
+- Ranks 1–8 are fixed. See the [old status table](https://github.com/strikeadeal/neutrochess/blob/aea88a9/REVIEW.md#implementation-status).
+
+## What couldn't be checked
+
+- **Below 400.** Lichess starts there, so Pip is measured against stronger people. Rosa's band has 115 games, not 400.
+- **Human judgement below 1100.** Maia-2 treats everyone under 1100 alike.
+- **Strength against people.** Neither the games by hand nor the referee gives an Elo.
+- **The phone, Safari and touch.** Play and captures used Chromium on Linux at 393×852. WebKit wasn't available.
+- **Whether a player feels these in this order.** The ranking is a judgement from one reviewer and the figures above. No person was asked.
 
 ## Implementation status
 
-| Rank | Status | PR | Change and save impact |
+Nothing from this review is built yet. Add a row for each rank as it's fixed.
+
+| Rank | Status | PR | Note |
 |---|---|---|---|
-| 1 · Why the better move works | Fixed | [#93](https://github.com/strikeadeal/neutrochess/pull/93) | Try again labels the practice board, says what a right move stops when the rules show it, replays the recorded punishment from the played move and returns to it. No saved data changes. |
-| 2 · Late feedback on the right move | Fixed | [#95](https://github.com/strikeadeal/neutrochess/pull/95) | The feedback line names the move being checked ("2. Nf3 · Checking…") until its verdict, keeps following your latest move, and empties when the check fails or the move goes; coach budget and schedule unchanged. No saved data changes. |
-| 3 · Your own mistakes again | Fixed | [#96](https://github.com/strikeadeal/neutrochess/pull/96) | Puzzles offers From your games: up to three confirmed mistakes of yours from recent checked games, worked out from `history` when drawn, practised with Try again, unrated and unsaved. No saved data changes. |
-| 4 · A missed theme guides the next puzzles | Fixed | [#97](https://github.com/strikeadeal/neutrochess/pull/97) | Puzzles counts the chosen theme's first tries (clean, helped, missed) from the attempts record and offers its latest miss again, unrated; the board's chip says "Practice · unrated" for any puzzle that won't count. Rating, streak and daily run unchanged. No saved data changes. |
-| 5 · A useful alternative in Learn | Fixed | [#98](https://github.com/strikeadeal/neutrochess/pull/98) | Learn marks another move as "Different line" with the book icon, not the mistake icon; where it starts another line of the same course it names that line and gives that line's own note on the move. Drill unchanged. No saved data changes. |
-| 6 · The Home shortcut tells the whole truth | Fixed | [#99](https://github.com/strikeadeal/neutrochess/pull/99) | Home's New game row and Computer's button build their summary from one function, naming both aids and "Takebacks off"; all eight combinations, Random and Dr. Ofori tested. Replacement confirmation and Import unchanged. No saved data changes. Quick win 2. |
-| 7 · A clearer next opponent | Fixed | [#101](https://github.com/strikeadeal/neutrochess/pull/101) | One challenge card per opponent leads with the rung, room, name, tendency and words, with the club rules by the button: Play Pip takes two Continue taps, down from five. Skip, eleven opponents and thirteen rungs kept. No saved data changes: the `seen` keys are the release before's. |
-| 8 · Thin puzzle groups | Fixed | [#102](https://github.com/strikeadeal/neutrochess/pull/102), [#105](https://github.com/strikeadeal/neutrochess/pull/105) | After the supply check, 67 additions bring every theme to at least 20 within 150 points of Normal's target at ratings 600–800. All 3,000 original puzzles and 365 daily choices stay offline. No saved data changes. |
-| 9 · Clocks optional and last | Deferred | [#103](https://github.com/strikeadeal/neutrochess/pull/103) | Not built, as the review directs: a running clock changes the cost of every handover, engine pause and suspension, and no sampled practice needed one. A later start: untimed default, one increment preset, background rules before a timed game is saved. No saved data changes. |

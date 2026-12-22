@@ -1,0 +1,1021 @@
+## Against themselves, and people
+
+### 1400-1599: 400 games, 34 moves each
+takes back 95.0% (94–96) of 1327 | the queen's taker 93.1% (89–96) of 216 | takes a free piece 83.7% (82–85) of 2270
+mate in one 76.2% (69–82) of 143 | pushes the runner 56.6% (49–63) of 189 | takes an even trade 33.0% (31–35) of 3253 | underpromotes 2.7% (1–9) of 74
+moves back 4.8% (5–5) of 15192 | castled by 10 43.2% (40–47) of 755 by 15 66.4% (63–70) of 755 ever 77.0% (74–80) of 755
+pieces lost per 40 live moves 0.72: put 0.19 (to a pawn 0.02), took 0.05, left 0.37, uncovered 0.11; share put 25.8% (22–30) of 414
+pressure on the king 0.134 against 0.069 for a random move | ends resign 56%, time 12%, checkmate 27%, threefold 2%, agreed 1%, stalemate 1%, insufficient 1%
+
+### 1200-1399: 400 games, 31 moves each
+takes back 94.0% (93–95) of 1214 | the queen's taker 92.6% (88–96) of 190 | takes a free piece 82.1% (80–84) of 2265
+mate in one 64.3% (57–71) of 199 | pushes the runner 46.4% (40–53) of 211 | takes an even trade 34.8% (33–37) of 2791 | underpromotes 1.4% (0–8) of 70
+moves back 4.4% (4–5) of 13447 | castled by 10 41.1% (38–45) of 739 by 15 63.9% (60–67) of 739 ever 75.9% (73–79) of 739
+pieces lost per 40 live moves 1.02: put 0.22 (to a pawn 0.03), took 0.07, left 0.58, uncovered 0.14; share put 22.0% (19–26) of 509
+pressure on the king 0.139 against 0.064 for a random move | ends resign 51%, checkmate 32%, time 13%, agreed 1%, insufficient 1%, stalemate 1%, threefold 1%
+
+### 1000-1199: 400 games, 29 moves each
+takes back 91.9% (90–93) of 1068 | the queen's taker 91.9% (87–95) of 173 | takes a free piece 80.2% (79–82) of 2322
+mate in one 65.2% (59–71) of 224 | pushes the runner 59.7% (52–67) of 144 | takes an even trade 32.5% (31–34) of 2606 | underpromotes 1.6% (0–8) of 63
+moves back 4.2% (4–5) of 12297 | castled by 10 35.6% (32–39) of 706 by 15 56.9% (53–61) of 706 ever 69.1% (66–72) of 706
+pieces lost per 40 live moves 1.31: put 0.36 (to a pawn 0.03), took 0.08, left 0.67, uncovered 0.20; share put 27.2% (24–31) of 595
+pressure on the king 0.149 against 0.067 for a random move | ends resign 47%, checkmate 37%, time 14%, agreed 1%, stalemate 2%, threefold 1%
+
+### 1650-1849: 400 games, 37 moves each
+takes back 94.3% (93–95) of 1450 | the queen's taker 95.3% (92–97) of 212 | takes a free piece 85.8% (84–87) of 2221
+mate in one 71.3% (63–78) of 143 | pushes the runner 53.6% (46–61) of 166 | takes an even trade 30.4% (29–32) of 3864 | underpromotes 6.7% (3–15) of 75
+moves back 4.7% (4–5) of 16563 | castled by 10 47.9% (44–51) of 773 by 15 74.6% (71–78) of 773 ever 84.2% (81–87) of 773
+pieces lost per 40 live moves 0.57: put 0.12 (to a pawn 0.02), took 0.07, left 0.29, uncovered 0.10; share put 20.8% (17–25) of 361
+pressure on the king 0.131 against 0.070 for a random move | ends resign 56%, checkmate 26%, threefold 2%, time 14%, fifty 0%, agreed 1%, insufficient 1%, stalemate 1%
+
+### 800-999: 400 games, 28 moves each
+takes back 90.8% (89–93) of 868 | the queen's taker 89.8% (84–93) of 177 | takes a free piece 72.9% (71–75) of 2566
+mate in one 53.4% (48–59) of 281 | pushes the runner 41.3% (35–48) of 240 | takes an even trade 27.2% (25–29) of 2224 | underpromotes 1.2% (0–6) of 84
+moves back 4.9% (4–5) of 12363 | castled by 10 33.4% (30–37) of 679 by 15 48.7% (45–53) of 679 ever 58.9% (55–63) of 679
+pieces lost per 40 live moves 1.90: put 0.50 (to a pawn 0.05), took 0.12, left 1.00, uncovered 0.28; share put 26.2% (23–29) of 818
+pressure on the king 0.173 against 0.077 for a random move | ends checkmate 38%, time 15%, resign 41%, stalemate 4%, threefold 2%, insufficient 1%, agreed 1%
+
+### 1900-2099: 400 games, 37 moves each
+takes back 93.5% (92–95) of 1484 | the queen's taker 94.9% (91–97) of 198 | takes a free piece 84.1% (83–86) of 2242
+mate in one 81.1% (72–88) of 90 | pushes the runner 67.4% (57–76) of 92 | takes an even trade 28.6% (27–30) of 4294 | underpromotes 1.5% (0–8) of 68
+moves back 4.1% (4–4) of 16564 | castled by 10 51.2% (48–55) of 779 by 15 76.8% (74–80) of 779 ever 85.0% (82–87) of 779
+pieces lost per 40 live moves 0.60: put 0.12 (to a pawn 0.01), took 0.05, left 0.32, uncovered 0.10; share put 20.6% (17–25) of 384
+pressure on the king 0.117 against 0.065 for a random move | ends resign 64%, threefold 4%, checkmate 18%, time 12%, fifty 0%, insufficient 1%, stalemate 0%, agreed 0%
+
+### 2150-2349: 400 games, 39 moves each
+takes back 93.5% (92–95) of 1501 | the queen's taker 94.8% (91–97) of 233 | takes a free piece 81.3% (80–83) of 2375
+mate in one 77.5% (67–85) of 80 | pushes the runner 66.2% (59–73) of 157 | takes an even trade 26.4% (25–28) of 4537 | underpromotes 2.5% (1–9) of 81
+moves back 4.2% (4–4) of 18025 | castled by 10 61.0% (58–64) of 779 by 15 80.2% (77–83) of 779 ever 87.8% (85–90) of 779
+pieces lost per 40 live moves 0.60: put 0.14 (to a pawn 0.02), took 0.08, left 0.32, uncovered 0.07; share put 23.1% (19–27) of 420
+pressure on the king 0.115 against 0.066 for a random move | ends time 14%, resign 64%, checkmate 16%, agreed 1%, insufficient 2%, threefold 3%, stalemate 1%
+
+### 600-799: 400 games, 24 moves each
+takes back 90.7% (88–93) of 710 | the queen's taker 93.1% (88–96) of 159 | takes a free piece 73.6% (72–75) of 2330
+mate in one 45.4% (40–51) of 328 | pushes the runner 53.0% (46–60) of 198 | takes an even trade 25.1% (23–27) of 1858 | underpromotes 5.1% (2–12) of 79
+moves back 5.4% (5–6) of 10404 | castled by 10 32.2% (29–36) of 625 by 15 46.6% (43–50) of 625 ever 52.5% (49–56) of 625
+pieces lost per 40 live moves 2.09: put 0.70 (to a pawn 0.11), took 0.14, left 0.99, uncovered 0.26; share put 33.2% (30–37) of 767
+pressure on the king 0.161 against 0.073 for a random move | ends resign 41%, time 16%, checkmate 37%, stalemate 3%, insufficient 1%, threefold 1%, agreed 1%
+
+### 400-599: 115 games, 28 moves each
+takes back 82.4% (76–87) of 187 | the queen's taker 89.6% (78–95) of 48 | takes a free piece 61.4% (58–64) of 975
+mate in one 30.1% (23–38) of 146 | pushes the runner 41.6% (31–53) of 77 | takes an even trade 21.2% (18–25) of 438 | underpromotes 3.4% (1–17) of 29
+moves back 7.8% (7–9) of 3626 | castled by 10 34.8% (28–42) of 181 by 15 47.0% (40–54) of 181 ever 51.9% (45–59) of 181
+pieces lost per 40 live moves 2.89: put 1.03 (to a pawn 0.24), took 0.34, left 1.26, uncovered 0.27; share put 35.5% (30–41) of 327
+pressure on the king 0.174 against 0.081 for a random move | ends time 24%, threefold 2%, resign 30%, checkmate 38%, agreed 1%, stalemate 3%, insufficient 1%
+
+### pip: 400 games, 123 moves each
+takes back 31.1% (28–34) of 1055 | the queen's taker 33.8% (28–40) of 225 | takes a free piece 21.7% (21–22) of 20609
+mate in one 18.2% (16–21) of 703 | pushes the runner 11.3% (11–12) of 6047 | takes an even trade 7.7% (7–9) of 3727 | underpromotes 42.7% (40–46) of 1011
+moves back 8.0% (8–8) of 75898 | castled by 10 2.3% (1–4) of 786 by 15 3.8% (3–5) of 786 ever 6.7% (5–9) of 786
+pieces lost per 40 live moves 6.64: put 2.37 (to a pawn 0.71), took 0.22, left 3.80, uncovered 0.24; share put 35.8% (35–37) of 10489
+pressure on the king 0.140 against 0.118 for a random move | ends fifty 6%, checkmate 32%, threefold 5%, insufficient 41%, stalemate 8%, length 9%
+
+### rosa: 400 games, 86 moves each
+takes back 46.8% (44–50) of 1195 | the queen's taker 51.1% (45–58) of 225 | takes a free piece 34.4% (33–35) of 9842
+mate in one 31.5% (28–35) of 850 | pushes the runner 13.3% (12–14) of 4265 | takes an even trade 13.1% (12–14) of 3655 | underpromotes 35.6% (32–39) of 604
+moves back 8.4% (8–9) of 49778 | castled by 10 7.7% (6–10) of 792 by 15 15.4% (13–18) of 792 ever 24.9% (22–28) of 792
+pieces lost per 40 live moves 3.69: put 1.42 (to a pawn 0.41), took 0.24, left 1.85, uncovered 0.19; share put 38.6% (37–40) of 4030
+pressure on the king 0.174 against 0.114 for a random move | ends checkmate 67%, fifty 7%, insufficient 16%, length 3%, stalemate 6%, threefold 1%
+
+### marco: 400 games, 78 moves each
+takes back 58.6% (56–61) of 1260 | the queen's taker 59.5% (53–66) of 227 | takes a free piece 41.3% (40–42) of 7556
+mate in one 26.7% (24–29) of 1264 | pushes the runner 13.3% (12–14) of 3985 | takes an even trade 16.6% (15–18) of 3491 | underpromotes 32.4% (28–37) of 475
+moves back 8.9% (9–9) of 44043 | castled by 10 12.0% (10–14) of 793 by 15 23.0% (20–26) of 793 ever 36.2% (33–40) of 793
+pieces lost per 40 live moves 2.76: put 0.98 (to a pawn 0.28), took 0.22, left 1.40, uncovered 0.16; share put 35.6% (34–37) of 2695
+pressure on the king 0.161 against 0.108 for a random move | ends checkmate 85%, insufficient 8%, stalemate 3%, length 1%, fifty 3%, threefold 1%
+
+### priya: 400 games, 71 moves each
+takes back 67.7% (65–70) of 1401 | the queen's taker 60.8% (54–67) of 212 | takes a free piece 51.6% (50–53) of 5926
+mate in one 39.0% (36–42) of 943 | pushes the runner 16.7% (15–18) of 3250 | takes an even trade 18.9% (18–20) of 3469 | underpromotes 27.3% (23–32) of 461
+moves back 9.0% (9–9) of 37838 | castled by 10 28.3% (25–32) of 798 by 15 41.1% (38–45) of 798 ever 56.9% (53–60) of 798
+pieces lost per 40 live moves 2.13: put 0.76 (to a pawn 0.23), took 0.22, left 1.00, uncovered 0.14; share put 35.9% (34–38) of 1929
+pressure on the king 0.148 against 0.096 for a random move | ends checkmate 92%, insufficient 4%, stalemate 2%, fifty 1%, threefold 1%, length 0%
+
+### tomasz: 400 games, 66 moves each
+takes back 75.1% (73–77) of 1522 | the queen's taker 78.8% (74–83) of 278 | takes a free piece 55.2% (54–57) of 4733
+mate in one 45.8% (42–49) of 828 | pushes the runner 19.0% (17–21) of 1467 | takes an even trade 18.5% (17–20) of 5014 | underpromotes 26.2% (22–31) of 301
+moves back 7.9% (8–8) of 35048 | castled by 10 37.4% (34–41) of 800 by 15 53.4% (50–57) of 800 ever 69.1% (66–72) of 800
+pieces lost per 40 live moves 1.45: put 0.24 (to a pawn 0.04), took 0.12, left 0.93, uncovered 0.16; share put 16.6% (15–19) of 1379
+pressure on the king 0.139 against 0.094 for a random move | ends checkmate 95%, insufficient 1%, stalemate 1%, fifty 2%, threefold 2%
+
+### femi: 400 games, 68 moves each
+takes back 77.2% (75–79) of 1613 | the queen's taker 81.6% (77–86) of 277 | takes a free piece 56.0% (55–57) of 4567
+mate in one 49.2% (46–53) of 765 | pushes the runner 15.8% (14–18) of 1662 | takes an even trade 19.9% (19–21) of 5404 | underpromotes 28.4% (23–34) of 275
+moves back 7.9% (8–8) of 37035 | castled by 10 40.4% (37–44) of 800 by 15 59.5% (56–63) of 800 ever 73.0% (70–76) of 800
+pieces lost per 40 live moves 1.18: put 0.27 (to a pawn 0.05), took 0.08, left 0.72, uncovered 0.10; share put 23.2% (21–26) of 1200
+pressure on the king 0.157 against 0.099 for a random move | ends checkmate 94%, insufficient 2%, threefold 1%, fifty 3%, stalemate 0%, length 0%
+
+### margit: 400 games, 72 moves each
+takes back 78.1% (76–80) of 1737 | the queen's taker 82.6% (78–86) of 299 | takes a free piece 58.1% (57–60) of 4521
+mate in one 57.8% (54–62) of 630 | pushes the runner 21.2% (19–23) of 1483 | takes an even trade 21.2% (20–22) of 5577 | underpromotes 20.6% (17–25) of 321
+moves back 8.1% (8–8) of 39327 | castled by 10 40.0% (37–43) of 800 by 15 61.8% (58–65) of 800 ever 76.0% (73–79) of 800
+pieces lost per 40 live moves 1.09: put 0.25 (to a pawn 0.04), took 0.09, left 0.66, uncovered 0.09; share put 22.7% (20–25) of 1187
+pressure on the king 0.142 against 0.099 for a random move | ends fifty 3%, checkmate 91%, insufficient 3%, length 1%, threefold 2%, stalemate 1%
+
+### joon: 400 games, 73 moves each
+takes back 82.0% (80–84) of 1769 | the queen's taker 85.4% (81–89) of 302 | takes a free piece 60.3% (59–62) of 4415
+mate in one 64.6% (61–68) of 556 | pushes the runner 18.0% (16–20) of 1848 | takes an even trade 20.7% (20–22) of 5909 | underpromotes 19.9% (16–25) of 327
+moves back 8.8% (9–9) of 40036 | castled by 10 42.6% (39–46) of 800 by 15 62.4% (59–66) of 800 ever 76.3% (73–79) of 800
+pieces lost per 40 live moves 1.03: put 0.27 (to a pawn 0.04), took 0.11, left 0.57, uncovered 0.09; share put 25.7% (23–28) of 1154
+pressure on the king 0.159 against 0.103 for a random move | ends checkmate 90%, fifty 4%, threefold 4%, insufficient 3%
+
+### aiko: 400 games, 75 moves each
+takes back 84.2% (82–86) of 1811 | the queen's taker 87.5% (83–91) of 311 | takes a free piece 64.1% (63–66) of 4186
+mate in one 60.3% (56–64) of 585 | pushes the runner 18.6% (17–20) of 2075 | takes an even trade 21.8% (21–23) of 5969 | underpromotes 16.9% (13–21) of 326
+moves back 8.4% (8–9) of 40897 | castled by 10 46.9% (43–50) of 798 by 15 67.9% (65–71) of 798 ever 81.6% (79–84) of 798
+pieces lost per 40 live moves 0.89: put 0.23 (to a pawn 0.04), took 0.10, left 0.48, uncovered 0.08; share put 26.2% (24–29) of 1031
+pressure on the king 0.165 against 0.104 for a random move | ends fifty 4%, checkmate 88%, threefold 4%, insufficient 4%, length 0%
+
+### ines: 400 games, 68 moves each
+takes back 83.0% (81–85) of 1718 | the queen's taker 83.9% (79–88) of 286 | takes a free piece 63.9% (62–65) of 4055
+mate in one 52.8% (49–57) of 687 | pushes the runner 24.9% (23–27) of 1480 | takes an even trade 21.5% (20–23) of 5472 | underpromotes 23.3% (19–28) of 305
+moves back 7.6% (7–8) of 36105 | castled by 10 43.4% (40–47) of 800 by 15 62.5% (59–66) of 800 ever 77.8% (75–80) of 800
+pieces lost per 40 live moves 1.00: put 0.27 (to a pawn 0.06), took 0.09, left 0.56, uncovered 0.09; share put 26.5% (24–29) of 1034
+pressure on the king 0.153 against 0.100 for a random move | ends checkmate 91%, insufficient 3%, threefold 3%, fifty 3%, stalemate 0%
+
+### ofori: 400 games, 73 moves each
+takes back 85.5% (84–87) of 1822 | the queen's taker 87.9% (84–91) of 315 | takes a free piece 64.7% (63–66) of 4217
+mate in one 51.3% (48–55) of 674 | pushes the runner 23.1% (21–25) of 1600 | takes an even trade 22.3% (21–23) of 5909 | underpromotes 15.5% (12–20) of 317
+moves back 8.4% (8–9) of 39400 | castled by 10 53.6% (50–57) of 800 by 15 72.4% (69–75) of 800 ever 84.3% (82–87) of 800
+pieces lost per 40 live moves 0.90: put 0.24 (to a pawn 0.04), took 0.07, left 0.52, uncovered 0.07; share put 26.3% (24–29) of 1033
+pressure on the king 0.156 against 0.105 for a random move | ends checkmate 87%, insufficient 5%, fifty 5%, threefold 3%, length 0%
+
+### emil: 230 games, 78 moves each
+takes back 87.9% (86–90) of 1102 | the queen's taker 91.6% (87–95) of 203 | takes a free piece 69.2% (67–71) of 2283
+mate in one 48.5% (44–54) of 379 | pushes the runner 31.1% (28–35) of 646 | takes an even trade 22.7% (21–24) of 3734 | underpromotes 17.4% (13–23) of 190
+moves back 8.9% (9–9) of 24920 | castled by 10 48.5% (44–53) of 460 by 15 72.4% (68–76) of 460 ever 84.1% (81–87) of 460
+pieces lost per 40 live moves 0.76: put 0.24 (to a pawn 0.03), took 0.07, left 0.38, uncovered 0.07; share put 31.3% (28–35) of 571
+pressure on the king 0.160 against 0.109 for a random move | ends checkmate 80%, threefold 7%, fifty 7%, insufficient 7%
+
+### neutro: 4 games, 56 moves each
+takes back 94.4% (74–99) of 18 | the queen's taker 100.0% (44–100) of 3 | takes a free piece 83.3% (64–93) of 24
+mate in one – | pushes the runner – | takes an even trade 26.4% (16–40) of 53 | underpromotes 33.3% (6–79) of 3
+moves back 18.5% (14–23) of 287 | castled by 10 75.0% (41–93) of 8 by 15 87.5% (53–98) of 8 ever 87.5% (53–98) of 8
+pieces lost per 40 live moves 0.28: put 0.09 (to a pawn 0.09), took 0.09, left 0.00, uncovered 0.09; share put 33.3% (6–79) of 3
+pressure on the king 0.152 against 0.087 for a random move | ends threefold 100%
+
+## The first 30 moves only
+### pip: 400 games, 123 moves each
+moves back 3.0% (3–3) of 13413 | castled by 10 2.3% (1–4) of 786 by 15 3.8% (3–5) of 786 ever 6.7% (5–9) of 786
+### rosa: 400 games, 86 moves each
+moves back 3.2% (3–4) of 12656 | castled by 10 7.7% (6–10) of 792 by 15 15.4% (13–18) of 792 ever 24.9% (22–28) of 792
+### marco: 400 games, 78 moves each
+moves back 3.0% (3–3) of 12452 | castled by 10 12.0% (10–14) of 793 by 15 23.0% (20–26) of 793 ever 36.2% (33–40) of 793
+### priya: 400 games, 71 moves each
+moves back 3.0% (3–3) of 12396 | castled by 10 28.3% (25–32) of 798 by 15 41.1% (38–45) of 798 ever 56.9% (53–60) of 798
+### tomasz: 400 games, 66 moves each
+moves back 2.6% (2–3) of 13060 | castled by 10 37.4% (34–41) of 800 by 15 53.4% (50–57) of 800 ever 69.1% (66–72) of 800
+### femi: 400 games, 68 moves each
+moves back 2.4% (2–3) of 13133 | castled by 10 40.4% (37–44) of 800 by 15 59.5% (56–63) of 800 ever 73.0% (70–76) of 800
+### margit: 400 games, 72 moves each
+moves back 2.3% (2–3) of 12989 | castled by 10 40.0% (37–43) of 800 by 15 61.8% (58–65) of 800 ever 76.0% (73–79) of 800
+### joon: 400 games, 73 moves each
+moves back 2.4% (2–3) of 13020 | castled by 10 42.6% (39–46) of 800 by 15 62.4% (59–66) of 800 ever 76.3% (73–79) of 800
+### aiko: 400 games, 75 moves each
+moves back 2.2% (2–2) of 13126 | castled by 10 46.9% (43–50) of 798 by 15 67.9% (65–71) of 798 ever 81.6% (79–84) of 798
+### ines: 400 games, 68 moves each
+moves back 2.2% (2–2) of 12725 | castled by 10 43.4% (40–47) of 800 by 15 62.5% (59–66) of 800 ever 77.8% (75–80) of 800
+### ofori: 400 games, 73 moves each
+moves back 2.7% (2–3) of 12961 | castled by 10 53.6% (50–57) of 800 by 15 72.4% (69–75) of 800 ever 84.3% (82–87) of 800
+### emil: 230 games, 78 moves each
+moves back 2.5% (2–3) of 7444 | castled by 10 48.5% (44–53) of 460 by 15 72.4% (68–76) of 460 ever 84.1% (81–87) of 460
+### 1400-1599: 400 games, 34 moves each
+moves back 2.7% (2–3) of 10569 | castled by 10 43.2% (40–47) of 755 by 15 66.4% (63–70) of 755 ever 77.0% (74–80) of 755
+### 1200-1399: 400 games, 31 moves each
+moves back 2.6% (2–3) of 9960 | castled by 10 41.1% (38–45) of 739 by 15 63.9% (60–67) of 739 ever 75.9% (73–79) of 739
+### 1000-1199: 400 games, 29 moves each
+moves back 2.6% (2–3) of 9449 | castled by 10 35.6% (32–39) of 706 by 15 56.9% (53–61) of 706 ever 69.1% (66–72) of 706
+### 1650-1849: 400 games, 37 moves each
+moves back 2.1% (2–2) of 11067 | castled by 10 47.9% (44–51) of 773 by 15 74.6% (71–78) of 773 ever 84.2% (81–87) of 773
+### 800-999: 400 games, 28 moves each
+moves back 2.9% (3–3) of 9173 | castled by 10 33.4% (30–37) of 679 by 15 48.7% (45–53) of 679 ever 58.9% (55–63) of 679
+### 1900-2099: 400 games, 37 moves each
+moves back 2.0% (2–2) of 11449 | castled by 10 51.2% (48–55) of 779 by 15 76.8% (74–80) of 779 ever 85.0% (82–87) of 779
+### 2150-2349: 400 games, 39 moves each
+moves back 1.7% (1–2) of 11676 | castled by 10 61.0% (58–64) of 779 by 15 80.2% (77–83) of 779 ever 87.8% (85–90) of 779
+### 600-799: 400 games, 24 moves each
+moves back 3.7% (3–4) of 8174 | castled by 10 32.2% (29–36) of 625 by 15 46.6% (43–50) of 625 ever 52.5% (49–56) of 625
+### 400-599: 115 games, 28 moves each
+moves back 5.8% (5–7) of 2536 | castled by 10 34.8% (28–42) of 181 by 15 47.0% (40–54) of 181 ever 51.9% (45–59) of 181
+
+## In people's positions
+
+### pip in 400-599: 115 games, 28 moves each
+takes back 23.6% (18–31) of 148 | the queen's taker 26.3% (15–42) of 38 | takes a free piece 21.4% (19–24) of 830
+mate in one 11.3% (7–18) of 142 | pushes the runner 5.2% (2–13) of 77 | takes an even trade 7.0% (5–10) of 315 | underpromotes 52.6% (32–73) of 19
+pieces lost per 40 live moves 8.40: put 3.67 (to a pawn 1.16), took 0.35, left 4.06, uncovered 0.32; share put 43.7% (40–48) of 602
+pressure on the king 0.133 against 0.106 for a random move | ends time 24%, threefold 2%, resign 30%, checkmate 38%, agreed 1%, stalemate 3%, insufficient 1%
+
+### pip in 400-599: the people: 115 games, 28 moves each
+takes back 79.7% (73–85) of 148 | the queen's taker 86.8% (73–94) of 38 | takes a free piece 60.4% (57–64) of 825
+mate in one 28.9% (22–37) of 142 | pushes the runner 41.6% (31–53) of 77 | takes an even trade 20.6% (17–25) of 315 | underpromotes 3.4% (1–17) of 29
+pieces lost per 40 live moves 3.42: put 1.19 (to a pawn 0.27), took 0.42, left 1.41, uncovered 0.40; share put 34.7% (29–41) of 245
+pressure on the king 0.220 against 0.106 for a random move | ends time 24%, threefold 2%, resign 30%, checkmate 38%, agreed 1%, stalemate 3%, insufficient 1%
+
+### rosa in 400-599: 115 games, 28 moves each
+takes back 40.5% (33–49) of 148 | the queen's taker 42.1% (28–58) of 38 | takes a free piece 37.2% (34–41) of 826
+mate in one 28.2% (21–36) of 142 | pushes the runner 11.7% (6–21) of 77 | takes an even trade 16.8% (13–21) of 316 | underpromotes 34.8% (19–55) of 23
+pieces lost per 40 live moves 5.21: put 2.15 (to a pawn 0.70), took 0.43, left 2.40, uncovered 0.22; share put 41.3% (36–46) of 373
+pressure on the king 0.214 against 0.106 for a random move | ends time 24%, threefold 2%, resign 30%, checkmate 38%, agreed 1%, stalemate 3%, insufficient 1%
+
+### rosa in 400-599: the people: 115 games, 28 moves each
+takes back 79.7% (73–85) of 148 | the queen's taker 86.8% (73–94) of 38 | takes a free piece 60.4% (57–64) of 825
+mate in one 28.9% (22–37) of 142 | pushes the runner 41.6% (31–53) of 77 | takes an even trade 20.6% (17–25) of 315 | underpromotes 3.4% (1–17) of 29
+pieces lost per 40 live moves 3.42: put 1.19 (to a pawn 0.27), took 0.42, left 1.41, uncovered 0.40; share put 34.7% (29–41) of 245
+pressure on the king 0.220 against 0.106 for a random move | ends time 24%, threefold 2%, resign 30%, checkmate 38%, agreed 1%, stalemate 3%, insufficient 1%
+
+### marco in 600-799: 400 games, 24 moves each
+takes back 57.2% (53–61) of 563 | the queen's taker 66.9% (59–74) of 136 | takes a free piece 49.8% (48–52) of 1933
+mate in one 46.3% (41–52) of 313 | pushes the runner 12.6% (9–18) of 198 | takes an even trade 19.3% (17–22) of 1302 | underpromotes 32.6% (21–47) of 46
+pieces lost per 40 live moves 3.73: put 1.23 (to a pawn 0.38), took 0.42, left 1.79, uncovered 0.29; share put 32.8% (30–36) of 819
+pressure on the king 0.174 against 0.099 for a random move | ends resign 41%, time 16%, checkmate 37%, stalemate 3%, insufficient 1%, threefold 1%, agreed 1%
+
+### marco in 600-799: the people: 400 games, 24 moves each
+takes back 90.6% (88–93) of 561 | the queen's taker 94.1% (89–97) of 136 | takes a free piece 72.7% (71–75) of 1929
+mate in one 45.4% (40–51) of 313 | pushes the runner 53.0% (46–60) of 198 | takes an even trade 24.3% (22–27) of 1303 | underpromotes 5.1% (2–12) of 79
+pieces lost per 40 live moves 2.70: put 0.94 (to a pawn 0.15), took 0.19, left 1.21, uncovered 0.36; share put 34.9% (31–39) of 593
+pressure on the king 0.213 against 0.099 for a random move | ends resign 41%, time 16%, checkmate 37%, stalemate 3%, insufficient 1%, threefold 1%, agreed 1%
+
+### priya in 800-999: 400 games, 28 moves each
+takes back 64.9% (61–68) of 710 | the queen's taker 67.7% (60–75) of 158 | takes a free piece 56.0% (54–58) of 2237
+mate in one 57.9% (52–64) of 273 | pushes the runner 16.3% (12–21) of 240 | takes an even trade 22.2% (20–24) of 1638 | underpromotes 30.0% (21–42) of 70
+pieces lost per 40 live moves 3.32: put 0.86 (to a pawn 0.28), took 0.53, left 1.66, uncovered 0.27; share put 25.8% (23–29) of 929
+pressure on the king 0.190 against 0.101 for a random move | ends checkmate 38%, time 15%, resign 41%, stalemate 4%, threefold 2%, insufficient 1%, agreed 1%
+
+### priya in 800-999: the people: 400 games, 28 moves each
+takes back 90.3% (88–92) of 712 | the queen's taker 89.9% (84–94) of 158 | takes a free piece 72.3% (70–74) of 2244
+mate in one 52.4% (46–58) of 273 | pushes the runner 41.3% (35–48) of 240 | takes an even trade 27.3% (25–30) of 1637 | underpromotes 1.2% (0–6) of 84
+pieces lost per 40 live moves 2.50: put 0.65 (to a pawn 0.06), took 0.18, left 1.30, uncovered 0.37; share put 25.9% (23–29) of 700
+pressure on the king 0.229 against 0.101 for a random move | ends checkmate 38%, time 15%, resign 41%, stalemate 4%, threefold 2%, insufficient 1%, agreed 1%
+
+### tomasz in 1000-1199: 400 games, 29 moves each
+takes back 77.7% (75–80) of 878 | the queen's taker 84.8% (78–90) of 151 | takes a free piece 68.6% (67–71) of 2030
+mate in one 65.3% (59–71) of 219 | pushes the runner 34.0% (27–42) of 144 | takes an even trade 21.2% (19–23) of 1993 | underpromotes 12.0% (6–24) of 50
+pieces lost per 40 live moves 1.74: put 0.25 (to a pawn 0.06), took 0.14, left 1.20, uncovered 0.14; share put 14.6% (12–18) of 529
+pressure on the king 0.151 against 0.087 for a random move | ends resign 47%, checkmate 37%, time 14%, agreed 1%, stalemate 2%, threefold 1%
+
+### tomasz in 1000-1199: the people: 400 games, 29 moves each
+takes back 91.3% (89–93) of 880 | the queen's taker 91.4% (86–95) of 151 | takes a free piece 79.3% (77–81) of 2032
+mate in one 64.8% (58–71) of 219 | pushes the runner 59.7% (52–67) of 144 | takes an even trade 32.5% (30–35) of 1993 | underpromotes 1.6% (0–8) of 63
+pieces lost per 40 live moves 1.71: put 0.48 (to a pawn 0.03), took 0.11, left 0.86, uncovered 0.26; share put 28.1% (24–32) of 520
+pressure on the king 0.192 against 0.087 for a random move | ends resign 47%, checkmate 37%, time 14%, agreed 1%, stalemate 2%, threefold 1%
+
+### femi in 1200-1399: 400 games, 31 moves each
+takes back 77.7% (75–80) of 1011 | the queen's taker 83.7% (77–89) of 166 | takes a free piece 68.3% (66–70) of 2000
+mate in one 72.2% (65–78) of 194 | pushes the runner 25.1% (20–31) of 211 | takes an even trade 22.6% (21–24) of 2126 | underpromotes 18.0% (10–29) of 61
+pieces lost per 40 live moves 1.46: put 0.28 (to a pawn 0.07), took 0.11, left 0.91, uncovered 0.16; share put 18.9% (16–23) of 507
+pressure on the king 0.148 against 0.081 for a random move | ends resign 51%, checkmate 32%, time 13%, agreed 1%, insufficient 1%, stalemate 1%, threefold 1%
+
+### femi in 1200-1399: the people: 400 games, 31 moves each
+takes back 93.4% (92–95) of 1013 | the queen's taker 92.2% (87–95) of 166 | takes a free piece 81.0% (79–83) of 2000
+mate in one 64.4% (57–71) of 194 | pushes the runner 46.4% (40–53) of 211 | takes an even trade 35.6% (34–38) of 2126 | underpromotes 1.4% (0–8) of 70
+pieces lost per 40 live moves 1.34: put 0.30 (to a pawn 0.04), took 0.10, left 0.75, uncovered 0.19; share put 22.2% (19–26) of 465
+pressure on the king 0.178 against 0.081 for a random move | ends resign 51%, checkmate 32%, time 13%, agreed 1%, insufficient 1%, stalemate 1%, threefold 1%
+
+### margit in 1200-1399: 400 games, 31 moves each
+takes back 82.3% (80–85) of 1011 | the queen's taker 85.5% (79–90) of 166 | takes a free piece 72.8% (71–75) of 1998
+mate in one 79.9% (74–85) of 194 | pushes the runner 24.6% (19–31) of 211 | takes an even trade 22.2% (20–24) of 2126 | underpromotes 16.1% (9–28) of 56
+pieces lost per 40 live moves 1.26: put 0.24 (to a pawn 0.06), took 0.12, left 0.78, uncovered 0.12; share put 19.5% (16–23) of 437
+pressure on the king 0.141 against 0.081 for a random move | ends resign 51%, checkmate 32%, time 13%, agreed 1%, insufficient 1%, stalemate 1%, threefold 1%
+
+### margit in 1200-1399: the people: 400 games, 31 moves each
+takes back 93.4% (92–95) of 1013 | the queen's taker 92.2% (87–95) of 166 | takes a free piece 81.0% (79–83) of 2000
+mate in one 64.4% (57–71) of 194 | pushes the runner 46.4% (40–53) of 211 | takes an even trade 35.6% (34–38) of 2126 | underpromotes 1.4% (0–8) of 70
+pieces lost per 40 live moves 1.34: put 0.30 (to a pawn 0.04), took 0.10, left 0.75, uncovered 0.19; share put 22.2% (19–26) of 465
+pressure on the king 0.178 against 0.081 for a random move | ends resign 51%, checkmate 32%, time 13%, agreed 1%, insufficient 1%, stalemate 1%, threefold 1%
+
+### joon in 1400-1599: 400 games, 34 moves each
+takes back 81.5% (79–84) of 1171 | the queen's taker 85.8% (80–90) of 197 | takes a free piece 73.5% (72–75) of 2059
+mate in one 83.5% (76–89) of 139 | pushes the runner 36.0% (29–43) of 189 | takes an even trade 23.9% (22–26) of 2581 | underpromotes 19.7% (12–30) of 71
+pieces lost per 40 live moves 1.17: put 0.21 (to a pawn 0.05), took 0.21, left 0.63, uncovered 0.12; share put 17.6% (14–21) of 488
+pressure on the king 0.147 against 0.085 for a random move | ends resign 56%, time 12%, checkmate 27%, threefold 2%, agreed 1%, stalemate 1%, insufficient 1%
+
+### joon in 1400-1599: the people: 400 games, 34 moves each
+takes back 94.9% (93–96) of 1171 | the queen's taker 93.4% (89–96) of 197 | takes a free piece 83.1% (81–85) of 2060
+mate in one 76.3% (69–83) of 139 | pushes the runner 56.6% (49–63) of 189 | takes an even trade 34.5% (33–36) of 2582 | underpromotes 2.7% (1–9) of 73
+pieces lost per 40 live moves 0.91: put 0.25 (to a pawn 0.03), took 0.06, left 0.46, uncovered 0.13; share put 27.4% (23–32) of 380
+pressure on the king 0.168 against 0.085 for a random move | ends resign 56%, time 12%, checkmate 27%, threefold 2%, agreed 1%, stalemate 1%, insufficient 1%
+
+### aiko in 1400-1599: 400 games, 34 moves each
+takes back 82.6% (80–85) of 1171 | the queen's taker 83.2% (77–88) of 197 | takes a free piece 74.4% (72–76) of 2059
+mate in one 82.7% (76–88) of 139 | pushes the runner 41.8% (35–49) of 189 | takes an even trade 26.1% (24–28) of 2581 | underpromotes 9.7% (5–19) of 72
+pieces lost per 40 live moves 1.14: put 0.21 (to a pawn 0.05), took 0.21, left 0.65, uncovered 0.08; share put 18.4% (15–22) of 479
+pressure on the king 0.154 against 0.085 for a random move | ends resign 56%, time 12%, checkmate 27%, threefold 2%, agreed 1%, stalemate 1%, insufficient 1%
+
+### aiko in 1400-1599: the people: 400 games, 34 moves each
+takes back 94.9% (93–96) of 1171 | the queen's taker 93.4% (89–96) of 197 | takes a free piece 83.1% (81–85) of 2060
+mate in one 76.3% (69–83) of 139 | pushes the runner 56.6% (49–63) of 189 | takes an even trade 34.5% (33–36) of 2582 | underpromotes 2.7% (1–9) of 73
+pieces lost per 40 live moves 0.91: put 0.25 (to a pawn 0.03), took 0.06, left 0.46, uncovered 0.13; share put 27.4% (23–32) of 380
+pressure on the king 0.168 against 0.085 for a random move | ends resign 56%, time 12%, checkmate 27%, threefold 2%, agreed 1%, stalemate 1%, insufficient 1%
+
+### ines in 1650-1849: 400 games, 37 moves each
+takes back 85.7% (84–88) of 1297 | the queen's taker 92.3% (88–95) of 196 | takes a free piece 77.9% (76–80) of 2024
+mate in one 79.0% (72–85) of 143 | pushes the runner 41.0% (34–49) of 166 | takes an even trade 25.6% (24–27) of 3190 | underpromotes 23.4% (15–34) of 77
+pieces lost per 40 live moves 0.90: put 0.22 (to a pawn 0.06), took 0.13, left 0.46, uncovered 0.09; share put 24.2% (20–29) of 425
+pressure on the king 0.144 against 0.086 for a random move | ends resign 56%, checkmate 26%, threefold 2%, time 14%, fifty 0%, agreed 1%, insufficient 1%, stalemate 1%
+
+### ines in 1650-1849: the people: 400 games, 37 moves each
+takes back 93.9% (92–95) of 1298 | the queen's taker 94.9% (91–97) of 197 | takes a free piece 85.2% (84–87) of 2025
+mate in one 71.3% (63–78) of 143 | pushes the runner 53.6% (46–61) of 166 | takes an even trade 31.6% (30–33) of 3189 | underpromotes 6.7% (3–15) of 75
+pieces lost per 40 live moves 0.73: put 0.15 (to a pawn 0.02), took 0.10, left 0.36, uncovered 0.12; share put 20.7% (17–25) of 347
+pressure on the king 0.161 against 0.086 for a random move | ends resign 56%, checkmate 26%, threefold 2%, time 14%, fifty 0%, agreed 1%, insufficient 1%, stalemate 1%
+
+### ofori in 1900-2099: 400 games, 37 moves each
+takes back 85.8% (84–88) of 1359 | the queen's taker 92.1% (87–95) of 189 | takes a free piece 77.4% (76–79) of 2091
+mate in one 76.7% (67–84) of 90 | pushes the runner 40.2% (31–50) of 92 | takes an even trade 25.2% (24–27) of 3538 | underpromotes 16.9% (9–28) of 59
+pieces lost per 40 live moves 0.91: put 0.18 (to a pawn 0.06), took 0.11, left 0.51, uncovered 0.10; share put 20.2% (17–24) of 445
+pressure on the king 0.132 against 0.079 for a random move | ends resign 64%, threefold 4%, checkmate 18%, time 12%, fifty 0%, insufficient 1%, stalemate 0%, agreed 0%
+
+### ofori in 1900-2099: the people: 400 games, 37 moves each
+takes back 93.4% (92–95) of 1361 | the queen's taker 94.7% (91–97) of 189 | takes a free piece 83.7% (82–85) of 2095
+mate in one 81.1% (72–88) of 90 | pushes the runner 67.4% (57–76) of 92 | takes an even trade 30.9% (29–32) of 3538 | underpromotes 1.5% (0–8) of 68
+pieces lost per 40 live moves 0.76: put 0.16 (to a pawn 0.02), took 0.07, left 0.41, uncovered 0.13; share put 20.4% (17–25) of 372
+pressure on the king 0.144 against 0.079 for a random move | ends resign 64%, threefold 4%, checkmate 18%, time 12%, fifty 0%, insufficient 1%, stalemate 0%, agreed 0%
+
+### emil in 2150-2349: 400 games, 39 moves each
+takes back 87.8% (86–89) of 1396 | the queen's taker 92.3% (88–95) of 222 | takes a free piece 74.9% (73–77) of 2256
+mate in one 74.7% (64–83) of 79 | pushes the runner 37.6% (30–45) of 157 | takes an even trade 26.8% (25–28) of 3796 | underpromotes 15.9% (9–26) of 69
+pieces lost per 40 live moves 0.98: put 0.21 (to a pawn 0.05), took 0.16, left 0.51, uncovered 0.11; share put 21.2% (18–25) of 529
+pressure on the king 0.135 against 0.080 for a random move | ends time 14%, resign 64%, checkmate 16%, agreed 1%, insufficient 2%, threefold 3%, stalemate 1%
+
+### emil in 2150-2349: the people: 400 games, 39 moves each
+takes back 93.2% (92–94) of 1396 | the queen's taker 95.0% (91–97) of 222 | takes a free piece 80.8% (79–82) of 2256
+mate in one 77.2% (67–85) of 79 | pushes the runner 66.2% (59–73) of 157 | takes an even trade 28.2% (27–30) of 3796 | underpromotes 2.5% (1–9) of 81
+pieces lost per 40 live moves 0.75: put 0.17 (to a pawn 0.02), took 0.10, left 0.39, uncovered 0.09; share put 23.3% (19–28) of 404
+pressure on the king 0.142 against 0.080 for a random move | ends time 14%, resign 64%, checkmate 16%, agreed 1%, insufficient 2%, threefold 3%, stalemate 1%
+
+## Priya with other settings, in 150 of those games
+
+-- priya-both.jsonl
+takes back 73.5% (68–78) of 283 | the queen's taker 73.3% (61–83) of 60 | takes a free piece 65.8% (63–69) of 868
+mate in one 67.1% (56–76) of 79 | pushes the runner 16.8% (11–25) of 107 | takes an even trade 23.3% (20–27) of 652 | underpromotes 26.9% (14–46) of 26
+pieces lost per 40 live moves 1.39: put 0.27 (to a pawn 0.08), took 0.14, left 0.82, uncovered 0.16; share put 19.1% (14–26) of 152
+
+-- priya-no-tunnel-vision.jsonl
+takes back 66.8% (61–72) of 283 | the queen's taker 68.3% (56–79) of 60 | takes a free piece 58.1% (55–61) of 868
+mate in one 64.6% (54–74) of 79 | pushes the runner 16.8% (11–25) of 107 | takes an even trade 22.4% (19–26) of 652 | underpromotes 23.1% (11–42) of 26
+pieces lost per 40 live moves 1.93: put 0.38 (to a pawn 0.07), took 0.13, left 1.20, uncovered 0.23; share put 19.4% (15–25) of 211
+
+-- priya-temp-40.jsonl
+takes back 74.8% (69–80) of 282 | the queen's taker 75.0% (63–84) of 60 | takes a free piece 68.1% (65–71) of 868
+mate in one 60.8% (50–71) of 79 | pushes the runner 19.6% (13–28) of 107 | takes an even trade 32.5% (29–36) of 652 | underpromotes 25.7% (14–42) of 35
+pieces lost per 40 live moves 2.80: put 0.65 (to a pawn 0.22), took 0.77, left 1.15, uncovered 0.23; share put 23.2% (19–28) of 306
+
+## The referee
+
+### 1000-1199: 60 games, positions with more than 15% winning chance, from move 9
+average loss 6.2 points | mistakes 11.5% (10–13) of 1836
+mistakes by how much the second-best move gives up: 0-2: 6.5% (5–8) of 981 | 2-5: 12.2% (9–16) of 368 | 5-10: 11.3% (8–16) of 212 | 10-20: 34.9% (27–44) of 109 | 20-100: 29.8% (23–38) of 131
+average loss before the endgame 7.0, in it (pieces worth 20 or less in all) 2.7 of 379
+cost 15 points or more, by the referee, where the opponent didn't take back 14.3% (3–51) of 7 | left a free piece 48.0% (35–61) of 50 | passed up mate in one 20.0% (7–45) of 15
+after a mistake 26.6% (21–34) of 177 | after a sound move 9.7% (8–11) of 1525
+swing between games: sd of a side's average loss 4.08, less chance 3.25 (2.28–4.35), over the average loss 0.53 (0.38–0.69); share of games under half the average loss 24.6% (16–36) of 69
+five pawns ahead: later under two ahead 31.5% (21–45) of 54; to mate 14.5 moves (tenth to ninetieth percentile 1.5-24.5, 25 games); to the loser's resignation 5.5 (19); the loser resigned 41.3% (28–56) of 46
+mates in one passed up that kept a forced mate 62.5% (39–82) of 16
+
+### 1200-1399: 60 games, positions with more than 15% winning chance, from move 9
+average loss 5.1 points | mistakes 9.5% (8–11) of 1907
+mistakes by how much the second-best move gives up: 0-2: 4.5% (3–6) of 996 | 2-5: 9.3% (7–12) of 400 | 5-10: 18.1% (14–23) of 238 | 10-20: 29.4% (22–38) of 119 | 20-100: 16.7% (11–25) of 114
+average loss before the endgame 5.7, in it (pieces worth 20 or less in all) 2.5 of 365
+cost 15 points or more, by the referee, where the opponent didn't take back 36.4% (15–65) of 11 | left a free piece 31.8% (20–47) of 44 | passed up mate in one 0.0% (0–49) of 4
+after a mistake 24.5% (18–32) of 151 | after a sound move 8.2% (7–10) of 1619
+swing between games: sd of a side's average loss 3.39, less chance 2.22 (1.21–2.89), over the average loss 0.39 (0.23–0.50); share of games under half the average loss 21.1% (13–32) of 71
+five pawns ahead: later under two ahead 27.8% (18–41) of 54; to mate 5.5 moves (tenth to ninetieth percentile 0.5-22.5, 13 games); to the loser's resignation 5 (28); the loser resigned 59.6% (45–72) of 47
+mates in one passed up that kept a forced mate 75.0% (30–95) of 4
+
+### 1400-1599: 60 games, positions with more than 15% winning chance, from move 9
+average loss 5.1 points | mistakes 9.6% (9–11) of 2759
+mistakes by how much the second-best move gives up: 0-2: 5.0% (4–6) of 1394 | 2-5: 8.8% (7–11) of 568 | 5-10: 13.8% (10–18) of 327 | 10-20: 27.3% (22–34) of 198 | 20-100: 23.0% (18–29) of 196
+average loss before the endgame 6.0, in it (pieces worth 20 or less in all) 3.0 of 786
+cost 15 points or more, by the referee, where the opponent didn't take back 33.3% (12–65) of 9 | left a free piece 36.4% (24–51) of 44 | passed up mate in one 16.7% (3–56) of 6
+after a mistake 14.8% (11–20) of 230 | after a sound move 9.3% (8–11) of 2389
+swing between games: sd of a side's average loss 3.47, less chance 2.49 (1.81–3.02), over the average loss 0.42 (0.31–0.52); share of games under half the average loss 20.4% (13–30) of 93
+five pawns ahead: later under two ahead 49.1% (36–62) of 53; to mate 14.5 moves (tenth to ninetieth percentile 0.5-31.5, 15 games); to the loser's resignation 8.5 (22); the loser resigned 56.4% (41–71) of 39
+mates in one passed up that kept a forced mate 50.0% (19–81) of 6
+
+### 1650-1849: 60 games, positions with more than 15% winning chance, from move 9
+average loss 4.5 points | mistakes 7.6% (7–9) of 2722
+mistakes by how much the second-best move gives up: 0-2: 3.2% (2–4) of 1417 | 2-5: 7.3% (5–10) of 564 | 5-10: 12.8% (10–17) of 313 | 10-20: 24.7% (19–32) of 178 | 20-100: 19.4% (14–26) of 170
+average loss before the endgame 5.2, in it (pieces worth 20 or less in all) 2.5 of 723
+cost 15 points or more, by the referee, where the opponent didn't take back 28.6% (12–55) of 14 | left a free piece 29.2% (18–43) of 48 | passed up mate in one 14.3% (3–51) of 7
+after a mistake 19.3% (14–26) of 176 | after a sound move 6.9% (6–8) of 2392
+swing between games: sd of a side's average loss 2.63, less chance 1.88 (1.30–2.49), over the average loss 0.38 (0.25–0.49); share of games under half the average loss 14.4% (9–23) of 90
+five pawns ahead: later under two ahead 34.6% (23–48) of 52; to mate 3.5 moves (tenth to ninetieth percentile 0.5-19.5, 14 games); to the loser's resignation 6.5 (25); the loser resigned 61.0% (46–74) of 41
+mates in one passed up that kept a forced mate 42.9% (16–75) of 7
+
+### 1900-2099: 60 games, positions with more than 15% winning chance, from move 9
+average loss 4.3 points | mistakes 6.9% (6–8) of 3328
+mistakes by how much the second-best move gives up: 0-2: 4.0% (3–5) of 1660 | 2-5: 6.5% (5–9) of 691 | 5-10: 9.7% (7–13) of 423 | 10-20: 18.3% (14–24) of 219 | 20-100: 15.7% (12–21) of 229
+average loss before the endgame 4.6, in it (pieces worth 20 or less in all) 3.5 of 942
+cost 15 points or more, by the referee, where the opponent didn't take back 9.1% (2–38) of 11 | left a free piece 25.5% (15–40) of 47 | passed up mate in one 25.0% (5–70) of 4
+after a mistake 15.3% (11–21) of 189 | after a sound move 6.4% (6–7) of 2979
+swing between games: sd of a side's average loss 2.63, less chance 2.05 (1.04–2.95), over the average loss 0.44 (0.23–0.59); share of games under half the average loss 15.3% (10–23) of 111
+five pawns ahead: later under two ahead 30.4% (20–43) of 56; to mate 4.5 moves (tenth to ninetieth percentile 0.5-33.5, 9 games); to the loser's resignation 7.5 (35); the loser resigned 76.1% (62–86) of 46
+mates in one passed up that kept a forced mate 50.0% (15–85) of 4
+
+### 2150-2349: 60 games, positions with more than 15% winning chance, from move 9
+average loss 3.5 points | mistakes 5.1% (4–6) of 3882
+mistakes by how much the second-best move gives up: 0-2: 2.9% (2–4) of 1981 | 2-5: 5.5% (4–7) of 783 | 5-10: 7.6% (6–10) of 461 | 10-20: 15.5% (12–20) of 283 | 20-100: 5.4% (3–9) of 257
+average loss before the endgame 3.9, in it (pieces worth 20 or less in all) 2.5 of 1021
+cost 15 points or more, by the referee, where the opponent didn't take back 13.3% (4–38) of 15 | left a free piece 18.6% (11–30) of 59 | passed up mate in one –
+after a mistake 7.6% (4–13) of 171 | after a sound move 5.1% (4–6) of 3555
+swing between games: sd of a side's average loss 1.60, less chance 1.09 (0.74–1.36), over the average loss 0.29 (0.20–0.38); share of games under half the average loss 10.8% (6–18) of 111
+five pawns ahead: later under two ahead 32.7% (21–47) of 49; to mate 0.5 moves (tenth to ninetieth percentile 0.5-16.5, 4 games); to the loser's resignation 6.5 (28); the loser resigned 73.7% (58–85) of 38
+mates in one passed up that kept a forced mate –
+
+### 400-599: 100 games, positions with more than 15% winning chance, from move 9
+average loss 8.5 points | mistakes 16.1% (15–18) of 2613
+mistakes by how much the second-best move gives up: 0-2: 7.1% (6–9) of 1572 | 2-5: 19.0% (16–23) of 431 | 5-10: 29.3% (24–35) of 259 | 10-20: 47.9% (40–56) of 144 | 20-100: 46.0% (39–54) of 163
+average loss before the endgame 9.3, in it (pieces worth 20 or less in all) 4.5 of 475
+cost 15 points or more, by the referee, where the opponent didn't take back 33.3% (15–58) of 15 | left a free piece 35.4% (30–42) of 240 | passed up mate in one 15.1% (9–24) of 86
+after a mistake 33.7% (29–39) of 329 | after a sound move 11.9% (11–13) of 2049
+swing between games: sd of a side's average loss 7.15, less chance 6.10 (4.57–7.32), over the average loss 0.69 (0.56–0.81); share of games under half the average loss 31.5% (23–42) of 92
+five pawns ahead: later under two ahead 56.8% (47–66) of 95; to mate 15.5 moves (tenth to ninetieth percentile 0.5-33.5, 28 games); to the loser's resignation 6.5 (22); the loser resigned 34.9% (24–47) of 63
+mates in one passed up that kept a forced mate 60.9% (50–71) of 87
+
+### 600-799: 60 games, positions with more than 15% winning chance, from move 9
+average loss 7.8 points | mistakes 15.1% (13–17) of 1252
+mistakes by how much the second-best move gives up: 0-2: 6.4% (5–8) of 700 | 2-5: 20.2% (15–26) of 228 | 5-10: 27.6% (21–35) of 145 | 10-20: 45.8% (35–57) of 72 | 20-100: 29.6% (21–40) of 81
+average loss before the endgame 8.4, in it (pieces worth 20 or less in all) 3.8 of 166
+cost 15 points or more, by the referee, where the opponent didn't take back 66.7% (30–90) of 6 | left a free piece 41.5% (29–55) of 53 | passed up mate in one 6.7% (1–30) of 15
+after a mistake 25.3% (19–33) of 154 | after a sound move 13.3% (11–16) of 969
+swing between games: sd of a side's average loss 5.21, less chance 4.00 (2.57–5.03), over the average loss 0.50 (0.31–0.64); share of games under half the average loss 31.3% (20–45) of 48
+five pawns ahead: later under two ahead 46.9% (34–61) of 49; to mate 10.5 moves (tenth to ninetieth percentile 2.5-19.5, 15 games); to the loser's resignation 3.5 (12); the loser resigned 34.3% (21–51) of 35
+mates in one passed up that kept a forced mate 73.3% (48–89) of 15
+
+### 800-999: 100 games, positions with more than 15% winning chance, from move 9
+average loss 7.6 points | mistakes 15.9% (15–17) of 3114
+mistakes by how much the second-best move gives up: 0-2: 7.5% (6–9) of 1671 | 2-5: 14.4% (12–18) of 569 | 5-10: 27.2% (23–32) of 324 | 10-20: 42.2% (36–49) of 218 | 20-100: 38.1% (33–44) of 273
+average loss before the endgame 8.6, in it (pieces worth 20 or less in all) 3.5 of 617
+cost 15 points or more, by the referee, where the opponent didn't take back 40.0% (17–69) of 10 | left a free piece 42.5% (34–51) of 120 | passed up mate in one 23.3% (12–41) of 30
+after a mistake 33.8% (29–39) of 390 | after a sound move 12.8% (12–14) of 2468
+swing between games: sd of a side's average loss 5.29, less chance 4.11 (3.02–5.07), over the average loss 0.53 (0.40–0.66); share of games under half the average loss 22.5% (16–31) of 111
+five pawns ahead: later under two ahead 67.4% (57–76) of 95; to mate 13.5 moves (tenth to ninetieth percentile 0.5-36.5, 24 games); to the loser's resignation 9 (24); the loser resigned 40.7% (29–53) of 59
+mates in one passed up that kept a forced mate 63.3% (46–78) of 30
+
+### aiko in 1400-1599: 60 games, positions with more than 15% winning chance, from move 9
+average loss 3.3 points | mistakes 3.8% (3–5) of 2759 | search 3.8% (3–5) of 2759
+mistakes by how much the second-best move gives up: 0-2: 1.8% (1–3) of 1394 | 2-5: 3.9% (3–6) of 568 | 5-10: 4.0% (2–7) of 327 | 10-20: 14.1% (10–20) of 198 | 20-100: 8.2% (5–13) of 196
+average loss before the endgame 3.7, in it (pieces worth 20 or less in all) 2.1 of 786
+cost 15 points or more, by the referee, where the opponent didn't take back 11.1% (4–28) of 27 | left a free piece 8.1% (3–18) of 62 | passed up mate in one 0.0% (0–56) of 3
+after a mistake 10.4% (6–18) of 96 | after a sound move 3.6% (3–4) of 2523
+swing between games: sd of a side's average loss 1.60, less chance 1.01 (0.64–1.26), over the average loss 0.28 (0.19–0.35); share of games under half the average loss 11.8% (7–20) of 93
+
+### aiko in 1400-1599: the people: 60 games, positions with more than 15% winning chance, from move 9
+average loss 5.1 points | mistakes 9.6% (9–11) of 2759
+mistakes by how much the second-best move gives up: 0-2: 5.0% (4–6) of 1394 | 2-5: 8.8% (7–11) of 568 | 5-10: 13.8% (10–18) of 327 | 10-20: 27.3% (22–34) of 198 | 20-100: 23.0% (18–29) of 196
+average loss before the endgame 6.0, in it (pieces worth 20 or less in all) 3.0 of 786
+cost 15 points or more, by the referee, where the opponent didn't take back 22.2% (11–41) of 27 | left a free piece 17.7% (10–29) of 62 | passed up mate in one 0.0% (0–56) of 3
+after a mistake 14.8% (11–20) of 230 | after a sound move 9.3% (8–11) of 2389
+swing between games: sd of a side's average loss 3.47, less chance 2.49 (1.81–3.02), over the average loss 0.42 (0.31–0.52); share of games under half the average loss 20.4% (13–30) of 93
+
+### aiko in 1900-2099: 60 games, positions with more than 15% winning chance, from move 9
+average loss 3.6 points | mistakes 4.3% (4–5) of 3328 | search 4.3% (4–5) of 3328
+mistakes by how much the second-best move gives up: 0-2: 1.8% (1–3) of 1660 | 2-5: 3.8% (3–5) of 691 | 5-10: 6.4% (4–9) of 423 | 10-20: 16.4% (12–22) of 219 | 20-100: 9.2% (6–14) of 229
+average loss before the endgame 3.8, in it (pieces worth 20 or less in all) 3.2 of 942
+cost 15 points or more, by the referee, where the opponent didn't take back 25.0% (13–43) of 28 | left a free piece 14.3% (8–25) of 63 | passed up mate in one 0.0% (0–56) of 3
+after a mistake 14.4% (9–21) of 132 | after a sound move 3.9% (3–5) of 3036
+swing between games: sd of a side's average loss 1.85, less chance 1.37 (0.49–1.94), over the average loss 0.37 (0.12–0.50); share of games under half the average loss 7.2% (4–14) of 111
+
+### aiko in 1900-2099: the people: 60 games, positions with more than 15% winning chance, from move 9
+average loss 4.3 points | mistakes 6.9% (6–8) of 3328
+mistakes by how much the second-best move gives up: 0-2: 4.0% (3–5) of 1660 | 2-5: 6.5% (5–9) of 691 | 5-10: 9.7% (7–13) of 423 | 10-20: 18.3% (14–24) of 219 | 20-100: 15.7% (12–21) of 229
+average loss before the endgame 4.6, in it (pieces worth 20 or less in all) 3.5 of 942
+cost 15 points or more, by the referee, where the opponent didn't take back 7.1% (2–23) of 28 | left a free piece 14.3% (8–25) of 63 | passed up mate in one 0.0% (0–56) of 3
+after a mistake 15.3% (11–21) of 189 | after a sound move 6.4% (6–7) of 2979
+swing between games: sd of a side's average loss 2.63, less chance 2.05 (1.04–2.95), over the average loss 0.44 (0.23–0.59); share of games under half the average loss 15.3% (10–23) of 111
+
+### aiko: 40 games, positions with more than 15% winning chance, from move 9
+average loss 3.0 points | mistakes 4.0% (3–5) of 3895 | search 4.0% (3–5) of 3893 | book 0.0% (0–66) of 2
+mistakes by how much the second-best move gives up: 0-2: 1.5% (1–2) of 2363 | 2-5: 2.1% (1–4) of 662 | 5-10: 10.6% (8–14) of 367 | 10-20: 22.5% (17–29) of 204 | 20-100: 9.8% (6–15) of 193
+average loss before the endgame 4.0, in it (pieces worth 20 or less in all) 1.8 of 1643
+cost 15 points or more, by the referee, where the opponent didn't take back 5.3% (1–25) of 19 | left a free piece 7.0% (4–13) of 129 | passed up mate in one 0.0% (0–16) of 20
+after a mistake 9.2% (5–15) of 141 | after a sound move 3.8% (3–4) of 3647
+swing between games: sd of a side's average loss 1.89, less chance 1.57 (1.29–1.83), over the average loss 0.43 (0.34–0.51); share of games under half the average loss 20.5% (13–31) of 78
+first four moves after the repertoire: average loss 3.2, mistakes 2.3% (1–6) of 177; later, to move 30: 3.8, 4.7% (4–6) of 1474
+five pawns ahead: later under two ahead 23.1% (13–38) of 39; to mate 27.5 moves (tenth to ninetieth percentile 6.5-64.5, 33 games); to the loser's resignation –; the loser resigned 0.0% (0–10) of 33
+mates in one passed up that kept a forced mate 100.0% (84–100) of 20
+
+### emil in 2150-2349: 60 games, positions with more than 15% winning chance, from move 9
+average loss 2.3 points | mistakes 1.4% (1–2) of 3880 | search 1.4% (1–2) of 3880
+mistakes by how much the second-best move gives up: 0-2: 0.7% (0–1) of 1980 | 2-5: 0.8% (0–2) of 782 | 5-10: 3.3% (2–5) of 461 | 10-20: 5.3% (3–9) of 283 | 20-100: 1.6% (1–4) of 257
+average loss before the endgame 2.6, in it (pieces worth 20 or less in all) 1.5 of 1021
+cost 15 points or more, by the referee, where the opponent didn't take back 4.5% (1–22) of 22 | left a free piece 4.2% (1–12) of 72 | passed up mate in one –
+after a mistake 2.0% (0–10) of 51 | after a sound move 1.4% (1–2) of 3673
+swing between games: sd of a side's average loss 0.99, less chance 0.74 (0.57–0.89), over the average loss 0.31 (0.24–0.36); share of games under half the average loss 9.0% (5–16) of 111
+
+### emil in 2150-2349: the people: 60 games, positions with more than 15% winning chance, from move 9
+average loss 3.5 points | mistakes 5.1% (4–6) of 3880
+mistakes by how much the second-best move gives up: 0-2: 2.9% (2–4) of 1980 | 2-5: 5.5% (4–7) of 782 | 5-10: 7.6% (6–10) of 461 | 10-20: 15.5% (12–20) of 283 | 20-100: 5.4% (3–9) of 257
+average loss before the endgame 3.9, in it (pieces worth 20 or less in all) 2.5 of 1021
+cost 15 points or more, by the referee, where the opponent didn't take back 9.1% (3–28) of 22 | left a free piece 12.5% (7–22) of 72 | passed up mate in one –
+after a mistake 7.6% (4–13) of 171 | after a sound move 5.1% (4–6) of 3553
+swing between games: sd of a side's average loss 1.60, less chance 1.09 (0.74–1.36), over the average loss 0.29 (0.20–0.38); share of games under half the average loss 10.8% (6–18) of 111
+
+### emil: 30 games, positions with more than 15% winning chance, from move 9
+average loss 1.6 points | mistakes 0.8% (1–1) of 3382 | search 0.8% (1–1) of 3359 | book 0.0% (0–14) of 23
+mistakes by how much the second-best move gives up: 0-2: 0.4% (0–1) of 2254 | 2-5: 0.4% (0–2) of 481 | 5-10: 1.8% (1–4) of 278 | 10-20: 4.5% (2–9) of 157 | 20-100: 1.4% (0–5) of 148
+average loss before the endgame 2.3, in it (pieces worth 20 or less in all) 0.8 of 1594
+cost 15 points or more, by the referee, where the opponent didn't take back 12.5% (2–47) of 8 | left a free piece 3.1% (1–11) of 65 | passed up mate in one 0.0% (0–13) of 25
+after a mistake 0.0% (0–15) of 22 | after a sound move 0.8% (1–1) of 3287
+swing between games: sd of a side's average loss 1.50, less chance 1.29 (0.78–1.73), over the average loss 0.59 (0.39–0.74); share of games under half the average loss 20.3% (12–32) of 59
+first four moves after the repertoire: average loss 1.7, mistakes 0.0% (0–2) of 150; later, to move 30: 2.5, 1.3% (1–2) of 1099
+five pawns ahead: later under two ahead 0.0% (0–14) of 23; to mate 32.5 moves (tenth to ninetieth percentile 16.5-41.5, 23 games); to the loser's resignation –; the loser resigned 0.0% (0–14) of 23
+mates in one passed up that kept a forced mate 100.0% (87–100) of 25
+
+### femi in 1200-1399: 60 games, positions with more than 15% winning chance, from move 9
+average loss 3.9 points | mistakes 4.4% (4–5) of 1907 | search 3.9% (3–5) of 1887 | tunnel vision 45.0% (26–66) of 20
+mistakes by how much the second-best move gives up: 0-2: 1.8% (1–3) of 996 | 2-5: 4.0% (2–6) of 400 | 5-10: 5.0% (3–9) of 238 | 10-20: 16.8% (11–25) of 119 | 20-100: 14.0% (9–22) of 114
+average loss before the endgame 4.0, in it (pieces worth 20 or less in all) 3.5 of 365
+cost 15 points or more, by the referee, where the opponent didn't take back 13.3% (4–38) of 15 | left a free piece 12.5% (6–24) of 56 | passed up mate in one 33.3% (6–79) of 3
+after a mistake 15.1% (9–25) of 73 | after a sound move 4.1% (3–5) of 1697
+swing between games: sd of a side's average loss 2.21, less chance 1.50 (0.66–1.97), over the average loss 0.36 (0.18–0.46); share of games under half the average loss 8.5% (4–17) of 71
+
+### femi in 1200-1399: the people: 60 games, positions with more than 15% winning chance, from move 9
+average loss 5.1 points | mistakes 9.5% (8–11) of 1907
+mistakes by how much the second-best move gives up: 0-2: 4.5% (3–6) of 996 | 2-5: 9.3% (7–12) of 400 | 5-10: 18.1% (14–23) of 238 | 10-20: 29.4% (22–38) of 119 | 20-100: 16.7% (11–25) of 114
+average loss before the endgame 5.7, in it (pieces worth 20 or less in all) 2.5 of 365
+cost 15 points or more, by the referee, where the opponent didn't take back 0.0% (0–20) of 15 | left a free piece 5.4% (2–15) of 56 | passed up mate in one 0.0% (0–56) of 3
+after a mistake 24.5% (18–32) of 151 | after a sound move 8.2% (7–10) of 1619
+swing between games: sd of a side's average loss 3.39, less chance 2.22 (1.21–2.89), over the average loss 0.39 (0.23–0.50); share of games under half the average loss 21.1% (13–32) of 71
+
+### femi: 40 games, positions with more than 15% winning chance, from move 9
+average loss 3.8 points | mistakes 5.9% (5–7) of 3568 | search 5.8% (5–7) of 3526 | tunnel vision 19.0% (10–33) of 42
+mistakes by how much the second-best move gives up: 0-2: 2.2% (2–3) of 2183 | 2-5: 5.4% (4–7) of 613 | 5-10: 9.6% (7–13) of 332 | 10-20: 31.6% (25–38) of 190 | 20-100: 20.0% (15–27) of 175
+average loss before the endgame 4.9, in it (pieces worth 20 or less in all) 2.3 of 1529
+cost 15 points or more, by the referee, where the opponent didn't take back 5.9% (2–19) of 34 | left a free piece 11.7% (7–18) of 145 | passed up mate in one 0.0% (0–9) of 41
+after a mistake 18.5% (14–25) of 184 | after a sound move 5.3% (5–6) of 3259
+swing between games: sd of a side's average loss 3.06, less chance 2.60 (1.84–3.21), over the average loss 0.53 (0.40–0.65); share of games under half the average loss 25.0% (17–36) of 76
+first four moves after the repertoire: average loss 3.9, mistakes 3.7% (2–8) of 135; later, to move 30: 5.3, 7.8% (7–9) of 1417
+five pawns ahead: later under two ahead 37.5% (24–53) of 40; to mate 35.5 moves (tenth to ninetieth percentile 6.5-73.5, 33 games); to the loser's resignation –; the loser resigned 0.0% (0–10) of 33
+mates in one passed up that kept a forced mate 100.0% (91–100) of 41
+
+### ines in 1650-1849: 60 games, positions with more than 15% winning chance, from move 9
+average loss 2.8 points | mistakes 2.5% (2–3) of 2722 | search 2.5% (2–3) of 2722
+mistakes by how much the second-best move gives up: 0-2: 1.1% (1–2) of 1417 | 2-5: 2.3% (1–4) of 564 | 5-10: 2.2% (1–5) of 313 | 10-20: 10.7% (7–16) of 178 | 20-100: 7.1% (4–12) of 170
+average loss before the endgame 3.1, in it (pieces worth 20 or less in all) 2.0 of 723
+cost 15 points or more, by the referee, where the opponent didn't take back 8.7% (2–27) of 23 | left a free piece 8.7% (4–18) of 69 | passed up mate in one 0.0% (0–43) of 5
+after a mistake 5.0% (2–14) of 60 | after a sound move 2.4% (2–3) of 2508
+swing between games: sd of a side's average loss 1.32, less chance 0.82 (0.12–1.31), over the average loss 0.28 (0.00–0.43); share of games under half the average loss 8.9% (5–17) of 90
+
+### ines in 1650-1849: the people: 60 games, positions with more than 15% winning chance, from move 9
+average loss 4.5 points | mistakes 7.6% (7–9) of 2722
+mistakes by how much the second-best move gives up: 0-2: 3.2% (2–4) of 1417 | 2-5: 7.3% (5–10) of 564 | 5-10: 12.8% (10–17) of 313 | 10-20: 24.7% (19–32) of 178 | 20-100: 19.4% (14–26) of 170
+average loss before the endgame 5.2, in it (pieces worth 20 or less in all) 2.5 of 723
+cost 15 points or more, by the referee, where the opponent didn't take back 8.7% (2–27) of 23 | left a free piece 17.4% (10–28) of 69 | passed up mate in one 0.0% (0–43) of 5
+after a mistake 19.3% (14–26) of 176 | after a sound move 6.9% (6–8) of 2392
+swing between games: sd of a side's average loss 2.63, less chance 1.88 (1.30–2.49), over the average loss 0.38 (0.25–0.49); share of games under half the average loss 14.4% (9–23) of 90
+
+### ines: 30 games, positions with more than 15% winning chance, from move 9
+average loss 2.3 points | mistakes 2.2% (2–3) of 2697 | book 0.0% (0–43) of 5 | search 2.2% (2–3) of 2692
+mistakes by how much the second-best move gives up: 0-2: 0.9% (1–1) of 1727 | 2-5: 3.1% (2–5) of 451 | 5-10: 4.8% (3–8) of 229 | 10-20: 8.3% (5–15) of 120 | 20-100: 7.3% (4–14) of 109
+average loss before the endgame 3.1, in it (pieces worth 20 or less in all) 1.2 of 1128
+cost 15 points or more, by the referee, where the opponent didn't take back 9.1% (3–28) of 22 | left a free piece 5.1% (2–12) of 78 | passed up mate in one 0.0% (0–8) of 42
+after a mistake 4.2% (1–14) of 48 | after a sound move 2.0% (2–3) of 2565
+swing between games: sd of a side's average loss 1.54, less chance 1.24 (0.99–1.40), over the average loss 0.42 (0.32–0.50); share of games under half the average loss 23.7% (15–36) of 59
+first four moves after the repertoire: average loss 4.4, mistakes 5.9% (3–11) of 136; later, to move 30: 3.2, 2.7% (2–4) of 1054
+five pawns ahead: later under two ahead 0.0% (0–12) of 28; to mate 30.5 moves (tenth to ninetieth percentile 7.5-44.5, 28 games); to the loser's resignation –; the loser resigned 0.0% (0–12) of 28
+mates in one passed up that kept a forced mate 100.0% (92–100) of 42
+
+### joon in 1400-1599: 60 games, positions with more than 15% winning chance, from move 9
+average loss 3.5 points | mistakes 4.4% (4–5) of 2759 | search 4.4% (4–5) of 2759
+mistakes by how much the second-best move gives up: 0-2: 1.8% (1–3) of 1394 | 2-5: 3.3% (2–5) of 568 | 5-10: 4.9% (3–8) of 327 | 10-20: 19.7% (15–26) of 198 | 20-100: 11.2% (8–16) of 196
+average loss before the endgame 4.0, in it (pieces worth 20 or less in all) 2.4 of 786
+cost 15 points or more, by the referee, where the opponent didn't take back 16.7% (7–36) of 24 | left a free piece 15.9% (9–27) of 63 | passed up mate in one 0.0% (0–66) of 2
+after a mistake 10.4% (6–17) of 115 | after a sound move 4.1% (3–5) of 2504
+swing between games: sd of a side's average loss 1.88, less chance 1.21 (0.69–1.51), over the average loss 0.31 (0.21–0.39); share of games under half the average loss 12.9% (8–21) of 93
+
+### joon in 1400-1599: the people: 60 games, positions with more than 15% winning chance, from move 9
+average loss 5.1 points | mistakes 9.6% (9–11) of 2759
+mistakes by how much the second-best move gives up: 0-2: 5.0% (4–6) of 1394 | 2-5: 8.8% (7–11) of 568 | 5-10: 13.8% (10–18) of 327 | 10-20: 27.3% (22–34) of 198 | 20-100: 23.0% (18–29) of 196
+average loss before the endgame 6.0, in it (pieces worth 20 or less in all) 3.0 of 786
+cost 15 points or more, by the referee, where the opponent didn't take back 29.2% (15–49) of 24 | left a free piece 20.6% (12–32) of 63 | passed up mate in one 0.0% (0–66) of 2
+after a mistake 14.8% (11–20) of 230 | after a sound move 9.3% (8–11) of 2389
+swing between games: sd of a side's average loss 3.47, less chance 2.49 (1.81–3.02), over the average loss 0.42 (0.31–0.52); share of games under half the average loss 20.4% (13–30) of 93
+
+### joon: 40 games, positions with more than 15% winning chance, from move 9
+average loss 3.1 points | mistakes 3.9% (3–5) of 3970 | search 3.9% (3–5) of 3969 | book 0.0% (0–79) of 1
+mistakes by how much the second-best move gives up: 0-2: 1.5% (1–2) of 2324 | 2-5: 3.5% (2–5) of 764 | 5-10: 6.7% (5–10) of 415 | 10-20: 21.5% (16–28) of 191 | 20-100: 12.1% (8–18) of 174
+average loss before the endgame 3.9, in it (pieces worth 20 or less in all) 2.0 of 1636
+cost 15 points or more, by the referee, where the opponent didn't take back 17.6% (6–41) of 17 | left a free piece 15.2% (10–22) of 138 | passed up mate in one 0.0% (0–24) of 12
+after a mistake 11.7% (7–18) of 137 | after a sound move 3.5% (3–4) of 3721
+swing between games: sd of a side's average loss 1.69, less chance 1.27 (0.96–1.47), over the average loss 0.34 (0.26–0.42); share of games under half the average loss 13.8% (8–23) of 80
+first four moves after the repertoire: average loss 3.9, mistakes 3.7% (2–8) of 163; later, to move 30: 4.0, 4.9% (4–6) of 1514
+five pawns ahead: later under two ahead 18.9% (9–34) of 37; to mate 27.5 moves (tenth to ninetieth percentile 10.5-43.5, 32 games); to the loser's resignation –; the loser resigned 0.0% (0–11) of 32
+mates in one passed up that kept a forced mate 100.0% (76–100) of 12
+
+### marco in 600-799: 60 games, positions with more than 15% winning chance, from move 9
+average loss 7.7 points | mistakes 15.6% (14–18) of 1252 | search 11.3% (9–13) of 1038 | tunnel vision 36.4% (30–43) of 214
+mistakes by how much the second-best move gives up: 0-2: 6.7% (5–9) of 700 | 2-5: 14.9% (11–20) of 228 | 5-10: 29.0% (22–37) of 145 | 10-20: 51.4% (40–63) of 72 | 20-100: 39.5% (30–50) of 81
+average loss before the endgame 8.4, in it (pieces worth 20 or less in all) 3.2 of 166
+cost 15 points or more, by the referee, where the opponent didn't take back 50.0% (32–68) of 26 | left a free piece 39.8% (31–50) of 98 | passed up mate in one 5.0% (1–24) of 20
+after a mistake 23.9% (18–31) of 176 | after a sound move 14.3% (12–17) of 947
+swing between games: sd of a side's average loss 4.63, less chance 3.17 (1.50–4.27), over the average loss 0.37 (0.18–0.51); share of games under half the average loss 22.9% (13–37) of 48
+
+### marco in 600-799: the people: 60 games, positions with more than 15% winning chance, from move 9
+average loss 7.8 points | mistakes 15.1% (13–17) of 1252
+mistakes by how much the second-best move gives up: 0-2: 6.4% (5–8) of 700 | 2-5: 20.2% (15–26) of 228 | 5-10: 27.6% (21–35) of 145 | 10-20: 45.8% (35–57) of 72 | 20-100: 29.6% (21–40) of 81
+average loss before the endgame 8.4, in it (pieces worth 20 or less in all) 3.8 of 166
+cost 15 points or more, by the referee, where the opponent didn't take back 11.5% (4–29) of 26 | left a free piece 11.2% (6–19) of 98 | passed up mate in one 5.0% (1–24) of 20
+after a mistake 25.3% (19–33) of 154 | after a sound move 13.3% (11–16) of 969
+swing between games: sd of a side's average loss 5.21, less chance 4.00 (2.57–5.03), over the average loss 0.50 (0.31–0.64); share of games under half the average loss 31.3% (20–45) of 48
+
+### marco in 800-999: 100 games, positions with more than 15% winning chance, from move 9
+average loss 8.6 points | mistakes 17.3% (16–19) of 3114 | search 11.8% (11–13) of 2533 | tunnel vision 41.7% (38–46) of 581
+mistakes by how much the second-best move gives up: 0-2: 8.1% (7–9) of 1671 | 2-5: 17.4% (15–21) of 569 | 5-10: 24.1% (20–29) of 324 | 10-20: 50.0% (43–57) of 218 | 20-100: 41.4% (36–47) of 273
+average loss before the endgame 9.4, in it (pieces worth 20 or less in all) 5.1 of 617
+cost 15 points or more, by the referee, where the opponent didn't take back 46.7% (33–61) of 45 | left a free piece 40.0% (34–46) of 235 | passed up mate in one 9.4% (3–24) of 32
+after a mistake 27.6% (24–32) of 497 | after a sound move 14.7% (13–16) of 2361
+swing between games: sd of a side's average loss 4.63, less chance 3.34 (2.21–4.16), over the average loss 0.39 (0.27–0.48); share of games under half the average loss 21.6% (15–30) of 111
+
+### marco in 800-999: the people: 100 games, positions with more than 15% winning chance, from move 9
+average loss 7.6 points | mistakes 15.9% (15–17) of 3114
+mistakes by how much the second-best move gives up: 0-2: 7.5% (6–9) of 1671 | 2-5: 14.4% (12–18) of 569 | 5-10: 27.2% (23–32) of 324 | 10-20: 42.2% (36–49) of 218 | 20-100: 38.1% (33–44) of 273
+average loss before the endgame 8.6, in it (pieces worth 20 or less in all) 3.5 of 617
+cost 15 points or more, by the referee, where the opponent didn't take back 8.9% (4–21) of 45 | left a free piece 16.2% (12–21) of 235 | passed up mate in one 6.3% (2–20) of 32
+after a mistake 33.8% (29–39) of 390 | after a sound move 12.8% (12–14) of 2468
+swing between games: sd of a side's average loss 5.29, less chance 4.11 (3.02–5.07), over the average loss 0.53 (0.40–0.66); share of games under half the average loss 22.5% (16–31) of 111
+
+### marco: 40 games, positions with more than 15% winning chance, from move 9
+average loss 4.3 points | mistakes 7.8% (7–9) of 3126 | search 5.6% (5–7) of 2604 | tunnel vision 19.0% (16–23) of 522
+mistakes by how much the second-best move gives up: 0-2: 3.2% (3–4) of 2309 | 2-5: 12.3% (9–16) of 389 | 5-10: 25.5% (20–32) of 188 | 10-20: 44.1% (34–54) of 93 | 20-100: 32.6% (24–43) of 95
+average loss before the endgame 5.9, in it (pieces worth 20 or less in all) 2.3 of 1367
+cost 15 points or more, by the referee, where the opponent didn't take back 46.9% (31–64) of 32 | left a free piece 19.7% (16–24) of 346 | passed up mate in one 1.0% (0–5) of 105
+after a mistake 27.5% (22–34) of 193 | after a sound move 6.0% (5–7) of 2779
+swing between games: sd of a side's average loss 4.66, less chance 4.21 (3.40–5.00), over the average loss 0.74 (0.59–0.89); share of games under half the average loss 38.3% (27–51) of 60
+five pawns ahead: later under two ahead 52.5% (37–67) of 40; to mate 44.5 moves (tenth to ninetieth percentile 17.5-77.5, 28 games); to the loser's resignation –; the loser resigned 0.0% (0–12) of 28
+mates in one passed up that kept a forced mate 93.3% (87–97) of 105
+
+### margit in 1200-1399: 60 games, positions with more than 15% winning chance, from move 9
+average loss 3.4 points | mistakes 3.4% (3–4) of 1907 | search 3.4% (3–4) of 1907
+mistakes by how much the second-best move gives up: 0-2: 1.8% (1–3) of 996 | 2-5: 3.5% (2–6) of 400 | 5-10: 4.6% (3–8) of 238 | 10-20: 13.4% (8–21) of 119 | 20-100: 3.5% (1–9) of 114
+average loss before the endgame 3.6, in it (pieces worth 20 or less in all) 2.7 of 365
+cost 15 points or more, by the referee, where the opponent didn't take back 15.4% (4–42) of 13 | left a free piece 13.0% (6–26) of 46 | passed up mate in one 0.0% (0–79) of 1
+after a mistake 16.4% (9–28) of 61 | after a sound move 2.9% (2–4) of 1709
+swing between games: sd of a side's average loss 1.81, less chance 1.25 (0.73–1.66), over the average loss 0.34 (0.19–0.44); share of games under half the average loss 11.3% (6–21) of 71
+
+### margit in 1200-1399: the people: 60 games, positions with more than 15% winning chance, from move 9
+average loss 5.1 points | mistakes 9.5% (8–11) of 1907
+mistakes by how much the second-best move gives up: 0-2: 4.5% (3–6) of 996 | 2-5: 9.3% (7–12) of 400 | 5-10: 18.1% (14–23) of 238 | 10-20: 29.4% (22–38) of 119 | 20-100: 16.7% (11–25) of 114
+average loss before the endgame 5.7, in it (pieces worth 20 or less in all) 2.5 of 365
+cost 15 points or more, by the referee, where the opponent didn't take back 0.0% (0–23) of 13 | left a free piece 8.7% (3–20) of 46 | passed up mate in one 0.0% (0–79) of 1
+after a mistake 24.5% (18–32) of 151 | after a sound move 8.2% (7–10) of 1619
+swing between games: sd of a side's average loss 3.39, less chance 2.22 (1.21–2.89), over the average loss 0.39 (0.23–0.50); share of games under half the average loss 21.1% (13–32) of 71
+
+### margit: 40 games, positions with more than 15% winning chance, from move 9
+average loss 3.1 points | mistakes 4.6% (4–5) of 4572 | search 4.6% (4–5) of 4572
+mistakes by how much the second-best move gives up: 0-2: 1.5% (1–2) of 3003 | 2-5: 4.2% (3–6) of 731 | 5-10: 12.1% (9–16) of 347 | 10-20: 28.7% (23–36) of 188 | 20-100: 18.9% (14–25) of 201
+average loss before the endgame 4.5, in it (pieces worth 20 or less in all) 1.7 of 2263
+cost 15 points or more, by the referee, where the opponent didn't take back 12.5% (5–28) of 32 | left a free piece 12.5% (8–19) of 160 | passed up mate in one 0.0% (0–18) of 18
+after a mistake 9.6% (6–15) of 188 | after a sound move 4.3% (4–5) of 4262
+swing between games: sd of a side's average loss 2.10, less chance 1.76 (1.38–2.04), over the average loss 0.47 (0.38–0.55); share of games under half the average loss 20.0% (13–30) of 75
+first four moves after the repertoire: average loss 3.8, mistakes 4.7% (2–10) of 129; later, to move 30: 4.5, 6.1% (5–7) of 1464
+five pawns ahead: later under two ahead 38.5% (25–54) of 39; to mate 30.5 moves (tenth to ninetieth percentile 11.5-66.5, 31 games); to the loser's resignation –; the loser resigned 0.0% (0–11) of 31
+mates in one passed up that kept a forced mate 100.0% (82–100) of 18
+
+### ofori in 1900-2099: 60 games, positions with more than 15% winning chance, from move 9
+average loss 3.0 points | mistakes 2.7% (2–3) of 3328 | search 2.7% (2–3) of 3328
+mistakes by how much the second-best move gives up: 0-2: 1.3% (1–2) of 1660 | 2-5: 2.0% (1–3) of 691 | 5-10: 4.7% (3–7) of 423 | 10-20: 8.7% (6–13) of 219 | 20-100: 6.1% (4–10) of 229
+average loss before the endgame 3.1, in it (pieces worth 20 or less in all) 2.5 of 942
+cost 15 points or more, by the referee, where the opponent didn't take back 25.0% (10–49) of 16 | left a free piece 13.2% (7–25) of 53 | passed up mate in one 0.0% (0–49) of 4
+after a mistake 12.0% (7–21) of 83 | after a sound move 2.5% (2–3) of 3085
+swing between games: sd of a side's average loss 1.94, less chance 1.60 (0.38–2.47), over the average loss 0.51 (0.13–0.73); share of games under half the average loss 8.1% (4–15) of 111
+
+### ofori in 1900-2099: the people: 60 games, positions with more than 15% winning chance, from move 9
+average loss 4.3 points | mistakes 6.9% (6–8) of 3328
+mistakes by how much the second-best move gives up: 0-2: 4.0% (3–5) of 1660 | 2-5: 6.5% (5–9) of 691 | 5-10: 9.7% (7–13) of 423 | 10-20: 18.3% (14–24) of 219 | 20-100: 15.7% (12–21) of 229
+average loss before the endgame 4.6, in it (pieces worth 20 or less in all) 3.5 of 942
+cost 15 points or more, by the referee, where the opponent didn't take back 6.3% (1–28) of 16 | left a free piece 17.0% (9–29) of 53 | passed up mate in one 0.0% (0–49) of 4
+after a mistake 15.3% (11–21) of 189 | after a sound move 6.4% (6–7) of 2979
+swing between games: sd of a side's average loss 2.63, less chance 2.05 (1.04–2.95), over the average loss 0.44 (0.23–0.59); share of games under half the average loss 15.3% (10–23) of 111
+
+### ofori: 30 games, positions with more than 15% winning chance, from move 9
+average loss 2.1 points | mistakes 1.8% (1–2) of 3142 | book 0.0% (0–26) of 11 | search 1.8% (1–2) of 3131
+mistakes by how much the second-best move gives up: 0-2: 0.4% (0–1) of 2040 | 2-5: 2.8% (2–5) of 505 | 5-10: 6.0% (4–10) of 265 | 10-20: 9.1% (5–15) of 132 | 20-100: 3.6% (1–9) of 112
+average loss before the endgame 2.9, in it (pieces worth 20 or less in all) 1.0 of 1359
+cost 15 points or more, by the referee, where the opponent didn't take back 14.3% (4–40) of 14 | left a free piece 4.2% (2–9) of 120 | passed up mate in one 0.0% (0–11) of 30
+after a mistake 6.1% (2–17) of 49 | after a sound move 1.7% (1–2) of 3010
+swing between games: sd of a side's average loss 1.60, less chance 1.33 (1.03–1.54), over the average loss 0.49 (0.39–0.57); share of games under half the average loss 22.0% (13–34) of 59
+first four moves after the repertoire: average loss 2.8, mistakes 1.3% (0–5) of 153; later, to move 30: 3.1, 2.6% (2–4) of 1086
+five pawns ahead: later under two ahead 3.8% (1–19) of 26; to mate 26.5 moves (tenth to ninetieth percentile 8.5-59.5, 26 games); to the loser's resignation –; the loser resigned 0.0% (0–13) of 26
+mates in one passed up that kept a forced mate 100.0% (89–100) of 30
+
+### pip in 400-599: 100 games, positions with more than 15% winning chance, from move 9
+average loss 13.5 points | mistakes 26.7% (25–28) of 2613 | search 22.9% (21–25) of 1546 | tunnel vision 32.2% (30–35) of 1067
+mistakes by how much the second-best move gives up: 0-2: 12.2% (11–14) of 1572 | 2-5: 32.0% (28–37) of 431 | 5-10: 57.5% (51–63) of 259 | 10-20: 72.2% (64–79) of 144 | 20-100: 65.6% (58–72) of 163
+average loss before the endgame 14.9, in it (pieces worth 20 or less in all) 7.5 of 475
+cost 15 points or more, by the referee, where the opponent didn't take back 63.1% (51–74) of 65 | left a free piece 41.3% (37–46) of 470 | passed up mate in one 8.1% (4–15) of 111
+after a mistake 47.0% (43–51) of 636 | after a sound move 18.2% (16–20) of 1742
+swing between games: sd of a side's average loss 7.74, less chance 6.45 (5.22–7.79), over the average loss 0.46 (0.36–0.57); share of games under half the average loss 18.5% (12–28) of 92
+
+### pip in 400-599: the people: 100 games, positions with more than 15% winning chance, from move 9
+average loss 8.5 points | mistakes 16.1% (15–18) of 2613
+mistakes by how much the second-best move gives up: 0-2: 7.1% (6–9) of 1572 | 2-5: 19.0% (16–23) of 431 | 5-10: 29.3% (24–35) of 259 | 10-20: 47.9% (40–56) of 144 | 20-100: 46.0% (39–54) of 163
+average loss before the endgame 9.3, in it (pieces worth 20 or less in all) 4.5 of 475
+cost 15 points or more, by the referee, where the opponent didn't take back 6.2% (2–15) of 65 | left a free piece 14.5% (12–18) of 470 | passed up mate in one 7.2% (4–14) of 111
+after a mistake 33.7% (29–39) of 329 | after a sound move 11.9% (11–13) of 2049
+swing between games: sd of a side's average loss 7.15, less chance 6.10 (4.57–7.32), over the average loss 0.69 (0.56–0.81); share of games under half the average loss 31.5% (23–42) of 92
+
+### pip: 40 games, positions with more than 15% winning chance, from move 9
+average loss 11.4 points | mistakes 23.9% (23–25) of 6070 | tunnel vision 28.7% (27–31) of 2508 | search 20.5% (19–22) of 3562
+mistakes by how much the second-best move gives up: 0-2: 12.1% (11–13) of 3971 | 2-5: 31.7% (29–35) of 793 | 5-10: 44.0% (39–49) of 443 | 10-20: 64.9% (59–70) of 299 | 20-100: 69.0% (65–73) of 445
+average loss before the endgame 14.3, in it (pieces worth 20 or less in all) 9.8 of 3870
+cost 15 points or more, by the referee, where the opponent didn't take back 58.6% (46–70) of 58 | left a free piece 44.8% (42–48) of 1144 | passed up mate in one 27.6% (15–46) of 29
+after a mistake 49.2% (46–52) of 1228 | after a sound move 16.0% (15–17) of 4481
+swing between games: sd of a side's average loss 6.21, less chance 5.58 (4.52–6.47), over the average loss 0.42 (0.33–0.48); share of games under half the average loss 15.6% (9–25) of 77
+five pawns ahead: later under two ahead 100.0% (91–100) of 40; to mate 50.5 moves (tenth to ninetieth percentile 7.5-80.5, 7 games); to the loser's resignation –; the loser resigned 0.0% (0–35) of 7
+mates in one passed up that kept a forced mate 29.0% (16–47) of 31
+
+### priya in 800-999: 100 games, positions with more than 15% winning chance, from move 9
+average loss 6.9 points | mistakes 13.3% (12–15) of 3114 | search 8.8% (8–10) of 2703 | tunnel vision 43.1% (38–48) of 411
+mistakes by how much the second-best move gives up: 0-2: 5.9% (5–7) of 1671 | 2-5: 13.0% (10–16) of 569 | 5-10: 18.8% (15–23) of 324 | 10-20: 40.8% (35–47) of 218 | 20-100: 32.2% (27–38) of 273
+average loss before the endgame 7.6, in it (pieces worth 20 or less in all) 4.2 of 617
+cost 15 points or more, by the referee, where the opponent didn't take back 35.1% (22–51) of 37 | left a free piece 29.6% (23–36) of 186 | passed up mate in one 7.7% (2–24) of 26
+after a mistake 22.3% (18–27) of 381 | after a sound move 11.5% (10–13) of 2477
+swing between games: sd of a side's average loss 3.87, less chance 2.61 (1.70–3.37), over the average loss 0.38 (0.23–0.47); share of games under half the average loss 13.5% (8–21) of 111
+
+### priya in 800-999: the people: 100 games, positions with more than 15% winning chance, from move 9
+average loss 7.6 points | mistakes 15.9% (15–17) of 3114
+mistakes by how much the second-best move gives up: 0-2: 7.5% (6–9) of 1671 | 2-5: 14.4% (12–18) of 569 | 5-10: 27.2% (23–32) of 324 | 10-20: 42.2% (36–49) of 218 | 20-100: 38.1% (33–44) of 273
+average loss before the endgame 8.6, in it (pieces worth 20 or less in all) 3.5 of 617
+cost 15 points or more, by the referee, where the opponent didn't take back 8.1% (3–21) of 37 | left a free piece 15.1% (11–21) of 186 | passed up mate in one 7.7% (2–24) of 26
+after a mistake 33.8% (29–39) of 390 | after a sound move 12.8% (12–14) of 2468
+swing between games: sd of a side's average loss 5.29, less chance 4.11 (3.02–5.07), over the average loss 0.53 (0.40–0.66); share of games under half the average loss 22.5% (16–31) of 111
+
+### priya: 40 games, positions with more than 15% winning chance, from move 9
+average loss 4.1 points | mistakes 6.9% (6–8) of 3054 | search 4.5% (4–5) of 2614 | tunnel vision 21.1% (18–25) of 440
+mistakes by how much the second-best move gives up: 0-2: 3.1% (2–4) of 2085 | 2-5: 9.0% (7–12) of 457 | 5-10: 15.5% (11–21) of 220 | 10-20: 37.9% (30–46) of 132 | 20-100: 15.2% (9–24) of 92
+average loss before the endgame 5.2, in it (pieces worth 20 or less in all) 2.7 of 1391
+cost 15 points or more, by the referee, where the opponent didn't take back 37.5% (23–55) of 32 | left a free piece 16.5% (12–22) of 218 | passed up mate in one 0.0% (0–8) of 43
+after a mistake 19.0% (14–26) of 168 | after a sound move 6.0% (5–7) of 2730
+swing between games: sd of a side's average loss 3.36, less chance 2.72 (2.09–3.16), over the average loss 0.54 (0.43–0.66); share of games under half the average loss 33.3% (23–45) of 66
+first four moves after the repertoire: average loss 6.4, mistakes 10.5% (3–31) of 19; later, to move 30: 6.1, 11.3% (10–13) of 1278
+five pawns ahead: later under two ahead 62.5% (47–76) of 40; to mate 45.5 moves (tenth to ninetieth percentile 23.5-84.5, 27 games); to the loser's resignation –; the loser resigned 0.0% (0–12) of 27
+mates in one passed up that kept a forced mate 90.7% (78–96) of 43
+
+### rosa in 400-599: 100 games, positions with more than 15% winning chance, from move 9
+average loss 8.5 points | mistakes 16.5% (15–18) of 2613 | search 11.2% (10–13) of 1858 | tunnel vision 29.4% (26–33) of 755
+mistakes by how much the second-best move gives up: 0-2: 6.0% (5–7) of 1572 | 2-5: 17.4% (14–21) of 431 | 5-10: 35.5% (30–42) of 259 | 10-20: 55.6% (47–63) of 144 | 20-100: 49.7% (42–57) of 163
+average loss before the endgame 9.4, in it (pieces worth 20 or less in all) 4.6 of 475
+cost 15 points or more, by the referee, where the opponent didn't take back 47.9% (34–62) of 48 | left a free piece 27.9% (24–33) of 376 | passed up mate in one 7.6% (4–15) of 92
+after a mistake 31.6% (27–36) of 383 | after a sound move 12.8% (11–14) of 1995
+swing between games: sd of a side's average loss 5.64, less chance 4.55 (3.73–5.24), over the average loss 0.52 (0.41–0.62); share of games under half the average loss 26.1% (18–36) of 92
+
+### rosa in 400-599: the people: 100 games, positions with more than 15% winning chance, from move 9
+average loss 8.5 points | mistakes 16.1% (15–18) of 2613
+mistakes by how much the second-best move gives up: 0-2: 7.1% (6–9) of 1572 | 2-5: 19.0% (16–23) of 431 | 5-10: 29.3% (24–35) of 259 | 10-20: 47.9% (40–56) of 144 | 20-100: 46.0% (39–54) of 163
+average loss before the endgame 9.3, in it (pieces worth 20 or less in all) 4.5 of 475
+cost 15 points or more, by the referee, where the opponent didn't take back 6.3% (2–17) of 48 | left a free piece 13.6% (10–17) of 376 | passed up mate in one 6.5% (3–14) of 92
+after a mistake 33.7% (29–39) of 329 | after a sound move 11.9% (11–13) of 2049
+swing between games: sd of a side's average loss 7.15, less chance 6.10 (4.57–7.32), over the average loss 0.69 (0.56–0.81); share of games under half the average loss 31.5% (23–42) of 92
+
+### rosa: 40 games, positions with more than 15% winning chance, from move 9
+average loss 6.9 points | mistakes 14.5% (13–16) of 4246 | tunnel vision 24.0% (22–26) of 1222 | search 10.6% (10–12) of 3024
+mistakes by how much the second-best move gives up: 0-2: 6.4% (6–7) of 2969 | 2-5: 19.3% (16–23) of 460 | 5-10: 33.2% (28–39) of 301 | 10-20: 54.7% (48–61) of 214 | 20-100: 55.7% (49–63) of 192
+average loss before the endgame 10.1, in it (pieces worth 20 or less in all) 4.8 of 2595
+cost 15 points or more, by the referee, where the opponent didn't take back 35.6% (23–50) of 45 | left a free piece 32.9% (29–37) of 435 | passed up mate in one 8.6% (4–19) of 58
+after a mistake 38.4% (34–43) of 518 | after a sound move 10.3% (9–11) of 3524
+swing between games: sd of a side's average loss 6.08, less chance 5.24 (4.14–6.06), over the average loss 0.55 (0.43–0.64); share of games under half the average loss 28.6% (19–40) of 70
+five pawns ahead: later under two ahead 95.0% (83–99) of 40; to mate 47.5 moves (tenth to ninetieth percentile 20.5-78.5, 13 games); to the loser's resignation –; the loser resigned 0.0% (0–23) of 13
+mates in one passed up that kept a forced mate 81.0% (69–89) of 58
+
+### tomasz in 1000-1199: 60 games, positions with more than 15% winning chance, from move 9
+average loss 3.7 points | mistakes 5.0% (4–6) of 1836 | search 3.7% (3–5) of 1739 | tunnel vision 27.8% (20–37) of 97
+mistakes by how much the second-best move gives up: 0-2: 2.0% (1–3) of 981 | 2-5: 4.3% (3–7) of 368 | 5-10: 7.1% (4–11) of 212 | 10-20: 21.1% (14–30) of 109 | 20-100: 12.2% (8–19) of 131
+average loss before the endgame 4.2, in it (pieces worth 20 or less in all) 2.0 of 379
+cost 15 points or more, by the referee, where the opponent didn't take back 19.0% (8–40) of 21 | left a free piece 17.2% (10–28) of 64 | passed up mate in one 0.0% (0–18) of 17
+after a mistake 11.5% (6–20) of 87 | after a sound move 4.5% (4–6) of 1615
+swing between games: sd of a side's average loss 2.43, less chance 1.81 (1.04–2.51), over the average loss 0.46 (0.23–0.59); share of games under half the average loss 17.4% (10–28) of 69
+
+### tomasz in 1000-1199: the people: 60 games, positions with more than 15% winning chance, from move 9
+average loss 6.2 points | mistakes 11.5% (10–13) of 1836
+mistakes by how much the second-best move gives up: 0-2: 6.5% (5–8) of 981 | 2-5: 12.2% (9–16) of 368 | 5-10: 11.3% (8–16) of 212 | 10-20: 34.9% (27–44) of 109 | 20-100: 29.8% (23–38) of 131
+average loss before the endgame 7.0, in it (pieces worth 20 or less in all) 2.7 of 379
+cost 15 points or more, by the referee, where the opponent didn't take back 14.3% (5–35) of 21 | left a free piece 15.6% (9–26) of 64 | passed up mate in one 0.0% (0–18) of 17
+after a mistake 26.6% (21–34) of 177 | after a sound move 9.7% (8–11) of 1525
+swing between games: sd of a side's average loss 4.08, less chance 3.25 (2.28–4.35), over the average loss 0.53 (0.38–0.69); share of games under half the average loss 24.6% (16–36) of 69
+
+### tomasz in 1400-1599: 60 games, positions with more than 15% winning chance, from move 9
+average loss 4.3 points | mistakes 6.6% (6–8) of 2759 | search 5.4% (5–6) of 2611 | tunnel vision 27.7% (21–35) of 148
+mistakes by how much the second-best move gives up: 0-2: 2.9% (2–4) of 1394 | 2-5: 4.8% (3–7) of 568 | 5-10: 10.7% (8–15) of 327 | 10-20: 24.2% (19–31) of 198 | 20-100: 14.3% (10–20) of 196
+average loss before the endgame 4.7, in it (pieces worth 20 or less in all) 3.3 of 786
+cost 15 points or more, by the referee, where the opponent didn't take back 34.6% (19–54) of 26 | left a free piece 19.5% (12–30) of 77 | passed up mate in one 14.3% (3–51) of 7
+after a mistake 13.9% (10–20) of 173 | after a sound move 6.0% (5–7) of 2446
+swing between games: sd of a side's average loss 2.38, less chance 1.73 (1.08–2.29), over the average loss 0.36 (0.22–0.47); share of games under half the average loss 14.0% (8–22) of 93
+
+### tomasz in 1400-1599: the people: 60 games, positions with more than 15% winning chance, from move 9
+average loss 5.1 points | mistakes 9.6% (9–11) of 2759
+mistakes by how much the second-best move gives up: 0-2: 5.0% (4–6) of 1394 | 2-5: 8.8% (7–11) of 568 | 5-10: 13.8% (10–18) of 327 | 10-20: 27.3% (22–34) of 198 | 20-100: 23.0% (18–29) of 196
+average loss before the endgame 6.0, in it (pieces worth 20 or less in all) 3.0 of 786
+cost 15 points or more, by the referee, where the opponent didn't take back 26.9% (14–46) of 26 | left a free piece 18.2% (11–28) of 77 | passed up mate in one 0.0% (0–35) of 7
+after a mistake 14.8% (11–20) of 230 | after a sound move 9.3% (8–11) of 2389
+swing between games: sd of a side's average loss 3.47, less chance 2.49 (1.81–3.02), over the average loss 0.42 (0.31–0.52); share of games under half the average loss 20.4% (13–30) of 93
+
+### tomasz in 1650-1849: 60 games, positions with more than 15% winning chance, from move 9
+average loss 4.4 points | mistakes 6.0% (5–7) of 2722 | search 4.8% (4–6) of 2575 | tunnel vision 26.5% (20–34) of 147
+mistakes by how much the second-best move gives up: 0-2: 2.6% (2–4) of 1417 | 2-5: 5.5% (4–8) of 564 | 5-10: 10.5% (8–14) of 313 | 10-20: 16.9% (12–23) of 178 | 20-100: 18.2% (13–25) of 170
+average loss before the endgame 4.9, in it (pieces worth 20 or less in all) 3.2 of 723
+cost 15 points or more, by the referee, where the opponent didn't take back 17.9% (8–36) of 28 | left a free piece 23.2% (15–33) of 82 | passed up mate in one 20.0% (4–62) of 5
+after a mistake 11.3% (7–17) of 150 | after a sound move 5.7% (5–7) of 2418
+swing between games: sd of a side's average loss 2.41, less chance 1.53 (0.87–2.00), over the average loss 0.32 (0.19–0.42); share of games under half the average loss 8.9% (5–17) of 90
+
+### tomasz in 1650-1849: the people: 60 games, positions with more than 15% winning chance, from move 9
+average loss 4.5 points | mistakes 7.6% (7–9) of 2722
+mistakes by how much the second-best move gives up: 0-2: 3.2% (2–4) of 1417 | 2-5: 7.3% (5–10) of 564 | 5-10: 12.8% (10–17) of 313 | 10-20: 24.7% (19–32) of 178 | 20-100: 19.4% (14–26) of 170
+average loss before the endgame 5.2, in it (pieces worth 20 or less in all) 2.5 of 723
+cost 15 points or more, by the referee, where the opponent didn't take back 10.7% (4–27) of 28 | left a free piece 14.6% (9–24) of 82 | passed up mate in one 0.0% (0–43) of 5
+after a mistake 19.3% (14–26) of 176 | after a sound move 6.9% (6–8) of 2392
+swing between games: sd of a side's average loss 2.63, less chance 1.88 (1.30–2.49), over the average loss 0.38 (0.25–0.49); share of games under half the average loss 14.4% (9–23) of 90
+
+### tomasz: 40 games, positions with more than 15% winning chance, from move 9
+average loss 4.0 points | mistakes 5.8% (5–7) of 3615 | search 4.9% (4–6) of 3407 | tunnel vision 19.7% (15–26) of 208
+mistakes by how much the second-best move gives up: 0-2: 1.7% (1–2) of 2204 | 2-5: 6.0% (4–8) of 654 | 5-10: 14.2% (11–18) of 339 | 10-20: 25.9% (20–33) of 170 | 20-100: 24.5% (18–32) of 159
+average loss before the endgame 4.8, in it (pieces worth 20 or less in all) 2.9 of 1532
+cost 15 points or more, by the referee, where the opponent didn't take back 18.8% (9–35) of 32 | left a free piece 14.6% (10–21) of 178 | passed up mate in one 0.0% (0–5) of 68
+after a mistake 13.2% (9–19) of 174 | after a sound move 5.3% (5–6) of 3306
+swing between games: sd of a side's average loss 2.49, less chance 2.00 (1.61–2.30), over the average loss 0.43 (0.34–0.53); share of games under half the average loss 17.6% (11–28) of 74
+first four moves after the repertoire: average loss 5.2, mistakes 10.5% (6–18) of 95; later, to move 30: 5.2, 8.1% (7–10) of 1445
+five pawns ahead: later under two ahead 37.5% (24–53) of 40; to mate 36.5 moves (tenth to ninetieth percentile 15.5-73.5, 35 games); to the loser's resignation –; the loser resigned 0.0% (0–10) of 35
+mates in one passed up that kept a forced mate 92.6% (84–97) of 68
+
+## The range the report would show
+aiko: 80 sides | 1150-2050 40% | 1450-2100 41% | 950-1850 10% | none 9%
+emil: 60 sides | 1150-2050 17% | 1450-2100 70% | 950-1850 7% | none 7%
+femi: 80 sides | 1150-2050 46% | 1450-2100 16% | 950-1850 23% | none 15%
+ines: 60 sides | 1150-2050 37% | 1450-2100 42% | 950-1850 10% | none 12%
+joon: 80 sides | 1150-2050 54% | 1450-2100 31% | 950-1850 10% | none 5%
+marco: 80 sides | 1150-2050 10% | 1450-2100 3% | 950-1850 33% | none 55%
+margit: 80 sides | 1150-2050 48% | 1450-2100 25% | 950-1850 16% | none 11%
+ofori: 60 sides | 1150-2050 35% | 1450-2100 45% | 950-1850 8% | none 12%
+pip: 80 sides | 1150-2050 16% | 1450-2100 1% | 950-1850 71% | none 11%
+priya: 80 sides | 1150-2050 16% | 1450-2100 3% | 950-1850 35% | none 46%
+rosa: 80 sides | 1150-2050 13% | 1450-2100 5% | 950-1850 56% | none 26%
+tomasz: 80 sides | 1150-2050 40% | 1450-2100 16% | 950-1850 24% | none 20%
+1000-1199: 120 sides | 1150-2050 19% | 1450-2100 4% | 950-1850 24% | none 53%
+1200-1399: 120 sides | 1150-2050 25% | 1450-2100 6% | 950-1850 35% | none 34%
+1400-1599: 120 sides | 1150-2050 43% | 1450-2100 10% | 950-1850 24% | none 23%
+1650-1849: 120 sides | 1150-2050 38% | 1450-2100 18% | 950-1850 20% | none 25%
+1900-2099: 120 sides | 1150-2050 45% | 1450-2100 27% | 950-1850 18% | none 10%
+2150-2349: 120 sides | 1150-2050 35% | 1450-2100 48% | 950-1850 4% | none 13%
+400-599: 200 sides | 1150-2050 2% | 1450-2100 1% | 950-1850 25% | none 74%
+600-799: 120 sides | 1150-2050 4% | 950-1850 28% | none 68%
+800-999: 200 sides | 1150-2050 9% | 1450-2100 1% | 950-1850 37% | none 54%
+
+## Telling them apart
+femi and margit
+moves at the king (checks and squares beside it) above chance: 0.039 against 0.030, d' 0.15, about 298 games
+share of even trades taken: 0.237 against 0.249, d' 0.05, about 2977 games
+castled by move 15: 0.610 against 0.619, d' 0.02, about 19011 games
+captures: 0.218 against 0.218, d' 0.01, about 100096 games
+pawn moves: 0.279 against 0.278, d' 0.01, about 52722 games
+femi and tomasz
+moves at the king (checks and squares beside it) above chance: 0.039 against 0.027, d' 0.21, about 155 games
+share of even trades taken: 0.237 against 0.240, d' 0.01, about 66126 games
+castled by move 15: 0.610 against 0.532, d' 0.16, about 267 games
+captures: 0.218 against 0.213, d' 0.09, about 885 games
+pawn moves: 0.279 against 0.279, d' 0.00, about 11785305 games
+aiko and joon
+moves at the king (checks and squares beside it) above chance: 0.031 against 0.027, d' 0.07, about 1237 games
+share of even trades taken: 0.257 against 0.247, d' 0.04, about 3683 games
+castled by move 15: 0.683 against 0.630, d' 0.11, about 518 games
+captures: 0.219 against 0.217, d' 0.05, about 2325 games
+pawn moves: 0.272 against 0.279, d' 0.11, about 592 games
+rosa and marco
+moves at the king (checks and squares beside it) above chance: 0.068 against 0.042, d' 0.43, about 37 games
+share of even trades taken: 0.170 against 0.228, d' 0.21, about 143 games
+castled by move 15: 0.165 against 0.214, d' 0.12, about 431 games
+captures: 0.212 against 0.217, d' 0.10, about 667 games
+pawn moves: 0.283 against 0.291, d' 0.10, about 672 games
+femi with and without the lean
+moves at the king (checks and squares beside it) above chance: 0.039 against 0.032, d' 0.12, about 452 games
+people 800-999 and 1650-1849
+moves at the king (checks and squares beside it) above chance: 0.085 against 0.046, d' 0.50, about 27 games
+share of even trades taken: 0.360 against 0.387, d' 0.08, about 1087 games
+castled by move 15: 0.492 against 0.752, d' 0.56, about 22 games
+captures: 0.265 against 0.240, d' 0.38, about 45 games
+pawn moves: 0.276 against 0.290, d' 0.16, about 247 games
+
+## First five plies
+pip: 396 different in 400 | e4 e5 d3 Bb4+ Nc3 2; e4 e5 Nf3 b5 c4 2; d4 d5 Nf3 Nf6 Nfd2 2
+rosa: 146 different in 400 | e4 d5 exd5 Qxd5 Nc3 27; e4 e5 Nf3 Nc6 d4 24; e4 e5 Nf3 Nc6 Bc4 23
+marco: 43 different in 400 | e4 d5 exd5 Qxd5 Nc3 63; d4 d5 c4 dxc4 Nf3 30; e4 e5 Nf3 Nc6 Bb5 25
+priya: 39 different in 400 | d4 d5 c4 dxc4 Nf3 36; e4 e5 Nf3 Nc6 Bc4 32; e4 e5 Nf3 Nc6 Bb5 31
+tomasz: 46 different in 400 | e4 d5 exd5 Qxd5 Nc3 27; e4 e5 Nf3 Nc6 Bc4 26; e4 e6 d4 d5 e5 24
+femi: 44 different in 400 | e4 d5 exd5 Qxd5 Nc3 43; e4 e5 Nf3 Nc6 Bb5 37; e4 e5 Nf3 Nc6 Bc4 32
+margit: 46 different in 400 | e4 c6 Nf3 d5 Nc3 36; e4 e6 Nf3 d5 Nc3 28; d4 d5 c4 dxc4 Nf3 27
+joon: 46 different in 400 | e4 c5 Nf3 d6 d4 27; e4 e5 Nf3 Nc6 Bc4 27; d4 d5 Nf3 Nf6 c4 24
+aiko: 49 different in 400 | e4 e5 Nf3 Nc6 Bc4 33; e4 c5 Nf3 Nc6 d4 32; e4 e5 Nf3 Nc6 Bb5 27
+ines: 46 different in 400 | e4 c6 Nf3 d5 Nc3 25; e4 e5 Nf3 Nc6 Bb5 24; e4 e6 Nf3 d5 Nc3 22
+ofori: 46 different in 400 | e4 e5 Nf3 Nf6 Nxe5 59; d4 d5 c4 e6 Nc3 32; d4 d5 Nf3 Nf6 c4 19
+emil: 44 different in 230 | e4 c5 Nf3 Nc6 d4 16; d4 d5 c4 e6 Nc3 14; d4 d5 Nf3 Nf6 c4 14
+
+## Time to reply
+tomasz: 86 replies | median s: takes back 0.442, only move –, first six moves 0.527, the rest 0.565 | the rest, tenth to ninetieth percentile 0.398-0.685, longest 0.767 | sd over mean within a game 0.21
+femi: 54 replies | median s: takes back 0.459, only move –, first six moves 0.543, the rest 0.49 | the rest, tenth to ninetieth percentile 0.373-0.656, longest 0.694 | sd over mean within a game 0.21
+pip: 127 replies | median s: takes back 0.506, only move 0.715, first six moves 0.64, the rest 0.642 | the rest, tenth to ninetieth percentile 0.461-0.839, longest 0.9 | sd over mean within a game 0.19
+rosa: 143 replies | median s: takes back 0.58, only move 0.484, first six moves 0.682, the rest 0.671 | the rest, tenth to ninetieth percentile 0.475-0.822, longest 0.902 | sd over mean within a game 0.22
+ines: 67 replies | median s: takes back 0.193, only move –, first six moves 0.377, the rest 0.406 | the rest, tenth to ninetieth percentile 0.308-0.518, longest 0.569 | sd over mean within a game 0.20
+aiko: 87 replies | median s: takes back 0.443, only move –, first six moves 0.476, the rest 0.477 | the rest, tenth to ninetieth percentile 0.35-0.598, longest 0.634 | sd over mean within a game 0.19
+neutro: 24 replies | median s: takes back –, only move –, first six moves 0.999, the rest 1.489 | the rest, tenth to ninetieth percentile 1.177-2.694, longest 5.864 | sd over mean within a game 0.36
+margit: 48 replies | median s: takes back 0.538, only move –, first six moves 0.577, the rest 0.472 | the rest, tenth to ninetieth percentile 0.362-0.65, longest 0.711 | sd over mean within a game 0.21
+ofori: 51 replies | median s: takes back 0.283, only move –, first six moves 0.328, the rest 0.314 | the rest, tenth to ninetieth percentile 0.088-0.457, longest 0.524 | sd over mean within a game 0.20
+marco: 119 replies | median s: takes back 0.651, only move –, first six moves 0.659, the rest 0.679 | the rest, tenth to ninetieth percentile 0.481-0.816, longest 0.877 | sd over mean within a game 0.17
+joon: 60 replies | median s: takes back 0.538, only move –, first six moves 0.425, the rest 0.421 | the rest, tenth to ninetieth percentile 0.135-0.568, longest 0.676 | sd over mean within a game 0.20
+emil: 32 replies | median s: takes back –, only move –, first six moves 0.28, the rest 0.287 | the rest, tenth to ninetieth percentile 0.17-0.41, longest 0.428 | sd over mean within a game 0.19
+priya: 124 replies | median s: takes back 0.433, only move 0.594, first six moves 0.573, the rest 0.595 | the rest, tenth to ninetieth percentile 0.45-0.764, longest 0.833 | sd over mean within a game 0.18
+400-599: 5177 replies | median s: takes back 3, only move 4, first six moves 5, the rest 6 | the rest, tenth to ninetieth percentile 2-21, longest 422 | sd over mean within a game 0.84
+600-799: 4375 replies | median s: takes back 3, only move 4, first six moves 5, the rest 8 | the rest, tenth to ninetieth percentile 2-28, longest 237 | sd over mean within a game 0.84
+800-999: 5686 replies | median s: takes back 3, only move 4, first six moves 5, the rest 7 | the rest, tenth to ninetieth percentile 2-25, longest 389 | sd over mean within a game 0.95
+1000-1199: 5261 replies | median s: takes back 2, only move 3, first six moves 3, the rest 6 | the rest, tenth to ninetieth percentile 2-24, longest 276 | sd over mean within a game 0.96
+1200-1399: 5649 replies | median s: takes back 2, only move 3, first six moves 3, the rest 7 | the rest, tenth to ninetieth percentile 2-24, longest 301 | sd over mean within a game 0.94
+1400-1599: 6689 replies | median s: takes back 2, only move 3, first six moves 3, the rest 6 | the rest, tenth to ninetieth percentile 1-26, longest 252 | sd over mean within a game 1.03
+1650-1849: 6919 replies | median s: takes back 2, only move 2, first six moves 2, the rest 6 | the rest, tenth to ninetieth percentile 1-23, longest 262 | sd over mean within a game 1.04
+1900-2099: 7656 replies | median s: takes back 2, only move 2, first six moves 2, the rest 6 | the rest, tenth to ninetieth percentile 1-25, longest 453 | sd over mean within a game 1.14
+2150-2349: 8159 replies | median s: takes back 2, only move 2, first six moves 2, the rest 6 | the rest, tenth to ninetieth percentile 1-28, longest 304 | sd over mean within a game 1.26
+
+## Maia-2
+pip in 400-599: Maia's own choice 12.4% of 3009 | ignores the obvious 107/205 = 52.2% | out of nowhere 1112/3009 = 37.0%
+pip in 400-599: the people: Maia's own choice 37.4% of 3009 | ignores the obvious 24/205 = 11.7% | out of nowhere 219/3009 = 7.3%
+rosa in 400-599: Maia's own choice 19.6% of 3009 | ignores the obvious 86/205 = 42.0% | out of nowhere 620/3009 = 20.6%
+rosa in 400-599: the people: Maia's own choice 37.4% of 3009 | ignores the obvious 24/205 = 11.7% | out of nowhere 219/3009 = 7.3%
+marco in 600-799: Maia's own choice 25.0% of 2404 | ignores the obvious 68/200 = 34.0% | out of nowhere 432/2404 = 18.0%
+marco in 600-799: the people: Maia's own choice 45.5% of 2404 | ignores the obvious 18/200 = 9.0% | out of nowhere 84/2404 = 3.5%
+priya in 800-999: Maia's own choice 28.6% of 3534 | ignores the obvious 104/310 = 33.5% | out of nowhere 496/3534 = 14.0%
+priya in 800-999: the people: Maia's own choice 48.9% of 3534 | ignores the obvious 24/310 = 7.7% | out of nowhere 68/3534 = 1.9%
+tomasz in 1000-1199: Maia's own choice 34.7% of 3138 | ignores the obvious 80/322 = 24.8% | out of nowhere 343/3138 = 10.9%
+tomasz in 1000-1199: the people: Maia's own choice 52.7% of 3138 | ignores the obvious 12/322 = 3.7% | out of nowhere 63/3138 = 2.0%
+femi in 1200-1399: Maia's own choice 32.3% of 2981 | ignores the obvious 97/355 = 27.3% | out of nowhere 345/2981 = 11.6%
+femi in 1200-1399: the people: Maia's own choice 52.8% of 2981 | ignores the obvious 22/355 = 6.2% | out of nowhere 65/2981 = 2.2%
+margit in 1200-1399: Maia's own choice 34.3% of 2981 | ignores the obvious 83/355 = 23.4% | out of nowhere 309/2981 = 10.4%
+margit in 1200-1399: the people: Maia's own choice 52.8% of 2981 | ignores the obvious 22/355 = 6.2% | out of nowhere 65/2981 = 2.2%
+joon in 1400-1599: Maia's own choice 34.5% of 4411 | ignores the obvious 119/495 = 24.0% | out of nowhere 406/4411 = 9.2%
+joon in 1400-1599: the people: Maia's own choice 51.8% of 4411 | ignores the obvious 27/495 = 5.5% | out of nowhere 68/4411 = 1.5%
+aiko in 1400-1599: Maia's own choice 35.8% of 4411 | ignores the obvious 112/495 = 22.6% | out of nowhere 370/4411 = 8.4%
+aiko in 1400-1599: the people: Maia's own choice 51.8% of 4411 | ignores the obvious 27/495 = 5.5% | out of nowhere 68/4411 = 1.5%
+ines in 1650-1849: Maia's own choice 38.8% of 4349 | ignores the obvious 117/526 = 22.2% | out of nowhere 335/4349 = 7.7%
+ines in 1650-1849: the people: Maia's own choice 54.5% of 4349 | ignores the obvious 28/526 = 5.3% | out of nowhere 51/4349 = 1.2%
+ofori in 1900-2099: Maia's own choice 39.1% of 5072 | ignores the obvious 148/662 = 22.4% | out of nowhere 413/5072 = 8.1%
+ofori in 1900-2099: the people: Maia's own choice 54.7% of 5072 | ignores the obvious 32/662 = 4.8% | out of nowhere 73/5072 = 1.4%
+emil in 2150-2349: Maia's own choice 37.6% of 5589 | ignores the obvious 138/644 = 21.4% | out of nowhere 386/5589 = 6.9%
+emil in 2150-2349: the people: Maia's own choice 52.2% of 5589 | ignores the obvious 41/644 = 6.4% | out of nowhere 81/5589 = 1.4%
+priya: first four moves after the repertoire: Maia's own choice 21.6% of 1200 | ignores the obvious 22/47 = 46.8% | out of nowhere 187/1200 = 15.6%
+priya: later: Maia's own choice 23.1% of 3505 | ignores the obvious 81/175 = 46.3% | out of nowhere 556/3505 = 15.9%
+joon: first four moves after the repertoire: Maia's own choice 29.5% of 1200 | ignores the obvious 18/72 = 25.0% | out of nowhere 87/1200 = 7.2%
+joon: later: Maia's own choice 33.2% of 2950 | ignores the obvious 69/245 = 28.2% | out of nowhere 231/2950 = 7.8%
+ofori: first four moves after the repertoire: Maia's own choice 35.1% of 1200 | ignores the obvious 38/117 = 32.5% | out of nowhere 95/1200 = 7.9%
+ofori: later: Maia's own choice 36.1% of 2773 | ignores the obvious 57/289 = 19.7% | out of nowhere 234/2773 = 8.4%
+
+## Single positions, 200 times each (ask)
+priya in 8/1b4pk/2nB2Rp/P7/8/8/PP1R1PPP/6K1 b - - 0 28, 200 times: Nxa5 58, Kxg6 56, h5 34, Ba8 27, Ba6 23, Kh8 1, Ne5 1
+rosa in r1bqkbnr/1pp2ppp/2P1p3/1p6/8/5N2/PPPP1PPP/RNBQ1RK1 b kq - 0 6, 200 times: bxc6 33, f6 26, Ne7 24, Bd6 22, Nf6 18, h6 15, Ra6 15, b4 9, Rxa2 4, b6 3, Ra3 3, g5 2, Qd7 2, Ra5 2, Be7 2, Qxd2 2, Bb4 2, Ba3 2, Bd7 2, Qd6 2, g6 1, Qf6 1, Bc5 1, Qd4 1, Ra4 1, Nh6 1, f5 1, e5 1, Ra7 1, h5 1
+marco in r1bq1rk1/ppp2p2/2np1n1p/4p1p1/4P3/1BPPbN2/PP3PPP/RN1Q1RK1 w - - 0 10, 200 times: fxe3 130, Qe1 12, h4 12, Na3 10, Re1 9, h3 6, Qe2 6, Nxe5 3, Kh1 2, Nfd2 2, a4 2, Bc2 1, Nxg5 1, Qc2 1, Bxf7+ 1, Nh4 1, d4 1
+marco in 3r2k1/ppp3q1/3p4/5r2/3n1np1/2P1Q3/PP3P1P/R3RB1K w - - 0 24, 200 times: cxd4 61, Qxd4 43, Bc4+ 28, Qe8+ 22, Qxf4 12, Qg3 11, Bd3 7, Bg2 2, Red1 2, Qe4 2, Bb5 1, Qe2 1, b3 1, Qh3 1, f3 1, Rad1 1, h4 1, a4 1, a3 1, Qf3 1
+rosa in 1k4r1/pp6/2p1pp2/4b2p/1P2N3/P1P3n1/7P/R1B1KR2 w - - 0 25, 200 times: hxg3 56, Nxg3 27, Rg1 24, Nxf6 19, Bg5 15, Bf4 11, Rxf6 8, Nd2 8, Rf4 3, Nd6 3, Nc5 3, Bb2 3, Kd1 2, Bh6 2, Rh1 2, Rf2 2, Rf3 2, Be3 1, Bd2 1, b5 1, h4 1, Rf5 1, a4 1, Ng5 1, Ra2 1, Kf2 1, Kd2 1
+aiko in 3rr1k1/pp2qp1p/2p3p1/4nP2/5P2/2P5/PP1NBR1P/R2Q3K w - - 0 19, 200 times: fxe5 89, fxg6 62, Qc2 49
+marco in 5k2/8/8/3p1p1p/2nP1P1P/p4K1P/8/8 b - - 0 58, 200 times: Kg8 36, Nd6 33, Ke8 29, Kf7 29, Ke7 27, Kg7 18, a2 17, Ne3 4, Ne5+ 3, Nd2+ 2, Nb6 1, Na5 1
+aiko in 6k1/6p1/2b2n1P/pp6/PP6/4b3/5rp1/3K4 b - - 0 51, 200 times: g1=Q# 69, g1=R# 67, Bf3+ 64
+femi in 2k2r2/pp1nP2p/8/2p4p/6p1/6P1/PP4K1/8 w - - 0 39, 200 times: exf8=R+ 76, exf8=Q+ 54, exf8=N 44, exf8=B 26
+tomasz in r1bq1rk1/pp1nbppp/2p1pn2/8/2pP4/P1N1PN2/1PQ2PPP/R1B1KB1R w KQ - 0 9, 200 times: Bxc4 77, a4 59, Ne5 33, e4 26, Be2 2, Ng5 1, Na2 1, Nd2 1
+pip in 1rbqkb1r/5p1p/p1n1p1pn/1P1p4/3P1B2/2PBPQ2/1P1N1PPP/R4RK1 b k - 0 15, 200 times: Rxb5 21, e5 20, Rg8 10, axb5 9, Bd6 8, Ba3 7, Qe7 6, Qd7 6, Qh4 6, f5 6, Ne5 6, Nf5 5, Qb6 5, Rb6 5, g5 5, Bc5 5, Ne7 4, Be7 4, a5 4, Na7 4, Ke7 4, Bb4 4, Qa5 4, Qf6 4, Nb4 4, Ng4 4, Nxd4 3, Bb7 3, f6 3, Ng8 3, Kd7 3, Rb7 3, Qg5 3, Bg7 2, Ra8 2, Na5 2, Qd6 2, Bd7 1
+margit in 2k2b2/1pp2pp1/p1n5/7r/PP3B1p/2P2P2/5PKP/3R4 b - - 2 21, 200 times: Rf5 72, g6 49, h3+ 41, f6 38
+ofori in rnbqkb1r/pppp1ppp/5n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3, 200 times: Nxe4 102, Nc6 61, Bd6 37
+
+## Priya as shipped, in the 150 games used for other settings
+### priya in 800-999: 150 games, 29 moves each
+takes back 65.2% (60–71) of 282 | the queen's taker 71.7% (59–81) of 60 | takes a free piece 58.2% (55–61) of 868
+mate in one 58.2% (47–68) of 79 | pushes the runner 15.0% (9–23) of 107 | takes an even trade 23.2% (20–27) of 652 | underpromotes 36.1% (22–52) of 36
+moves back 5.0% (4–6) of 4130 | castled by 10 4.5% (2–8) of 201 by 15 10.4% (7–15) of 201 ever 19.4% (15–25) of 201
+
+## A scratch copy of the engine (scratch-engine.patch), never in the app
+
+Priya with EYE=300, first in 150 games, then 100 of them judged by the referee
+### priya in 800-999: 150 games, 29 moves each
+takes back 83.3% (79–87) of 282 | the queen's taker 80.0% (68–88) of 60 | takes a free piece 63.9% (61–67) of 869
+mate in one 57.0% (46–67) of 79 | pushes the runner 14.0% (9–22) of 107 | takes an even trade 25.3% (22–29) of 652 | underpromotes 9.1% (3–24) of 33
+moves back 5.1% (4–6) of 4048 | castled by 10 3.5% (2–7) of 201 by 15 9.5% (6–14) of 201 ever 19.4% (15–25) of 201
+### priya in 800-999: 100 games, positions with more than 15% winning chance, from move 9
+average loss 6.3 points | mistakes 12.0% (11–13) of 3114 | search 8.6% (8–10) of 2794 | tunnel vision 42.2% (37–48) of 320
+mistakes by how much the second-best move gives up: 0-2: 5.7% (5–7) of 1671 | 2-5: 10.9% (9–14) of 569 | 5-10: 17.0% (13–21) of 324 | 10-20: 38.1% (32–45) of 218 | 20-100: 27.1% (22–33) of 273
+average loss before the endgame 6.8, in it (pieces worth 20 or less in all) 4.0 of 617
+cost 15 points or more, by the referee, where the opponent didn't take back 0.0% (0–20) of 15 | left a free piece 24.2% (18–31) of 165 | passed up mate in one 7.7% (2–24) of 26
+after a mistake 21.7% (18–26) of 341 | after a sound move 10.3% (9–12) of 2517
+swing between games: sd of a side's average loss 3.68, less chance 2.55 (1.82–3.16), over the average loss 0.41 (0.30–0.49); share of games under half the average loss 20.7% (14–29) of 111
+
+
+Priya at temperature 40 without tunnel vision, the same 100 games (TUNE only, no patch)
+### priya in 800-999: 100 games, positions with more than 15% winning chance, from move 9
+average loss 3.5 points | mistakes 5.6% (5–6) of 3114 | search 5.6% (5–6) of 3114
+mistakes by how much the second-best move gives up: 0-2: 2.5% (2–3) of 1671 | 2-5: 4.7% (3–7) of 569 | 5-10: 7.1% (5–10) of 324 | 10-20: 18.8% (14–25) of 218 | 20-100: 14.3% (11–19) of 273
+average loss before the endgame 3.7, in it (pieces worth 20 or less in all) 2.5 of 617
+cost 15 points or more, by the referee, where the opponent didn't take back 10.0% (3–26) of 30 | left a free piece 14.0% (9–21) of 143 | passed up mate in one 0.0% (0–18) of 17
+after a mistake 17.5% (12–24) of 160 | after a sound move 4.9% (4–6) of 2698
+swing between games: sd of a side's average loss 2.23, less chance 1.62 (1.05–2.18), over the average loss 0.47 (0.31–0.60); share of games under half the average loss 19.8% (13–28) of 111
+
+
+Aiko against herself, CLAMP=100000, then temperature 20 (TUNE)
+### aiko: 60 games, 73 moves each
+takes back 85.4% (81–89) of 267 | the queen's taker 90.9% (79–96) of 44 | takes a free piece 63.5% (60–67) of 635
+mate in one 71.8% (61–81) of 78 | pushes the runner 20.9% (16–26) of 249 | takes an even trade 21.7% (19–25) of 874 | underpromotes 22.2% (13–36) of 45
+### aiko: 60 games, 71 moves each
+takes back 87.1% (83–91) of 280 | the queen's taker 86.4% (73–94) of 44 | takes a free piece 70.1% (66–74) of 569
+mate in one 65.7% (54–76) of 70 | pushes the runner 22.6% (17–30) of 155 | takes an even trade 25.0% (22–28) of 831 | underpromotes 21.4% (12–36) of 42
