@@ -23,7 +23,7 @@ for (const { moves, move } of PLAYS) {
     : { [`${K}settings`]: env({ sound: false, mode: 'coach', withCoach: true }), [`${K}coach-game`]: env({ ...g, mode: 'coach', opp: 'bea', plays: 'marco', hi: '', said: {}, slips: [], stop: null }, 8) });
   await page.goto(base);
   await page.waitForFunction(() => document.body.dataset.state === 'player');
-  await page.waitForTimeout(4000); // the earlier moves are checked
+  await page.waitForTimeout(3000 + 500 * moves.length); // the earlier moves are checked first, as they would be in a game
   const at = (n) => page.locator(`#squares .sq[aria-label="${n}"], #squares .sq[aria-label^="${n},"]`);
   await page.evaluate(([n, sel]) => {
     const T = window.__t = {}, seen = document.querySelector(sel)?.textContent;
