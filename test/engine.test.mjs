@@ -249,3 +249,7 @@ test('Aiko mates in one more often than not, whatever her style leans to (rank 3
   const n = await tries('aiko', '6k1/6p1/2b2n1P/pp6/PP6/4b3/5rp1/3K4 b - - 0 51'); // g1=Q#; Bf3+ and Rd2+ mate later
   assert.ok(n.g2g1q >= 100 && n.g2g1q <= 190, `g1=Q# ${n.g2g1q}`);
 });
+test('a won game is not thrown away by pushing into stalemate (rank 3)', async () => {
+  const n = await tries('aiko', '8/5P1k/5K2/8/8/8/8/8 w - - 0 1'); // f8=Q is stalemate, f8=R wins
+  assert.ok(!n.f7f8q, `f8=Q ${n.f7f8q}`);
+});

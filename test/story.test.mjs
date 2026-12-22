@@ -31,7 +31,7 @@ test('normal play\'s eight levels are exactly as calibrated (§33, §39, 21 Dece
   assert.deepEqual(LEVELS, [
     { depth: 1, top: 99, temp: 450, blunder: 0.4, eye: { take: 2.5, cap: 1500 } },
     { depth: 1, top: 8, temp: 370, blunder: 0.28, eye: { take: 2.5, cap: 1500 } },
-    { depth: 2, top: 7, temp: 290, blunder: 0.18 },
+    { depth: 2, top: 7, temp: 305, blunder: 0.18 },
     { depth: 2, top: 5, temp: 185, blunder: 0.13 },
     { depth: 3, top: 4, temp: 90, blunder: 0.06, recapture: true },
     { depth: 4, top: 3, temp: 80, margin: 150, blunder: 0 },

@@ -86,7 +86,7 @@ function staticEval(pos) {
 export const LEVELS = [
   { depth: 1, top: 99, temp: 450, blunder: 0.4, eye: { take: 2.5, cap: 1500 } },
   { depth: 1, top: 8, temp: 370, blunder: 0.28, eye: { take: 2.5, cap: 1500 } },
-  { depth: 2, top: 7, temp: 290, blunder: 0.18 },
+  { depth: 2, top: 7, temp: 305, blunder: 0.18 },
   { depth: 2, top: 5, temp: 185, blunder: 0.13 },
   { depth: 3, top: 4, temp: 90, blunder: 0.06, recapture: true },
   { depth: 4, top: 3, temp: 80, margin: 150, blunder: 0 },
@@ -314,7 +314,7 @@ export class Engine {
     const pool = l.filter((x) => x.s >= l[0].s - margin).map((x) => ({ ...x, m: pos.moveFromUci(x.move), lead: 0 }));
     const winning = l[0].s >= 500;
     // Won, with a pawn nobody can stop: pushing it is always among the choices, even below the level's few lines.
-    if (L.temp && winning) for (const m of roots) if (unstoppable(pos, m) && !pool.some((x) => x.m === m)) pool.push({ move: pos.uci(m), m, s: pool.at(-1).s });
+    if (L.temp && winning) for (const m of roots) if (unstoppable(pos, m) && end(m) !== 'stale' && !pool.some((x) => x.m === m)) pool.push({ move: pos.uci(m), m, s: pool.at(-1).s });
     if (L.temp) for (const x of pool) x.lead = seen(pos, x.m, back, K, winning);
     const lean = style && style.aggression !== 1 ? (style.aggression - 1) * 40 : 0;
     if (lean) for (const x of pool) if (Math.abs(x.s) < MATE_BOUND) x.s += lean * pressure(pos, x.m);
