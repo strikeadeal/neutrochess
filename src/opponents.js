@@ -77,6 +77,15 @@ export const STORY_CAST = [
   },
 ];
 
+// The coach (DECISIONS.md#coach): she plays at one of the settings above, without its playing style. An older release
+// doesn't know her id, so her games have their own save, at a schema it refuses (store.js).
+export const COACH = {
+  id: 'bea', name: 'Bea', blurb: 'Your coach. Plays a full game and tells you why.',
+  look: { bg: '#d9b45b', skin: '#d8a47f', shirt: '#27505a', hair: 'bun', hairColor: '#8d8a86', glasses: true, collar: true },
+  lines: { win: 'You made me work for it. Let’s see what to take from it.', lose: 'Well played. You earned that.', draw: 'Honours even. Let’s see what to take from it.' },
+};
+export const coachAs = (id) => { const o = opponentById(id); return { ...COACH, level: o.level, rating: o.rating, plays: o.name }; };
+
 // How long a character takes to answer, from what the engine says about its move (REVIEW rank 4): half as long for a book
 // move, the only move or taking back, longer when the best moves scored close. The spread within a game is a person's,
 // the length isn't: 0.6 s on average, never over 2.5 s. The search's own time counts towards it.
@@ -86,7 +95,7 @@ export function thinkMs({ quick, close }, random = Math.random) {
   return Math.max(180, Math.min(2500, (quick ? THINK.quick : close ? THINK.close : THINK.other) * Math.exp(0.9 * bell - 0.3)));
 }
 
-export const opponentById = (id) => OPPONENTS.find((o) => o.id === id) || STORY_CAST.find((o) => o.id === id) || OPPONENTS[0];
+export const opponentById = (id) => OPPONENTS.find((o) => o.id === id) || (id === COACH.id && COACH) || STORY_CAST.find((o) => o.id === id) || OPPONENTS[0];
 // The opponents added later (DECISIONS.md#added): a release from before them doesn't know these ids (store.js, app.js's settings.oppAdded).
 export const ADDED = new Set(['femi', 'margit', 'joon']);
 

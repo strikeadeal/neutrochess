@@ -17,4 +17,9 @@ export const LOOK = {
     takeback: 850, // a wrong move stays on the board this long, then it's taken back
     solution: 650, // between moves when Solution plays the line
   },
+  coach: {
+    // RUNTIME. The coach (DECISIONS.md#coach), in ms.
+    step: 900, // between moves when Show me plays the line
+    patience: 6000, // how long her reply waits for the verdict on your move
+  },
 };

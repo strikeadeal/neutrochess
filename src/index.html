@@ -32,6 +32,16 @@
         </div>
         <button id="read-note" aria-label="Read lesson note" aria-haspopup="dialog">Read</button>
         <div class="bubble" id="opp-bubble" aria-hidden="true"><b class="try-tag" id="try-tag" hidden></b><span id="opp-say"></span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+        <div class="coach-note" id="coach-note" role="group" aria-label="What the coach says">
+          <p class="coach-head" id="coach-head"></p>
+          <p class="coach-text" id="coach-text"></p>
+          <div class="coach-keys">
+            <button id="coach-back" hidden>Take back</button>
+            <button id="coach-show" hidden>Show me</button>
+            <button id="coach-go" hidden>Play on</button>
+          </div>
+        </div>
+        <button id="coach-more" aria-haspopup="dialog" hidden>More</button>
       </section>
       <div class="course-note" id="course-note"></div>
 
@@ -105,6 +115,7 @@
         <section role="region" id="resume" aria-labelledby="resume-title" hidden>
           <h2 class="sr-only" id="resume-title">In progress</h2>
           <button class="resume-card" id="continue-game" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"><span class="rc-kick"></span><span class="rc-meta"></span></span></span></button>
+          <button class="resume-card" id="continue-coach" data-mode="solo" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"><span class="rc-kick"></span><span class="rc-meta"></span></span></span></button>
           <button class="resume-card" id="continue-story" data-mode="story" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"><span class="rc-kick"></span><span class="rc-meta"></span></span></span></button>
           <button class="resume-card" id="continue-course" data-mode="course" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"><span class="rc-kick"></span><span class="rc-meta"></span></span></span></button>
           <button class="resume-card" id="continue-puzzle" data-mode="puzzle" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"><span class="rc-kick"></span><span class="rc-meta"></span></span></span></button>
@@ -134,6 +145,14 @@
           <p class="plate-name"><span id="plate-name"></span><span class="chip" id="plate-level"></span></p>
           <p class="plate-blurb" id="plate-blurb"></p>
           <p class="plate-rec" id="plate-rec"></p>
+        </div>
+        <div class="field" id="coach-level" hidden>
+          <p class="field-label" id="coach-level-label">She plays</p>
+          <div class="segmented" id="coach-pick" role="radiogroup" aria-labelledby="coach-level-label">
+            <button role="radio" data-pick="-1">Easier</button>
+            <button role="radio" data-pick="0">My level</button>
+            <button role="radio" data-pick="1">Harder</button>
+          </div>
         </div>
         <div class="field" id="color-field">
           <p class="field-label" id="color-label">You play</p>
@@ -351,8 +370,20 @@
     <p class="sheet-text" id="over-reason"></p>
     <p class="over-stats" id="over-stats"></p>
     <p class="over-stats" id="over-marks"></p>
+    <div class="over-coach" id="over-coach" hidden>
+      <p id="over-work"></p>
+      <p id="over-well"></p>
+      <button class="pz-daily" id="over-next" hidden><span><span id="over-next-name"></span><small id="over-next-sub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
     <div class="btn-pair"><button class="secondary" id="over-review" data-first>Review</button><button class="primary" id="over-rematch">Rematch</button></div>
     <div class="btn-pair"><button class="secondary" id="over-share">Share PGN</button><button class="secondary" id="over-new">New opponent</button></div>
+  </section>
+
+  <!-- What the coach said, in full (DECISIONS.md#coach) -->
+  <section class="sheet" id="sheet-coach" role="dialog" aria-modal="true" aria-labelledby="coach-title">
+    <h2 id="coach-title" tabindex="-1" data-first></h2>
+    <div id="coach-body"></div>
+    <div class="btn-pair"><button class="secondary" data-close>Close</button><button class="primary" id="coach-sheet-show">Show me</button></div>
   </section>
 
   <section class="sheet" id="sheet-report" role="dialog" aria-modal="true" aria-labelledby="report-title">

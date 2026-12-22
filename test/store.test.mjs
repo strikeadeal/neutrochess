@@ -342,3 +342,32 @@ test('games without takebacks survive an older client that would offer Undo', ()
     assert.equal(old.loadGame().game.takebacks, true);
   }
 });
+
+import { createStore as createV7Store } from './fixtures/store-v7.js'; // store.js as it was before the coach
+
+test('a coached game has its own key and schema 8; the release before refuses it and every other save keeps its shape', () => {
+  const ls = fakeLS(), current = createStore(ls, 'current'), old = createV7Store(ls, 'old'), schema = (k) => JSON.parse(ls.getItem(current.key(k))).schema;
+  const g = { id: 'c1', mode: 'coach', opp: 'bea', plays: 'marco', color: 'w', moves: ['e2e4'], result: null, said: {}, slips: [], stop: null };
+  assert.ok(current.saveGame(soloGame('pip')).ok);
+  assert.ok(current.saveGame(g, 'coach-game').ok);
+  assert.equal(schema('coach-game'), 8);
+  assert.equal(schema('game'), 1);
+  assert.deepEqual(createStore(ls, 'B').loadGame('coach-game').game, g);
+  for (const key of ['coach-game', 'game']) { // it never asks for the first; the second is only if one ever sat there
+    if (key === 'game') ls.setItem(current.key('game'), ls.getItem(current.key('coach-game')));
+    assert.equal(old.loadGame(key).newer, true, key);
+    assert.equal(old.saveGame(soloGame('pip'), key).reason, 'newer-schema', key);
+  }
+  for (const [opp, extra, want] of [['femi', {}, 4], ['pip', { takebacks: false }, 7], ['pip', {}, 1]]) {
+    const f = fakeLS(), s = createStore(f, 'A');
+    s.saveGame(soloGame(opp, extra));
+    assert.equal(JSON.parse(f.getItem(s.key('game'))).schema, want);
+  }
+});
+
+test('a schema-8 save that is not a coached game is treated as newer and never overwritten', () => {
+  const ls = fakeLS(), s = createStore(ls, 'A');
+  ls.setItem(s.key('coach-game'), JSON.stringify({ schema: 8, rev: 2, tab: 'X', data: { id: 'z', mode: 'duo', moves: [] } }));
+  assert.ok(s.loadGame('coach-game').newer);
+  assert.equal(s.saveGame({ mode: 'coach', moves: [] }, 'coach-game').reason, 'newer-schema');
+});

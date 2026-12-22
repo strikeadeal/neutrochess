@@ -25,6 +25,10 @@
 // A game against an opponent added later (Femi, Margit, Joon; DECISIONS.md#added) is saved one schema up for its kind: 4 for a game
 // against the computer, 5 for a Story game. The release before them doesn't know their ids and would play the game as
 // Pip; at schema 3 or below it refuses both as newer instead. Every other game keeps its schema, so it still opens there.
+//
+// A coached game (DECISIONS.md#coach) is saved in 'coach-game', mode 'coach', schema 8: the release before it doesn't know
+// the coach's id and would play the game as Pip. Finished ones are in 'coach-history' and her strength in 'coach', two
+// keys that release never reads.
 import { ADDED } from './opponents.js';
 
 // Plan sessions lack the move list expected by older clients. Keep opening
@@ -32,12 +36,13 @@ import { ADDED } from './opponents.js';
 const PRINCIPLE_SCHEMA = 6;
 // Older versions would allow Undo in a game started with takebacks off.
 const NO_TAKEBACKS_SCHEMA = 7;
-export const SCHEMA = NO_TAKEBACKS_SCHEMA; // the newest schema this code understands
+export const COACH_SCHEMA = 8;
+export const SCHEMA = COACH_SCHEMA; // the newest schema this code understands
 export const DUO_SCHEMA = 2;
 export const STORY_SCHEMA = 3;
 export const ADDED_SCHEMA = 4, ADDED_STORY_SCHEMA = 5;
 // A game save above schema 1 must be this kind of game (a game against the computer has no mode).
-const MODE_OF = { [DUO_SCHEMA]: 'duo', [STORY_SCHEMA]: 'story', [ADDED_SCHEMA]: undefined, [ADDED_STORY_SCHEMA]: 'story', [PRINCIPLE_SCHEMA]: 'course', [NO_TAKEBACKS_SCHEMA]: undefined };
+const MODE_OF = { [DUO_SCHEMA]: 'duo', [STORY_SCHEMA]: 'story', [ADDED_SCHEMA]: undefined, [ADDED_STORY_SCHEMA]: 'story', [PRINCIPLE_SCHEMA]: 'course', [NO_TAKEBACKS_SCHEMA]: undefined, [COACH_SCHEMA]: 'coach' };
 const BASE = 1; // what every other save is written as
 const PREFIX = 'neutrochess:v1:';
 const MAX_RECORDS = 500;
@@ -52,7 +57,7 @@ export function createStore(ls = globalThis.localStorage, tab = Math.random().to
   };
   const newer = (env) => env && env.schema > SCHEMA;
   // A game save at schema 2 must be a two-player game, at 3 or 5 a Story game, at 4 a game against the computer;
-  // at 6 a course and at 7 a computer game with takebacks off. Anything else is from a version this code does not know.
+  // at 6 a course, at 7 a computer game with takebacks off and at 8 a coached game. Anything else is from a version this code does not know.
   const newerGame = (env) => newer(env) || (!!env && env.schema > BASE && !(env.data && env.data.mode === MODE_OF[env.schema]));
 
   const matches = (key, env) => adopted[key]?.rev === (env.rev || 0) && adopted[key].tab === env.tab;
@@ -82,6 +87,7 @@ export function createStore(ls = globalThis.localStorage, tab = Math.random().to
       const added = !!game && ADDED.has(game.opp);
       const schema = (game && {
         duo: DUO_SCHEMA,
+        coach: COACH_SCHEMA,
         story: added ? ADDED_STORY_SCHEMA : STORY_SCHEMA,
         course: game.cs?.plan ? PRINCIPLE_SCHEMA : BASE,
       }[game.mode]) || (game?.takebacks === false ? NO_TAKEBACKS_SCHEMA : added ? ADDED_SCHEMA : BASE);

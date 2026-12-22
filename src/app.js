@@ -2,7 +2,7 @@
 // Stockfish, which searches in its own worker (engine.js, DECISIONS §33).
 import { spoken, sayNote } from './speech.js';
 import { Position, START_FEN, WHITE, BLACK, FLAG_CASTLE, moveFrom, moveTo, movePromo, sqName } from './chess.js';
-import { OPPONENTS, STORY_CAST, ADDED, opponentById, avatarSvg, thinkMs } from './opponents.js';
+import { OPPONENTS, STORY_CAST, ADDED, COACH, coachAs, opponentById, avatarSvg, thinkMs } from './opponents.js';
 import { RUNGS, BOSS, CHAPTERS, RULES, rungIndex, nextRung, isBeaten, isPassed, complete, canPlay, colourFor, settle, introScene, onwardScene, pendingScene, markSeen } from './story.js';
 import { createStore } from './store.js';
 import { readGame } from './pgn.js';
@@ -19,6 +19,8 @@ import {
 } from './course.js';
 import { plans, principles, mixed } from './principles.js';
 import { startSession, unlocked, exercise, stageName, miss, choose, tryMove as tryPlanMove, advance, passed, recordSession } from './plan-session.js';
+import { explain, HABITS } from './explain.js';
+import { BAD, THEME, stepOf as coachStep, playsLike, settle as settleStep, greeting, stops, takeaway } from './coach.js';
 import { sound, unlockAudio, resumeAudio, setSoundEnabled } from './sound.js';
 import { LOOK } from './look.js';
 import { pieceUrl } from './pieces.js';
@@ -98,7 +100,7 @@ const startSide = () => (game.fen.split(' ')[1] === 'b' ? BLACK : WHITE);
 const moverAt = (ply) => (startSide() + ply) & 1;
 const moveNo = (i) => Math.floor((i + startSide()) / 2) + (parseInt(game.fen.split(' ')[5], 10) || 1); // ply index i's move number (a puzzle's FEN carries its own)
 const isPlayerTurn = () => game && !game.result && pos.side === playerSide();
-const opp = () => opponentById(game.opp);
+const opp = () => (coached() ? coachAs(game.plays) : opponentById(game.opp));
 // Puzzles (DECISIONS §22) play on the game screen, but are saved in their own key: the game in progress stays saved.
 // So do Story games (§24), played under club rules: no takebacks, no hints, no move feedback.
 const puzzled = () => !!game && game.mode === 'puzzle';
@@ -107,15 +109,19 @@ const story = () => !!game && game.mode === 'story';
 const coursed = () => !!game && game.mode === 'course';
 const inPrinciple = () => coursed() && !!game.cs.plan;
 const lesson = () => puzzled() || coursed();
-const saveKey = () => (puzzled() ? 'puzzle' : story() ? 'story-game' : coursed() ? 'course' : 'game');
+// A game with the coach (DECISIONS.md#coach): normal rules, in its own key, with what she says about your moves.
+const coached = () => !!game && game.mode === 'coach';
+const saveKey = () => (puzzled() ? 'puzzle' : story() ? 'story-game' : coursed() ? 'course' : coached() ? 'coach-game' : 'game');
+const historyKey = () => (coached() ? 'coach-history' : 'history');
 // A game reopened from Records (DECISIONS.md#history): a copy from the 'history' key, flagged in memory, never saved.
 const past = () => !!game?.past;
-const aside = () => lesson() || story() || past(); // the normal game is in storage, not on screen
+const aside = () => lesson() || story() || coached() || past(); // the normal game is in storage, not on screen
 
 function persistSettings() { store.saveSettings(settings); }
 
 function persist() {
   if (readOnly || !game || game.past) return false;
+  if (coached()) game.s = coachScores();
   // A puzzle move still waiting for the engine's verdict isn't saved: after an interruption it's played again.
   const r = store.saveGame(judging ? { ...game, moves: game.moves.slice(0, -1) } : game, saveKey());
   if (r.reason === 'conflict') {
@@ -193,14 +199,16 @@ const engine = new EngineClient();
 function cancelEngine() {
   engineToken++;
   engine.cancel();
+  reply = null;
   thinking = false;
   hintBusy = false;
 }
 
+let reply = null; // the coach's move, found and waiting for the verdict on yours
 let engineHold = true; // released after the first paint, so launch work never competes with a search
 function maybeEngineMove(retries = 2) {
   // Hidden tabs don't search; returning to the foreground (onVisible -> resync) restarts it.
-  if (engineHold || readOnly || document.hidden || !game || duo() || lesson() || game.result || pos.side === playerSide()) return;
+  if (engineHold || readOnly || document.hidden || !game || duo() || lesson() || game.result || pos.side === playerSide() || stopped()) return;
   const token = ++engineToken, o = opp(), t0 = performance.now();
   const gid = game.id, ply = game.moves.length;
   thinking = true;
@@ -208,8 +216,14 @@ function maybeEngineMove(retries = 2) {
   engine.search({ game: gid, fen: game.fen, moves: game.moves, opts: { level: o.level, style: o.style } }, 25000)
     .then((r) => {
       const wait = Math.max(0, thinkMs(r) - (performance.now() - t0));
-      setTimeout(() => {
+      setTimeout(function land(waited) {
         if (token !== engineToken || game.id !== gid || game.moves.length !== ply || game.result || duo() || lesson()) return;
+        if (judgingFor(ply) && (waited !== true || homeOpen || document.hidden)) { // the coach speaks first, unless the verdict is very late; the analyst rests while the game is out of sight
+          if (reply !== land) setTimeout(land, Math.max(0, LOOK.coach.patience - (performance.now() - t0)), true);
+          reply = land;
+          return;
+        }
+        reply = null;
         thinking = false;
         const m = r.move && pos.moveFromUci(r.move);
         if (m) applyMove(m);
@@ -276,9 +290,13 @@ function trimAnalysis() { // after undo: the scores for positions that no longer
   const a = analysisOf(), n = game.moves.length;
   stopAnalysis();
   if (a) { a.checked = {}; a.ahead?.clear(); a.kept = false; } // Try again's checks: the game goes on, and may end differently
-  if (!a || a.evals.length <= n + 1) return;
-  for (const k of ['evals', 'best', 'better', 'second', 'book']) a[k].length = n + 1;
-  a.info.length = n;
+  if (!a) return;
+  keepUpTo(a, coached() && !a.lines[n] ? n : n + 1); // the coach needs the engine's line for the move to come
+}
+function keepUpTo(a, k) { // scores for the first k positions
+  if (a.evals.length <= k) return;
+  for (const f of ['evals', 'best', 'better', 'second', 'book']) a[f].length = k;
+  a.info.length = Math.min(a.info.length, game.moves.length);
 }
 const barGame = () => game?.evalBar === true && !story() && !duo() && !lesson();
 function renderEvaluation() {
@@ -306,7 +324,7 @@ function renderEvaluation() {
 
 function analyse() {
   if (engineHold || readOnly || document.hidden || homeOpen || !game || lesson() || !(game.result || ((game.feedback || barGame()) && !story()))) return;
-  const a = analysisOf() || (analysis = { gid: game.id, evals: [], best: [], better: [], second: [], book: [], info: [], busy: false, epoch: 0, fails: 0, checked: {} });
+  const a = analysisOf() || (analysis = { gid: game.id, evals: [], best: [], better: [], second: [], book: [], info: [], lines: {}, busy: false, epoch: 0, fails: 0, checked: {} });
   const i = a.evals.length, n = game.moves.length;
   if (a.busy || a.fails > 2) return; // running, or given up
   if (game.result) verify(a);
@@ -319,10 +337,11 @@ function analyse() {
   const got = (r) => {
     const m = r.move && p.moveFromUci(r.move);
     a.evals.push(r.score); a.best.push(r.move); a.second.push(r.second ?? null); a.book.push(!!r.book);
+    a.lines[i] = { pv: r.pv || [], alt: r.alt || null };
     a.better.push(m ? { san: p.san(m), from: moveFrom(m), to: moveTo(m) } : null);
     if (i < game.moves.length) a.info[i] = moveInfo(p, p.moveFromUci(game.moves[i]));
     if (!i) { renderEvaluation(); if (sheetOpen === 'sheet-report') fillReport(); }
-    if (i) showMark(i);
+    if (i) { coachSays(i); showMark(i); reply?.(); }
     analyse();
   };
   if (!jump && a.ahead?.has(i)) {
@@ -350,7 +369,7 @@ function analyse() {
       a.busy = false;
       a.fails++;
       renderEvaluation();
-      if (a.fails > 2) renderFeedback(); // given up: no move is waiting any more (18 December rank 2)
+      if (a.fails > 2) { renderFeedback(); reply?.(); } // given up: no move is waiting any more (18 December rank 2)
       if (sheetOpen === 'sheet-report') fillReport();
       setTimeout(analyse, 1000);
     });
@@ -389,12 +408,12 @@ const sameMoves = (x, y) => x.length === y.length && x.every((u, i) => u === y[i
 function keepScores(a) {
   if (a.kept) return;
   a.kept = true;
-  const { id, moves } = game, e = store.loadRecords('history')[id], s = { evals: a.evals, best: a.best, second: a.second, book: a.book, checked: a.checked };
+  const { id, moves } = game, key = historyKey(), e = store.loadRecords(key)[id], s = { evals: a.evals, best: a.best, second: a.second, book: a.book, checked: a.checked };
   if (!e || e.s || !sameMoves(e.g.moves, moves)) return; // not kept (finished before this release, or taken back), or already checked
-  store.updateRecords((h) => { if (h[id] && sameMoves(h[id].g.moves, moves)) h[id].s = s; }, 'history', HISTORY);
+  store.updateRecords((h) => { if (h[id] && sameMoves(h[id].g.moves, moves)) { h[id].s = s; if (coached()) h[id].g = keepable(game); } }, key, HISTORY);
 }
 function scored(s) {
-  const a = { gid: game.id, evals: s.evals, best: s.best, second: s.second, book: s.book, better: [], info: [], busy: false, epoch: 0, fails: 0, checked: s.checked || {}, kept: true };
+  const a = { gid: game.id, evals: s.evals, best: s.best, second: s.second, book: s.book, better: [], info: [], lines: s.lines || {}, busy: false, epoch: 0, fails: 0, checked: s.checked || {}, kept: true };
   const p = new Position(game.fen);
   s.best.forEach((b, i) => {
     const m = b && p.moveFromUci(b);
@@ -450,6 +469,7 @@ let fbShown = '';
 function renderFeedback() {
   if (puzzled()) { renderPuzzleLine(); return; }
   if (coursed()) { renderCourseLine(); return; }
+  if (coached()) { renderCoach(); return; }
   let k = game.feedback && !story() && !game.result ? sans.length : 0;
   while (k && moverAt(k - 1) !== playerSide()) k--;
   const mk = k && markAt(k), i = k - 1, n = moveNo(i), white = ((i + startSide()) & 1) === 0, a = analysisOf();
@@ -473,8 +493,8 @@ function showMark(ply) {
     renderButtons(); renderStatus();
     if (shownPly() === ply) renderArrow();
   }
-  if (ply === ratePly && !game.result && markAt(ply)) { ratePly = 0; announce(plyText(ply), true); } // the reply can land at the same moment
-  if (sheetOpen === 'sheet-over') fillMarks();
+  if (ply === ratePly && !game.result && !coached() && markAt(ply)) { ratePly = 0; announce(plyText(ply), true); } // the reply can land at the same moment
+  if (sheetOpen === 'sheet-over') { fillMarks(); fillTakeaway(); }
   if (sheetOpen === 'sheet-report') fillReport();
 }
 const accuracies = () => accuracy(reviewOf().evals, startSide() === WHITE); // [white, black]
@@ -710,10 +730,178 @@ function attempt(m, dropped) {
     .then((r) => verdict(asGood(r.scores[0], r.scores[1])), (e) => { if (e !== 'cancelled') verdict(false); }); // no verdict in time: not accepted, as in puzzles
 }
 
+// ---------------------------------------------------------------- the coach (DECISIONS.md#coach)
+// A coached game is a game with mode 'coach': plays (the opponent whose setting she uses), hi (her first words), said (by
+// ply: what she made of your move, words and all), slips (notes on moves you took back), stop (the ply she is waiting at)
+// and s (the scores so far). A note: { ply, fen (before the move), uci, san, kind, before, now, sort, how, why, hint,
+// better, habit, line, arrows, open }, open: the full reason has been shown. The analyst scores; explain.js words.
+let demo = null;      // Show me: { n, pos, sans, last, timer }, in memory only
+let coachWords = '';  // what VoiceOver hears of her verdict, joined to the announcement of her reply
+const stopped = () => coached() && !game.result && !!game.stop && game.stop === game.moves.length;
+// Her reply waits while your move has no verdict yet, unless the analyst has given up.
+const judgingFor = (ply) => coached() && ply > 0 && ownMove(ply) && !game.said[ply] && !(analysisOf()?.fails > 2);
+const keepable = (g) => ({ ...g, s: undefined }); // in 'coach-history' the scores sit beside the game
+function coachScores() { // saved with the game: every score, and the engine's lines for the last two positions
+  const a = analysisOf(), n = a?.evals.length;
+  return a ? { evals: a.evals, best: a.best, second: a.second, book: a.book, checked: a.checked, lines: Object.fromEntries([n - 2, n - 1].filter((i) => a.lines[i]).map((i) => [i, a.lines[i]])) } : game.s;
+}
+function coachSays(k) { // position k has just been scored, so the move that reached it has a verdict
+  if (!coached() || past() || !ownMove(k) || game.said[k]) return;
+  const a = analysisOf(), mk = markAt(k);
+  if (!mk) return;
+  const p = gamePosition(k - 1), fen = p.fen(), move = game.moves[k - 1], before = a.evals[k - 1], now = a.evals[k];
+  const n = { ply: k, fen, uci: move, san: sans[k - 1], kind: mk.kind, before, now,
+    ...explain(p, { move, kind: mk.kind, before, now, best: a.lines[k - 1]?.pv, reply: a.lines[k]?.pv, alt: a.lines[k - 1]?.alt }) };
+  const slip = game.slips.findLast((s) => s.fen === fen), live = !game.result && game.moves.length === k;
+  if (slip && !BAD.includes(n.kind) && n.now < slip.now) n.why = `Better than ${slip.san}.${n.why ? ` ${n.why}` : ''}`;
+  game.said[k] = n;
+  if (live && stops(n, !!slip)) { game.stop = k; cancelEngine(); }
+  if (!persist()) return;
+  const words = `${KIND[n.kind][0]}. ${stopped() ? `${n.hint} Bea is waiting. Take back, show me, or play on.` : saySans(wordsOf(n)[0] || '')}`.trim();
+  if (live && !stopped()) coachWords = words; else announce(words, true);
+}
+const saySans = (t) => t.replace(/(?<![\w-])(?:O-O(?:-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?)[+#]?(?![\w-])/g, (m) => (/^[a-h][1-8]$/.test(m) ? m : spoken(m)));
+// The words for the panel, longest first; it shows the first that fits.
+const wordsOf = (n) => (n.why ? [n.better && `${n.why} ${n.better}`, ...n.why.split(/(?<=\.) (?=[A-Z])/).map((_, i, all) => all.slice(0, all.length - i).join(' ')), n.hint] : []).filter(Boolean); // whole sentences only
+const yourPly = () => { let k = viewPly ?? game.moves.length; if (viewPly === null) while (k && !ownMove(k)) k--; return k; };
+const shownNote = () => game.said[yourPly()] || null;
+const retrying = () => { const s = game.slips.at(-1); return !game.result && viewPly === null && s && isPlayerTurn() && s.fen === pos.fen() ? s : null; };
+// The last thing she told you to practise in this game, for a move that needs no words.
+function inMind(k) {
+  for (let i = k; i > 0; i--) { const n = game.said[i]; if (n && BAD.includes(n.kind) && n.sort !== 'none') return HABITS[n.habit]; }
+  return HABITS[game.slips.at(-1)?.habit] || '';
+}
+let coachShown = '';
+function renderCoach() {
+  const k = yourPly(), n = shownNote(), hold = stopped() && viewPly === null, again = !hold && !trying && retrying(), a = analysisOf();
+  const verdict = (san, kind) => `<span class="k-${kind}">${san} ${kicon(kind)}<b>${KIND[kind][0]}</b></span>`;
+  let head = '', text = [], dim = false;
+  if (trying) { head = esc(tryLabel(trying)); text = [tryLine(trying)]; }
+  else if (demo) { head = `${demo.n.line.after ? 'After' : 'Instead of'} ${demo.n.san}: ${demo.sans.join(' ')}`; text = wordsOf(demo.n); }
+  else if (again) { head = 'Have another look'; text = [again.hint]; }
+  else if (viewPly !== null && viewPly > 0 && !ownMove(viewPly)) { const mk = markAt(viewPly); head = mk ? verdict(sans[viewPly - 1], mk.kind) : `Bea played ${sans[viewPly - 1]}`; text = mk ? [caption(mk)] : []; }
+  else if (n) {
+    head = verdict(n.san, n.kind);
+    text = hold && !n.open ? [n.hint] : wordsOf(n);
+    if (!text.length && viewPly === null && !game.result) { const m = inMind(k); if (m) { text = [`Keep in mind: ${m[0].toLowerCase()}${m.slice(1)}`]; dim = true; } }
+  }
+  else if (viewPly === null && k && !game.result && !(a && a.fails > 2)) { head = `${sans[k - 1]} · Looking…`; dim = true; }
+  else if (viewPly === null && !game.result) text = [k ? 'I couldn’t check that one, so I’ll play on.' : game.hi || ''];
+  const line = !!(demo || (!trying && !again && n?.why && n.line?.moves.length));
+  const keys = { back: hold, show: line, go: hold || !!demo, more: !!n?.why && (BAD.includes(n.kind) || line) && !(hold && !n.open) && !trying && !again };
+  const key = JSON.stringify([head, text, dim, keys]);
+  if (key === coachShown) return;
+  coachShown = key;
+  for (const [id, on] of Object.entries(keys)) $(`coach-${id}`).hidden = !on;
+  $('coach-show').textContent = demo ? 'Again' : 'Show me';
+  $('coach-go').textContent = hold ? 'Play on' : 'Back to game';
+  $('coach-head').innerHTML = head;
+  const el = $('coach-text');
+  el.classList.toggle('dim', dim);
+  for (const t of text.length ? text : ['']) { el.textContent = t; if (el.scrollHeight <= el.clientHeight + 1) break; } // the first that fits; the last is cut short, and More has it whole
+}
+const coachArrow = () => { // her answer to the move she is waiting at, once its reason has been shown
+  const n = stopped() && viewPly === null && !demo && game.said[game.stop];
+  return n && n.open && n.line?.after && n.arrows?.[0] ? { from: n.arrows[0][0], to: n.arrows[0][1] } : null;
+};
+function openUp() { const n = stopped() && game.said[game.stop]; if (n && !n.open) { n.open = true; persist(); } }
+function coachBack() {
+  if (!stopped()) return;
+  const from = moveFrom(gamePosition(game.stop - 1).moveFromUci(game.moves[game.stop - 1]));
+  undo();
+  sqEls[visIndex(from)].focus({ preventScroll: true });
+}
+function playOn() {
+  if (!stopped()) return;
+  endDemo(false);
+  openUp();
+  game.stop = null;
+  if (!persist()) return;
+  coachWords = saySans(wordsOf(shownNote())[0] || '');
+  renderBoard({ animate: true }); renderCaptures(); renderStatus(); renderButtons();
+  $('coach-more').focus({ preventScroll: true });
+  maybeEngineMove();
+}
+function keepSlip() { // the move about to be taken back, if it was a slip: what was wrong with it stays
+  game.stop = null;
+  coachWords = '';
+  let k = game.moves.length;
+  while (k && !ownMove(k)) k--;
+  const n = game.said[k];
+  if (!n || !BAD.includes(n.kind)) return null;
+  game.slips.push({ ...n, back: true });
+  return n;
+}
+// Show me: the moves that show the reason, on the board, from the position they start in. The game is untouched.
+function showLine() {
+  const n = demo ? demo.n : shownNote();
+  if (!n?.line?.moves.length || trying) return;
+  openUp();
+  endDemo(false);
+  const d = demo = { n, pos: gamePosition(n.line.after ? n.ply : n.ply - 1), sans: [], last: n.line.after ? n.uci : null, timer: 0 };
+  selected = -1; hint = null;
+  const draw = (opts) => { computeLegal(); const land = renderBoard(opts); renderCaptures(); renderStatus(); renderButtons(); return land; };
+  draw({ animate: true });
+  const step = () => {
+    if (demo !== d) return;
+    const uci = n.line.moves[d.sans.length], m = d.pos.moveFromUci(uci), san = d.pos.san(m);
+    d.pos.make(m); d.sans.push(san); d.last = uci;
+    later(draw({ animate: true, move: m }), () => { if (demo === d) sound.move(san); });
+    if (d.sans.length < n.line.moves.length) d.timer = setTimeout(step, LOOK.coach.step);
+    else announce(`${n.line.after ? 'After' : 'Instead of'} ${spoken(n.san)}: ${d.sans.map(spoken).join(', ')}. ${saySans(wordsOf(n)[0])}`);
+  };
+  d.timer = setTimeout(step, LOOK.coach.step);
+}
+function endDemo(draw = true) {
+  if (!demo) return;
+  clearTimeout(demo.timer);
+  demo = null;
+  if (!draw) return;
+  computeLegal(); renderBoard({ animate: true }); renderCaptures(); renderStatus(); renderButtons();
+}
+function fillCoachSheet() {
+  const n = demo ? demo.n : shownNote();
+  if (!n) return;
+  const p = gamePosition(n.line?.after ? n.ply : n.ply - 1), line = [];
+  for (const u of n.line?.moves || []) { const m = p.moveFromUci(u); line.push(p.san(m)); p.make(m); }
+  $('coach-title').innerHTML = `${n.san} ${kicon(n.kind)}${KIND[n.kind][0]}`;
+  $('coach-body').innerHTML = [n.why, n.better, line.length > 1 && `${n.line.after ? 'After' : 'Instead of'} ${n.san}: ${line.join(' ')}`, HABITS[n.habit] && `To practise: ${HABITS[n.habit]}`]
+    .filter(Boolean).map((t) => `<p>${esc(t)}</p>`).join('');
+  $('coach-sheet-show').hidden = !line.length;
+}
+// The result card: one thing to work on, one done well, one next step (coach.js). Filled again as the last moves are scored.
+let nextGo = null;
+function nextStepGo() { nextGo?.(); }
+function fillTakeaway() {
+  if (!coached()) return;
+  const notes = [...game.slips, ...Object.values(game.said)], { slips, work, well } = takeaway(notes), a = analysisOf();
+  const ref = (n) => `${plyRef(n.ply - 1, n.san)}${n.back ? ' (taken back)' : ''}`, own = sans.filter((_, i) => ownMove(i + 1)).length;
+  const all = Object.keys(game.said).length >= own;
+  $('over-work').innerHTML = work ? `<b>Work on:</b> ${esc(HABITS[work.habit])} <small>${esc(work.notes.slice(0, 3).map(ref).join(', '))}</small>`
+    : slips ? 'The slips in this game weren’t clear-cut, so there’s no one thing to point to.'
+      : all && own ? 'Nothing to fix in this one: no inaccuracies, mistakes or blunders.' : a && a.fails > 2 ? 'I couldn’t check this game.' : 'Still looking at your last moves…';
+  $('over-well').innerHTML = well ? `<b>Done well:</b> ${esc(well.why.replace(/^(?:Good|Well spotted): (.)/, (_, c) => c.toUpperCase()))} <small>${esc(ref(well))}</small>` : '';
+  $('over-well').hidden = !well;
+  const theme = work && THEME[work.habit], on = work && work.notes.find((n) => !n.back);
+  $('over-next').hidden = !theme && !on;
+  if (theme) {
+    $('over-next-name').textContent = `Practise it: ${PRACTICE[theme][0]} puzzles`; $('over-next-sub').textContent = 'Opens Puzzles with that theme';
+    nextGo = () => { settings.ptheme = theme; persistSettings(); openHome(true, 'puzzle'); };
+  } else if (on) {
+    $('over-next-name').textContent = `Look at ${ref(on)} again`; $('over-next-sub').textContent = 'Then use Try again to find a better move';
+    nextGo = () => { closeSheet(false); setView(on.ply); };
+  }
+}
+function settleCoach() {
+  const g = game, moves = g.moves.filter((_, i) => ownMove(i + 1)).length;
+  store.update('coach', (d) => settleStep(d, coachStep(d, store.loadRecords('history'), store.loadRecords()), { id: g.id, plays: g.plays, res: outcome(), moves }));
+}
+
 // ---------------------------------------------------------------- game lifecycle
 function adopt(g) {
   if (promoPending) closePromo();
   cancelEngine();
+  endDemo(false);
   stopAnalysis(); analysis = null;
   if (spinning) spinning.finish();
   clearTimeout(turnTimer); turnTimer = 0;
@@ -724,8 +912,9 @@ function adopt(g) {
   if (puzzled()) settlePuzzle();
   if (coursed()) settleCourse();
   if (story()) { game.feedback = false; if (game.result && !past()) settleStory(); } // club rules whatever the save says; progress from a game that ended elsewhere
+  if (coached()) { game.feedback = true; game.said ||= {}; game.slips ||= []; if (game.result) game.stop = null; }
   // The feedback line takes its room for the whole game (DECISIONS §20), every puzzle (§22) and every course line (§32).
-  const root = document.documentElement, fb = !!game.feedback || lesson();
+  const root = document.documentElement, fb = (!!game.feedback && !coached()) || lesson(); // the coach has her panel
   root.classList.toggle('fb', fb);
   pos = new Position(game.fen);
   sans = [];
@@ -737,8 +926,13 @@ function adopt(g) {
   }
   game.moves = ok;
   if (puzzled() && game.pz.done) game.result = endOfPuzzle();
-  const h = game.result && !lesson() && store.loadRecords('history')[game.id]; // a finished game checked before: its scores
+  const h = game.result && !lesson() && store.loadRecords(historyKey())[game.id]; // a finished game checked before: its scores
   if (h?.s && h.s.evals.length === ok.length + 1 && sameMoves(h.g.moves, ok)) analysis = scored(h.s);
+  else if (coached() && game.s && game.s.evals.length <= ok.length + 1) { // one in progress keeps its scores too
+    analysis = Object.assign(scored(game.s), { kept: false });
+    if (!analysis.lines[ok.length]) keepUpTo(analysis, ok.length);
+  }
+  if (coached() && game.result && !past() && !h) recordResult(); // closed between the two saves
   seat = game.result ? pos.side ^ 1 : pos.side; // two players: facing the player to move (a finished game: the last mover)
   viewPly = null; selected = -1; hint = null;
   document.body.classList.remove('reviewing');
@@ -831,14 +1025,37 @@ function newStory(id) {
   say(opp().lines.hi);
   announce(`${rungOf(id)}: ${opp().name}. You play ${color === 'w' ? 'white' : 'black'}. Club rules: no takebacks, no hints.`);
 }
+// A game with the coach (DECISIONS.md#coach): in its own save, at a strength fixed for the whole game.
+const coachPlays = () => playsLike(coachStep(store.load('coach'), store.loadRecords('history'), store.loadRecords()), settings.coachPick || 0);
+function newCoach(chose, color = chose === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : chose) {
+  cancelEngine();
+  const plays = coachPlays();
+  const g = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    mode: 'coach', opp: COACH.id, plays, color, chose, fen: START_FEN, moves: [], result: null, hints: 0, undos: 0, startedAt: Date.now(), endedAt: null,
+    feedback: true, hi: greeting(store.load('coach'), plays), said: {}, slips: [], stop: null,
+  };
+  rememberOpp(COACH.id);
+  settings.color = chose; settings.flip = false; settings.mode = 'coach';
+  persistSettings();
+  store.adoptGame('coach-game'); // re-sync revision: starting fresh deliberately replaces whatever is stored
+  game = g;
+  if (!persist()) return;
+  if (planning) setPlanning(false, true);
+  adopt(g);
+  sound.start();
+  announce(`New game with Bea, your coach. You play ${color === 'w' ? 'white' : 'black'}. ${g.hi}`);
+  applyUpdateIfWaiting();
+}
 function startFromHome(mode = homeMode, start = null) {
+  if (mode !== 'duo' && homeOpp === COACH.id) { newCoach(homeColor); return; }
   if (mode !== 'duo') { newGame(homeOpp, homeColor, start); return; }
   const [p1, p2] = settings.names.map(cleanName), first = homeColor === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : homeColor;
   newDuo(first === 'w' ? { w: p1, b: p2 } : { w: p2, b: p1 }, homeColor, start);
 }
 
 function computeLegal() {
-  legal = trying ? (trying.move ? [] : trying.pos.legalMoves()) : isPlayerTurn() && viewPly === null ? pos.legalMoves() : [];
+  legal = trying ? (trying.move ? [] : trying.pos.legalMoves()) : isPlayerTurn() && viewPly === null && !demo ? pos.legalMoves() : [];
 }
 
 // Keep the live position, saved UCI line and displayed SAN line on the same ply.
@@ -870,7 +1087,7 @@ function applyMove(m, { dropped = false } = {}) {
   if (!persist()) return;
   if (st) recordResult();
   computeLegal();
-  const land = viewPly === null ? renderBoard({ animate: !dropped, move: m, dropped }) : 0;
+  const land = viewPly === null && !demo ? renderBoard({ animate: !dropped, move: m, dropped }) : 0;
   renderMoves(); renderCaptures(); renderStatus(); renderButtons();
   if (byPlayer) quiet();
   later(land, () => { // sounds and effects land with the piece
@@ -878,7 +1095,9 @@ function applyMove(m, { dropped = false } = {}) {
     if (st) sound.end(true); // the end of the game follows the move's own sound
   });
   const who = duo() ? nameOf(mover) + ' played' : byPlayer ? 'You played' : opp().name + ' played';
-  announce(`${who} ${spoken(san)}.${st ? ' ' + resultText().title + ', ' + resultText().reason + '.' : duo() ? ` ${nameOf(pos.side)} to move.` : ''}`, !duo() && !byPlayer);
+  const first = byPlayer ? '' : coachWords; // what the coach made of your move, then her own
+  coachWords = '';
+  announce(`${first ? first + ' ' : ''}${who} ${spoken(san)}.${st ? ' ' + resultText().title + ', ' + resultText().reason + '.' : duo() ? ` ${nameOf(pos.side)} to move.` : ''}`, !duo() && !byPlayer);
   if (st) { if (!duo()) say(opp().lines[outcome() === 'win' ? 'lose' : outcome() === 'loss' ? 'win' : 'draw']); setTimeout(() => { if (game.result && !sheetOpen && !homeOpen) openSheet('sheet-over'); analyse(); }, 750); }
   else {
     maybeEngineMove();
@@ -899,7 +1118,8 @@ function outcome() {
 
 function recordResult() {
   const g = game;
-  store.updateRecords((h) => { h[g.id] = { at: g.endedAt, g }; }, 'history', HISTORY); // every finished game, to reopen from Records
+  store.updateRecords((h) => { h[g.id] = { at: g.endedAt, g: coached() ? keepable(g) : g }; }, historyKey(), HISTORY); // every finished game, to reopen from Records
+  if (coached()) { settleCoach(); return; } // she helps, so it doesn't count in Records
   if (g.from) return; // a game from a set position is practice: Records and Home's records count games from the start (§26)
   if (story()) { // a game against the computer like any other, marked as Story (§24); then the ladder moves
     store.updateRecords((recs) => { recs[g.id] = { opp: g.opp, res: outcome(), color: g.color, plies: g.moves.length, at: g.endedAt, story: true }; });
@@ -912,7 +1132,7 @@ function recordResult() {
 
 const takebacksOff = () => game?.takebacks === false && !game.mode;
 function canUndo() {
-  if (!game || readOnly || lesson() || story() || past() || takebacksOff()) return false; // a Story game: club rules (§24); a reopened game is history
+  if (!game || readOnly || lesson() || story() || past() || takebacksOff() || (coached() && game.result)) return false; // a Story game: club rules (§24); a reopened game is history
   const floor = game.from ? game.from.ply : 0; // a game from a set position starts there (§26)
   if (duo()) return game.moves.length > floor; // two players: the last move, whoever made it
   for (let i = floor; i < game.moves.length; i++) if (moverAt(i) === playerSide()) return true;
@@ -923,7 +1143,8 @@ function undo() {
   if (!canUndo()) return;
   cancelEngine();
   closeAllSheets();
-  const finished = game.result;
+  endDemo(false);
+  const finished = game.result, slip = coached() && keepSlip();
   if (finished) { game.result = null; game.endedAt = null; }
   if (duo()) { game.undosBy[moverAt(game.moves.length - 1)]++; rewindMove(); } // one move; the turn goes back to whoever made it
   else {
@@ -931,6 +1152,7 @@ function undo() {
     while (game.moves.length > floor && moverAt(game.moves.length - 1) !== playerSide()) rewindMove();
     if (game.moves.length > floor) rewindMove();
   }
+  if (coached()) for (const k in game.said) if (k > game.moves.length) delete game.said[k];
   trimAnalysis();
   game.undos++;
   viewPly = null; selected = -1; hint = null; trying = ptint = null;
@@ -943,7 +1165,7 @@ function undo() {
   computeLegal();
   const land = renderBoard({ animate: true }); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
   quiet();
-  announce(duo() ? `Move taken back. ${nameOf(pos.side)} to move.` : 'Move taken back. Your move.');
+  announce(duo() ? `Move taken back. ${nameOf(pos.side)} to move.` : `Move taken back. ${slip ? `${slip.hint} ` : ''}Your move.`);
   maybeEngineMove();
   analyse();
   turnSoon(land);
@@ -957,6 +1179,8 @@ function endGame(result, said) {
   cancelEngine();
   if (spinning) spinning.finish();
   clearTimeout(turnTimer); turnTimer = 0;
+  endDemo(false);
+  if (coached()) game.stop = null;
   game.result = result;
   game.endedAt = Date.now();
   if (!persist()) return;
@@ -981,7 +1205,7 @@ function playHere() {
   if (!canPlayHere()) return;
   if (coursed()) { coursePlayHere(); return; }
   const g = game, start = { by: 'review', fen: g.fen, moves: g.moves.slice(0, viewPly ?? g.moves.length) };
-  whenFree(duo() ? () => newDuo({ ...g.players }, g.chose, start) : () => newGame(g.opp, g.color, start));
+  whenFree(duo() ? () => newDuo({ ...g.players }, g.chose, start) : () => newGame(g.plays || g.opp, g.color, start)); // from a coached game: the opponent she played like
 }
 // A new game replaces the one in storage. While a Story or reopened game is on screen, that one may be unfinished: ask first.
 function whenFree(go) {
@@ -1851,6 +2075,7 @@ function renderCoords() {
 }
 
 function displayPosition() {
+  if (demo) return demo.pos; // the coach's Show me
   if (trying) return trying.pos; // Try again (§28): the position before your move, and your attempt
   return viewPly === null ? pos : gamePosition(viewPly);
 }
@@ -1861,11 +2086,11 @@ function renderBoard({ animate = false, move = 0, dropped = false } = {}) {
   renderCoords();
   const p = displayPosition();
   const ply = viewPly === null ? game.moves.length : viewPly;
-  const last = trying?.move || (ply > 0 ? game.moves[ply - 1] : null);
+  const last = demo ? demo.last : trying?.move || (ply > 0 ? game.moves[ply - 1] : null);
   const lastFrom = last ? (last.charCodeAt(0) - 97) + 16 * (last.charCodeAt(1) - 49) : -1;
   const lastTo = last ? (last.charCodeAt(2) - 97) + 16 * (last.charCodeAt(3) - 49) : -1;
   const checkSq = p.inCheck() ? p.kings[p.side] : -1;
-  const key = `${game.id}:${ply}`;
+  const key = `${game.id}:${ply}${demo ? `:${demo.sans.length}` : ''}`;
   if (marks.key !== key) { marks = { key, arrows: [], squares: new Set() }; planFrom = -1; erasing = false; } // a new position starts a clean plan
   const targets = new Map();
   if (selected >= 0) for (const m of legal) if (moveFrom(m) === selected) targets.set(moveTo(m), true);
@@ -2019,8 +2244,8 @@ function setTurn(on) { // the Turn the board switch, on Home or in Options: the 
 
 function renderArrow() {
   let html = '';
-  const mk = game && !trying && markAt(shownPly())?.better, arrow = hint && hint.to >= 0 && viewPly === null ? hint : mk; // a puzzle's second hint marks only the piece
-  const block = trying?.why?.ray && trying.pun; // Try again: the punishing piece's path, through the move that blocks it
+  const mk = game && !trying && !demo && markAt(shownPly())?.better, arrow = hint && hint.to >= 0 && viewPly === null && !demo ? hint : mk; // a puzzle's second hint marks only the piece
+  const block = coachArrow() || (trying?.why?.ray && trying.pun); // Try again: the punishing piece's path, through the move that blocks it
   $('arrows').classList.toggle('better', !!mk); // review: the engine's move, in green
   if (arrow || block) {
     const r = block || arrow, a = visOf(r.from), b = visOf(r.to), col = block ? 'rgba(220,70,60,.8)' : mk ? 'rgba(40,170,80,.85)' : 'rgba(60,150,255,.85)';
@@ -2062,10 +2287,11 @@ function renderAll() {
 
 // Story's own cast have a title for a level (Captain, Champion), seen when met outside the ladder (Play here, §26). The
 // line-up is described by rating (DECISIONS.md#added): with eleven, a level number no longer says where anyone stands.
-const levelText = (o) => (STORY_CAST.includes(o) ? `${o.level[0].toUpperCase()}${o.level.slice(1)} · ${o.rating}` : `Rated ${o.rating}`);
+const levelText = (o) => (o.plays ? `Plays like ${o.plays} · ${o.rating}` : STORY_CAST.includes(o) ? `${o.level[0].toUpperCase()}${o.level.slice(1)} · ${o.rating}` : `Rated ${o.rating}`);
 function renderOpponent() {
   if (!game) return;
   const chip = $('opp-rating');
+  document.documentElement.classList.toggle('coached', coached());
   $('match-mode').textContent = duo() ? 'Two players' : puzzled() ? 'Puzzles' : coursed() ? 'Courses' : story() ? 'Story' : 'Computer';
   const seat = duo() ? bottomSide() : playerSide();
   $('me-king').className = `seat-king p-${'wb'[seat]}k`;
@@ -2101,7 +2327,7 @@ function renderOpponent() {
     $('opp-name').textContent = o.name;
     chip.textContent = story() ? `${rungOf(o.id)} · ${o.rating}` : levelText(o); chip.hidden = false;
     $('me-name').textContent = 'You';
-    $('opp-panel').setAttribute('aria-label', 'Opponent');
+    $('opp-panel').setAttribute('aria-label', coached() ? 'Bea, your coach' : 'Opponent');
     $('me-panel').setAttribute('aria-label', 'You');
   }
   // Two players: every move is announced with the names, so the status line isn't a second live region.
@@ -2112,7 +2338,7 @@ function renderOpponent() {
 // the two panels swap places. Only their order changes, so the board keeps its size.
 function renderSeats() {
   const root = document.documentElement;
-  root.classList.toggle('swap', !!game && !duo() && bottomSide() !== playerSide()); // two players: the panels are seats
+  root.classList.toggle('swap', !!game && !duo() && !coached() && bottomSide() !== playerSide()); // two players: the panels are seats
   root.classList.toggle('duo', duo());
   root.classList.toggle('pz', puzzled());
   root.classList.toggle('course', coursed());
@@ -2145,6 +2371,7 @@ function renderStatus() {
   else if (puzzled()) [text, alert] = puzzleStatus();
   else if (coursed()) [text, alert] = courseStatus();
   else if (game.result) text = resultText().title;
+  else if (stopped()) text = 'Bea is waiting';
   else if (thinking) text = `${opp().name} is thinking…`;
   else if (duo()) { // the player at the bottom is "you"; on a fixed board the one at the top may be to move
     const chk = pos.inCheck();
@@ -2293,7 +2520,7 @@ let drag = null, suppressClickUntil = 0, promoPress = false;
 // Plan mode (the Plan key): the board draws instead of moving. Arrows and marked squares belong to the position they
 // were drawn on (cleared in renderBoard when it changes); nothing is saved.
 let planning = false, erasing = false, planFrom = -1, pdrag = null, marks = { key: '', arrows: [], squares: new Set() };
-const canInteract = () => game && (!inPrinciple() || game.cs.plan.phase === 'move') && !readOnly && (trying ? !trying.move : viewPly === null && isPlayerTurn()) && !promoPending && !sheetOpen && !homeOpen && !subOpen && !scene;
+const canInteract = () => game && (!inPrinciple() || game.cs.plan.phase === 'move') && !readOnly && (trying ? !trying.move : viewPly === null && isPlayerTurn()) && !demo && !promoPending && !sheetOpen && !homeOpen && !subOpen && !scene;
 // A castle can also be entered as king onto its own rook (tap or drag), as most chess apps accept.
 const castleRook = (m) => moveTo(m) + (moveTo(m) > moveFrom(m) ? 1 : -2);
 const reaches = (m, from, to) => moveFrom(m) === from && (moveTo(m) === to || ((m & FLAG_CASTLE) && castleRook(m) === to));
@@ -2394,6 +2621,7 @@ function onPointerDown(e) {
   if (e.button > 0 || promoPending) return;
   if (spinning) spinning.finish();
   if (planning) { planDown(e); return; }
+  if (demo) { suppressClickUntil = performance.now() + 700; endDemo(); return; } // a tap on the board ends Show me
   if (!canInteract()) return;
   const rect = $('board').getBoundingClientRect(), sq = hitSq(e.clientX - rect.left, e.clientY - rect.top);
   if (sq < 0) return;
@@ -2457,6 +2685,7 @@ function onSquareClick(e) {
   const sq = sqAt(+b.dataset.v); // the square this button is labelled as now, then any turn of the board finishes
   if (spinning) spinning.finish();
   if (planning) { if (canPlan()) planPick(sq); return; }
+  if (demo) { endDemo(); return; }
   tapSquare(sq);
 }
 
@@ -2562,6 +2791,7 @@ function toggleMark(sq) {
 // ---------------------------------------------------------------- review
 function setView(ply) {
   if (!game || promoPending) return;
+  endDemo(false);
   if (trying) trying = ptint = null; // any step ends Try again
   const n = game.moves.length;
   viewPly = ply >= n ? null : Math.max(0, ply);
@@ -2592,6 +2822,7 @@ function openSheet(id) {
     fillOptions();
   }
   if (id === 'sheet-over') fillGameOver();
+  if (id === 'sheet-coach') fillCoachSheet();
   if (id === 'sheet-report') { fillReport(); $('report-status').parentElement.scrollTop = 0; }
   if (id === 'sheet-end') { $('end-resign-w').textContent = `${nameOf(WHITE)} resigns`; $('end-resign-b').textContent = `${nameOf(BLACK)} resigns`; }
   $(id).classList.add('open');
@@ -2623,6 +2854,7 @@ function openHome(focus = true, tab = null) {
   closeSheet(false);
   closeScene(false);
   closeSub(false);
+  endDemo();
   stopAnalysis(); // paused: closing Home resumes it
   clearTimeout(ptimer); ptimer = 0; // a puzzle's next step waits too
   settleTurn();
@@ -2643,7 +2875,7 @@ function closeHome(then = null) {
   updateInert();
   if (then) then();
   // Launch resumes what was on screen last (§22), so the remembered tab follows it.
-  const m = !game || past() ? settings.mode : puzzled() ? 'puzzle' : coursed() ? 'course' : duo() ? 'duo' : story() ? 'story' : 'solo';
+  const m = !game || past() ? settings.mode : puzzled() ? 'puzzle' : coursed() ? 'course' : duo() ? 'duo' : story() ? 'story' : coached() ? 'coach' : 'solo';
   if (settings.mode !== m) { settings.mode = m; persistSettings(); }
   if (puzzled()) puzzleStep();
   if (coursed()) courseStep();
@@ -2667,9 +2899,11 @@ function resumeStory() { // from Home or the ladder: back to the Story game, on 
 const MODULE = { home: 'Home', solo: 'Computer', duo: 'Two players', story: 'Story', puzzle: 'Puzzles', course: 'Courses' };
 // The opponent picked last. One added later (Femi, Margit, Joon) is kept in its own field: the release before them reads `opp`, and would
 // start a game against an id it doesn't know as Pip. Story's own cast (Ines, Emil) aren't in the line-up.
-function lastOpp() { return settings.oppAdded || settings.opp; }
+// The coach is a flag beside it, for the same reason.
+function lastOpp() { return settings.withCoach ? COACH.id : settings.oppAdded || settings.opp; }
 let homeOpp = lastOpp(), homeColor = settings.color, homeMode = 'home';
 function rememberOpp(id) {
+  settings.withCoach = id === COACH.id;
   if (ADDED.has(id)) settings.oppAdded = id;
   else if (OPPONENTS.some((o) => o.id === id)) { settings.opp = id; delete settings.oppAdded; }
 }
@@ -2728,8 +2962,8 @@ const aidsText = () => {
   return (e === f ? `Evaluation and feedback ${e ? 'on' : 'off'}` : `Evaluation ${e ? 'on' : 'off'} · Feedback ${f ? 'on' : 'off'}`)
     + (settings.takebacks === false ? ' · Takebacks off' : '');
 };
-const quickSetup = () => `${{ w: 'White', b: 'Black', r: 'Random colour' }[homeColor]} · ${aidsText()}`;
-const setupSub = aidsText;
+const setupSub = () => (homeOpp === COACH.id ? levelText(coachAs(coachPlays())) : aidsText());
+const quickSetup = () => `${{ w: 'White', b: 'Black', r: 'Random colour' }[homeColor]} · ${setupSub()}`;
 const puzzleChoice = () => `${{ easier: 'Easier', normal: 'Normal', harder: 'Harder' }[settings.pdiff] || 'Normal'} · ${PRACTICE[settings.ptheme] ? PRACTICE[settings.ptheme][0] : 'any theme'}`;
 // The start button says what it starts, and under that the choices it starts it with. On Home: the game in progress
 // (§38), else your last computer set-up.
@@ -2783,12 +3017,20 @@ function checkImport() {
 
 // The selected opponent's nameplate (the same plate the game shows across the board).
 function renderPlate() {
-  const o = opponentById(homeOpp), r = wdl(o.id);
+  const bea = homeOpp === COACH.id, o = bea ? coachAs(coachPlays()) : opponentById(homeOpp), r = wdl(o.id);
+  $('coach-level').hidden = !bea;
+  $('solo-setup').querySelector('.computer-options').hidden = bea; // she covers all three
+  $('go-import').hidden = homeMode === 'home' || (homeMode === 'solo' ? bea : homeMode !== 'duo');
+  for (const b of $('coach-pick').children) { const on = +b.dataset.pick === (settings.coachPick || 0); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; }
   $('plate-name').textContent = o.name;
   $('plate-level').textContent = levelText(o);
   $('plate-blurb').textContent = o.blurb;
   $('plate-rec').textContent = r.n ? `Your record: ${[[r.w, 'win'], [r.d, 'draw'], [r.l, 'loss', 'losses']].filter(([n]) => n).map(([n, a, b]) => plural(n, a, b)).join(' · ')}` : 'You haven’t played yet';
   $('plate-rec').setAttribute('aria-label', r.n ? `Your record: ${recText(r)}.` : 'You haven’t played yet.');
+  if (!bea) return;
+  const n = Object.keys(store.loadRecords('coach-history')).length;
+  $('plate-rec').textContent = n ? `${plural(n, 'game')} together` : 'You haven’t played yet';
+  $('plate-rec').removeAttribute('aria-label');
 }
 
 function renderHome() {
@@ -2817,12 +3059,14 @@ function renderHome() {
   $('duo-h2h').textContent = homeHeadToHead();
   const list = $('opponents');
   if (!list.children.length) { // built once; later opens only update records and selection
-    list.innerHTML = OPPONENTS.map((o) => `<li><button class="opp-card" role="radio" data-opp="${o.id}">
+    list.innerHTML = `<li class="coach-row"><button class="coach-card" role="radio" data-opp="${COACH.id}"><span class="avatar">${avatarSvg(COACH)}</span><span><b>${COACH.name}</b><small>Play a full game and hear why</small></span></button></li>` + OPPONENTS.map((o) => `<li><button class="opp-card" role="radio" data-opp="${o.id}">
       <span class="face"><span class="avatar">${avatarSvg(o)}</span><i class="won" aria-hidden="true"></i></span><span class="nm">${o.name}</span></button></li>`).join('');
   }
   const recs = Object.values(store.loadRecords()), beaten = OPPONENTS.filter((o) => wdl(o.id, recs).w).length;
   $('lineup-key').hidden = !beaten; // the tick's key: it marks who you've beaten, never who's chosen (the ring)
   $('lineup-key-text').textContent = `Beaten: ${beaten} of ${OPPONENTS.length}`;
+  const cb = list.querySelector('.coach-card');
+  cb.setAttribute('aria-checked', String(homeOpp === COACH.id)); cb.tabIndex = homeOpp === COACH.id ? 0 : -1;
   for (const b of list.querySelectorAll('.opp-card')) {
     const o = opponentById(b.dataset.opp), r = wdl(o.id, recs);
     b.setAttribute('aria-checked', String(o.id === homeOpp));
@@ -2909,6 +3153,13 @@ function renderResume() {
     const meta = res ? `${res} · ${plural(Math.ceil(n / 2), 'move')}` : n ? `Move ${Math.floor(n / 2) + 1} · ${you}` : `Not started · ${you}`;
     fillResume(cs, sg, p, `${res ? 'Last Story game' : 'Story'} · Rung ${rungIndex(o.id) + 1}`, `You v ${o.name}`, meta, `${res ? 'Back to your last Story game' : 'Continue your Story game'}, ${rungOf(o.id).toLowerCase()}. ${meta}`);
   } else cs.hidden = true;
+  // A game with the coach: the one on screen, or one in progress.
+  const ck = $('continue-coach'), kg = coached() && !past() ? game : (() => { const s = store.loadGame('coach-game').game; return s && !s.result ? s : null; })();
+  if (kg) {
+    const p = resumePosition(kg), n = p.n, you = p.side === (kg.color === 'w' ? WHITE : BLACK) ? 'Your move' : kg.stop === n ? 'Bea is waiting' : 'Bea to move';
+    const meta = kg.result ? `${resultWord(kg)} · ${plural(Math.ceil(n / 2), 'move')}` : n ? `Move ${Math.floor(n / 2) + 1} · ${you}` : `Not started · ${you}`;
+    fillResume(ck, kg, p, kg.result ? 'Last coached game' : 'Coached game', 'You v Bea', meta, `${kg.result ? 'Back to your last coached game' : 'Continue your coached game'}. ${meta}`);
+  } else ck.hidden = true;
   // A course's line (§32): the one on screen, or one in progress.
   const cl = coursed() ? game : (() => { const s = store.loadGame('course').game; return s && s.cs && !s.cs.done ? s : null; })();
   if (cl) {
@@ -2920,7 +3171,7 @@ function renderResume() {
   } else cc.hidden = true;
   // What's on screen comes first, then the rest in the tabs' order. Moved only when the order changes: moving a focused
   // card drops its focus.
-  const on = puzzled() ? cp : story() && !past() ? cs : coursed() ? cc : cg, cards = [on, ...[cg, cs, cp, cc].filter((c) => c !== on)];
+  const on = puzzled() ? cp : story() && !past() ? cs : coursed() ? cc : coached() && !past() ? ck : cg, cards = [on, ...[cg, ck, cs, cp, cc].filter((c) => c !== on)];
   if (gameNow) {
     cards.splice(cards.indexOf(cg), 1);
     if (cg.parentNode !== $('home-feature')) $('home-feature').prepend(cg);
@@ -2929,7 +3180,7 @@ function renderResume() {
   if (cards.some((c, i) => now[i] !== c)) $('resume-title').after(...cards);
   const shown = [...$('resume').querySelectorAll('.resume-card:not([hidden])')];
   // A live computer or two-player game sits above this region in the featured slot.
-  const finished = g?.result || sg?.result || pz?.pz.done || cl?.cs.done;
+  const finished = g?.result || kg?.result || sg?.result || pz?.pz.done || cl?.cs.done;
   const heading = shown.length === 1 && shown[0] === cg ? 'Last game' : finished ? 'Recent activity' : 'In progress';
   if ($('resume-title').textContent !== heading) $('resume-title').textContent = heading;
   $('resume').hidden = !shown.length;
@@ -3102,13 +3353,13 @@ const CHEV = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="
 // Recent games (DECISIONS.md#history): every finished game, newest first, each a button that reopens it. The five latest
 // show; the rest fold away, so the tables below stay near the top.
 function pastList() {
-  const list = Object.entries(store.loadRecords('history')).sort(([, x], [, y]) => (y.at || 0) - (x.at || 0));
+  const list = Object.entries({ ...store.loadRecords('history'), ...store.loadRecords('coach-history') }).sort(([, x], [, y]) => (y.at || 0) - (x.at || 0));
   if (!list.length) return '<p class="note">Your finished games show here, to review again.</p>';
   const row = ([id, { g }]) => {
     const duoGame = g.mode === 'duo', name = !duoGame && opponentById(g.opp).name;
     const who = duoGame ? `${g.players?.w || 'White'} v ${g.players?.b || 'Black'}` : `You v ${name}`;
     const when = new Date(g.endedAt || 0).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-    const facts = [resultWord(g), plural(Math.ceil(g.moves.length / 2), 'move'), g.mode === 'story' ? 'Story' : g.from ? 'From a set position' : '', when].filter(Boolean);
+    const facts = [resultWord(g), plural(Math.ceil(g.moves.length / 2), 'move'), g.mode === 'story' ? 'Story' : g.mode === 'coach' ? 'With the coach' : g.from ? 'From a set position' : '', when].filter(Boolean);
     const label = `${duoGame ? who : `Your game against ${name}`}: ${facts.join(', ')}.`;
     // Rank 11: Home's chevron says the row opens; the date and time stay on one line ("PM" never alone).
     return `<li><button class="past" data-past="${esc(id)}" aria-label="${esc(label)}"><span class="past-text"><b>${esc(who)}</b><small>${esc(facts.slice(0, -1).map((f) => `${f} · `).join(''))}<span class="when">${esc(when)}</span></small></span>${CHEV}</button></li>`;
@@ -3120,7 +3371,7 @@ function pastList() {
 // Opens a recent game on the game screen, over whatever was there: the game in progress stays in storage (aside()).
 function openPast(id) {
   mine = null;
-  const h = store.loadRecords('history')[id];
+  const h = store.loadRecords('history')[id] || store.loadRecords('coach-history')[id];
   if (!h) { renderRecords(); return; } // gone since the list was drawn (another tab took the move back)
   const go = () => { adopt({ ...h.g, past: true }); openSheet('sheet-over'); };
   closeSub(false);
@@ -3313,6 +3564,7 @@ function fillGameOver() {
   if (!game || !game.result) return;
   $('over-rematch').hidden = story() && past(); // a reopened Story game: the ladder has moved on since, and The ladder says what's next
   $('over-say').hidden = duo();
+  $('over-coach').hidden = !coached();
   $('over-new').textContent = duo() ? 'New game' : 'New opponent';
   $('over-rematch').textContent = 'Rematch';
   $('over-rematch').setAttribute('aria-label', duo() ? 'Rematch, with colours swapped' : 'Rematch');
@@ -3332,6 +3584,7 @@ function fillGameOver() {
   const rematch = game.chose === 'r' ? `Rematch as ${rematchColor(game) === 'w' ? 'White' : 'Black'}` : 'Rematch';
   $('over-rematch').textContent = !st ? rematch : mine ? 'Continue' : `${isBeaten(p, o.id) ? 'Play again' : 'Try again'} as ${colourFor(p) === 'w' ? 'White' : 'Black'}`;
   $('over-rematch').setAttribute('aria-label', mine ? 'Continue the story' : $('over-rematch').textContent);
+  fillTakeaway();
   $('over-avatar').innerHTML = avatarSvg(o);
   $('over-say').textContent = o.lines[oc === 'win' ? 'lose' : oc === 'loss' ? 'win' : 'draw'];
   $('over-title').textContent = t.title;
@@ -3346,8 +3599,8 @@ function pgn() {
   const o = duo() ? null : opp(), d = new Date(game.startedAt);
   const date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
   const res = game.result ? game.result.result : '*';
-  const them = o && `${o.name} (${story() ? rungOf(o.id) : levelText(o).replace('Rated ', '')})`, tag = (v) => v.replace(/[\\"]/g, '\\$&'), plain = (v) => v.replace(/[{}]/g, '');
-  const tags = [['Event', story() ? 'Story: the club ladder' : 'Casual game'], ['Site', 'NeutroChess'], ['Date', date], ['Round', '-'], ['White', duo() ? tag(nameOf(WHITE)) : game.color === 'w' ? 'You' : them], ['Black', duo() ? tag(nameOf(BLACK)) : game.color === 'b' ? 'You' : them], ['Result', res]]; // the seven-tag roster, in order
+  const them = o && `${o.name} (${story() ? rungOf(o.id) : coached() ? `plays like ${o.plays}, ${o.rating}` : levelText(o).replace('Rated ', '')})`, tag = (v) => v.replace(/[\\"]/g, '\\$&'), plain = (v) => v.replace(/[{}]/g, '');
+  const tags = [['Event', story() ? 'Story: the club ladder' : coached() ? 'Game with a coach' : 'Casual game'], ['Site', 'NeutroChess'], ['Date', date], ['Round', '-'], ['White', duo() ? tag(nameOf(WHITE)) : game.color === 'w' ? 'You' : them], ['Black', duo() ? tag(nameOf(BLACK)) : game.color === 'b' ? 'You' : them], ['Result', res]]; // the seven-tag roster, in order
   tags.push(['Termination', game.result ? 'normal' : 'unterminated']); // the PGN standard's words; the reason itself is a comment before the result
   if (game.fen !== START_FEN) tags.push(['SetUp', '1'], ['FEN', game.fen]);
   const each = (a) => `${plain(nameOf(WHITE))} ${a[WHITE]}, ${plain(nameOf(BLACK))} ${a[BLACK]}`;
@@ -3527,6 +3780,13 @@ function wire() {
   $('beat-next').addEventListener('click', nextBeat);
   $('beat-skip').addEventListener('click', skipBeats);
   $('continue-story').addEventListener('click', resumeStory);
+  $('continue-coach').addEventListener('click', () => closeHome(() => { if (!coached() || past()) { const g = store.adoptGame('coach-game').game; if (g) adopt(g); } }));
+  $('coach-back').addEventListener('click', coachBack);
+  $('coach-show').addEventListener('click', showLine);
+  $('coach-go').addEventListener('click', () => (stopped() ? playOn() : endDemo()));
+  $('coach-more').addEventListener('click', () => openSheet('sheet-coach'));
+  $('coach-sheet-show').addEventListener('click', () => { closeSheet(false); showLine(); $('coach-show').focus({ preventScroll: true }); });
+  $('over-next').addEventListener('click', nextStepGo);
   $('go-settings').addEventListener('click', () => openSub('settings'));
   for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', () => closeSub());
   // Courses (§32): Home's Courses tab lists them (§34); a course opens its lines on the Courses screen.
@@ -3592,6 +3852,7 @@ function wire() {
     if (story()) { const p = storyData(); if (isBeaten(p, game.opp) && p.beaten[game.opp].gid === game.id) continueStory(); else { closeSheet(false); newStory(game.opp); } return; }
     closeSheet(false);
     const g = game;
+    if (coached()) { newCoach(g.chose, rematchColor(g)); return; }
     whenFree(duo() ? () => newDuo({ w: g.players.b, b: g.players.w }, g.chose, startOf(g)) : () => newGame(g.opp, g.chose || g.color, startOf(g), rematchColor(g)));
   });
   $('over-new').addEventListener('click', () => (story() ? openLadder() : openHome(true, duo() ? 'duo' : 'solo'))); // New opponent: Computer
@@ -3612,11 +3873,16 @@ function wire() {
   $('next-mark').addEventListener('click', nextKeyMoment);
 
   $('opponents').addEventListener('click', (e) => {
-    const b = e.target.closest('.opp-card');
+    const b = e.target.closest('[data-opp]');
     if (!b) return;
     homeOpp = b.dataset.opp;
-    for (const c of $('opponents').querySelectorAll('.opp-card')) { c.setAttribute('aria-checked', String(c === b)); c.tabIndex = c === b ? 0 : -1; }
+    for (const c of $('opponents').querySelectorAll('[data-opp]')) { c.setAttribute('aria-checked', String(c === b)); c.tabIndex = c === b ? 0 : -1; }
     renderPlate(); renderStart();
+  });
+  $('coach-pick').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    settings.coachPick = +b.dataset.pick; persistSettings(); renderPlate(); renderStart();
   });
   $('color-pick').addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -3629,7 +3895,8 @@ function wire() {
   let starting = 'solo';
   const startOver = (mode) => {
     starting = mode;
-    const g = aside() ? store.loadGame().game : game; // while a puzzle or Story game is on screen, the game in progress is in storage
+    const slot = mode !== 'duo' && homeOpp === COACH.id ? 'coach-game' : 'game'; // a game with the coach replaces only her last one
+    const g = game && !past() && saveKey() === slot ? game : store.loadGame(slot).game; // while another kind of game is on screen, this one is in storage
     abandoned = () => closeHome(() => startFromHome(starting));
     if (g && !g.result && g.moves.length) { openSheet('sheet-abandon'); return; }
     abandoned();
@@ -3724,7 +3991,10 @@ function wire() {
   // Capture phase, so a handler that stops the event (the promotion picker) can't hide it.
   for (const t of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(t, unlockAudio, { capture: true, passive: true });
 
-  addEventListener('resize', () => { fitViewport(); });
+  const refit = () => { if (coached()) { coachShown = ''; renderCoach(); } }; // the coach's words are chosen to fit: again after a rotation, or a new text size
+  addEventListener('resize', () => { fitViewport(); refit(); });
+  addEventListener('pageshow', refit);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refit(); });
   addEventListener('orientationchange', () => setTimeout(() => { fitViewport(); }, 300));
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { if (game) persist(); }
@@ -3735,7 +4005,7 @@ function wire() {
   addEventListener('storage', (e) => {
     if (sheetOpen === 'sheet-skip' && e.key === store.key('puzzle')) closeSheet();
     if (e.key === store.key(saveKey()) && !drag) resync();
-    if (homeOpen && ['game', 'puzzle', 'story-game', 'course', 'puzzles', 'story', 'courses', 'records'].some((k) => e.key === store.key(k))) refreshResume(); // N3: the keys Home's rows and progress read (§37)
+    if (homeOpen && ['game', 'puzzle', 'story-game', 'course', 'coach-game', 'puzzles', 'story', 'courses', 'records'].some((k) => e.key === store.key(k))) refreshResume(); // N3: the keys Home's rows and progress read (§37)
     if (e.key === store.key('courses') || e.key === store.key('course')) { // another tab's progress, or its line
       if (subOpen === 'courses') renderCourses();
       if (homeOpen && homeMode === 'course') { renderCourseHome(); renderStart(); }
@@ -3784,6 +4054,7 @@ function exposeForTests() {
     // Story (§24): the game on screen, progress, the card showing; and ending the Story game on screen with a given result.
     story: () => ({ game: story() ? { id: game.id, opp: game.opp, color: game.color, feedback: game.feedback, moves: game.moves.length, result: game.result, fen: pos.fen() } : null, progress: storyData(), beat: scene ? scene.beats[scene.at] : null, mode: game && game.mode || null }),
     pgn: () => (game ? pgn() : null),
+    coach: () => (coached() ? JSON.parse(JSON.stringify({ ...game, s: undefined, stopped: stopped(), demo: demo && { sans: demo.sans, fen: demo.pos.fen() } })) : null),
     // Courses (§32): the line on screen, progress, and every note the box can show, measured in the box at this size.
     course: () => (coursed() ? { ...game.cs, moves: [...game.moves], fen: pos.fen(), hint, flipped: flipped(), note: $('course-note').textContent } : null),
     courses: () => courseData(),
@@ -3822,13 +4093,16 @@ function boot() {
   const stSaved = settings.mode === 'story' ? store.adoptGame('story-game').game : null;
   // Courses (§32): the line in progress resumes; with none, Home opens on its Courses tab (§34). A Story with no game opens on Story.
   const csSaved = settings.mode === 'course' ? store.adoptGame('course').game : null;
+  // A game with the coach resumes at the same move, with the same words.
+  const chSaved = settings.mode === 'coach' ? store.adoptGame('coach-game').game : null;
   if (pzSaved && pzSaved.pz && !pzSaved.pz.done) { adopt(pzSaved); if (game.moves.length) announce(puzzleIntro()); } // else the first move announces it
   else if (stSaved) { adopt(stSaved); if (stSaved.result) openHome(false); else if (!stSaved.moves.length) say(opp().lines.hi); }
+  else if (chSaved) { adopt(chSaved); if (chSaved.result) openHome(false); }
   else if (csSaved && csSaved.cs && !csSaved.cs.done) { adopt(csSaved); announce(courseIntro()); }
   else {
     if (saved) adopt(saved);
     // Nothing of a puzzle, Story or course to resume: Home (§37), over the game if one is in progress.
-    if (!saved || saved.result || ['puzzle', 'course', 'story'].includes(settings.mode)) openHome(false);
+    if (!saved || saved.result || ['puzzle', 'course', 'story', 'coach'].includes(settings.mode)) openHome(false);
     else if (!saved.moves.length && !duo()) say(opp().lines.hi);
   }
   // Everything heavy-ish (engine worker, a pending computer move, service worker) starts only after
