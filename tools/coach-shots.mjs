@@ -56,7 +56,7 @@ for (const [name, seed, action] of shots) for (const large of [false, true]) {
   if (only && !name.includes(only)) continue;
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
   const page = await ctx.newPage();
-  page.on('pageerror', (e) => { console.log('ERROR', name, e.message); process.exitCode = 1; });
+  page.on('pageerror', (e) => { if (/\bwaiting\b/.test(e.message)) return; /* no service worker here, so no registration */ console.log('ERROR', name, e.message); process.exitCode = 1; });
   await page.addInitScript((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, seed);
   if (large) await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html{font-size:28px !important}'; document.head.append(s); }));
   await page.goto(`${base}?debugsafe=59,34`);

@@ -1,0 +1,36 @@
+# TEMPORARY, removed before merge: WebKit timings on two CPUs and the captures for review/coach/, which need Playwright's WebKit.
+name: Coach measurements
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: |
+          node tools/build.mjs
+          mkdir -p /tmp/main && git archive 395b21a src tools | tar -x -C /tmp/main && node /tmp/main/tools/build.mjs
+          (node tools/serve.mjs 4275 &) ; (DIST=/tmp/main/dist node tools/serve.mjs 4276 &) ; sleep 2
+          mkdir -p out
+          for i in 1 2 3 4; do
+            BASE_URL=http://localhost:4276/neutrochess/ taskset -c 0,1 node tools/coach-perf.mjs --before | tee -a out/perf.txt
+            BASE_URL=http://localhost:4275/neutrochess/ taskset -c 0,1 node tools/coach-perf.mjs | tee -a out/perf.txt
+          done
+          BASE_URL=http://localhost:4275/neutrochess/ node tools/coach-shots.mjs --out=out/after
+          BASE_URL=http://localhost:4276/neutrochess/ node tools/coach-shots.mjs --before --out=out/before
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach-measure
+          path: out
+          retention-days: 7
