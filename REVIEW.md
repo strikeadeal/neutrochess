@@ -411,7 +411,11 @@ Once clearly winning, choose by progress. Rank mates by length instead of flatte
 
 ## Implementation status
 
-Nothing from this review is built yet. Add a row for each rank as it's fixed.
+Ranks 1, 3, 4 and 8 are fixed. Add a row for each rank as it's fixed.
 
 | Rank | Status | PR | Note |
 |---|---|---|---|
+| 1 | Fixed | [#108](https://github.com/strikeadeal/neutrochess/pull/108) | Priya takes back 91% of the time (65% before, people 90%). Taking back and free pieces get a head start in the choice. Wider choices elsewhere keep results level. Saves unchanged. |
+| 3 | Fixed | [#108](https://github.com/strikeadeal/neutrochess/pull/108) | Priya, Marco and Tomasz finish sooner. Priya's 27.5 moves misses the target of 25, and Aiko's hasn't changed. Quicker mates count for more from Marco up, and a pawn nobody can stop gets pushed. Pip and Rosa still wander. Saves unchanged. |
+| 4 | Fixed | [#108](https://github.com/strikeadeal/neutrochess/pull/108) | The wait follows the move, after the search, up to 2.5 s. How it feels needs the phone. Saves unchanged. |
+| 8 | Fixed | [#108](https://github.com/strikeadeal/neutrochess/pull/108) | A queen, unless a lesser piece mates or avoids stalemate. Saves unchanged. |

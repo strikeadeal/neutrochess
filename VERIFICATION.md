@@ -2,6 +2,58 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Opponents that take, finish, promote and pause like people, 22 December 2026 (21 December review ranks 1, 3, 4 and 8, [#108](https://github.com/strikeadeal/neutrochess/pull/108))
+
+**Browser checks.** Playwright Chromium at 393×852, scale 2, safe areas 59 and 34, against main at babd7f6. Twelve replies from each position in the app, the commonest captured at default and 28 px text:
+
+| Rank | Position | Main | This branch | Captures |
+|---|---|---|---|---|
+| 1 | Priya, her queen just taken on g6 | Kxg6 4 of 12 | Kxg6 11 of 12 | [before](review/2026-12-opponents/fixes/1/before/), [after](review/2026-12-opponents/fixes/1/after/) |
+| 3 | Marco, an a-pawn nobody can stop | a2 0 of 12 | a2 6 of 12 | [before](review/2026-12-opponents/fixes/3/before/), [after](review/2026-12-opponents/fixes/3/after/) |
+| 8 | Femi, a pawn takes on f8 | a queen 4 of 12, a lesser piece 8 | a queen 10 of 12, no lesser piece | [before](review/2026-12-opponents/fixes/8/before/), [after](review/2026-12-opponents/fixes/8/after/) |
+
+The commonest move for Priya is Kxg6 in both builds, so her two captures look the same and only the counts differ.
+
+Reply times in the app over 44 replies each, on Linux at normal speed (a proxy, not A16 or ProMotion):
+
+| | Median, main | Now | Average, main | Now | Spread within a game, main | Now | Longest, now |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Pip | 0.66 s | 0.48 s | 0.69 s | 0.60 s | 0.17 | 0.83 | 2.15 s |
+| Aiko | 0.49 s | 0.35 s | 0.48 s | 0.52 s | 0.18 | 0.88 | 2.49 s |
+| Dr. Ofori | 0.37 s | 0.40 s | 0.38 s | 0.60 s | 0.16 | 0.95 | 2.49 s |
+
+Each fix has a test that fails on main: `Priya takes back`, `Marco pushes the pawn nobody can stop`, `Femi promotes to a queen`, `Aiko mates in one` and `a lesser piece only when…` in `test/engine.test.mjs`, and `21 December rank 4` in `design-review.spec.js`. `reply times` in `test/opponents.test.mjs` covers the spread. `a won game is not thrown away by pushing into stalemate` guards the new code and wasn't checked on main.
+
+**Measurements.** Each opponent played its old self on main 400 times and scored 46.8–54.9%, so results stay level. Neutro gave the same move and score as main in 156 of 156 positions, at 100,000 nodes. Priya takes back 91% of the time in people's positions, against 65% on main and 90% for people, and makes mistakes on 12.6% of moves. Won games end sooner for Priya, Marco and Tomasz. Two targets were missed: Priya's median from five pawns up to mate is 27.5 moves, not under 25, and Aiko's hasn't changed. [DECISIONS](DECISIONS.md#seen-first) has the table. [FIXES.txt](review/2026-12-opponents/fixes/FIXES.txt) has the output and commands.
+
+**The reply and the rating together.** The first CI run on the PR failed two tests, both from quicker replies. `move feedback rates your moves…` found a real fault: a reply within 60 ms of your move's rating replaced it for VoiceOver, or the other way round (2 of 16 runs here lost the rating). `a reply that lands with the rating of your move` in `feedback.spec.js` makes the two meet: it failed 3 of 3 before the fix and passes with it. `an open Home follows its own game…` in `home.spec.js` assumed Pip takes half a second, so it now asks for the longest pause. The Chromium suite was also run with every reply forced to 180 ms, and no other test depended on a slow reply.
+
+**Automated checks.** 179 unit tests passed. Local Chromium passed 336 of 340, run as two shards at once. The four failures are throttled timing tests in `responsive.spec.js` that also fail on babd7f6, as does a fifth from an earlier run. Failures when run alone:
+
+| Test | This branch | babd7f6 |
+|---|---|---|
+| `every handover` | 3 of 3 | 3 of 3 |
+| `buttons work immediately after every Courses screen change` | 1 of 8 | 4 of 8 |
+| `the first tap after opening Home or switching modules` | 2 of 8 | 3 of 8 |
+| `buttons work immediately after every Story screen change` | 13 of 40 | 8 of 40 |
+| `Start from a position reads a long game` | 5 of 13 | 3 of 13 |
+
+The Story difference is too small to tell from chance in 40 runs.
+
+The settings test in `test/story.test.mjs` changed on purpose, to the new temperatures. `move feedback rates your moves…` now accepts the rating read together with the reply. No threshold or retry policy changed. `@playwright/test` isn't installed here, so the run used the preinstalled Playwright of the same version, 1.63.0. WebKit isn't installed here. CI runs it on the PR.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] With VoiceOver and Move feedback on, play five moves against Rosa. Each time, both the move's rating and Rosa's reply are read.
+- [ ] Play Priya and trade pieces six times. She takes back almost every time, and quickly.
+- [ ] Play ten moves each against Pip and Dr. Ofori. Replies vary: some almost at once, some a second or two, none that feels stuck. Neither feels faster than the other.
+- [ ] Lose on purpose to Marco until he has only pawns to promote. He pushes one nobody can stop within a few moves.
+- [ ] Let Femi or Aiko promote. It's a queen.
+- [ ] Start a game while the phone is offline and repeat the first check.
+- [ ] Reopen a game against the computer saved before the update. It carries on from the same position.
+
+**Not tested.** Timing in WebKit on two CPUs, whether players notice the difference, strength against people, and the steps between opponents (only each one against its old self). Strength was measured only against the same opponents on main.
+
 ## How far the opponents play like people, 21 December 2026 ([#107](https://github.com/strikeadeal/neutrochess/pull/107))
 
 A review only. Nothing in `src/` changed, so there is no before and after, no timing against main and no new test. No saved data changes.

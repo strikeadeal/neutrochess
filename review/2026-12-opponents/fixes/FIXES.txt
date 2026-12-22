@@ -1,0 +1,144 @@
+The 21 December review's fixes, ranks 1, 3, 4 and 8, measured on 22 December 2026 against main at babd7f6. Each figure's 95% interval is in brackets.
+
+## Strength: this build against main's, 400 games each
+CUR_REV=babd7f6 SEED=201..208 node tools/calibrate.mjs pair new:<level> cur:<level> 50, added up
+new:1 vs cur:1 400 games +101 =216 -83 52.2% ±3.3
+new:2 vs cur:2 400 games +176 =87 -137 54.9% ±4.3
+new:3 vs cur:3 400 games +179 =36 -185 49.2% ±4.7
+new:4 vs cur:4 400 games +196 =26 -178 52.2% ±4.7
+new:5 vs cur:5 400 games +187 =14 -199 48.5% ±4.8
+new:5a vs cur:5a 400 games +200 =23 -177 52.9% ±4.7
+new:5b vs cur:5b 400 games +187 =34 -179 51.0% ±4.7
+new:5c vs cur:5c 400 games +190 =31 -179 51.4% ±4.7
+new:6 vs cur:6 400 games +187 =53 -160 53.4% ±4.6
+new:7 vs cur:7 400 games +166 =42 -192 46.8% ±4.6
+new:captain vs cur:captain 400 games +193 =35 -172 52.6% ±4.7
+new:champion vs cur:champion 400 games +178 =73 -149 53.6% ±4.4
+
+## In people's positions (the review's Lichess games, fewer of them): each opponent, then the people
+### pip in 400-599: 115 games, 28 moves each
+takes back 64.2% (56–71) of 148 | the queen's taker 76.3% (61–87) of 38 | takes a free piece 38.1% (35–41) of 830
+mate in one 10.6% (7–17) of 142 | pushes the runner 16.9% (10–27) of 77 | takes an even trade 8.6% (6–12) of 315 | underpromotes 0.0% (0–17) of 19
+### pip in 400-599: the people: 115 games, 28 moves each
+takes back 79.7% (73–85) of 148 | the queen's taker 86.8% (73–94) of 38 | takes a free piece 60.4% (57–64) of 825
+mate in one 28.9% (22–37) of 142 | pushes the runner 41.6% (31–53) of 77 | takes an even trade 20.6% (17–25) of 315 | underpromotes 3.4% (1–17) of 29
+pip in 400-599: Maia's own choice 14.5% of 3009 | ignores the obvious 85/205 = 41.5% | out of nowhere 1061/3009 = 35.3%
+### rosa in 400-599: 115 games, 28 moves each
+takes back 73.6% (66–80) of 148 | the queen's taker 81.6% (67–91) of 38 | takes a free piece 51.2% (48–55) of 825
+mate in one 28.9% (22–37) of 142 | pushes the runner 40.3% (30–51) of 77 | takes an even trade 15.5% (12–20) of 316 | underpromotes 0.0% (0–18) of 18
+### rosa in 400-599: the people: 115 games, 28 moves each
+takes back 79.7% (73–85) of 148 | the queen's taker 86.8% (73–94) of 38 | takes a free piece 60.4% (57–64) of 825
+mate in one 28.9% (22–37) of 142 | pushes the runner 41.6% (31–53) of 77 | takes an even trade 20.6% (17–25) of 315 | underpromotes 3.4% (1–17) of 29
+rosa in 400-599: Maia's own choice 21.3% of 3009 | ignores the obvious 70/205 = 34.1% | out of nowhere 620/3009 = 20.6%
+### marco in 600-799: 150 games, 24 moves each
+takes back 82.1% (76–87) of 196 | the queen's taker 84.8% (72–92) of 46 | takes a free piece 63.8% (60–67) of 704
+mate in one 59.5% (50–68) of 111 | pushes the runner 42.5% (32–53) of 80 | takes an even trade 19.6% (16–23) of 490 | underpromotes 0.0% (0–12) of 29
+### marco in 600-799: the people: 150 games, 24 moves each
+takes back 91.3% (86–94) of 195 | the queen's taker 95.7% (85–99) of 46 | takes a free piece 73.6% (70–77) of 705
+mate in one 40.5% (32–50) of 111 | pushes the runner 61.3% (50–71) of 80 | takes an even trade 21.8% (18–26) of 490 | underpromotes 6.3% (2–20) of 32
+marco in 600-799: Maia's own choice 26.5% of 2404 | ignores the obvious 48/200 = 24.0% | out of nowhere 432/2404 = 18.0%
+### priya in 800-999: 150 games, 29 moves each
+takes back 90.8% (87–94) of 282 | the queen's taker 90.0% (80–95) of 60 | takes a free piece 70.2% (67–73) of 867
+mate in one 72.2% (61–81) of 79 | pushes the runner 46.7% (38–56) of 107 | takes an even trade 25.5% (22–29) of 652 | underpromotes 0.0% (0–9) of 38
+### priya in 800-999: the people: 150 games, 29 moves each
+takes back 92.6% (89–95) of 283 | the queen's taker 91.7% (82–96) of 60 | takes a free piece 73.9% (71–77) of 871
+mate in one 51.9% (41–63) of 79 | pushes the runner 41.1% (32–51) of 107 | takes an even trade 27.0% (24–31) of 652 | underpromotes 0.0% (0–10) of 34
+priya in 800-999: Maia's own choice 31.0% of 3534 | ignores the obvious 72/310 = 23.2% | out of nowhere 479/3534 = 13.6%
+### tomasz in 1000-1199: 120 games, 27 moves each
+takes back 91.6% (88–94) of 251 | the queen's taker 93.6% (83–98) of 47 | takes a free piece 82.3% (79–85) of 572
+mate in one 79.7% (68–88) of 59 | pushes the runner 73.2% (60–83) of 56 | takes an even trade 23.5% (20–27) of 570 | underpromotes 3.7% (1–18) of 27
+### tomasz in 1000-1199: the people: 120 games, 27 moves each
+takes back 90.8% (87–94) of 251 | the queen's taker 91.5% (80–97) of 47 | takes a free piece 80.5% (77–84) of 574
+mate in one 69.5% (57–80) of 59 | pushes the runner 58.9% (46–71) of 56 | takes an even trade 33.2% (29–37) of 570 | underpromotes 5.3% (1–25) of 19
+tomasz in 1000-1199: Maia's own choice 36.9% of 3138 | ignores the obvious 52/322 = 16.1% | out of nowhere 319/3138 = 10.2%
+### femi in 1200-1399: 120 games, 29 moves each
+takes back 92.6% (89–95) of 270 | the queen's taker 84.8% (72–92) of 46 | takes a free piece 79.5% (76–83) of 555
+mate in one 78.7% (67–87) of 61 | pushes the runner 46.5% (33–61) of 43 | takes an even trade 27.2% (24–31) of 529 | underpromotes 0.0% (0–13) of 25
+### femi in 1200-1399: the people: 120 games, 29 moves each
+takes back 91.5% (88–94) of 271 | the queen's taker 87.0% (74–94) of 46 | takes a free piece 79.7% (76–83) of 558
+mate in one 60.7% (48–72) of 61 | pushes the runner 41.9% (28–57) of 43 | takes an even trade 37.8% (34–42) of 529 | underpromotes 0.0% (0–16) of 20
+femi in 1200-1399: Maia's own choice 34.1% of 2981 | ignores the obvious 73/355 = 20.6% | out of nowhere 307/2981 = 10.3%
+### margit in 1200-1399: 120 games, 29 moves each
+takes back 89.3% (85–92) of 270 | the queen's taker 84.8% (72–92) of 46 | takes a free piece 78.6% (75–82) of 556
+mate in one 83.6% (72–91) of 61 | pushes the runner 46.5% (33–61) of 43 | takes an even trade 27.2% (24–31) of 529 | underpromotes 0.0% (0–14) of 23
+### margit in 1200-1399: the people: 120 games, 29 moves each
+takes back 91.5% (88–94) of 271 | the queen's taker 87.0% (74–94) of 46 | takes a free piece 79.7% (76–83) of 558
+mate in one 60.7% (48–72) of 61 | pushes the runner 41.9% (28–57) of 43 | takes an even trade 37.8% (34–42) of 529 | underpromotes 0.0% (0–16) of 20
+margit in 1200-1399: Maia's own choice 35.7% of 2981 | ignores the obvious 66/355 = 18.6% | out of nowhere 281/2981 = 9.4%
+### joon in 1400-1599: 120 games, 36 moves each
+takes back 89.3% (86–92) of 363 | the queen's taker 93.2% (84–97) of 59 | takes a free piece 80.2% (77–83) of 630
+mate in one 84.6% (72–92) of 52 | pushes the runner 52.8% (41–64) of 72 | takes an even trade 27.2% (24–30) of 788 | underpromotes 0.0% (0–12) of 28
+### joon in 1400-1599: the people: 120 games, 36 moves each
+takes back 94.2% (91–96) of 363 | the queen's taker 94.9% (86–98) of 59 | takes a free piece 83.6% (81–86) of 629
+mate in one 71.2% (58–82) of 52 | pushes the runner 41.7% (31–53) of 72 | takes an even trade 33.3% (30–37) of 789 | underpromotes 0.0% (0–14) of 24
+joon in 1400-1599: Maia's own choice 35.4% of 4411 | ignores the obvious 102/495 = 20.6% | out of nowhere 394/4411 = 8.9%
+### aiko in 1400-1599: 120 games, 36 moves each
+takes back 90.9% (88–93) of 363 | the queen's taker 93.2% (84–97) of 59 | takes a free piece 81.7% (79–85) of 630
+mate in one 84.6% (72–92) of 52 | pushes the runner 59.7% (48–70) of 72 | takes an even trade 29.9% (27–33) of 788 | underpromotes 0.0% (0–14) of 23
+### aiko in 1400-1599: the people: 120 games, 36 moves each
+takes back 94.2% (91–96) of 363 | the queen's taker 94.9% (86–98) of 59 | takes a free piece 83.6% (81–86) of 629
+mate in one 71.2% (58–82) of 52 | pushes the runner 41.7% (31–53) of 72 | takes an even trade 33.3% (30–37) of 789 | underpromotes 0.0% (0–14) of 24
+aiko in 1400-1599: Maia's own choice 36.5% of 4411 | ignores the obvious 93/495 = 18.8% | out of nowhere 356/4411 = 8.1%
+### ines in 1650-1849: 100 games, 36 moves each
+takes back 92.4% (89–95) of 304 | the queen's taker 93.8% (83–98) of 48 | takes a free piece 80.8% (77–84) of 484
+mate in one 91.4% (78–97) of 35 | pushes the runner 54.2% (35–72) of 24 | takes an even trade 27.3% (24–31) of 737 | underpromotes 0.0% (0–19) of 16
+### ines in 1650-1849: the people: 100 games, 36 moves each
+takes back 91.8% (88–94) of 304 | the queen's taker 91.7% (80–97) of 48 | takes a free piece 82.9% (79–86) of 485
+mate in one 74.3% (58–86) of 35 | pushes the runner 37.5% (21–57) of 24 | takes an even trade 31.5% (28–35) of 736 | underpromotes 6.3% (1–28) of 16
+ines in 1650-1849: Maia's own choice 40.0% of 4349 | ignores the obvious 89/526 = 16.9% | out of nowhere 301/4349 = 6.9%
+### ofori in 1900-2099: 80 games, 40 moves each
+takes back 94.2% (91–96) of 292 | the queen's taker 95.7% (86–99) of 47 | takes a free piece 83.7% (80–87) of 436
+mate in one 90.0% (70–97) of 20 | pushes the runner 77.8% (59–89) of 27 | takes an even trade 28.5% (25–32) of 709 | underpromotes 0.0% (0–14) of 24
+### ofori in 1900-2099: the people: 80 games, 40 moves each
+takes back 92.2% (88–95) of 293 | the queen's taker 95.7% (86–99) of 47 | takes a free piece 82.0% (78–85) of 439
+mate in one 70.0% (48–85) of 20 | pushes the runner 66.7% (48–81) of 27 | takes an even trade 31.2% (28–35) of 709 | underpromotes 5.0% (1–24) of 20
+ofori in 1900-2099: Maia's own choice 39.9% of 5072 | ignores the obvious 123/662 = 18.6% | out of nowhere 390/5072 = 7.7%
+### emil in 2150-2349: 60 games, 44 moves each
+takes back 93.3% (89–96) of 223 | the queen's taker 100.0% (89–100) of 32 | takes a free piece 83.1% (79–87) of 360
+mate in one 100.0% (61–100) of 6 | pushes the runner 57.1% (39–73) of 28 | takes an even trade 30.1% (27–34) of 581 | underpromotes 0.0% (0–19) of 16
+### emil in 2150-2349: the people: 60 games, 44 moves each
+takes back 92.4% (88–95) of 223 | the queen's taker 100.0% (89–100) of 32 | takes a free piece 81.4% (77–85) of 360
+mate in one 100.0% (61–100) of 6 | pushes the runner 64.3% (46–79) of 28 | takes an even trade 29.3% (26–33) of 581 | underpromotes 0.0% (0–20) of 15
+emil in 2150-2349: Maia's own choice 38.7% of 4284 | ignores the obvious 95/507 = 18.7% | out of nowhere 294/4284 = 6.9%
+
+## Priya's mistakes in people's positions, 100 games, NODES=30000
+### priya in 800-999: 100 games, positions with more than 15% winning chance, from move 9
+average loss 6.7 points | mistakes 12.6% (11–14) of 3114 | search 9.4% (8–11) of 2755 | tunnel vision 37.6% (33–43) of 359
+
+## Against themselves, 40 games each, NODES=30000
+### priya: 40 games, positions with more than 15% winning chance, from move 9
+average loss 5.2 points | mistakes 10.0% (9–11) of 2800 | search 6.9% (6–8) of 2410 | tunnel vision 28.7% (24–33) of 390
+five pawns ahead: later under two ahead 55.0% (40–69) of 40; to mate 27.5 moves (tenth to ninetieth percentile 8.5-61.5, 28 games); to the loser's resignation –; the loser resigned 0.0% (0–12) of 28
+mate in one 52.2% (40–64) of 67 | pushes the runner 53.1% (41–65) of 64 | takes an even trade 19.0% (15–23) of 357 | underpromotes 0.0% (0–10) of 36
+pressure on the king 0.132 against 0.088 for a random move | ends checkmate 88%, fifty 3%, stalemate 8%, insufficient 3%
+### marco: 40 games, positions with more than 15% winning chance, from move 9
+average loss 6.1 points | mistakes 12.0% (11–13) of 2552 | search 9.2% (8–10) of 2108 | tunnel vision 25.2% (21–29) of 444
+five pawns ahead: later under two ahead 60.0% (45–74) of 40; to mate 29.5 moves (tenth to ninetieth percentile 8.5-59.5, 25 games); to the loser's resignation –; the loser resigned 0.0% (0–13) of 25
+mate in one 69.2% (56–80) of 52 | pushes the runner 43.8% (35–53) of 112 | takes an even trade 12.1% (9–16) of 365 | underpromotes 0.0% (0–9) of 37
+pressure on the king 0.132 against 0.090 for a random move | ends checkmate 90%, fifty 3%, insufficient 3%, stalemate 5%
+### tomasz: 40 games, positions with more than 15% winning chance, from move 9
+average loss 3.8 points | mistakes 5.6% (5–6) of 3416 | search 4.5% (4–5) of 3209 | tunnel vision 23.2% (18–29) of 207
+five pawns ahead: later under two ahead 30.8% (19–46) of 39; to mate 29.5 moves (tenth to ninetieth percentile 5.5-51.5, 32 games); to the loser's resignation –; the loser resigned 0.0% (0–11) of 32
+mate in one 78.7% (65–88) of 47 | pushes the runner 46.6% (38–56) of 116 | takes an even trade 20.7% (18–24) of 570 | underpromotes 0.0% (0–12) of 27
+pressure on the king 0.126 against 0.091 for a random move | ends checkmate 93%, insufficient 5%, threefold 3%
+### aiko: 40 games, positions with more than 15% winning chance, from move 9
+average loss 2.4 points | mistakes 2.4% (2–3) of 4328 | search 2.5% (2–3) of 4326 | book 0.0% (0–66) of 2
+five pawns ahead: later under two ahead 18.9% (9–34) of 37; to mate 28.5 moves (tenth to ninetieth percentile 11.5-76.5, 33 games); to the loser's resignation –; the loser resigned 0.0% (0–10) of 33
+mate in one 70.0% (56–81) of 50 | pushes the runner 63.0% (53–72) of 100 | takes an even trade 25.5% (22–29) of 565 | underpromotes 0.0% (0–8) of 47
+pressure on the king 0.177 against 0.108 for a random move | ends checkmate 88%, fifty 5%, insufficient 5%, threefold 3%
+
+## Reply times in the app, one game each, 44 replies from ply 13, Chromium on Linux, a proxy for the phone
+BASE_URL=... node tools/opponent-fix-shots.mjs times 100 pip aiko ofori
+main:        pip median 659 ms, average 687, spread 0.17, longest 895; taking back 621 (1)
+             aiko median 486 ms, average 484, spread 0.18, longest 627; taking back 369 (3)
+             ofori median 374 ms, average 377, spread 0.16, longest 506; taking back 322 (3)
+this branch: pip median 480 ms, average 595, spread 0.83, longest 2147; taking back 171 (3)
+             aiko median 349 ms, average 520, spread 0.88, longest 2488; taking back 170 (3)
+             ofori median 403 ms, average 597, spread 0.95, longest 2490; taking back 187 (4)
+
+## The review's positions in the app, 12 replies each
+node tools/opponent-fix-shots.mjs shots review/2026-12-opponents/fixes/RANK/after
+main:        priya Kxg6 4 | marco a2 0 | femi a queen 4, a lesser piece 8
+this branch: priya Kxg6 11 | marco a2 6 | femi a queen 10, a lesser piece 0
+
+## Neutro: the same move and score as main in 156 of 156 positions from people's games, at 100,000 nodes

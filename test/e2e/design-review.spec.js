@@ -1317,3 +1317,16 @@ test('reopening unchanged Options keeps the controls and explanations in place',
   await expect(page.locator('#opt-legal')).not.toBeChecked();
   expect(await page.evaluate(() => window.changedRows)).toEqual([]);
 });
+
+test('21 December rank 4: a reply can take its time, up to 2.5 s, instead of the same half second', async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.999; }); // the slowest draw
+  await seed(page, savedGame({ opp: 'priya' }), SET({ opp: 'priya' }));
+  await page.goto('./');
+  await waitState(page, 'player');
+  await move(page, 'e2', 'e4');
+  const t0 = Date.now();
+  await expect(page.locator('#moves .san span')).toHaveCount(2);
+  const ms = Date.now() - t0;
+  expect(ms).toBeGreaterThan(1900); // main: 0.85 s at the longest
+  expect(ms).toBeLessThan(5000);
+});
