@@ -762,7 +762,8 @@ function coachSays(k) { // position k has just been scored, so the move that rea
 }
 const saySans = (t) => t.replace(/(?<![\w-])(?:O-O(?:-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?)[+#]?(?![\w-])/g, (m) => (/^[a-h][1-8]$/.test(m) ? m : spoken(m)));
 // The words for the panel, longest first; it shows the first that fits.
-const wordsOf = (n) => (n.why ? [n.better && `${n.why} ${n.better}`, ...n.why.split(/(?<=\.) (?=[A-Z])/).map((_, i, all) => all.slice(0, all.length - i).join(' ')), n.hint] : []).filter(Boolean); // whole sentences only
+const sentences = (t) => t.split(/(?<=\.) (?=[A-Z])/).map((_, i, all) => all.slice(0, all.length - i).join(' ')); // the whole, then without its last sentence, and so on
+const wordsOf = (n) => (n.why ? [n.better && `${n.why} ${n.better}`, ...sentences(n.why), n.hint] : []).filter(Boolean); // whole sentences only
 const yourPly = () => { let k = viewPly ?? game.moves.length; if (viewPly === null) while (k && !ownMove(k)) k--; return k; };
 const shownNote = () => game.said[yourPly()] || null;
 const slipAt = (fen, uci) => game.slips.findLast((s) => s.fen === fen && (!uci || s.uci === uci));
@@ -787,7 +788,7 @@ function renderCoach() {
     if (!text.length && viewPly === null && !game.result) { const m = inMind(k); if (m) { text = [`Keep in mind: ${m[0].toLowerCase()}${m.slice(1)}`]; dim = true; } }
   }
   else if (viewPly === null && k && !game.result && !(a && a.fails > 2)) { head = `${sans[k - 1]} · Looking…`; dim = true; }
-  else if (viewPly === null && !game.result) text = [k ? 'I couldn’t check that one, so I’ll play on.' : game.hi || ''];
+  else if (viewPly === null && !game.result) text = k ? ['I couldn’t check that one, so I’ll play on.'] : sentences(game.hi || '');
   const line = !!(demo || (!trying && !again && n?.why && n.line?.moves.length));
   const keys = { back: hold, show: line, go: hold || !!demo, more: !!n?.why && (BAD.includes(n.kind) || line) && !(hold && !n.open) && !trying && !again };
   const key = JSON.stringify([head, text, dim, keys]);

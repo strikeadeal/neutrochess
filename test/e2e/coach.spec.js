@@ -252,6 +252,20 @@ test('casual games keep their panel, feedback line and result card', async ({ pa
   await expect(page.locator('html')).not.toHaveClass(/coached/);
 });
 
+test('her greeting drops a sentence that doesn’t fit, at any size, and is never cut', async ({ page }) => {
+  const hi = 'Hi, I’m Bea. I’ll play like Marco today, about 600. Play your moves, and I’ll stop you when something matters.';
+  await seed(page, null, { ...settings(), [`${K}coach-game`]: env(coachGame({ ...FRIED, moves: [], hi }), 8) });
+  await page.goto('./?debugsafe=59,34');
+  await expect(page.locator('#coach-text')).toHaveText(hi);
+  for (const [w, h] of [[393, 852], [375, 667], [320, 568]]) for (const px of [16, 22, 28, 34]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.evaluate((v) => { document.documentElement.style.setProperty('font-size', `${v}px`, 'important'); dispatchEvent(new Event('resize')); }, px);
+    const t = await page.evaluate(() => { const e = document.getElementById('coach-text'); return { said: e.textContent, over: e.scrollHeight - e.clientHeight }; });
+    expect(t.over, `${w}x${h} at ${px} px`).toBeLessThanOrEqual(1);
+    expect(t.said.length > 0 && hi.startsWith(t.said) && t.said.endsWith('.'), t.said).toBe(true);
+  }
+});
+
 for (const [w, h, safe] of [[393, 852, '59,34'], [430, 932, '59,34'], [375, 812, '50,34'], [390, 664, '0,0'], [375, 667, '20,0'], [320, 568, '20,0'], [852, 393, '0,21']]) for (const big of [false, true]) {
   test(`her panel fits ${w}x${h}${big ? ' with large text' : ''}, at one height, with every control in reach`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
