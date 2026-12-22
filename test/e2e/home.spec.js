@@ -223,9 +223,10 @@ test('the resume thumbnail follows a different move played after undo', async ({
 });
 
 test('an open Home follows its own game: the computer\'s reply that lands while Home is open is on the card', async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.999; }); // Pip takes the longest pause, 2.5 s: a reply can come in 0.18 s
   await seed(page, savedGame({ moves: ['e2e4'] }), { 'neutrochess:v1:settings': env({ sound: false }) });
   await page.goto('./');
-  await page.click('#btn-options'); // before Pip has replied: the engine starts after launch, and Pip takes half a second or more
+  await page.click('#btn-options'); // before Pip has replied
   await page.click('#opt-home');
   const card = page.locator('#continue-game');
   await expect(card.locator('.rc-meta')).toHaveText('Move 1 · Pip to move');

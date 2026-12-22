@@ -473,7 +473,7 @@ function showMark(ply) {
     renderButtons(); renderStatus();
     if (shownPly() === ply) renderArrow();
   }
-  if (ply === ratePly && !game.result && markAt(ply)) { ratePly = 0; announce(plyText(ply)); }
+  if (ply === ratePly && !game.result && markAt(ply)) { ratePly = 0; announce(plyText(ply), true); } // the reply can land at the same moment
   if (sheetOpen === 'sheet-over') fillMarks();
   if (sheetOpen === 'sheet-report') fillReport();
 }
@@ -878,7 +878,7 @@ function applyMove(m, { dropped = false } = {}) {
     if (st) sound.end(true); // the end of the game follows the move's own sound
   });
   const who = duo() ? nameOf(mover) + ' played' : byPlayer ? 'You played' : opp().name + ' played';
-  announce(`${who} ${spoken(san)}.${st ? ' ' + resultText().title + ', ' + resultText().reason + '.' : duo() ? ` ${nameOf(pos.side)} to move.` : ''}`);
+  announce(`${who} ${spoken(san)}.${st ? ' ' + resultText().title + ', ' + resultText().reason + '.' : duo() ? ` ${nameOf(pos.side)} to move.` : ''}`, !duo() && !byPlayer);
   if (st) { if (!duo()) say(opp().lines[outcome() === 'win' ? 'lose' : outcome() === 'loss' ? 'win' : 'draw']); setTimeout(() => { if (game.result && !sheetOpen && !homeOpen) openSheet('sheet-over'); analyse(); }, 750); }
   else {
     maybeEngineMove();
@@ -3373,12 +3373,15 @@ async function shareGame() {
 }
 
 // ---------------------------------------------------------------- speech
-let announceTimer = 0;
-function announce(text) {
+let announceTimer = 0, unsaid = '';
+// join: say it after a message still waiting to be said, instead of replacing it.
+function announce(text, join = false) {
   const el = $('announcer');
+  if (join && unsaid) text = `${unsaid} ${text}`;
+  unsaid = text;
   el.textContent = '';
   clearTimeout(announceTimer);
-  announceTimer = setTimeout(() => { el.textContent = text; }, 60);
+  announceTimer = setTimeout(() => { el.textContent = text; unsaid = ''; }, 60);
 }
 
 let toastTimer = 0;

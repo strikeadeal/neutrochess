@@ -44,7 +44,7 @@ test(`move feedback rates your moves as you play and names the better move`, asy
   await expect(fb(page, 2).locator('.kdot.k-best svg')).toHaveCount(1);
   const best = (await fb(page, 2).textContent()).split(' ')[0];
   const label = await san(page, 4).getAttribute('aria-label');
-  await expect.poll(() => page.evaluate(() => window.__said)).toContain(label); // VoiceOver hears it
+  await expect.poll(() => page.evaluate((l) => window.__said.some((t) => t.includes(l)), label)).toBe(true); // VoiceOver hears it, alone or with the reply
 
   // The opponent replies at its usual pace; the rating stays until your next move and theirs isn't rated.
   await waitState(page, 'player');
@@ -63,6 +63,21 @@ test(`move feedback rates your moves as you play and names the better move`, asy
   await page.click('#btn-undo');
   await expect(san(page, 4)).toHaveCount(0);
   await expect(fb(page, 1)).toHaveText('1… e5 Book move');
+});
+
+test('a reply that lands with the rating of your move: VoiceOver hears both (21 December rank 4)', async ({ page }) => {
+  await page.addInitScript(() => { // the announcer's 60 ms wait stretched, so the two always meet
+    const later = window.setTimeout;
+    window.setTimeout = (f, ms, ...a) => later(f, ms === 60 ? 2000 : ms, ...a);
+    Math.random = () => 0.5; // a quick reply
+  });
+  await seed(page, savedGame({ opp: 'rosa', color: 'b', chose: 'b', moves: OPENING, feedback: true }), SOUND_OFF);
+  await page.goto('./');
+  await waitState(page, 'player');
+  await move(page, 'd8', 'h4');
+  const said = () => page.evaluate(() => window.__said.join(' '));
+  await expect.poll(said, { timeout: 15000 }).toContain('Rosa played');
+  await expect.poll(said).toContain('queen to h4, blunder.');
 });
 
 test('without move feedback nothing is rated during play', async ({ page }) => {
