@@ -723,19 +723,19 @@ svg { display: block; }
    (6 + 5), so the colour, feedback and import stay on the first screen at 393 x 852 as with eight; three across
    with large text. A third row of four pushed Move feedback under the start button. */
 .lineup { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(3.4em, 54px, 15%), 1fr)); gap: var(--step) 2px; }
-.opp-card { position: relative; width: 100%; min-height: 44px; padding: 5px 0 2px; display: flex; flex-direction: column; align-items: center; gap: 5px; border-radius: var(--radius); }
-.opp-card .avatar { --av: 2.95em; max-width: 48px; max-height: 48px; box-shadow: var(--portrait); transition: transform var(--press-time); }
-.opp-card .nm { max-width: 100%; padding: 2px 4px; border-radius: 999px; font-size: 0.72em; font-weight: 650; line-height: 1.2; color: var(--text-dim); text-align: center; }
-.opp-card[aria-checked="true"] .avatar { box-shadow: 0 0 0 2px var(--rim), 0 0 0 4px var(--accent); }
-.opp-card[aria-checked="true"] .nm { background: var(--accent); color: var(--accent-ink); }
-.opp-card:active .avatar { transform: scale(0.96); }
+:is(.opp-card, .coach-card) { position: relative; width: 100%; min-height: 44px; padding: 5px 0 2px; display: flex; flex-direction: column; align-items: center; gap: 5px; border-radius: var(--radius); }
+:is(.opp-card, .coach-card) .avatar { --av: 2.95em; max-width: 48px; max-height: 48px; box-shadow: var(--portrait); transition: transform var(--press-time); }
+:is(.opp-card, .coach-card) .nm { max-width: 100%; padding: 2px 4px; border-radius: 999px; font-size: 0.72em; font-weight: 650; line-height: 1.2; color: var(--text-dim); text-align: center; }
+:is(.opp-card, .coach-card)[aria-checked="true"] .avatar { box-shadow: 0 0 0 2px var(--rim), 0 0 0 4px var(--accent); }
+:is(.opp-card, .coach-card)[aria-checked="true"] .nm { background: var(--accent); color: var(--accent-ink); }
+:is(.opp-card, .coach-card):active .avatar { transform: scale(0.96); }
 /* Beaten: a small tick on the portrait (the plate and Records have the numbers) */
 .face { position: relative; }
 .won { display: none; position: absolute; right: -2px; bottom: -1px; width: 17px; height: 17px; border-radius: 50%; background: #2a2925; box-shadow: 0 0 0 1.5px var(--success); }
 .won::after { content: ""; display: block; width: 4px; height: 8px; margin: 2.5px auto 0; border: solid var(--success); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .opp-card.beaten .won { display: block; }
-/* ...and its key, in the line-up's empty last place, so the tick never reads as a second selection (the ring is the selection) */
-.lineup-key { grid-column: -2 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--step); font-size: var(--caption); line-height: 1.2; text-align: center; color: var(--text-dim); }
+/* ...and its key, under the line-up, so the tick never reads as a second selection (the ring is the selection) */
+.lineup-key { display: flex; align-items: center; justify-content: flex-end; gap: var(--gap); margin: 0 8px; font-size: var(--small); color: var(--text-dim); }
 .lineup-key .won { display: block; position: static; flex: none; }
 
 .plate { box-shadow: var(--edge); margin: 4px 0 6px; padding: 8px 16px; border-radius: var(--radius); background: var(--surface); }
@@ -957,8 +957,8 @@ button.rung:active { opacity: .8; }
 @media (max-height: 700px) { /* iPhone SE-class: tighter, so the start button and the choices share one screen */
   .home-head { min-height: 54px; }
   .brand h1 { font-size: min(1.22em, 30px); }
-  .opp-card { padding: var(--step) 2px 2px; gap: 3px; }
-  .opp-card .avatar { --av: 2.85em; }
+  :is(.opp-card, .coach-card) { padding: var(--step) 2px 2px; gap: 3px; }
+  :is(.opp-card, .coach-card) .avatar { --av: 2.85em; }
   .plate { padding: 10px 12px; }
   .field { margin-bottom: 6px; }
   .field-label { margin-bottom: var(--step); }
@@ -1059,13 +1059,7 @@ button.rung:active { opacity: .8; }
 #coach-title .kdot { margin: 0 6px 0 4px; }
 .btn-pair:has(> #coach-sheet-show[hidden]) { grid-template-columns: 1fr; }
 
-.coach-row { grid-column: 1 / -1; }
-.coach-card { width: 100%; min-height: 48px; display: flex; align-items: center; gap: var(--space); padding: 4px 12px; border-radius: var(--radius); background: var(--surface); box-shadow: var(--edge); text-align: left; }
-.coach-card .avatar { --av: 36px; }
-.coach-card small { display: block; font-size: var(--caption); line-height: 1.2; color: var(--text-dim); }
-.coach-card b { line-height: 1.2; }
-.coach-card[aria-checked="true"] .avatar { box-shadow: 0 0 0 2px var(--rim), 0 0 0 4px var(--accent); }
-.coach-card[aria-checked="true"] b { color: var(--accent); }
+.coach-card .tag { white-space: nowrap; position: absolute; left: 50%; bottom: -3px; transform: translateX(-50%); padding: 1px 5px; border-radius: 999px; background: var(--bg-elev2); box-shadow: 0 0 0 1.5px var(--rim); color: var(--text); font: 750 clamp(10px, .6em, 12px)/1.2 system-ui, sans-serif; }
 .over-coach { margin: 0 4px var(--space); }
 .over-coach p { margin: 0 0 8px; line-height: 1.35; }
 .over-coach b { color: var(--accent); }
