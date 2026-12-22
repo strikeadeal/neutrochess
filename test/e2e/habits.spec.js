@@ -36,10 +36,7 @@ test('the game opens before she has read your past games, and her words follow',
   await seed(page, null, history('weak'));
   await page.goto('./');
   await page.click('#tab-solo');
-  await page.click('.opp-card[data-opp="pip"]');
-  await page.reload(); // nothing read yet, and Pip chosen, so nothing is read ahead
-  await page.click('#tab-solo');
-  const at = await page.evaluate(() => { document.querySelector('.coach-card').click(); document.querySelector('#play').click(); const g = window.__nc.coach(); return { focus: g.focus, open: document.querySelector('#home').classList.contains('open') }; });
+  const at = await page.evaluate(() => { document.querySelector('#play').click(); const g = window.__nc.coach(); return { focus: g.focus, open: document.querySelector('#home').classList.contains('open') }; });
   expect(at).toEqual({ focus: null, open: false }); // the same task as the tap: a dozen games took 160 ms (DECISIONS.md#habits)
   await expect(page.locator('#coach-text')).toHaveText(/^In 4 of your last 10 games, /);
   expect((await read(page, 'coach-game')).data.focus).toEqual(FOCUS);

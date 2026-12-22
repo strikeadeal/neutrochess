@@ -919,7 +919,6 @@ function seenGames(max = Infinity) { // max: how many new ones to look at now
   }
   return out;
 }
-const lookAhead = () => { if (homeOpen && homeOpp === COACH.id && !seenGames(1)) setTimeout(lookAhead); }; // a game at a time, so Play finds them done
 function fillHabits(n = 0) {
   const seen = seenGames(n);
   if (!seen) { $('habits-body').innerHTML = '<p>Looking through your games…</p>'; setTimeout(fillHabits, n ? 0 : 150, 1); return; }
@@ -1085,7 +1084,7 @@ function newCoach(chose, color = chose === 'r' ? (Math.random() < 0.5 ? 'w' : 'b
   const g = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     mode: 'coach', opp: COACH.id, plays, color, chose, fen: START_FEN, moves: [], result: null, hints: 0, undos: 0, startedAt: Date.now(), endedAt: null,
-    feedback: true, hi: greeting(d, plays), said: {}, slips: [], stop: null,
+    feedback: true, hi: '', said: {}, slips: [], stop: null,
     focus: null, eased: null,
   };
   rememberOpp(COACH.id);
@@ -1097,17 +1096,15 @@ function newCoach(chose, color = chose === 'r' ? (Math.random() < 0.5 ? 'w' : 'b
   if (planning) setPlanning(false, true);
   adopt(g);
   sound.start();
-  // What your games show, at once if they've been looked at (lookAhead). If not, the game opens first: a dozen took 160 ms.
+  // What your games show. The board opens first if there are games she hasn't looked at: a dozen in the tap took 160 ms.
   const greet = (n = 0) => {
     if (game !== g) return;
     const seen = seenGames(n);
     if (!seen) { setTimeout(greet, n ? 0 : 150, 1); return; } // once the board is on screen, then a game at a time
     const h = habits(seen), f = h.focus, says = opening(h);
-    if (says) {
-      Object.assign(g, { hi: `${d?.last ? '' : 'Hi, I’m Bea. '}${says}`, focus: f && { group: f.group, habit: f.habit, in: f.in.length, of: f.of }, eased: h.eased?.group ?? null });
-      if (!persist()) return;
-      renderCoach();
-    }
+    Object.assign(g, { hi: says ? `${d?.last ? '' : 'Hi, I’m Bea. '}${says}` : greeting(d, plays), focus: f && { group: f.group, habit: f.habit, in: f.in.length, of: f.of }, eased: h.eased?.group ?? null });
+    if (!persist()) return;
+    renderCoach();
     announce(`New game with Bea, your coach. You play ${color === 'w' ? 'white' : 'black'}. ${says ? `I’ll play like ${opponentById(plays).name}. ` : ''}${g.hi}`);
     applyUpdateIfWaiting();
   };
@@ -3095,7 +3092,6 @@ function renderPlate() {
   $('plate-rec').textContent = r.n ? `Your record: ${[[r.w, 'win'], [r.d, 'draw'], [r.l, 'loss', 'losses']].filter(([n]) => n).map(([n, a, b]) => plural(n, a, b)).join(' · ')}` : 'You haven’t played yet';
   $('plate-rec').setAttribute('aria-label', r.n ? `Your record: ${recText(r)}.` : 'You haven’t played yet.');
   if (!bea) return;
-  setTimeout(lookAhead, 150); // once the choice is on screen
   const n = Object.keys(store.loadRecords('coach-history')).length;
   $('plate-rec').textContent = n ? `${plural(n, 'game')} together` : 'You haven’t played yet';
   $('plate-rec').removeAttribute('aria-label');
