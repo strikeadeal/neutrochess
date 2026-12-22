@@ -734,8 +734,8 @@ svg { display: block; }
 .won { display: none; position: absolute; right: -2px; bottom: -1px; width: 17px; height: 17px; border-radius: 50%; background: #2a2925; box-shadow: 0 0 0 1.5px var(--success); }
 .won::after { content: ""; display: block; width: 4px; height: 8px; margin: 2.5px auto 0; border: solid var(--success); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .opp-card.beaten .won { display: block; }
-/* ...and its key, under the line-up, so the tick never reads as a second selection (the ring is the selection) */
-.lineup-key { display: flex; align-items: center; justify-content: flex-end; gap: var(--gap); margin: 0 8px; font-size: var(--small); color: var(--text-dim); }
+/* ...and its key, in the line-up's empty last place, so the tick never reads as a second selection (the ring is the selection) */
+.lineup-key { grid-column: -2 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--step); font-size: var(--caption); line-height: 1.2; text-align: center; color: var(--text-dim); }
 .lineup-key .won { display: block; position: static; flex: none; }
 
 .plate { box-shadow: var(--edge); margin: 4px 0 6px; padding: 8px 16px; border-radius: var(--radius); background: var(--surface); }

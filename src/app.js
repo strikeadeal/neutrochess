@@ -3061,7 +3061,8 @@ function renderHome() {
   const list = $('opponents');
   if (!list.children.length) { // built once; later opens only update records and selection
     list.innerHTML = `<li class="coach-row"><button class="coach-card" role="radio" data-opp="${COACH.id}"><span class="avatar">${avatarSvg(COACH)}</span><span><b>${COACH.name}</b><small>Play a full game and hear why</small></span></button></li>` + OPPONENTS.map((o) => `<li><button class="opp-card" role="radio" data-opp="${o.id}">
-      <span class="face"><span class="avatar">${avatarSvg(o)}</span><i class="won" aria-hidden="true"></i></span><span class="nm">${o.name}</span></button></li>`).join('');
+      <span class="face"><span class="avatar">${avatarSvg(o)}</span><i class="won" aria-hidden="true"></i></span><span class="nm">${o.name}</span></button></li>`).join('')
+      + '<li class="lineup-key" id="lineup-key" aria-hidden="true" hidden><span class="face"><i class="won"></i></span><span id="lineup-key-text"></span></li>';
   }
   const recs = Object.values(store.loadRecords()), beaten = OPPONENTS.filter((o) => wdl(o.id, recs).w).length;
   $('lineup-key').hidden = !beaten; // the tick's key: it marks who you've beaten, never who's chosen (the ring)
