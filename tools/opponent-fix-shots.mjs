@@ -1,0 +1,80 @@
+// Dev-only (not shipped, not run in CI): the 21 December review's fixes in the app, before and after (VERIFICATION).
+//   BASE_URL=http://localhost:4275/neutrochess/ node tools/opponent-fix-shots.mjs shots <out dir>
+//     Ranks 1, 3 and 8: the review's positions with the opponent to move, 12 replies each. Prints the count of each reply
+//     and captures the commonest, 393x852 at scale 2 with the iPhone's insets, at the default and 28 px text.
+//   BASE_URL=... node tools/opponent-fix-shots.mjs times [plies] [opponent...]
+//     Rank 4: a game in the app against each, the other side played by an engine at the same level, every reply timed
+//     from your move landing. Prints the median and the spread (sd over average) once out of the repertoire.
+// Chromium by default; BROWSER=webkit.
+import { webkit, chromium } from 'playwright';
+import { mkdirSync } from 'node:fs';
+import { Position, START_FEN } from '../src/chess.js';
+import { OPPONENTS } from '../src/opponents.js';
+import { nodeEngine } from './sf-node.mjs';
+
+const [mode, ...args] = process.argv.slice(2), base = process.env.BASE_URL || 'http://localhost:4275/neutrochess/';
+const browser = await (process.env.BROWSER === 'webkit' ? webkit : chromium).launch();
+const KEY = 'neutrochess:v1:game';
+async function open(opp, color, fen, large, moves = []) {
+  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage(), env = (data, schema = 1) => JSON.stringify({ schema, rev: 1, tab: 'seed', at: 0, data });
+  const game = { id: `s-${opp}-${Math.random()}`, opp, color, chose: color, fen, moves, result: null, hints: 0, undos: 0, startedAt: 1, endedAt: null, feedback: false, evalBar: false };
+  await page.addInitScript(([k, g, s]) => { if (!sessionStorage.s) { sessionStorage.s = 1; localStorage.setItem(k, g); localStorage.setItem('neutrochess:v1:settings', s); } },
+    [KEY, env(game, ['femi', 'margit', 'joon'].includes(opp) ? 4 : 1), env({ sound: false, oppAdded: 'femi' })]);
+  if (large) await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html{font-size:28px!important}'; document.head.append(s); }));
+  await page.goto(`${base}?debugsafe=59,34`);
+  return page;
+}
+const played = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)).data.moves, KEY);
+const yours = (page) => page.waitForFunction(() => ['player', 'over'].includes(document.body.dataset.state), null, { timeout: 30000, polling: 8 });
+
+const SHOTS = [
+  ['1', '01-priya-takes-back', 'priya', 'w', '8/1b4pk/2nB2np/P5R1/8/8/PP1R1PPP/6K1 w - - 0 28', 'g5g6'], // the capture itself, so she knows it was one
+  ['3', '01-marco-pushes', 'marco', 'w', '5k2/8/8/3p1p1p/2nP1P1P/p4K1P/8/8 b - - 0 58'],
+  ['8', '01-femi-promotes', 'femi', 'b', '2k2r2/pp1nP2p/8/2p4p/6p1/6P1/PP4K1/8 w - - 0 39'],
+];
+if (mode === 'shots') for (const [rank, name, opp, color, fen, last] of SHOTS) {
+  const at = new Position(fen), dir = args[0].replace('RANK', rank), n = {};
+  mkdirSync(dir, { recursive: true });
+  if (last) at.make(at.moveFromUci(last));
+  const reply = async (page) => at.san(at.moveFromUci((await played(page)).at(-1))), before = last ? [last] : [];
+  for (let i = 0; i < 12; i++) {
+    const page = await open(opp, color, fen, false, before); await yours(page);
+    const san = await reply(page);
+    n[san] = (n[san] || 0) + 1;
+    await page.context().close();
+  }
+  const best = Object.entries(n).sort((a, b) => b[1] - a[1])[0][0];
+  for (const large of [false, true]) for (;;) { // the commonest reply, at both text sizes
+    const page = await open(opp, color, fen, large, before); await yours(page);
+    const hit = await reply(page) === best;
+    if (hit) { await page.waitForTimeout(700); await page.screenshot({ path: `${dir}/393-${large ? 'large-' : ''}${name}.jpg`, type: 'jpeg', quality: 80 }); }
+    await page.context().close();
+    if (hit) break;
+  }
+  console.log(`${opp}, 12 replies: ${Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')}`);
+} else {
+  const [plies = 80, ...who] = args;
+  await Promise.all((who.length ? who : ['pip', 'priya', 'aiko', 'ofori']).map(async (opp) => {
+    const o = OPPONENTS.find((x) => x.id === opp), e = nodeEngine(), page = await open(opp, 'w', START_FEN), t = [], kinds = { back: [], rest: [] };
+    await yours(page);
+    for (;;) {
+      const mv = await played(page), pos = new Position(START_FEN);
+      for (const u of mv) pos.make(pos.moveFromUci(u));
+      if (pos.status() || mv.length >= plies) break;
+      const { move } = await e.request({ game: opp, fen: START_FEN, moves: mv, opts: { level: o.level, style: o.style } });
+      const took = !!pos.board[pos.moveFromUci(move) >> 7 & 127];
+      const tap = async (n) => { const p = await page.evaluate((q) => { const s = window.__nc.squareGeometry().find((x) => x.name === q); return s.aim || { x: s.cx, y: s.cy }; }, n); await page.touchscreen.tap(p.x, p.y); };
+      const timed = page.evaluate(([k, n]) => new Promise((done) => { let t0 = 0; const tick = () => { const m = JSON.parse(localStorage.getItem(k)).data.moves.length; if (!t0 && m > n) t0 = performance.now(); if (m > n + 1 || document.body.dataset.state === 'over') done(performance.now() - t0); else setTimeout(tick, 4); }; tick(); }), [KEY, mv.length]);
+      await tap(move.slice(0, 2)); await page.waitForTimeout(30); await tap(move.slice(2, 4));
+      if (move[4]) { await page.waitForSelector('#promo.open'); await page.click('#promo button[data-pr="5"]'); }
+      const ms = await timed; await yours(page);
+      const now = await played(page);
+      if (now.length > mv.length + 1 && now.length > 12) { t.push(ms); (took && now.at(-1).slice(2, 4) === move.slice(2, 4) ? kinds.back : kinds.rest).push(ms); }
+    }
+    const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length, med = (a) => Math.round([...a].sort((x, y) => x - y)[a.length >> 1]), m = mean(t);
+    console.log(`${opp}: ${t.length} replies, median ${med(t)} ms, average ${Math.round(m)}, spread ${(Math.sqrt(mean(t.map((x) => (x - m) ** 2))) / m).toFixed(2)}, longest ${Math.round(Math.max(...t))}; taking back ${kinds.back.length ? med(kinds.back) : '-'} (${kinds.back.length}), the rest ${med(kinds.rest)}`);
+  }));
+}
+await browser.close();
+process.exit();

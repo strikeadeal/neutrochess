@@ -2,7 +2,7 @@
 // Stockfish, which searches in its own worker (engine.js, DECISIONS §33).
 import { spoken, sayNote } from './speech.js';
 import { Position, START_FEN, WHITE, BLACK, FLAG_CASTLE, moveFrom, moveTo, movePromo, sqName } from './chess.js';
-import { OPPONENTS, STORY_CAST, ADDED, opponentById, avatarSvg } from './opponents.js';
+import { OPPONENTS, STORY_CAST, ADDED, opponentById, avatarSvg, thinkMs } from './opponents.js';
 import { RUNGS, BOSS, CHAPTERS, RULES, rungIndex, nextRung, isBeaten, isPassed, complete, canPlay, colourFor, settle, introScene, onwardScene, pendingScene, markSeen } from './story.js';
 import { createStore } from './store.js';
 import { readGame } from './pgn.js';
@@ -207,7 +207,7 @@ function maybeEngineMove(retries = 2) {
   renderStatus(); renderButtons();
   engine.search({ game: gid, fen: game.fen, moves: game.moves, opts: { level: o.level, style: o.style } }, 25000)
     .then((r) => {
-      const wait = Math.max(0, o.thinkMs * (0.7 + Math.random() * 0.6) - (performance.now() - t0));
+      const wait = Math.max(0, thinkMs(r) - (performance.now() - t0));
       setTimeout(() => {
         if (token !== engineToken || game.id !== gid || game.moves.length !== ply || game.result || duo() || lesson()) return;
         thinking = false;

@@ -214,3 +214,34 @@ test('Margit, Joon, and from Aiko up: a level never plays a move its own search 
     assert.equal(picks, 0, `level ${level}`);
   }
 });
+
+// ---------- What a person sees first (21 December review, ranks 1, 3 and 8) ----------
+// The review's own positions, 200 tries each. On main with these seeds: Kxg6 66, a lesser piece 127 and a2 24.
+const tries = async (id, fen, moves = []) => {
+  const o = [...OPPONENTS, ...STORY_CAST].find((x) => x.id === id), n = {};
+  seedRandom(21);
+  for (let i = 0; i < 200; i++) { const { move } = await e.request({ game: id + i, fen, moves, opts: { level: o.level, style: o.style } }); n[move] = (n[move] || 0) + 1; }
+  return n;
+};
+test('Priya takes back: a knight taken on g6 is retaken at least 150 times in 200 (rank 1)', async () => {
+  const n = await tries('priya', '8/1b4pk/2nB2np/P5R1/8/8/PP1R1PPP/6K1 w - - 0 28', ['g5g6']);
+  assert.ok(n.h7g6 >= 150, `Kxg6 ${n.h7g6}`);
+});
+test('Femi promotes to a queen, never a lesser piece (rank 8)', async () => {
+  const n = await tries('femi', '2k2r2/pp1nP2p/8/2p4p/6p1/6P1/PP4K1/8 w - - 0 39');
+  assert.deepEqual(Object.keys(n).filter((u) => /[rbn]$/.test(u)), []);
+  assert.ok(n.e7f8q >= 150, `exf8=Q ${n.e7f8q}`);
+});
+test('a lesser piece only when it mates and a queen does not, or a queen is stalemate (rank 8)', async () => {
+  const offered = async (fen) => { let go = ''; const x = new Engine((c) => queueMicrotask(() => {
+    if (c === 'uci') x.line('uciok'); else if (c === 'isready') x.line('readyok');
+    else if (c.startsWith('go')) { go = c; x.line(info(3, 1, 'cp 0', new Position(fen).uci(new Position(fen).legalMoves()[0]))); x.line('bestmove 0000'); }
+  })); const L = levelOf(5), { blunder } = L; L.blunder = 0; await x.request({ game: 'u', fen, moves: [], opts: { level: 5 } }); L.blunder = blunder; return go.split('searchmoves ')[1]?.split(' ') || 'all'; };
+  assert.deepEqual((await offered('8/P6k/8/8/8/8/8/K7 w - - 0 1')).filter((u) => u.startsWith('a7')), ['a7a8q']);
+  assert.equal(await offered('8/5P1k/5K2/8/8/8/8/8 w - - 0 1'), 'all', 'f8=Q is stalemate: f8=R is there to find');
+  assert.deepEqual((await offered('6nr/5Ppk/7p/8/8/8/8/K7 w - - 0 1')).filter((u) => u.startsWith('f7f8')).sort(), ['f7f8n', 'f7f8q'], 'f8=N is mate');
+});
+test('Marco pushes the pawn nobody can stop (rank 3)', async () => {
+  const n = await tries('marco', '5k2/8/8/3p1p1p/2nP1P1P/p4K1P/8/8 b - - 0 58');
+  assert.ok(n.a3a2 >= 60, `a2 ${n.a3a2}`);
+});

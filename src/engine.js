@@ -7,7 +7,7 @@
 // that sees what a move captures, not what it loses). Stockfish can't give that view: its shallowest search already
 // resolves captures, and its network is trained to see them coming.
 import { openingMove } from './repertoire.js';
-import { START_FEN, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, moveTo, setPieceSquareTables, Position } from './chess.js';
+import { START_FEN, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, moveFrom, moveTo, movePromo, setPieceSquareTables, Position } from './chess.js';
 
 export const MATE = 31000, MATE_BOUND = 30000; // a mate in n plies scores MATE - n (review.js reads the same scale)
 
@@ -84,13 +84,13 @@ function staticEval(pos) {
 // square it moved to. Tomasz keeps tunnel vision but with recapture, and from Aiko up there's none and a 150 cp margin:
 // before, tunnel vision gave the queen for a minor 8 or more times as often as humans of the level's rating (§39).
 export const LEVELS = [
-  { depth: 1, top: 99, temp: 300, blunder: 0.4 },
-  { depth: 1, top: 8, temp: 210, blunder: 0.28 },
-  { depth: 2, top: 7, temp: 160, blunder: 0.18 },
-  { depth: 2, top: 5, temp: 120, blunder: 0.13 },
-  { depth: 3, top: 4, temp: 75, blunder: 0.06, recapture: true },
-  { depth: 4, top: 3, temp: 70, margin: 150, blunder: 0 },
-  { nodes: 3500, top: 3, temp: 34, margin: 150, blunder: 0 },
+  { depth: 1, top: 99, temp: 450, blunder: 0.4, eye: { take: 2.5, cap: 1500 } },
+  { depth: 1, top: 8, temp: 370, blunder: 0.28, eye: { take: 2.5, cap: 1500 } },
+  { depth: 2, top: 7, temp: 290, blunder: 0.18 },
+  { depth: 2, top: 5, temp: 185, blunder: 0.13 },
+  { depth: 3, top: 4, temp: 90, blunder: 0.06, recapture: true },
+  { depth: 4, top: 3, temp: 80, margin: 150, blunder: 0 },
+  { nodes: 3500, top: 3, temp: 40, margin: 150, blunder: 0 },
   { nodes: 600000, top: 1, temp: 0, blunder: 0, maxMs: 6000 },
 ];
 // Story-only rungs (§24): between levels 6 and 7 (the captain) and 7 and 8 (the champion).
@@ -101,9 +101,9 @@ export const STORY_LEVELS = {
 // Between Tomasz (5) and Aiko (6), in normal play and on the ladder (DECISIONS.md#added): Femi, Margit and Joon. Named, so levels 1-8
 // keep their numbers (repertoire profiles, saves and tests key on them). Each knob steps from Tomasz's toward Aiko's.
 export const MID_LEVELS = {
-  '5a': { depth: 3, top: 4, temp: 75, blunder: 0.015, recapture: true },
-  '5b': { depth: 3, top: 4, temp: 75, margin: 150, blunder: 0 },
-  '5c': { depth: 3, top: 3, temp: 70, margin: 150, blunder: 0 },
+  '5a': { depth: 3, top: 4, temp: 90, blunder: 0.015, recapture: true },
+  '5b': { depth: 3, top: 4, temp: 85, margin: 150, blunder: 0 },
+  '5c': { depth: 3, top: 3, temp: 85, margin: 150, blunder: 0 },
 };
 export const levelOf = (level) => (typeof level === 'string' ? STORY_LEVELS[level] || MID_LEVELS[level] : LEVELS[level - 1]);
 export const HINT = { nodes: 300000, maxMs: 2000 };
@@ -119,11 +119,57 @@ export function seedRandom(seed) {
   rng = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
 }
 
-function softmaxPick(scored, temp) {
+// What a person sees first (REVIEW ranks 1 and 3): a head start in the choice, in units of the level's temperature, so it
+// means the same at every level. take: back what was just captured, or a new queen that wins material; free: a piece for
+// nothing; push: a pawn nobody can stop; trade: a piece for one worth the same, when winning. Then two scores in
+// centipawns: cap, where a lead stops counting, and mate, how far above that a mate in one stands (half as far for mate
+// in two, and so on).
+const EYE = { take: 3.5, free: 1, push: 3, trade: 1, cap: 5000, mate: 140 };
+const VAL = [0, 1, 3, 3, 5, 9, 0];
+
+// Material a move wins on the square it lands on, a promotion counted: what it takes, less what's then taken back.
+function gain(pos, m) {
+  const got = VAL[pos.board[moveTo(m)] & 7] + (movePromo(m) ? VAL[movePromo(m)] - 1 : 0);
+  pos.make(m);
+  let by = 0, cheap = 99;
+  for (const r of pos.legalMoves()) if (moveTo(r) === moveTo(m) && (!movePromo(r) || movePromo(r) === QUEEN)) { const c = VAL[pos.board[moveFrom(r)] & 7] || 20; if (c < cheap) { cheap = c; by = r; } }
+  const lost = by ? Math.max(0, gain(pos, by)) : 0;
+  pos.unmake();
+  return got - lost;
+}
+
+// A passed pawn move that wins the race alone: only pawns and a king left against it, and the king too far away.
+function unstoppable(pos, m) {
+  const from = moveFrom(m), me = pos.side, foe = me ^ 1, up = me ? -16 : 16, f = from & 7;
+  if ((pos.board[from] & 7) !== PAWN || (moveTo(m) & 7) !== f) return false;
+  for (const t of [KNIGHT, BISHOP, ROOK, QUEEN]) if (pos.count[foe << 3 | t]) return false;
+  let steps = 0;
+  for (let q = from + up; !(q & 0x88); q += up, steps++) {
+    if (pos.board[q]) return false;
+    for (const s of [q - 1, q + 1]) if (!(s & 0x88) && pos.board[s] === (foe << 3 | PAWN)) return false;
+  }
+  if (steps === 6) steps = 5; // two squares at once
+  const k = pos.kings[foe];
+  return Math.max(Math.abs((k & 7) - f), Math.abs((k >> 4) - (me ? 0 : 7))) > steps;
+}
+
+// How many temperatures of head start a move gets. `back` is the square the opponent just captured on, or -1.
+function seen(pos, m, back, K, winning) {
+  const to = moveTo(m), v = VAL[pos.board[to] & 7];
+  if (v || movePromo(m)) {
+    const g = gain(pos, m);
+    if (movePromo(m) ? g >= 3 : to === back && g >= 0) return K.take;
+    if (g >= 3) return K.free;
+    if (winning && v >= 3 && v === VAL[pos.board[moveFrom(m)] & 7]) return K.trade;
+  }
+  return unstoppable(pos, m) ? K.push : 0;
+}
+
+// Pick by score and head start (x.lead).
+function softmaxPick(scored, temp, K) {
   // Clamp so that "mate" isn't infinitely attractive to weak levels (they can miss mates).
-  const clamp = (s) => Math.max(-1500, Math.min(1500, s));
-  const top = Math.max(...scored.map((x) => clamp(x.s)));
-  const w = scored.map((x) => Math.exp((clamp(x.s) - top) / temp));
+  const v = scored.map(({ s, lead }) => (s > MATE_BOUND ? K.cap + K.mate / Math.ceil((MATE - s) / 2) : Math.max(-1500, Math.min(K.cap, s))) + lead * temp);
+  const top = Math.max(...v), w = v.map((x) => Math.exp((x - top) / temp));
   let r = rng() * w.reduce((a, c) => a + c, 0);
   for (let i = 0; i < scored.length; i++) { r -= w[i]; if (r <= 0) return scored[i]; }
   return scored[0];
@@ -228,7 +274,7 @@ export class Engine {
     if (opts.hint) { const l = (await this.go(fen, moves, HINT)).last; return { move: l[0].move, score: l[0].s, depth: l[0].depth, nodes: l[0].nodes, ms: Date.now() - t0 }; }
     if (fen === START_FEN) {
       const move = openingMove(game, moves, opts.level, rng);
-      if (move && pos.moveFromUci(move)) return { move, book: true, score: null, ms: Date.now() - t0 };
+      if (move && pos.moveFromUci(move)) return { move, book: true, quick: true, score: null, ms: Date.now() - t0 };
     }
     return { ...await this.play(pos, fen, moves, levelOf(opts.level), opts.style), ms: Date.now() - t0 };
   }
@@ -236,8 +282,17 @@ export class Engine {
   // A level's move (§4): Stockfish's best `top` moves, then a softmax pick among those near the best. With
   // probability `blunder`, tunnel vision instead: the pick is made from a 1-ply static look that misses recaptures.
   async play(pos, fen, moves, L, style) {
-    const roots = pos.legalMoves();
-    if (roots.length === 1) return { move: pos.uci(roots[0]), score: 0 };
+    const all = pos.legalMoves(), K = L.temp ? { ...EYE, ...L.eye } : { cap: 1500, mate: 0 }; // Neutro has no head starts
+    // Promote to a queen (REVIEW rank 8), unless a lesser piece mates and a queen doesn't, or a queen is stalemate.
+    // ponytail: a knight that wins by a fork is missed too; compare scores if a strong level ever needs it.
+    const end = (m) => { pos.make(m); const r = pos.hasLegalMove() ? '' : pos.inCheck() ? 'mate' : 'stale'; pos.unmake(); return r; };
+    const roots = L.temp ? all.filter((m) => {
+      if (!movePromo(m) || movePromo(m) === QUEEN) return true;
+      const q = end((m & ~(7 << 14)) | (QUEEN << 14));
+      return q === 'stale' || (end(m) === 'mate' && !q);
+    }) : all;
+    const back = pos.n && pos.uCap[pos.n - 1] ? moveTo(pos.uMove[pos.n - 1]) : -1;
+    if (roots.length === 1) return { move: pos.uci(roots[0]), score: 0, quick: true };
     let temp = L.temp;
     const variety = temp < 12 && pos.full <= 5; // opening variety for the strongest levels
     if (variety) temp = 12;
@@ -248,17 +303,18 @@ export class Engine {
         // recapture: it sees its piece taken back on the square it moved to, not what the move leaves behind (§39)
         if (L.recapture) for (const r of pos.legalMoves()) if (moveTo(r) === moveTo(m)) { pos.make(r); s = Math.min(s, staticEval(pos)); pos.unmake(); }
         pos.unmake();
-        return { m, s };
+        return { m, s, lead: seen(pos, m, back, K) };
       });
-      const pick = softmaxPick(scored, Math.max(temp, 60));
-      return { move: pos.uci(pick.m), score: pick.s, blunder: true };
+      const pick = softmaxPick(scored, Math.max(temp, 60), K);
+      return { move: pos.uci(pick.m), score: pick.s, blunder: true, quick: moveTo(pick.m) === back };
     }
-    const l = await this.go(fen, moves, { multipv: Math.min(roots.length, variety ? Math.max(3, L.top) : L.top), depth: L.depth, nodes: L.nodes, maxMs: L.maxMs });
+    const l = await this.go(fen, moves, { multipv: Math.min(roots.length, variety ? Math.max(3, L.top) : L.top), depth: L.depth, nodes: L.nodes, maxMs: L.maxMs, searchmoves: roots.length < all.length ? roots.map((m) => pos.uci(m)) : undefined });
     const margin = L.margin ?? (temp >= 25 ? Infinity : temp * 4);
-    const pool = l.filter((x) => x.s >= l[0].s - margin).map((x) => ({ ...x, m: pos.moveFromUci(x.move) }));
+    const pool = l.filter((x) => x.s >= l[0].s - margin).map((x) => ({ ...x, m: pos.moveFromUci(x.move), lead: 0 }));
+    if (L.temp) for (const x of pool) x.lead = seen(pos, x.m, back, K, l[0].s >= 500);
     const lean = style && style.aggression !== 1 ? (style.aggression - 1) * 40 : 0;
     if (lean) for (const x of pool) x.s += lean * pressure(pos, x.m);
-    const pick = temp > 0 ? softmaxPick(pool, temp) : { move: l.best }; // no weakening: Stockfish's own choice
-    return { move: pick.move, score: (l.find((x) => x.move === pick.move) || l[0]).s, depth: l[0].depth, nodes: l[0].nodes };
+    const pick = temp > 0 ? softmaxPick(pool, temp, K) : { move: l.best }; // no weakening: Stockfish's own choice
+    return { move: pick.move, score: (l.find((x) => x.move === pick.move) || l[0]).s, depth: l[0].depth, nodes: l[0].nodes, quick: moveTo(pos.moveFromUci(pick.move)) === back, close: l[1]?.s > l[0].s - 25 };
   }
 }

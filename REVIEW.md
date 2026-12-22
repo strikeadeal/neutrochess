@@ -411,7 +411,11 @@ Once clearly winning, choose by progress. Rank mates by length instead of flatte
 
 ## Implementation status
 
-Nothing from this review is built yet. Add a row for each rank as it's fixed.
+Ranks 1, 3, 4 and 8 are built and still being measured. Add a row for each rank as it's fixed.
 
 | Rank | Status | PR | Note |
 |---|---|---|---|
+| 1 | In progress | – | Taking back and free pieces get a head start in the choice. Wider choices elsewhere keep results level. Saves unchanged. |
+| 3 | In progress | – | Quicker mates count for more from Marco up, and a pawn nobody can stop gets pushed. Pip and Rosa still wander. Saves unchanged. |
+| 4 | In progress | – | The wait follows the move, after the search, up to 2.5 s. How it feels needs the phone. Saves unchanged. |
+| 8 | In progress | – | A queen, unless a lesser piece mates or avoids stalemate. Saves unchanged. |
