@@ -1057,6 +1057,9 @@ button.rung:active { opacity: .8; }
 }
 #coach-body p { margin: 0 4px 10px; line-height: 1.4; }
 #coach-title .kdot { margin: 0 6px 0 4px; }
+#habits-body p { margin: 0 4px 10px; line-height: 1.4; }
+#habits-body h3 { margin: 16px 4px 4px; font-size: var(--body); }
+.plate-habits { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; margin: 4px 0 -8px; border-top: 1px solid var(--hair); font-size: var(--small); font-weight: 650; text-align: left; }
 .btn-pair:has(> #coach-sheet-show[hidden]) { grid-template-columns: 1fr; }
 
 .coach-card .tag { white-space: nowrap; position: absolute; left: 50%; bottom: -3px; transform: translateX(-50%); padding: 1px 5px; border-radius: 999px; background: var(--bg-elev2); box-shadow: 0 0 0 1.5px var(--rim); color: var(--text); font: 750 clamp(10px, .6em, 12px)/1.2 system-ui, sans-serif; }

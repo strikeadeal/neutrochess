@@ -39,6 +39,7 @@
             <button id="coach-back" hidden>Take back</button>
             <button id="coach-show" hidden>Show me</button>
             <button id="coach-go" hidden>Play on</button>
+            <button id="coach-games" aria-haspopup="dialog" hidden>See the games</button>
           </div>
         </div>
         <button id="coach-more" aria-haspopup="dialog" hidden>More</button>
@@ -145,6 +146,7 @@
           <p class="plate-name"><span id="plate-name"></span><span class="chip" id="plate-level"></span></p>
           <p class="plate-blurb" id="plate-blurb"></p>
           <p class="plate-rec" id="plate-rec"></p>
+          <button class="plate-habits" id="plate-habits" aria-haspopup="dialog" hidden>What keeps coming up<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
         </div>
         <div class="field" id="coach-level" hidden>
           <p class="field-label" id="coach-level-label">She plays</p>
@@ -371,12 +373,20 @@
     <p class="over-stats" id="over-stats"></p>
     <p class="over-stats" id="over-marks"></p>
     <div class="over-coach" id="over-coach" hidden>
+      <p id="over-focus" hidden></p>
       <p id="over-work"></p>
       <p id="over-well"></p>
       <button class="pz-daily" id="over-next" hidden><span><span id="over-next-name"></span><small id="over-next-sub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
     <div class="btn-pair"><button class="secondary" id="over-review" data-first>Review</button><button class="primary" id="over-rematch">Rematch</button></div>
     <div class="btn-pair"><button class="secondary" id="over-share">Share PGN</button><button class="secondary" id="over-new">New opponent</button></div>
+  </section>
+
+  <!-- What keeps coming up, with the games it came from (DECISIONS.md#habits) -->
+  <section class="sheet" id="sheet-habits" role="dialog" aria-modal="true" aria-labelledby="habits-title">
+    <h2 id="habits-title" tabindex="-1" data-first>What keeps coming up</h2>
+    <div id="habits-body"></div>
+    <button class="secondary" data-close>Close</button>
   </section>
 
   <!-- What the coach said, in full (DECISIONS.md#coach) -->

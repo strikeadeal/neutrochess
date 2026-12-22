@@ -1,0 +1,36 @@
+# TEMPORARY, removed before merge: WebKit captures for review/coach-habits/ and the tap timings, which need Playwright's WebKit.
+name: Coach measurements
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: |
+          node tools/build.mjs
+          mkdir -p /tmp/main && git archive origin/main src tools | tar -x -C /tmp/main && node /tmp/main/tools/build.mjs
+          (node tools/serve.mjs 4275 &) ; (DIST=/tmp/main/dist node tools/serve.mjs 4276 &) ; sleep 2
+          mkdir -p out
+          for i in 1 2 3 4; do for b in 4276 4275; do
+            echo -n "$b " | tee -a out/perf.txt
+            BASE_URL=http://localhost:$b/neutrochess/ taskset -c 0,1 node tmp-measure/start.mjs | tee -a out/perf.txt
+          done; done
+          BASE_URL=http://localhost:4275/neutrochess/ node tools/coach-shots.mjs --only=habits --out=out/after
+          BASE_URL=http://localhost:4276/neutrochess/ node tools/coach-shots.mjs --only=habits --out=out/before
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach-measure
+          path: out
+          retention-days: 7
