@@ -3,8 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Position, START_FEN } from '../src/chess.js';
-import { look, habits, opening, groupOf, GROUPS, WINDOW } from '../src/habits.js';
+import { read, habits, opening, groupOf, GROUPS, WINDOW } from '../src/habits.js';
 import { HABITS } from '../src/explain.js';
+const look = (id, e) => { const r = read(id, e); let x; do x = r.next(); while (!x.done); return x.value; }; // straight through
 
 const note = (ply, habit, extra = {}) => ({ ply, san: `m${ply}`, kind: 'blunder', sort: 'reason', how: 'take', habit, before: 0, now: 400, why: `why ${ply}`, fen: 'x', ...extra });
 const quiet = (ply) => ({ ply, san: 'ok', kind: 'good', before: 0, now: 0 });
@@ -88,6 +89,7 @@ test('a game against another opponent: only what one stored move proves, without
   assert.deepEqual(g.cases.map((c) => [c.ply, c.san, c.kind, c.group, c.why]), [[4, 'Qh4', 'blunder', 'loose', '']]);
   // 4...h6: Nxf7 forks, but the one stored move only shows a pawn going. Not counted.
   assert.equal(look('m', played({}, { 7: 0, 8: 500 }, { 7: 'd7d5', 8: 'g5f7' })).cases.find((x) => x.ply === 8), undefined);
+  assert.equal([...read('m', played())].length, played().g.moves.length); // a pause after each move, for taps
   assert.equal(look('m', { ...played(), s: undefined }), null); // never checked
   assert.equal(look('m', played({ mode: 'duo' })), null); // whose moves?
   assert.equal(look('m', { ...played({ moves: FRIED.slice(0, 12) }) }), null); // six of your moves

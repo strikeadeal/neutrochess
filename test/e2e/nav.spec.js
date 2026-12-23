@@ -85,6 +85,7 @@ test('your last computer set-up is 1 tap from Home, whatever you did last; a rem
   await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Aiko');
   expect(t.n).toBe(1);
   expect((await page.evaluate(() => JSON.parse(localStorage.getItem('neutrochess:v1:game')))).data).toMatchObject({ opp: 'aiko', chose: 'b', feedback: true });
+  await waitState(page, 'player'); // Aiko, White, has moved: before that nothing's been played, and Home says Play, not Continue
   // After a puzzle, Home's button is still the computer game: continuing it, with the replay its own row (§38).
   await homeQuietly(page);
   await page.click('#next-puzzle'); // today's is done: the row starts the next puzzle

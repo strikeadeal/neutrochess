@@ -42,6 +42,15 @@ test('the game opens before she has read your past games, and her words follow',
   expect((await read(page, 'coach-game')).data.focus).toEqual(FOCUS);
 });
 
+test('closed before she has read your past games: her words and the focus are there when it reopens', async ({ page }) => {
+  await seed(page, null, history('weak'));
+  await page.goto('./');
+  await page.click('#tab-solo');
+  await page.evaluate(() => { document.querySelector('#play').click(); location.reload(); });
+  await expect(page.locator('#coach-text')).toHaveText(/^In 4 of your last 10 games, /);
+  expect((await read(page, 'coach-game')).data.focus).toEqual(FOCUS);
+});
+
 const sizes = async (page, check) => {
   for (const [w, h] of [[393, 852], [375, 667], [320, 568]]) for (const px of [16, 22, 28, 34]) {
     await page.setViewportSize({ width: w, height: h });

@@ -21,7 +21,7 @@ import { plans, principles, mixed } from './principles.js';
 import { startSession, unlocked, exercise, stageName, miss, choose, tryMove as tryPlanMove, advance, passed, recordSession } from './plan-session.js';
 import { explain, HABITS } from './explain.js';
 import { BAD, THEME, stepOf as coachStep, playsLike, settle as settleStep, greeting, stops, takeaway } from './coach.js';
-import { GROUPS, WINDOW, RECENT, NEED, look, habits, opening, brief, groupOf, answers } from './habits.js';
+import { GROUPS, WINDOW, RECENT, NEED, read, habits, opening, brief, groupOf, answers } from './habits.js';
 import { sound, unlockAudio, resumeAudio, setSoundEnabled } from './sound.js';
 import { LOOK } from './look.js';
 import { pieceUrl } from './pieces.js';
@@ -908,20 +908,26 @@ function fillTakeaway() {
 }
 // What keeps coming up (DECISIONS.md#habits): worked out from the finished games kept for Recent games, newest first, as many
 // as habits.js looks at. A look is kept in memory: a finished game doesn't change, bar its scores arriving.
-const looked = new Map();
-function seenGames(max = Infinity) { // max: how many new ones to look at now
+const looked = new Map(); // a look, or one still being read
+function seenGames(ms) { // null if there's still some to read after this long
+  const until = performance.now() + ms;
   const all = Object.entries({ ...store.loadRecords('history'), ...store.loadRecords('coach-history') }).sort(([, x], [, y]) => (y.at || 0) - (x.at || 0)), out = [];
   for (const [id, e] of all) {
     if (e.g.mode === 'coach' ? out.filter((g) => g.coached).length >= RECENT + WINDOW : out.length >= WINDOW) continue;
     const key = `${id} ${!!e.s}`;
-    if (!looked.has(key)) { if (max-- <= 0) return null; let l = null; try { l = look(id, e); } catch { /* a damaged save says nothing */ } looked.set(key, l); }
-    if (looked.get(key)) out.push(looked.get(key));
+    if (!looked.has(key)) looked.set(key, read(id, e));
+    let l = looked.get(key);
+    try { while (l?.next) { if (performance.now() >= until) return null; const x = l.next(); if (x.done) l = x.value; } } catch { l = null; } // a damaged save says nothing
+    looked.set(key, l);
+    if (l) out.push(l);
   }
   return out;
 }
-function fillHabits(n = 0) {
-  const seen = seenGames(n);
-  if (!seen) { $('habits-body').innerHTML = '<p>Looking through your games…</p>'; setTimeout(fillHabits, n ? 0 : 150, 1); return; }
+// Once the screen is drawn, then 6 ms after each frame, so a tap meanwhile is still answered at once.
+const readOn = (f, ms) => setTimeout(() => requestAnimationFrame(() => setTimeout(f, 0, 6)), ms ? 0 : 150);
+function fillHabits(ms = 0) {
+  const seen = seenGames(ms);
+  if (!seen) { $('habits-body').innerHTML = '<p>Looking through your games…</p>'; readOn(fillHabits, ms); return; }
   const h = habits(seen), last = seen.slice(0, WINDOW), withMe = last.filter((g) => g.coached).length, others = last.length - withMe;
   const row = ({ game: g, case: c }) => {
     const start = store.loadRecords(g.coached ? 'coach-history' : 'history')[g.id]?.g.fen.split(' ')[1] === 'b' ? 1 : 0, ply = c.ply - 1 + start, move = `${(ply >> 1) + 1}${ply & 1 ? '…' : '.'}${c.san}`;
@@ -994,6 +1000,7 @@ function adopt(g) {
   analyse();
   if (puzzled()) puzzleStep();
   if (coursed()) courseStep();
+  if (coached() && !game.hi) greet(game);
 }
 
 // start (DECISIONS §26): a game from a set position, { by: 'review' | 'fen' | 'pgn', fen, moves }. The moves that led to it
@@ -1076,11 +1083,24 @@ function newStory(id) {
   say(opp().lines.hi);
   announce(`${rungOf(id)}: ${opp().name}. You play ${color === 'w' ? 'white' : 'black'}. Club rules: no takebacks, no hints.`);
 }
+// Her first words, from what your games show, and what you're working on. The board opens first if there are games she
+// hasn't read: a dozen in the tap took 160 ms. Closed or left before she's done, she starts again when it's back.
+function greet(g, ms = 0) {
+  if (game !== g || g.result) return;
+  const seen = seenGames(ms);
+  if (!seen) { readOn((n) => greet(g, n), ms); return; }
+  const d = store.load('coach'), h = habits(seen), f = h.focus, says = opening(h);
+  Object.assign(g, { hi: says ? `${d?.last ? '' : 'Hi, I’m Bea. '}${says}` : greeting(d, g.plays), focus: f && { group: f.group, habit: f.habit, in: f.in.length, of: f.of }, eased: h.eased?.group ?? null });
+  if (!persist()) return;
+  renderCoach();
+  announce(`New game with Bea, your coach. You play ${g.color === 'w' ? 'white' : 'black'}. ${says ? `I’ll play like ${opponentById(g.plays).name}. ` : ''}${g.hi}`);
+  applyUpdateIfWaiting();
+}
 // A game with the coach (DECISIONS.md#coach): in its own save, at a strength fixed for the whole game.
 const coachPlays = () => playsLike(coachStep(store.load('coach'), store.loadRecords('history'), store.loadRecords()), settings.coachPick || 0);
 function newCoach(chose, color = chose === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : chose) {
   cancelEngine();
-  const plays = coachPlays(), d = store.load('coach');
+  const plays = coachPlays();
   const g = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     mode: 'coach', opp: COACH.id, plays, color, chose, fen: START_FEN, moves: [], result: null, hints: 0, undos: 0, startedAt: Date.now(), endedAt: null,
@@ -1096,19 +1116,6 @@ function newCoach(chose, color = chose === 'r' ? (Math.random() < 0.5 ? 'w' : 'b
   if (planning) setPlanning(false, true);
   adopt(g);
   sound.start();
-  // What your games show. The board opens first if there are games she hasn't looked at: a dozen in the tap took 160 ms.
-  const greet = (n = 0) => {
-    if (game !== g) return;
-    const seen = seenGames(n);
-    if (!seen) { setTimeout(greet, n ? 0 : 150, 1); return; } // once the board is on screen, then a game at a time
-    const h = habits(seen), f = h.focus, says = opening(h);
-    Object.assign(g, { hi: says ? `${d?.last ? '' : 'Hi, I’m Bea. '}${says}` : greeting(d, plays), focus: f && { group: f.group, habit: f.habit, in: f.in.length, of: f.of }, eased: h.eased?.group ?? null });
-    if (!persist()) return;
-    renderCoach();
-    announce(`New game with Bea, your coach. You play ${color === 'w' ? 'white' : 'black'}. ${says ? `I’ll play like ${opponentById(plays).name}. ` : ''}${g.hi}`);
-    applyUpdateIfWaiting();
-  };
-  greet();
 }
 function startFromHome(mode = homeMode, start = null) {
   if (mode !== 'duo' && homeOpp === COACH.id) { newCoach(homeColor); return; }

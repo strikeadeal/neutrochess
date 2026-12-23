@@ -27,7 +27,8 @@ export const groupOf = (n) => { const id = BAD.includes(n.kind) ? GROUP[n.habit]
 const cost = (n) => winChance(n.before) + winChance(n.now);
 
 // One finished game: { id, at, opp, coached, cases: [{ ply, san, kind, group, habit, cost, why, back }] }, or null if it can't say.
-export function look(id, { at, g, s }) {
+// It pauses after each move, so a tap needn't wait for a whole game.
+export function* read(id, { at, g, s }) {
   const me = g.color === 'b' ? 1 : 0, p = new Position(g.fen), start = p.side, own = (k) => ((start + k - 1) & 1) === me;
   const n = g.moves.length, cases = [], add = (k, note, back) => { const group = groupOf(note); if (group) cases.push({ ply: k, san: note.san, kind: note.kind, group, habit: note.habit, cost: cost(note), why: note.why, back }); };
   if (g.mode === 'duo' || !g.result) return null;
@@ -51,12 +52,13 @@ export function look(id, { at, g, s }) {
         add(k, { ...note, why: '' }, false); // her words say "my pieces", and these were someone else's
       }
       p.make(m);
+      yield;
     }
   }
   return { id, at, opp: g.opp, coached, focus: g.focus?.group ?? null, cases: cases.sort((a, b) => b.cost - a.cost) };
 }
 
-// What the games say. seen: look() of each game, newest first. Returns
+// What the games say. seen: what read() returns for each game, newest first. Returns
 //   { games, active: [{ group, habit, cost, of, in: [{ game, case }] }], eased: the same with { was, wasOf } or null, focus }
 // active: what keeps coming up, dearest first. eased: what she was coaching you on and hasn't seen lately. focus: the one to
 // work on now, the last game's while it's still active.
