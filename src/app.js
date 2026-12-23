@@ -21,6 +21,7 @@ import { plans, principles, mixed } from './principles.js';
 import { startSession, unlocked, exercise, stageName, miss, choose, tryMove as tryPlanMove, advance, passed, recordSession } from './plan-session.js';
 import { explain, HABITS } from './explain.js';
 import { BAD, THEME, stepOf as coachStep, playsLike, settle as settleStep, greeting, stops, takeaway } from './coach.js';
+import { GROUPS, WINDOW, RECENT, NEED, read, habits, opening, brief, groupOf, answers } from './habits.js';
 import { sound, unlockAudio, resumeAudio, setSoundEnabled } from './sound.js';
 import { LOOK } from './look.js';
 import { pieceUrl } from './pieces.js';
@@ -753,25 +754,32 @@ function coachSays(k) { // position k has just been scored, so the move that rea
   const n = { ply: k, fen, uci: move, san: sans[k - 1], kind: mk.kind, before, now,
     ...explain(p, { move, kind: mk.kind, before, now, best: a.lines[k - 1]?.pv, reply: a.lines[k]?.pv, alt: a.lines[k - 1]?.alt }) };
   const slip = slipAt(fen), live = !game.result && game.moves.length === k;
+  if (game.focus && answers(n, game.focus.group)) n.why += ' That’s what we’re working on.';
   if (slip && !BAD.includes(n.kind) && n.now < slip.now) n.why = `Better than ${slip.san}.${n.why ? ` ${n.why}` : ''}`;
   game.said[k] = n;
-  if (live && stops(n, !!slip)) { game.stop = k; cancelEngine(); }
+  if (live && stops(n, !!slip, workingOn(n))) { game.stop = k; cancelEngine(); }
   if (!persist()) return;
-  const words = `${KIND[n.kind][0]}. ${stopped() ? `${n.hint} Bea is waiting. Take back, show me, or play on.` : saySans(wordsOf(n)[0] || '')}`.trim();
+  const words = `${KIND[n.kind][0]}. ${stopped() ? `${hintsOf(n)[0]} Bea is waiting. Take back, show me, or play on.` : saySans(wordsOf(n)[0] || '')}`.trim();
   if (live && !stopped()) coachWords = words; else announce(words, true);
 }
 const saySans = (t) => t.replace(/(?<![\w-])(?:O-O(?:-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?)[+#]?(?![\w-])/g, (m) => (/^[a-h][1-8]$/.test(m) ? m : spoken(m)));
 // The words for the panel, longest first; it shows the first that fits.
 const sentences = (t) => t.split(/(?<=\.) (?=[A-Z])/).map((_, i, all) => all.slice(0, all.length - i).join(' ')); // the whole, then without its last sentence, and so on
 const wordsOf = (n) => (n.why ? [n.better && `${n.why} ${n.better}`, ...sentences(n.why), n.hint] : []).filter(Boolean); // whole sentences only
+const workingOn = (n) => !!game.focus && groupOf(n) === game.focus.group; // the habit this game is for (DECISIONS.md#habits)
+const hintsOf = (n) => [workingOn(n) && `This is what we’re working on. ${n.hint}`, n.hint].filter(Boolean);
+function helloOf(g) { // what the games show is never cut to half of it: 'not once' stays with what it was
+  const claim = g.eased ? 'not once.' : g.focus && GROUPS[g.focus.group].did, all = sentences(g.hi || '');
+  return claim ? [...all.filter((t) => t.includes(claim)), brief(g)] : all;
+}
 const yourPly = () => { let k = viewPly ?? game.moves.length; if (viewPly === null) while (k && !ownMove(k)) k--; return k; };
 const shownNote = () => game.said[yourPly()] || null;
 const slipAt = (fen, uci) => game.slips.findLast((s) => s.fen === fen && (!uci || s.uci === uci));
 const retrying = () => (!game.result && viewPly === null && game.slips.length && isPlayerTurn() && slipAt(pos.fen())) || null;
-// The last thing she told you to practise in this game, for a move that needs no words.
+// The last thing she told you to practise in this game, or else what you're working on, for a move that needs no words.
 function inMind(k) {
   for (let i = k; i > 0; i--) { const n = game.said[i]; if (n && BAD.includes(n.kind) && n.sort !== 'none') return HABITS[n.habit]; }
-  return HABITS[game.slips.at(-1)?.habit] || '';
+  return HABITS[game.slips.at(-1)?.habit] || HABITS[game.focus?.habit] || '';
 }
 let coachShown = '';
 function renderCoach() {
@@ -784,13 +792,13 @@ function renderCoach() {
   else if (viewPly !== null && viewPly > 0 && !ownMove(viewPly)) { const mk = markAt(viewPly); head = mk ? verdict(sans[viewPly - 1], mk.kind) : `Bea played ${sans[viewPly - 1]}`; text = mk ? [caption(mk)] : []; }
   else if (n) {
     head = verdict(n.san, n.kind);
-    text = hold && !n.open ? [n.hint] : wordsOf(n);
+    text = hold && !n.open ? hintsOf(n) : wordsOf(n);
     if (!text.length && viewPly === null && !game.result) { const m = inMind(k); if (m) { text = [`Keep in mind: ${m[0].toLowerCase()}${m.slice(1)}`]; dim = true; } }
   }
   else if (viewPly === null && k && !game.result && !(a && a.fails > 2)) { head = `${sans[k - 1]} · Looking…`; dim = true; }
-  else if (viewPly === null && !game.result) text = k ? ['I couldn’t check that one, so I’ll play on.'] : sentences(game.hi || '');
+  else if (viewPly === null && !game.result) text = k ? ['I couldn’t check that one, so I’ll play on.'] : helloOf(game);
   const line = !!(demo || (!trying && !again && n?.why && n.line?.moves.length));
-  const keys = { back: hold, show: line, go: hold || !!demo, more: !!n?.why && (BAD.includes(n.kind) || line) && !(hold && !n.open) && !trying && !again };
+  const keys = { back: hold, show: line, go: hold || !!demo, games: !k && viewPly === null && !game.result && !!(game.focus || game.eased), more: !!n?.why && (BAD.includes(n.kind) || line) && !(hold && !n.open) && !trying && !again };
   const key = JSON.stringify([head, text, dim, keys]);
   if (key === coachShown) return;
   coachShown = key;
@@ -867,7 +875,8 @@ function fillCoachSheet() {
   const p = gamePosition(n.line?.after ? n.ply : n.ply - 1), line = [];
   for (const u of n.line?.moves || []) { const m = p.moveFromUci(u); line.push(p.san(m)); p.make(m); }
   $('coach-title').innerHTML = `${n.san} ${kicon(n.kind)}${KIND[n.kind][0]}`;
-  $('coach-body').innerHTML = [n.why, n.better, line.length > 1 && `${n.line.after ? 'After' : 'Instead of'} ${n.san}: ${line.join(' ')}`, HABITS[n.habit] && `To practise: ${HABITS[n.habit]}`]
+  $('coach-body').innerHTML = [n.why, n.better, line.length > 1 && `${n.line.after ? 'After' : 'Instead of'} ${n.san}: ${line.join(' ')}`, HABITS[n.habit] && `To practise: ${HABITS[n.habit]}`,
+    workingOn(n) && `In ${game.focus.in} of the ${game.focus.of} games before this one, ${GROUPS[game.focus.group].did}.`]
     .filter(Boolean).map((t) => `<p>${esc(t)}</p>`).join('');
   $('coach-sheet-show').hidden = !line.length;
 }
@@ -882,6 +891,9 @@ function fillTakeaway() {
   $('over-work').innerHTML = work ? `<b>Work on:</b> ${esc(HABITS[work.habit])} <small>${esc(work.notes.slice(0, 3).map(ref).join(', '))}</small>`
     : slips ? 'The slips in this game weren’t clear-cut, so there’s no one thing to point to.'
       : all && own ? 'Nothing to fix in this one: no inaccuracies, mistakes or blunders.' : a && a.fails > 2 ? 'I couldn’t check this game.' : 'Still looking at your last moves…';
+  const f = game.focus, again = f && notes.filter((n) => groupOf(n) === f.group).length;
+  $('over-focus').innerHTML = f && (again || all) ? `<b>Our focus:</b> ${GROUPS[f.group].name.toLowerCase()}, ${again ? ['', 'once', 'twice'][again] || `${again} times` : 'not once'} this game.` : '';
+  $('over-focus').hidden = !$('over-focus').innerHTML;
   $('over-well').innerHTML = well ? `<b>Done well:</b> ${esc(well.why.replace(/^(?:Good|Well spotted): (.)/, (_, c) => c.toUpperCase()))} <small>${esc(ref(well))}</small>` : '';
   $('over-well').hidden = !well;
   const theme = work && THEME[work.habit], on = work && work.notes.find((n) => !n.back);
@@ -893,6 +905,49 @@ function fillTakeaway() {
     $('over-next-name').textContent = `Look at ${ref(on)} again`; $('over-next-sub').textContent = 'Then use Try again to find a better move';
     nextGo = () => { closeSheet(false); setView(on.ply); };
   }
+}
+// What keeps coming up (DECISIONS.md#habits): worked out from the finished games kept for Recent games, newest first, as many
+// as habits.js looks at. A look is kept in memory: a finished game doesn't change, bar its scores arriving.
+const looked = new Map(); // a look, or one still being read
+function seenGames(ms) { // null if there's still some to read after this long
+  const until = performance.now() + ms;
+  const all = Object.entries({ ...store.loadRecords('history'), ...store.loadRecords('coach-history') }).sort(([, x], [, y]) => (y.at || 0) - (x.at || 0)), out = [];
+  for (const [id, e] of all) {
+    if (e.g.mode === 'coach' ? out.filter((g) => g.coached).length >= RECENT + WINDOW : out.length >= WINDOW) continue;
+    const key = `${id} ${!!e.s}`;
+    if (!looked.has(key)) looked.set(key, read(id, e));
+    let l = looked.get(key);
+    try { while (l?.next) { if (performance.now() >= until) return null; const x = l.next(); if (x.done) l = x.value; } } catch { l = null; } // a damaged save says nothing
+    looked.set(key, l);
+    if (l) out.push(l);
+  }
+  return out;
+}
+// Once the screen is drawn, then 6 ms after each frame, so a tap meanwhile is still answered at once.
+const readOn = (f, ms) => setTimeout(() => requestAnimationFrame(() => setTimeout(f, 0, 6)), ms ? 0 : 150);
+function fillHabits(ms = 0) {
+  const seen = seenGames(ms);
+  if (!seen) { $('habits-body').innerHTML = '<p>Looking through your games…</p>'; readOn(fillHabits, ms); return; }
+  const h = habits(seen), last = seen.slice(0, WINDOW), withMe = last.filter((g) => g.coached).length, others = last.length - withMe;
+  const row = ({ game: g, case: c }) => {
+    const start = store.loadRecords(g.coached ? 'coach-history' : 'history')[g.id]?.g.fen.split(' ')[1] === 'b' ? 1 : 0, ply = c.ply - 1 + start, move = `${(ply >> 1) + 1}${ply & 1 ? '…' : '.'}${c.san}`;
+    const what = `${move} · ${KIND[c.kind][0]}${c.back ? ', taken back' : ''}`, when = new Date(g.at || 0).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    return `<li><button class="past" data-game="${esc(g.id)}" data-ply="${c.back ? c.ply - 1 : c.ply}"><span class="past-text"><b>${esc(what)}</b><small>${esc(c.why ? `${c.why} ` : '')}<span class="when">${esc(`${g.coached ? 'With me' : `Against ${opponentById(g.opp).name}`}, ${when}`)}</span></small></span>${CHEV}</button></li>`;
+  };
+  const part = (x, count, advice) => `<h3>${GROUPS[x.group].name}</h3><p>${count}${advice ? ` ${esc(advice)}` : ''}</p><ul class="past-list">${x.in.map(row).join('')}</ul>`;
+  const say = (x) => `In ${x.in.length} of ${x.of === WINDOW ? 'your last' : 'the last'} ${x.of} games, ${GROUPS[x.group].did}.`;
+  const from = !last.length ? 'I haven’t seen a finished game of yours yet.' : `From your last ${plural(last.length, 'game')} of ten moves or more${others ? `: ${withMe} with me, ${others} against others` : `, ${last.length === 1 ? 'played' : 'all'} with me`}.`;
+  $('habits-body').innerHTML = `<p>${from} I call it a habit once the same thing comes up in ${NEED} different games.${last.length && !h.focus ? ' Nothing does at the moment.' : ''}</p>`
+    + [h.focus, ...h.active.filter((x) => x !== h.focus)].filter(Boolean).slice(0, 3).map((x) => part(x, say(x), HABITS[x.habit])).join('')
+    + (h.eased ? part(h.eased, `Not once in our last ${RECENT} games. In ${h.eased.in.length} of the ${h.eased.of} before them, ${GROUPS[h.eased.group].did}.`) : '')
+    + (others ? '<p class="note">Only games that were checked count. In the ones I didn’t coach I go by what a single move proves, so there may be more.</p>' : '');
+}
+function openCase(id, ply) { // the game a claim rests on, at the move
+  const h = store.loadRecords('history')[id] || store.loadRecords('coach-history')[id];
+  if (!h) { fillHabits(); return; } // gone since the list was drawn
+  const go = () => { mine = null; adopt({ ...h.g, past: true }); setView(ply); };
+  closeSheet(false);
+  if (homeOpen) closeHome(go); else go();
 }
 function settleCoach() {
   const g = game, moves = g.moves.filter((_, i) => ownMove(i + 1)).length;
@@ -945,6 +1000,7 @@ function adopt(g) {
   analyse();
   if (puzzled()) puzzleStep();
   if (coursed()) courseStep();
+  if (coached() && !game.hi) greet(game);
 }
 
 // start (DECISIONS §26): a game from a set position, { by: 'review' | 'fen' | 'pgn', fen, moves }. The moves that led to it
@@ -1027,6 +1083,19 @@ function newStory(id) {
   say(opp().lines.hi);
   announce(`${rungOf(id)}: ${opp().name}. You play ${color === 'w' ? 'white' : 'black'}. Club rules: no takebacks, no hints.`);
 }
+// Her first words, from what your games show, and what you're working on. The board opens first if there are games she
+// hasn't read: a dozen in the tap took 160 ms. Closed or left before she's done, she starts again when it's back.
+function greet(g, ms = 0) {
+  if (game !== g || g.result) return;
+  const seen = seenGames(ms);
+  if (!seen) { readOn((n) => greet(g, n), ms); return; }
+  const d = store.load('coach'), h = habits(seen), f = h.focus, says = opening(h);
+  Object.assign(g, { hi: says ? `${d?.last ? '' : 'Hi, I’m Bea. '}${says}` : greeting(d, g.plays), focus: f && { group: f.group, habit: f.habit, in: f.in.length, of: f.of }, eased: h.eased?.group ?? null });
+  if (!persist()) return;
+  renderCoach();
+  announce(`New game with Bea, your coach. You play ${g.color === 'w' ? 'white' : 'black'}. ${says ? `I’ll play like ${opponentById(g.plays).name}. ` : ''}${g.hi}`);
+  applyUpdateIfWaiting();
+}
 // A game with the coach (DECISIONS.md#coach): in its own save, at a strength fixed for the whole game.
 const coachPlays = () => playsLike(coachStep(store.load('coach'), store.loadRecords('history'), store.loadRecords()), settings.coachPick || 0);
 function newCoach(chose, color = chose === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : chose) {
@@ -1035,7 +1104,8 @@ function newCoach(chose, color = chose === 'r' ? (Math.random() < 0.5 ? 'w' : 'b
   const g = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     mode: 'coach', opp: COACH.id, plays, color, chose, fen: START_FEN, moves: [], result: null, hints: 0, undos: 0, startedAt: Date.now(), endedAt: null,
-    feedback: true, hi: greeting(store.load('coach'), plays), said: {}, slips: [], stop: null,
+    feedback: true, hi: '', said: {}, slips: [], stop: null,
+    focus: null, eased: null,
   };
   rememberOpp(COACH.id);
   settings.color = chose; settings.flip = false; settings.mode = 'coach';
@@ -1046,8 +1116,6 @@ function newCoach(chose, color = chose === 'r' ? (Math.random() < 0.5 ? 'w' : 'b
   if (planning) setPlanning(false, true);
   adopt(g);
   sound.start();
-  announce(`New game with Bea, your coach. You play ${color === 'w' ? 'white' : 'black'}. ${g.hi}`);
-  applyUpdateIfWaiting();
 }
 function startFromHome(mode = homeMode, start = null) {
   if (mode !== 'duo' && homeOpp === COACH.id) { newCoach(homeColor); return; }
@@ -2825,6 +2893,7 @@ function openSheet(id) {
   }
   if (id === 'sheet-over') fillGameOver();
   if (id === 'sheet-coach') fillCoachSheet();
+  if (id === 'sheet-habits') fillHabits();
   if (id === 'sheet-report') { fillReport(); $('report-status').parentElement.scrollTop = 0; }
   if (id === 'sheet-end') { $('end-resign-w').textContent = `${nameOf(WHITE)} resigns`; $('end-resign-b').textContent = `${nameOf(BLACK)} resigns`; }
   $(id).classList.add('open');
@@ -3020,7 +3089,7 @@ function checkImport() {
 // The selected opponent's nameplate (the same plate the game shows across the board).
 function renderPlate() {
   const bea = homeOpp === COACH.id, o = bea ? coachAs(coachPlays()) : opponentById(homeOpp), r = wdl(o.id);
-  $('coach-level').hidden = !bea;
+  $('coach-level').hidden = $('plate-habits').hidden = !bea;
   $('solo-setup').querySelector('.computer-options').hidden = bea; // she covers all three
   $('go-import').hidden = homeMode === 'home' || (homeMode === 'solo' ? bea : homeMode !== 'duo');
   for (const b of $('coach-pick').children) { const on = +b.dataset.pick === (settings.coachPick || 0); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; }
@@ -3787,6 +3856,8 @@ function wire() {
   $('coach-show').addEventListener('click', showLine);
   $('coach-go').addEventListener('click', () => (stopped() ? playOn() : endDemo()));
   $('coach-more').addEventListener('click', () => openSheet('sheet-coach'));
+  for (const id of ['coach-games', 'plate-habits']) $(id).addEventListener('click', () => openSheet('sheet-habits'));
+  $('habits-body').addEventListener('click', (e) => { const b = e.target.closest('[data-game]'); if (b) openCase(b.dataset.game, +b.dataset.ply); });
   $('coach-sheet-show').addEventListener('click', () => { closeSheet(false); showLine(); $('coach-show').focus({ preventScroll: true }); });
   $('over-next').addEventListener('click', nextStepGo);
   $('go-settings').addEventListener('click', () => openSub('settings'));

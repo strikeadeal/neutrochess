@@ -34,9 +34,10 @@ export function greeting(d, plays) {
   return `Good to see you again. ${like}`;
 }
 
-// ---- when she stops the game: a blunder or a missed chance she can say something about, once at a position
+// ---- when she stops the game: a blunder or a missed chance she can say something about, once at a position. A mistake too,
+// if it's the habit you're working on (habits.js)
 export const BAD = ['inaccuracy', 'mistake', 'miss', 'blunder'];
-export const stops = (note, again) => !again && ['blunder', 'miss'].includes(note.kind) && note.sort !== 'none';
+export const stops = (note, again, focus) => !again && ['blunder', 'miss', focus && 'mistake'].includes(note.kind) && note.sort !== 'none';
 
 // ---- what a game comes down to
 // notes: [{ ply, kind, sort, habit, why, before, now, back }], back: the move was taken back. One habit to work on, the one

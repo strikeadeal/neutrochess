@@ -2,6 +2,37 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## What keeps coming up in your games, 23 December 2026 ([#110](https://github.com/strikeadeal/neutrochess/pull/110))
+
+**Browser checks.** Playwright WebKit at 393×852, scale 2, safe areas 59 and 34, at default and 28 px text, on made-up histories (`test/fixtures/coached-games.js`), against main with [#109](https://github.com/strikeadeal/neutrochess/pull/109): [before](review/coach-habits/before/), [after](review/coach-habits/after/). They show the list and first words with one clear weakness, with too few games and with a weakness that has eased, then a stop at the focus and praise for a move that answers it. `habits.spec.js` covers the four histories, each claim opening its own game at that move with the game in progress untouched, games against others, and the focus through a game to the result card. Three found on the way: the first captures at 28 px showed the greeting for an eased habit cut to the half that went wrong, and the last line of a stop hidden behind its buttons (three tests now measure her words at 12 sizes each); and closing the app just after Play would have left her first words blank for good (“closed before she has read your past games”). `habits-old.spec.js` builds #109 at 4911206 and opens a game with a focus in it: the same words, the game goes on, and the focus is still there for this release. `src/store.js` hasn't changed.
+
+**Habits.** `test/habits.test.mjs` tests no games, a few, one clear weakness and one since eased, each traced to its games. On 716 people's games, what a single stored move proves made 2,251 claims; 8,106 facts in them were checked on the board and none was false. Another 205 couldn't be checked that way. The sentence for each of the nine kinds was read against samples of every sort of claim it counts. Two were too narrow (one untrue of 51 of its 155 claims) and were reworded. From games drawn at random by rating group, 4,000 histories each, a habit is named for 96% to 100% of players below 1900, 82% at 1900–2099 and 73% at 2150–2349. A player who hasn't changed would be told a habit has eased 6.7% to 13.9% of the time.
+
+**Timing.** WebKit on two CPUs, a proxy, not A16 or ProMotion, with 12 checked games she hasn't read yet. Four rounds alternating with main 4911206, ten starts a round. Medians, ms, then the slowest tap:
+
+| Tap to the next frame | Main | Branch |
+|---|---|---|
+| Choose Bea | 15 (17) | 15 (17) |
+| Play, 1.5 s later | 35–36 (40) | 35–36 (41) |
+| Play, at once | 37–38 (109) | 35–36 (40) |
+| Options, while she reads | 54–61 (121) | 52–67 (112) |
+
+The first build read every game inside the tap on Play: 154–168 ms (228). Reading ahead once Bea was chosen still gave 101–139 ms (248), and a whole game at a time made Options wait 99–128 ms (217). The reading now takes 6 ms after each frame, so her first words come 0.8 s after Play (0.95 s at most) the first time after a launch. A new player's come at once.
+
+**Automated checks.** In CI on 72aaee6, the last commit to change the app or its tests: 212 unit tests passed, Chromium passed 382 of 382, and WebKit passed 379 with the three standing offline exclusions skipped. No test needed a retry. “your last computer set-up is 1 tap from Home…” in `nav.spec.js` failed both its tries in Chromium on an earlier commit here, and 2 runs in 30 on main 4911206 with the same message: it went Home before Aiko's first move, when Home rightly says Play Aiko and not Continue vs Aiko. It now waits for that move, with its expectations unchanged, and passed 40 runs in 40. No threshold, retry or skip changed. The timings and captures came from a temporary CI workflow on the PR, removed before merge, because WebKit isn't installed here.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] With your own finished games, choose Bea and open What keeps coming up. Each row names a real slip: open two and check the move on the board.
+- [ ] Start a game with a habit named. Her first words fit the panel, and See the games comes back to the same game.
+- [ ] Repeat the slip she named. She stops and says it's what you're working on.
+- [ ] Finish the game. The result card counts it, and What keeps coming up includes the game just played.
+- [ ] With VoiceOver, swipe through the list. Each row reads the move, its label, the reason and the date once, and Close returns to where you were.
+- [ ] At the largest accessibility text size, the list scrolls to its last row above Close.
+- [ ] With many games in Recent games, choosing Bea and tapping Play at once feels no slower than Pip.
+
+**Not tested.** Whether knowing the habit improves anyone's play. The histories in the tests are made up, and the measured games are single games by many people, so how habits run through one person's games over months isn't known. A real VoiceOver and real iPhone speed.
+
 ## A coach to play against, 22 December 2026 ([#109](https://github.com/strikeadeal/neutrochess/pull/109))
 
 **Browser checks.** Playwright WebKit at 393×852, scale 2, safe areas 59 and 34, at default and 28 px text, against main at 395b21a: [before](review/coach/before/) is the same position against Marco with Move feedback, [after](review/coach/after/) is with Bea. They show starting a game, a new player with no history, a good move, an inaccuracy, a blunder with Show me and Take back, the longest explanation of 4,452, and the result card. The board is 393 px wide in both builds. `coach.spec.js` covers starting, resuming, stopping, Take back, Show me, Play on, More, the summary and her panel at seven screen sizes and two text sizes. `coach-old.spec.js` serves 395b21a beside this build: it leaves her games alone and still opens the casual one.
