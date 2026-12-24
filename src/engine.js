@@ -81,14 +81,14 @@ function staticEval(pos) {
 // depth/nodes/maxMs limit Stockfish's search; top is how many of its best moves (MultiPV) the level chooses among;
 // temp is the softmax temperature (cp) for that choice; margin (cp) leaves out moves its search scored that far below
 // its best; blunder is the per-move chance of tunnel vision; recapture makes that look see its piece taken back on the
-// square it moved to. Tomasz keeps tunnel vision but with recapture, and from Aiko up there's none and a 150 cp margin:
+// square it moved to. Tomasz, Femi and Margit keep tunnel vision but with recapture, and from Joon up there's none:
 // before, tunnel vision gave the queen for a minor 8 or more times as often as humans of the level's rating (§39).
 export const LEVELS = [
   { depth: 1, top: 99, temp: 450, blunder: 0.4, eye: { take: 2.5, cap: 1500 } },
   { depth: 1, top: 8, temp: 370, blunder: 0.28, eye: { take: 2.5, cap: 1500 } },
   { depth: 2, top: 7, temp: 305, blunder: 0.18 },
   { depth: 2, top: 5, temp: 185, blunder: 0.13 },
-  { depth: 3, top: 4, temp: 90, blunder: 0.06, recapture: true },
+  { depth: 2, top: 5, temp: 120, blunder: 0.1, recapture: true },
   { depth: 4, top: 3, temp: 80, margin: 150, blunder: 0 },
   { nodes: 3500, top: 3, temp: 37, margin: 150, blunder: 0 },
   { nodes: 600000, top: 1, temp: 0, blunder: 0, maxMs: 6000 },
@@ -99,11 +99,11 @@ export const STORY_LEVELS = {
   champion: { nodes: 8000, top: 3, temp: 26, margin: 150, blunder: 0 },
 };
 // Between Tomasz (5) and Aiko (6), in normal play and on the ladder (DECISIONS.md#added): Femi, Margit and Joon. Named, so levels 1-8
-// keep their numbers (repertoire profiles, saves and tests key on them). Each knob steps from Tomasz's toward Aiko's.
+// keep their numbers (repertoire profiles, saves and tests key on them). Set for even steps against people-like players (DECISIONS.md#even-steps).
 export const MID_LEVELS = {
-  '5a': { depth: 3, top: 4, temp: 90, blunder: 0.015, recapture: true },
-  '5b': { depth: 3, top: 4, temp: 85, margin: 150, blunder: 0 },
-  '5c': { depth: 3, top: 3, temp: 85, margin: 150, blunder: 0 },
+  '5a': { depth: 3, top: 4, temp: 90, blunder: 0.09, recapture: true },
+  '5b': { depth: 3, top: 4, temp: 85, margin: 150, blunder: 0.05, recapture: true },
+  '5c': { depth: 3, top: 4, temp: 85, margin: 150, blunder: 0 },
 };
 export const levelOf = (level) => (typeof level === 'string' ? STORY_LEVELS[level] || MID_LEVELS[level] : LEVELS[level - 1]);
 export const HINT = { nodes: 300000, maxMs: 2000 };
