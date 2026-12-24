@@ -3206,7 +3206,7 @@ function renderResume() {
     cg.dataset.mode = g.mode === 'duo' ? 'duo' : 'solo';
     const face = cg.querySelector('.hero-face'), who2 = g.mode === 'duo' ? 'duo' : g.opp;
     if (face.dataset.k !== who2) { face.innerHTML = who2 === 'duo' ? '<span class="seat-king half"></span>' : avatarSvg(opponentById(who2)); face.dataset.k = who2; }
-    fillResume(cg, g, p, kick, g.result ? kick : title, g.result ? res : meta, (kick ? kick + '. ' : '') + meta);
+    fillResume(cg, g, p, kick, title, g.result ? `${kick} · ${res}` : meta, (kick ? kick + '. ' : '') + meta);
     if (!g.result) gameNow = [verb, meta];
   } else cg.hidden = true;
   const pz = puzzled() ? game : (() => { const s = store.loadGame('puzzle').game; return s && s.pz && !s.pz.done ? s : null; })();
