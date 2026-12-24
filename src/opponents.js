@@ -5,59 +5,59 @@
 export const OPPONENTS = [
   {
     id: 'pip', name: 'Pip', level: 1, rating: 200, blurb: 'Brand new to chess. Leaves pieces hanging.',
-    look: { bg: '#f4c64e', skin: '#f2c7a5', shirt: '#e35d4f', hair: 'cap', hairColor: '#3b6fd8' },
+    look: { skin: '#f2c7a5', shirt: '#e35d4f', hair: 'cap', hairColor: '#3b6fd8' },
     lines: { hi: 'Hi! Is it my turn yet?', win: 'Wait… I won?!', lose: 'Good game! You’re really good.', draw: 'A tie! I’ll take it.' },
   },
   {
     id: 'rosa', name: 'Rosa', level: 2, rating: 400, blurb: 'Plays for fun. Trades whenever possible.',
-    look: { bg: '#f08d6e', skin: '#c98e66', shirt: '#2f6f73', hair: 'bun', hairColor: '#3a2419' },
+    look: { skin: '#c98e66', shirt: '#2f6f73', hair: 'bun', hairColor: '#3a2419' },
     lines: { hi: 'Let’s swap some pieces!', win: 'Yes! Rematch?', lose: 'You got me. Nice!', draw: 'Even-steven.' },
   },
   {
     id: 'marco', name: 'Marco', level: 3, rating: 600, blurb: 'Attacks early. Forgets to defend.', style: { aggression: 1.7 },
-    look: { bg: '#79b8e8', skin: '#e9b48e', shirt: '#f2a33a', hair: 'curly', hairColor: '#2c1d14' },
+    look: { skin: '#e9b48e', shirt: '#f2a33a', hair: 'curly', hairColor: '#2c1d14' },
     lines: { hi: 'Charge!', win: 'Attack always works!', lose: 'Too much attacking, not enough defending…', draw: 'Hmm. A draw.' },
   },
   {
     id: 'priya', name: 'Priya', level: 4, rating: 800, blurb: 'Club newcomer. Punishes loose pieces.',
-    look: { bg: '#b39ddb', skin: '#a86f4c', shirt: '#2d3a6b', hair: 'long', hairColor: '#1d1512', glasses: true },
+    look: { skin: '#a86f4c', shirt: '#2d3a6b', hair: 'long', hairColor: '#1d1512', glasses: true },
     lines: { hi: 'Watch your pieces.', win: 'Every piece counts. Good game.', lose: 'Well played. I missed that.', draw: 'Fair result.' },
   },
   {
     id: 'tomasz', name: 'Tomasz', level: 5, rating: 1100, blurb: 'Patient and positional. Likes long games.', style: { aggression: 0.8 },
-    look: { bg: '#5fb3a1', skin: '#efc3a0', shirt: '#7a4b8c', hair: 'short', hairColor: '#8a5a2b', beard: '#7a4e25' },
+    look: { skin: '#efc3a0', shirt: '#7a4b8c', hair: 'short', hairColor: '#8a5a2b', beard: '#7a4e25' },
     lines: { hi: 'No rush. Let’s build.', win: 'No hurry. Same time tomorrow?', lose: 'Impressive. You earned that.', draw: 'A balanced game.' },
   },
   // Added later (DECISIONS.md#added), between Tomasz and Aiko. Saved games against them carry a newer envelope (store.js), so the release
   // before them, which doesn't know their ids, refuses those games instead of playing them as Pip.
   {
     id: 'femi', name: 'Femi', level: '5a', rating: 1200, blurb: 'Gambit player. Gives a pawn to get at your king.', style: { aggression: 1.4 },
-    look: { bg: '#9ccc65', skin: '#6b4430', shirt: '#3949ab', hair: 'twists', hairColor: '#1a1210' },
+    look: { skin: '#6b4430', shirt: '#3949ab', hair: 'twists', hairColor: '#1a1210' },
     lines: { hi: 'Free pawn. Take it if you dare.', win: 'Fortune favours the bold!', lose: 'Fine. Next time I gamble twice as hard.', draw: 'Huh. Nobody got mated.' },
   },
   {
     id: 'margit', name: 'Margit', level: '5b', rating: 1300, blurb: 'Solid as a wall. Waits for you to overreach.', style: { aggression: 0.7 },
-    look: { bg: '#e6a65d', skin: '#efd2bd', shirt: '#5b7d6a', hair: 'crop', hairColor: '#dcd8d2', collar: true, earrings: '#f4efe4' },
+    look: { skin: '#efd2bd', shirt: '#5b7d6a', hair: 'crop', hairColor: '#dcd8d2', earrings: '#f4efe4' },
     lines: { hi: 'Take your time. I have all evening.', win: 'The wall holds. Another game?', lose: 'You found the way in. Well done.', draw: 'Nobody broke through. Fair.' },
   },
   {
     id: 'joon', name: 'Joon', level: '5c', rating: 1400, blurb: 'Knows his openings. Careful from move one.',
-    look: { bg: '#7e86d6', skin: '#eccaa6', shirt: '#c94c3f', hair: 'swoop', hairColor: '#15131a', hood: true },
+    look: { skin: '#eccaa6', shirt: '#c94c3f', hair: 'swoop', hairColor: '#15131a' },
     lines: { hi: 'I prepared for this.', win: 'Preparation pays. Good game.', lose: 'That wasn’t in my notes. Good game.', draw: 'Balanced, as theory predicts.' },
   },
   {
     id: 'aiko', name: 'Aiko', level: 6, rating: 1500, blurb: 'Sharp tactician. Sees forks you don’t.', style: { aggression: 1.3 },
-    look: { bg: '#e57fa6', skin: '#f1cfb0', shirt: '#24252b', hair: 'bob', hairColor: '#17161a' },
+    look: { skin: '#f1cfb0', shirt: '#24252b', hair: 'bob', hairColor: '#17161a' },
     lines: { hi: 'Mind the forks.', win: 'Tactics decide games.', lose: 'Ooh, sharp play. Respect.', draw: 'Neither of us blinked.' },
   },
   {
     id: 'ofori', name: 'Dr. Ofori', level: 7, rating: 2000, blurb: 'Endgame specialist. Converts small edges.',
-    look: { bg: '#a3a85a', skin: '#6e4632', shirt: '#e9e2d0', hair: 'grey', hairColor: '#d8d6d0', glasses: true, beard: '#cfcdc6' },
+    look: { skin: '#6e4632', shirt: '#e9e2d0', hair: 'grey', hairColor: '#d8d6d0', glasses: true, beard: '#cfcdc6' },
     lines: { hi: 'Every pawn matters.', win: 'I’ll take the point. Another game?', lose: 'You earned that. Congratulations.', draw: 'A draw. I’ll accept that.' },
   },
   {
     id: 'neutro', name: 'Neutro', level: 8, rating: 2700, blurb: 'Deep openings, then full-strength Stockfish.',
-    look: { bg: '#2f3640', robot: true },
+    look: { robot: true },
     lines: { hi: 'Engine online.', win: 'Calculation complete.', lose: 'Unexpected. Well played, human.', draw: 'Equilibrium reached.' },
   },
 ];
@@ -67,12 +67,12 @@ export const OPPONENTS = [
 export const STORY_CAST = [
   {
     id: 'ines', name: 'Ines', level: 'captain', rating: 1750, blurb: 'The club captain. Solid in defence, quick on the counter.',
-    look: { bg: '#6f8fc4', skin: '#d9a57c', shirt: '#9e3b3b', hair: 'pony', hairColor: '#2a1c17' },
+    look: { skin: '#d9a57c', shirt: '#9e3b3b', hair: 'pony', hairColor: '#2a1c17' },
     lines: { hi: 'Captain’s table. Good luck.', win: 'Defend first, then strike.', lose: 'Well played. You’ve earned it.', draw: 'Honours even.' },
   },
   {
     id: 'emil', name: 'Emil', level: 'champion', rating: 2250, blurb: 'Club champion, eleven years running. Plays the whole board.',
-    look: { bg: '#a65562', skin: '#f0c9a8', shirt: '#26292f', hair: 'swept', hairColor: '#3b2d24', temples: '#bdb6ac', collar: true },
+    look: { skin: '#f0c9a8', shirt: '#26292f', hair: 'swept', hairColor: '#3b2d24', temples: '#bdb6ac' },
     lines: { hi: 'So you’re the one climbing.', win: 'Not this year.', lose: 'It’s been a long time since I lost.', draw: 'Even. For now.' },
   },
 ];
@@ -81,7 +81,7 @@ export const STORY_CAST = [
 // doesn't know her id, so her games have their own save, at a schema it refuses (store.js).
 export const COACH = {
   id: 'bea', name: 'Bea', blurb: 'Your coach. Plays a full game and tells you why.',
-  look: { bg: '#d9b45b', skin: '#d8a47f', shirt: '#27505a', hair: 'bun', hairColor: '#8d8a86', glasses: true, collar: true },
+  look: { skin: '#d8a47f', shirt: '#27505a', hair: 'bun', hairColor: '#8d8a86', glasses: true },
   lines: { win: 'You made me work for it. Let’s see what to take from it.', lose: 'Well played. You earned that.', draw: 'Honours even. Let’s see what to take from it.' },
 };
 export const coachAs = (id) => { const o = opponentById(id); return { ...COACH, level: o.level, rating: o.rating, plays: o.name }; };
@@ -131,19 +131,11 @@ function hairFront(l) {
   }
 }
 
-function robot(l) {
-  return `<rect width="100" height="100" fill="${l.bg}"/>
-    <path d="M18 100C18 82 32 75 50 75C68 75 82 82 82 100Z" fill="#4b5563"/>
-    <rect x="44" y="64" width="12" height="13" fill="#6b7280"/>
-    <line x1="50" y1="12" x2="50" y2="22" stroke="#9ca3af" stroke-width="3"/><circle cx="50" cy="11" r="4" fill="#f5b84a"/>
-    <rect x="27" y="22" width="46" height="44" rx="12" fill="#cbd2db"/>
-    <rect x="23" y="38" width="6" height="14" rx="3" fill="#9ca3af"/><rect x="71" y="38" width="6" height="14" rx="3" fill="#9ca3af"/>
-    <rect x="33" y="34" width="34" height="14" rx="7" fill="#1f2630"/>
-    <circle cx="43" cy="41" r="3.5" fill="#f5b84a"/><circle cx="57" cy="41" r="3.5" fill="#f5b84a"/>
-    <rect x="41" y="55" width="18" height="3.5" rx="1.75" fill="#7b8794"/>`;
-}
+const LINE = '#23211e';
+const PAWN = '<path d="M39 58C39 68 31 74 28 81H72C69 74 61 68 61 58Z"/><rect x="22" y="80" width="56" height="11" rx="3.5"/><rect x="31" y="53" width="38" height="9" rx="4.5"/>';
+const ROBOT = `<path d="M50 14V7" stroke-width="3"/><circle cx="50" cy="5.5" r="3.6" fill="#ffc436"/><rect x="26" y="14" width="48" height="40" rx="8" fill="#cbd2db"/>
+    <rect x="33" y="26" width="34" height="14" rx="5" fill="${LINE}"/><g fill="#ffc436" stroke="none"><circle cx="42" cy="33" r="3.4"/><circle cx="58" cy="33" r="3.4"/></g><path d="M42 47.5H58" fill="none"/>`;
 
-let uid = 0;
 // Keep the small silhouettes readable. Change the brow and mouth, where expression
 // survives the reduction from Story's large portrait to a line-up disc.
 function expression(o) {
@@ -159,22 +151,16 @@ function expression(o) {
 }
 
 export function avatarSvg(o) {
-  const l = o.look, id = `av-${o.id}-${++uid}`; // unique per instance: the same face can be on screen twice
-  const inner = l.robot ? robot(l) : `<rect width="100" height="100" fill="${l.bg}"/><g transform="translate(-9 -4) scale(1.18)">
+  const l = o.look, body = l.robot ? '#8b97a8' : l.shirt;
+  const head = l.robot ? ROBOT : `<g transform="translate(-10 -20) scale(1.2)" stroke-width="2.3">
     ${hairBack(l)}
-    <path d="M16 100C16 82 31 74 50 74C69 74 84 82 84 100Z" fill="${l.shirt}"/>
-    ${l.collar ? `<path d="M39 76C40 69 60 69 61 76C57 79 43 79 39 76Z" fill="${shade(l.shirt, 22)}"/>`
-      : l.hood ? `<path d="M33 79C33 68 41 64 50 64C59 64 67 68 67 79C62 75 56 73 50 73C44 73 38 75 33 79Z" fill="${shade(l.shirt, -22)}"/><path d="M45 76L44 88M55 76L56 88" stroke="#f1ece2" stroke-width="1.4" stroke-linecap="round"/>`
-      : `<path d="M42 74C44 79 56 79 58 74Z" fill="${shade(l.shirt, -25)}"/>`}
-    <rect x="43" y="58" width="14" height="18" rx="6" fill="${shade(l.skin, -22)}"/>
-    <circle cx="33" cy="47" r="4.5" fill="${shade(l.skin, -10)}"/><circle cx="67" cy="47" r="4.5" fill="${shade(l.skin, -10)}"/>
-    ${l.earrings ? `<circle cx="32.5" cy="52.5" r="1.9" fill="${l.earrings}"/><circle cx="67.5" cy="52.5" r="1.9" fill="${l.earrings}"/>` : ''}
-    <ellipse cx="50" cy="45" rx="17.5" ry="20" fill="${l.skin}"/>
-    ${l.beard ? `<path d="M33 48C34 62 42 67 50 67C58 67 66 62 67 48C63 55 58 57 50 57C42 57 37 55 33 48Z" fill="${l.beard}"/>` : ''}
-    <ellipse cx="43.5" cy="46" rx="2.1" ry="2.6" fill="#231c19"/><ellipse cx="56.5" cy="46" rx="2.1" ry="2.6" fill="#231c19"/>
+    <circle cx="33" cy="47" r="4" fill="${l.skin}"/><circle cx="67" cy="47" r="4" fill="${l.skin}"/>
+    <ellipse cx="50" cy="45" rx="17.5" ry="19" fill="${l.skin}"/>
+    ${l.beard ? `<path d="M33 48C34 60 42 65 50 65C58 65 66 60 67 48C63 55 58 57 50 57C42 57 37 55 33 48Z" fill="${l.beard}"/>` : ''}
+    <g stroke="none"><ellipse cx="43.5" cy="46.5" rx="2.2" ry="2.7" fill="${LINE}"/><ellipse cx="56.5" cy="46.5" rx="2.2" ry="2.7" fill="${LINE}"/></g>
     ${expression(o)}
     ${hairFront(l)}
-    <circle cx="38.5" cy="52" r="3" fill="#e0685a" opacity=".18"/><circle cx="61.5" cy="52" r="3" fill="#e0685a" opacity=".18"/>
-    ${l.glasses ? '<g fill="none" stroke="#1d1d1f" stroke-width="1.8"><circle cx="43.5" cy="46" r="5.5"/><circle cx="56.5" cy="46" r="5.5"/><path d="M49 46H51"/></g>' : ''}</g>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><clipPath id="${id}"><circle cx="50" cy="50" r="50"/></clipPath><g clip-path="url(#${id})">${inner}</g></svg>`;
+    ${l.earrings ? `<circle cx="32.5" cy="53" r="2" fill="${l.earrings}" stroke-width="1"/><circle cx="67.5" cy="53" r="2" fill="${l.earrings}" stroke-width="1"/>` : ''}
+    ${l.glasses ? `<g fill="none" stroke="${LINE}" stroke-width="1.9"><circle cx="43.5" cy="46.5" r="5.6"/><circle cx="56.5" cy="46.5" r="5.6"/></g>` : ''}</g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -13 106 106" aria-hidden="true"><g stroke="${LINE}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"><g fill="${body}">${PAWN}</g>${head}</g></svg>`;
 }

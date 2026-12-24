@@ -90,7 +90,6 @@ test('Story, a new climber: Tomasz, then Femi, then Margit; only a win moves you
   await page.goto('./');
   await page.click('#tab-story');
   await expect(page.locator('#story-status')).toHaveText('5 of 13 rungs climbed.');
-  await expect(page.locator('#story-climb li')).toHaveCount(13);
   await expect(page.locator('#story-room-title')).toHaveText('II. The long tables');
   await expect(page.locator('#story-room [data-rung="femi"]')).toHaveClass(/next/);
   await expect(page.locator('#story-room [data-rung="femi"]')).toHaveAttribute('aria-label', 'Rung 6, Femi, rated about 1200: next.');
@@ -148,8 +147,8 @@ test('Story, climbed past before they came: the next opponent is unchanged, the 
   await page.click('#tab-story');
   await expect(page.locator('#story-status')).toHaveText('8 of 13 rungs climbed.');
   await expect(page.locator('#play-label')).toHaveText(/^Play Aiko as /); // the same next opponent as before
-  await expect(page.locator('#story-climb li.passed')).toHaveCount(3);
-  await expect(page.locator('#story-room .rung')).toHaveCount(3); // the three plates around yours: Ines, Aiko (next), Joon
+  await expect(page.locator('#story-room .rung')).toHaveCount(6); // every plate in your room, yours among them
+  await expect(page.locator('#story-room .rung.passed')).toHaveCount(3);
   await expect(page.locator('#story-room [data-rung="aiko"]')).toHaveClass(/next/);
   await expect(page.locator('#story-room [data-rung="joon"]')).toHaveClass(/passed/);
   // The news, once, wherever the ladder is opened first (here, The Ladder), then the next challenge, unchanged.
@@ -198,9 +197,13 @@ test('Story, finished before they came: still finished, Neutro is still the butt
   await page.click('#tab-story');
   await expect(page.locator('#story-status')).toHaveText('The top plate is yours. 3 new plates open below.');
   await expect(page.locator('#play-label')).toHaveText(/Neutro/);
-  await expect(page.locator('#story-climb li.done')).toHaveCount(10);
-  await expect(page.locator('#story-climb li.passed')).toHaveCount(3);
   expect((await hook(page)).progress.done).toBe(10);
+  await page.click('#go-ladder'); // the news of the three first
+  await page.click('#beat-next');
+  if (await page.locator('#story-scene.open').count()) await page.click('#beat-skip');
+  await expect(page.locator('#story-body .rung.climbed')).toHaveCount(10);
+  await expect(page.locator('#story-body .rung.passed')).toHaveCount(3);
+  await page.click('#story [data-back]');
   await page.click('#tab-home');
   await expect(page.locator('#stats li').first()).toBeVisible();
   await expect(page.locator('#stats li', { hasText: 'Rungs' })).toHaveText('13/13Rungs');

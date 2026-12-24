@@ -23,7 +23,7 @@ test('a game in progress: Home\'s button continues it and New game is its own ro
   await expect(page.locator('#play')).toBeHidden();
   await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', 'Continue vs Aiko. Move 2 · Your move.');
   await expect(page.locator('#next-game')).toHaveAttribute('aria-label', 'New game vs Aiko. Computer · as Black · Evaluation off · Feedback on.');
-  await expect(page.locator('.tables + button')).toHaveId('next-game');
+  await expect(page.locator('.tables button:visible').last()).toHaveId('next-game');
   // Continue: 1 tap, the same game.
   await page.click('#continue-game');
   await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Aiko');
@@ -57,7 +57,7 @@ test('a two-player game in progress: Home\'s button continues it, named by the p
   await waitState(page, 'player');
   await homeQuietly(page);
   await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', 'Continue Ada v Ben. Move 1 · Ben to move.');
-  await expect(page.locator('#next-game .rc-title')).toHaveText('New game vs Rosa'); // your last computer set-up
+  await expect(page.locator('#next-game')).toHaveAccessibleName(/^New game vs Rosa\. /); // your last computer set-up
   await page.click('#continue-game');
   await onBoard(page);
   expect(await stored(page)).toMatchObject({ mode: 'duo', moves: ['e2e4'] });
@@ -65,7 +65,7 @@ test('a two-player game in progress: Home\'s button continues it, named by the p
 
 // REVIEW.md 2026-12 design rank 2: an untouched board is a first move to make, not a save; New game shows its set-up.
 test('Home before move one: the featured board invites the first move with its seat and turn, and never says Continue', async ({ page }) => {
-  const feature = page.locator('#home-feature #continue-game'), meta = feature.locator('.rc-meta'), title = feature.locator('.rc-title');
+  const feature = page.locator('#home-feature #continue-game'), meta = feature.locator('.rc-sub'), title = feature.locator('.rc-title');
   const P = { id: 'Pkr3J', fen: '1r4k1/r4ppp/BR3b2/8/b4NP1/7P/5P2/2R3K1 b - - 0 28', line: ['b8b6', 'c1c8'], rating: 1418, themes: ['mate'] };
   const busy = { // a Story game and a puzzle in progress beside it, as in IMG_8267.png
     'neutrochess:v1:story-game': env({ id: 's-pip', mode: 'story', opp: 'pip', color: 'w', chose: 'w', fen: START, moves: ['e2e4', 'e7e5'], result: null, hints: 0, undos: 0, startedAt: 0, endedAt: null }, 3),
@@ -81,8 +81,8 @@ test('Home before move one: the featured board invites the first move with its s
   await expect(meta).toHaveText('White · Your move');
   await expect(feature).toHaveAttribute('aria-label', 'Play Rosa. White · Your move.'); // visible and spoken agree
   await expect(page.locator('#home')).not.toContainText('Not started · Your move');
-  await expect(page.locator('#next-game .rc-title')).toHaveText('New game vs Rosa');
-  await expect(page.locator('#next-game .rc-sub')).toHaveText('White · Evaluation and feedback off'); // what a new game would be
+  await expect(page.locator('#next-game .rc-sub')).toHaveText('You v Rosa');
+  await expect(page.locator('#next-game')).toHaveAccessibleName('New game vs Rosa. Computer · as White · Evaluation and feedback off.'); // what a new game would be
   await expect(page.locator('#continue-story')).toBeVisible(); await expect(page.locator('#continue-puzzle')).toBeVisible();
   await feature.focus(); await page.keyboard.press('Enter'); // the same route, by keyboard: back to that board
   await onBoard(page);
@@ -94,10 +94,10 @@ test('Home before move one: the featured board invites the first move with its s
 });
 
 for (const [name, game, setup, want] of [
-  ['as Black, with the computer to move', savedGame({ opp: 'rosa', color: 'b', chose: 'b' }), { color: 'b' }, ['Play Rosa', '', 'Black · Rosa to move', 'Black · Evaluation and feedback off']],
-  ['an imported position', savedGame({ opp: 'rosa', fen: 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', from: { by: 'fen', ply: 0 } }), {}, ['Play Rosa', 'Imported position', 'White · Your move', 'White · Evaluation and feedback off']],
-  ['a Play here game, before its first new move', savedGame({ opp: 'rosa', moves: ['e2e4', 'e7e5'], from: { by: 'review', ply: 2 } }), {}, ['Play Rosa', 'Set position', 'White · Your move', 'White · Evaluation and feedback off']],
-  ['two players', duoGame({ players: { w: 'Ada', b: 'Ben' } }), { names: ['Ada', 'Ben'] }, ['Play Ada v Ben', '', 'Ada moves first as White', 'White · Evaluation and feedback off']],
+  ['as Black, with the computer to move', savedGame({ opp: 'rosa', color: 'b', chose: 'b' }), { color: 'b' }, ['Play Rosa', '', 'Black · Rosa to move', 'as Black · Evaluation and feedback off']],
+  ['an imported position', savedGame({ opp: 'rosa', fen: 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', from: { by: 'fen', ply: 0 } }), {}, ['Play Rosa', 'Imported position', 'White · Your move', 'as White · Evaluation and feedback off']],
+  ['a Play here game, before its first new move', savedGame({ opp: 'rosa', moves: ['e2e4', 'e7e5'], from: { by: 'review', ply: 2 } }), {}, ['Play Rosa', 'Set position', 'White · Your move', 'as White · Evaluation and feedback off']],
+  ['two players', duoGame({ players: { w: 'Ada', b: 'Ben' } }), { names: ['Ada', 'Ben'] }, ['Play Ada v Ben', '', 'Ada moves first as White', 'as White · Evaluation and feedback off']],
 ]) {
   test(`Home before move one, ${name}`, async ({ page }) => {
     await page.route('**/stockfish/**', (r) => r.abort());
@@ -107,10 +107,10 @@ for (const [name, game, setup, want] of [
     await homeQuietly(page);
     const card = page.locator('#home-feature #continue-game');
     await expect(card.locator('.rc-title')).toHaveText(want[0]);
-    await expect(card.locator('.rc-kick')).toHaveText(want[1]);
-    await expect(card.locator('.rc-meta')).toHaveText(want[2]);
-    await expect(card).toHaveAttribute('aria-label', `${want[0]}. ${want[1] ? `${want[1]}. ` : ''}${want[2]}.`);
-    await expect(page.locator('#next-game .rc-sub')).toHaveText(want[3]);
+    const said = `${want[1] ? `${want[1]} · ` : ''}${want[2]}`;
+    await expect(card.locator('.rc-sub')).toHaveText(said);
+    await expect(card).toHaveAttribute('aria-label', `${want[0]}. ${said}.`);
+    await expect(page.locator('#next-game')).toHaveAccessibleName(`New game vs Rosa. Computer · ${want[3]}.`);
   });
 }
 
@@ -275,7 +275,7 @@ test('today\'s puzzle done and another unfinished: Continue names that puzzle, w
     'neutrochess:v1:puzzle': env({ id: 'pz-left', mode: 'puzzle', color: 'w', fen: P.fen, moves: ['b8b6'], result: null, hints: 0, undos: 0, startedAt: 0, endedAt: null,
       pz: { id: P.id, line: P.line, rating: P.rating, themes: P.themes, open: null, daily: null, rated: true, help: 0, failed: false, done: null, shown: false, delta: null, streak: 0, fb: null } }) });
   await page.goto('./');
-  await expect(page.locator('#continue-puzzle .rc-meta')).toHaveText('White to play'); // Home's row
+  await expect(page.locator('#continue-puzzle .rc-sub')).toHaveText('White to play'); // Home's row
   await page.click('#tab-puzzle');
   await expect(page.locator('#pz-daily-sub')).toHaveText(/^Done today/); // the daily row keeps its own state
   // Rank 8 (IMG_8271.png): the settings are for the puzzle after this one; the button names the saved puzzle's goal and side.
@@ -408,17 +408,16 @@ test('Computer, none beaten yet: no key for a tick that isn\'t there', async ({ 
   await expect(page.locator('#lineup-key')).toBeHidden();
 });
 
-test('Story: the heading is progress, the strip singles no one out, the rung and the button name who\'s next', async ({ page }) => {
+test('Story: the heading is progress, the rung and the button name who\'s next', async ({ page }) => {
   const beaten = {}, seen = { prologue: 1 }; // two rungs beaten, every scene up to the third seen
   RUNGS.forEach((r, i) => { if (i <= 2) { seen[`intro:${r.id}`] = 1; seen[`ch:${r.ch}`] = 1; } if (i < 2) { beaten[r.id] = { at: i + 1, gid: `seed-${r.id}` }; seen[`onward:${r.id}`] = 1; } });
   await seed(page, null, { ...SET(), 'neutrochess:v1:story': env({ beaten, seen, last: 'b' }) });
   await page.goto('./');
   await page.click('#tab-story');
   await expect(page.locator('#story-status')).toHaveText('2 of 13 rungs climbed.');
-  await expect(page.locator('#story-climb li.done')).toHaveCount(2);
-  await expect(page.locator('#story-climb li.next')).toHaveCount(0);
-  const sizes = await page.locator('#story-climb .avatar').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
-  expect(new Set(sizes).size).toBe(1); // thirteen portraits, one size
+  await expect(page.locator('#story-room .rung.climbed')).toHaveCount(2);
+  const sizes = await page.locator('#story-room .avatar').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
+  expect(new Set(sizes).size).toBe(1); // every portrait one size
   await expect(page.locator('#story-room .rung-next')).toHaveText('Next');
   await expect(page.locator('#play-label')).toHaveText('Play Marco as White');
 });
@@ -446,7 +445,7 @@ test('Two players: who moves first, under the button and for an imported positio
 });
 
 for (const large of [false, true]) {
-  test(`the bar: five distinct mode colours, one selected tab, every name on one line${large ? ' (large text)' : ''}`, async ({ page }) => {
+  test(`the bar: one colour for the selected tab, one for the rest, every name on one line${large ? ' (large text)' : ''}`, async ({ page }) => {
     await seed(page, null, SET());
     if (large) await big(page);
     await page.goto('./');
@@ -454,16 +453,15 @@ for (const large of [false, true]) {
       await page.click(`#tab-${id}`);
       const tabs = await page.locator('#mode-pick [role="tab"]').evaluateAll((els) => els.map((t) => {
         const name = t.querySelector('.seat-name'), art = t.querySelector('.seat-art');
-        return { id: t.id, on: t.getAttribute('aria-selected') === 'true', outlined: getComputedStyle(art).boxShadow !== 'none',
+        return { id: t.id, on: t.getAttribute('aria-selected') === 'true', 
           colour: getComputedStyle(name).color, glyph: getComputedStyle(art.querySelector('.glyph')).stroke,
           only: art.children.length === 1 && art.firstElementChild.matches('svg.glyph'), lines: Math.round(name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight)) };
       }));
       expect(tabs.filter((t) => t.on)).toHaveLength(1);
-      expect(new Set(tabs.filter(t => t.id !== 'tab-home').map(t => t.glyph)).size).toBe(5);
       for (const t of tabs) {
         expect(t.only).toBe(true); // no portrait, no piece art, no coloured star
-        expect(t.outlined).toBe(t.on);
-        if (t.on) expect(t.glyph).toBe(t.colour);
+        expect(t.glyph).toBe(t.colour); // the mark and its name change together
+        expect(t.colour === 'rgb(243, 189, 91)').toBe(t.on); // brass marks the choice, in every mode
         expect(t.lines).toBe(1);
       }
       expect(new Set(tabs.filter((t) => !t.on).map((t) => t.colour)).size).toBe(1);
@@ -495,7 +493,7 @@ test('the move list: no token cut at its edges at rest, live or reviewing, and t
   }
   expect(states.filter((s) => s.cut.length || !s.whole)).toEqual([]);
   // The player's own scroll shows every token at once; a cut token is never hidden while focused.
-  await page.locator('#moves').evaluate((e) => { e.scrollLeft += 23; });
+  await page.locator('#moves').evaluate((e) => { e.scrollLeft += 23; e.scrollTop += 23; }); // sideways on one line, down where it has several
   await expect(page.locator('#moves .cut')).toHaveCount(0);
   await page.keyboard.press('Tab');
   const hidden = await page.locator('#moves .cut').evaluateAll((els) => els.filter((e) => e.matches(':focus-visible') && getComputedStyle(e).opacity === '0').length);
@@ -585,8 +583,8 @@ for (const theme of ['sage', 'walnut', 'slate']) {
     await square('h5').tap();
     await expect(square('f7')).toHaveClass(/tgt.*occ/);
     const dot = await square('g5').evaluate(el => getComputedStyle(el, '::after').backgroundColor);
-    const ring = await square('f7').evaluate(el => getComputedStyle(el, '::after').backgroundImage);
-    expect(ring).toContain(dot); // the same solid edge surrounds an occupied target
+    const ring = await square('f7').evaluate(el => getComputedStyle(el, '::after').borderTopColor);
+    expect(ring).toBe(dot); // the same solid edge surrounds an occupied target
     await page.tap('#btn-plan');
     await square('a5').tap();
     await expect(square('a5')).toHaveClass(/mark/);
@@ -1230,7 +1228,7 @@ for (const [evalBar, feedback, takebacks, words] of AIDS) {
     await seed(page, savedGame({ opp: 'ofori', moves: ['e2e4'] }), SET({ opp: 'ofori', color: 'r', evalBar, feedback, takebacks }));
     await page.goto('./');
     await homeQuietly(page);
-    await expect(page.locator('#next-game .rc-sub')).toHaveText(`Random colour · ${words}`);
+    await expect(page.locator('#next-game .rc-sub')).toHaveText('You v Dr. Ofori'); // the tile names the opponent; its label and Computer say the rest
     await expect(page.locator('#next-game')).toHaveAttribute('aria-label', `New game vs Dr. Ofori. Computer · random colour · ${words}.`);
     await page.click('#tab-solo');
     await expect(page.locator('#play-sub')).toHaveText(words);

@@ -1,5 +1,5 @@
 // Original piece artwork for NeutroChess (MIT, see README). 100x100 viewBox, drawn back-to-front so
-// overlapping outlines become the detail lines. Shadows are baked in: no CSS filters needed.
+// overlapping outlines become the detail lines. Flat fills only: no gradients, shadows or filters.
 
 const base = (x0, x1) => `<rect x="${x0}" y="79" width="${x1 - x0}" height="10" rx="3.5"/>`;
 
@@ -27,16 +27,14 @@ const SHAPES = {
 };
 
 const PALETTE = {
-  w: { top: '#ffffff', bottom: '#e6dfcf', line: '#2b2824', detail: '#2b2824', eye: '#2b2824' },
-  b: { top: '#57534d', bottom: '#2a2825', line: '#141312', detail: '#8f897f', eye: '#d9d2c3' },
+  w: { fill: '#fffdf7', line: '#23211e', detail: '#23211e', eye: '#23211e' },
+  b: { fill: '#34312d', line: '#141312', detail: '#a39c90', eye: '#e4ddce' },
 };
 
 export function pieceSvg(color, type, onDark = false) {
-  const c = PALETTE[color], id = `g${color}${type}`;
+  const c = PALETTE[color];
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.top}"/><stop offset="1" stop-color="${c.bottom}"/></linearGradient></defs>
-<ellipse cx="50" cy="90" rx="31" ry="4.5" fill="#000" opacity=".2"/>
-<g fill="url(#${id})" stroke="${onDark ? PALETTE.w.bottom : c.line}" stroke-width="${onDark ? 5 : 3.5}" stroke-linejoin="round" stroke-linecap="round">${SHAPES[type]
+<g fill="${onDark ? '#8496b1' : c.fill}" stroke="${onDark ? '#132033' : c.line}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">${SHAPES[type]
     .replace(/class="d"/g, `stroke="${c.detail}" stroke-width="2.6"`)
     .replace(/class="e"/g, `fill="${c.eye}" stroke="none"`)}</g></svg>`.replace(/\s*\n\s*/g, ' ');
 }

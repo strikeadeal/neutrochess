@@ -485,7 +485,7 @@ test('an open Home following another tab\'s Story game never blocks its taps (th
     await b.click(i % 2 ? '#tab-home' : '#tab-solo', { timeout: 5000 }); // a tap on the Home as the save arrives; Home last
   }
   await waitState(page, 'player');
-  await expect(b.locator('#continue-story .rc-meta')).toHaveText('Move 5 · Your move');
+  await expect(b.locator('#continue-story')).toHaveAccessibleName(/Move 5 · Your move\.$/);
   const m = await metrics(b), handled = await b.evaluate(() => window.__handled.filter((h) => h.key.endsWith('story-game')).map((h) => h.ms));
   const worstDelay = Math.max(...m.input.map((i) => i.delay));
   console.log(`[${browserName}] Home following another tab: ${handled.length} saves handled in ${handled.map((t) => t.toFixed(1)).join(', ')} ms; worst input delay ${worstDelay.toFixed(1)}ms, longest main-thread gap ${m.maxGap.toFixed(1)}ms`);

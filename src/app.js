@@ -486,7 +486,7 @@ function renderFeedback() {
 }
 function showMark(ply) {
   const b = $('moves').querySelector(`[data-ply="${ply}"]`);
-  if (b) { b.innerHTML = sanHtml(ply); b.setAttribute('aria-label', plyText(ply)); } // in place: keeps focus and scroll
+  if (b) { b.innerHTML = sanHtml(ply); b.setAttribute('aria-label', plyText(ply)); settleMoves(); } // in place: keeps focus; the mark is width, which would push the last move off the end
   // A score elsewhere on a finished line changes only the move list and key-moment shortcut.
   if (game.result && shownPly() !== ply) {
     if (KEY.includes(markAt(ply)?.kind)) $('next-mark').hidden = false;
@@ -2416,7 +2416,6 @@ function renderSeats() {
   $('btn-plan').querySelector('span').textContent = inPrinciple() ? 'Draw' : 'Plan';
   root.classList.toggle('story', story());
   root.classList.toggle('no-takebacks', takebacksOff());
-  root.classList.toggle('boss', story() && rungIndex(game.opp) === BOSS); // the last door (§24): a darker table behind Neutro
 }
 
 let bubbleText = '';
@@ -2521,11 +2520,17 @@ function renderMoves() {
     if (!white || i === upto - 1) html += '</li>';
   }
   ol.innerHTML = html;
-  // Scrolling reads layout; doing it in the next frame keeps it out of the tap handler.
-  if (!sans.length) return;
-  requestAnimationFrame(() => {
-    const cur = ol.querySelector('[aria-current="true"]');
-    if (viewPly === null) ol.scrollLeft = ol.scrollWidth;
+  movesOwn = false;
+  settleMoves();
+}
+// Shows the move on the board. Scrolling reads layout; doing it in the next frame keeps it out of the tap handler.
+let movesOwn = false, settling = 0; // movesOwn: the player scrolled the list since it was last drawn, so it stays where they left it
+function settleMoves() {
+  if (!sans.length || settling || movesOwn) return;
+  settling = requestAnimationFrame(() => {
+    settling = 0; movesOwn = false;
+    const ol = $('moves'), cur = ol.querySelector('[aria-current="true"]');
+    if (viewPly === null) { ol.scrollLeft = ol.scrollWidth; ol.scrollTop = ol.scrollHeight; }
     else if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
     tidyMoves(true);
   });
@@ -2544,12 +2549,15 @@ function tidyMoves(shift) {
     const d = L + parseFloat(getComputedStyle(ol).paddingLeft) - rs[i].left, last = Math.max(...rs.filter((r) => r.right <= R + 0.5).map((r) => r.right));
     if (last + d <= R + 0.5) { ol.scrollLeft -= d; return tidyMoves(false); }
   }
+  // Where the list has several lines, the arrows take the end of the last one: nothing is half under them.
+  const nav = ($('next-mark').hidden ? $('prev-move') : $('next-mark')).getBoundingClientRect();
+  const under = (r) => r.right <= R + 0.5 && r.right > nav.left + 0.5 && r.bottom > nav.top + 2 && r.top < nav.bottom - 2;
   rs.forEach((r, k) => {
-    if (!crosses(r, L) && !crosses(r, R)) return;
+    if (!crosses(r, L) && !crosses(r, R) && !under(r)) return;
     toks[k].classList.add('cut');
-    if (crosses(r, R) && toks[k - 1]?.classList.contains('num')) toks[k - 1].classList.add('cut'); // no number left without its move
+    if (!crosses(r, L) && toks[k - 1]?.classList.contains('num')) toks[k - 1].classList.add('cut'); // no number left without its move
   });
-  movesRest = ol.scrollLeft;
+  movesRest = ol.scrollLeft + ol.scrollTop; // one of the two: it scrolls sideways, or down where it has several lines
 }
 
 const VALUES = [0, 1, 3, 3, 5, 9];
@@ -3034,7 +3042,6 @@ const aidsText = () => {
     + (settings.takebacks === false ? ' · Takebacks off' : '');
 };
 const setupSub = () => (homeOpp === COACH.id ? levelText(coachAs(coachPlays())) : aidsText());
-const quickSetup = () => `${{ w: 'White', b: 'Black', r: 'Random colour' }[homeColor]} · ${setupSub()}`;
 const puzzleChoice = () => `${{ easier: 'Easier', normal: 'Normal', harder: 'Harder' }[settings.pdiff] || 'Normal'} · ${PRACTICE[settings.ptheme] ? PRACTICE[settings.ptheme][0] : 'any theme'}`;
 // The start button says what it starts, and under that the choices it starts it with. On Home: the game in progress
 // (§38), else your last computer set-up.
@@ -3056,13 +3063,13 @@ function renderStart() {
   foot.hidden = homeMode === 'home';
   if (featureStart) {
     const face = play.querySelector('.feature-face');
-    if (face.dataset.id !== o.id) {
-      face.innerHTML = avatarSvg(o);
-      face.dataset.id = o.id;
+    if (face.dataset.id !== o.id + homeColor) { // the board you're about to play on, and who sits across it
+      face.innerHTML = `<span class="thumb">${thumb(new Position(START_FEN).board, homeColor === 'b')}</span><span class="avatar">${avatarSvg(o)}</span>`;
+      face.dataset.id = o.id + homeColor;
     }
   }
   $('play-label').textContent = featureStart ? `Play ${o.name}` : label;
-  $('play-sub').textContent = featureStart ? quickSetup() : sub;
+  $('play-sub').textContent = featureStart ? `${o.blurb.split('. ')[0].replace(/\.$/, '')}. ${homeColor === 'r' ? 'Colour drawn at random.' : `You’re ${{ w: 'White', b: 'Black' }[homeColor]}.`}` : sub;
   $('play').setAttribute('aria-label', pz ? `${label}, rated ${pz.pz.rating}. ${sub}.` : `${label}. ${sub}.`);
   // Rank 8: with a puzzle saved, the settings are for the one after it, not for what the pinned button continues.
   $('pz-next-head').textContent = pz ? 'For your next puzzle' : 'Next puzzle';
@@ -3130,8 +3137,8 @@ function renderHome() {
   $('duo-h2h').textContent = homeHeadToHead();
   const list = $('opponents');
   if (!list.children.length) { // built once; later opens only update records and selection
-    list.innerHTML = `<li><button class="coach-card" role="radio" data-opp="${COACH.id}" aria-label="${COACH.name}. ${COACH.blurb}"><span class="face"><span class="avatar">${avatarSvg(COACH)}</span><i class="tag">Coach</i></span><span class="nm">${COACH.name}</span></button></li>` + OPPONENTS.map((o) => `<li><button class="opp-card" role="radio" data-opp="${o.id}">
-      <span class="face"><span class="avatar">${avatarSvg(o)}</span><i class="won" aria-hidden="true"></i></span><span class="nm">${o.name}</span></button></li>`).join('');
+    list.innerHTML = `<li><button class="coach-card" role="radio" data-opp="${COACH.id}" aria-label="${COACH.name}. ${COACH.blurb}"><span class="face"><span class="avatar">${avatarSvg(COACH)}</span></span><span class="nm">${COACH.name}</span><span class="rt-num">Coach</span></button></li>` + OPPONENTS.map((o) => `<li><button class="opp-card" role="radio" data-opp="${o.id}">
+      <span class="face"><span class="avatar">${avatarSvg(o)}</span><i class="won" aria-hidden="true"></i></span><span class="nm">${o.name}</span><span class="rt-num">${o.rating}</span></button></li>`).join('');
   }
   const recs = Object.values(store.loadRecords()), beaten = OPPONENTS.filter((o) => wdl(o.id, recs).w).length;
   $('lineup-key').hidden = !beaten; // the tick's key: it marks who you've beaten, never who's chosen (the ring)
@@ -3170,15 +3177,14 @@ function thumb(board, flip) {
   return html;
 }
 
-function fillResume(el, g, position, kick, title, meta, label) {
+function fillResume(el, g, position, title, meta, label) {
   const flip = g.mode === 'duo' ? settings.turn && position.side === BLACK : g.color === 'b';
   const key = `${position.fen()} ${flip}`;
   if (el.dataset.key !== key) {
     el.querySelector('.thumb').innerHTML = thumb(position.board, flip);
     el.dataset.key = key;
   }
-  el.querySelector('.rc-kick').textContent = kick; el.querySelector('.rc-title').textContent = title; el.querySelector('.rc-meta').textContent = meta;
-  el.setAttribute('aria-label', `${title}. ${label}.`);
+  fillNext(el, title, meta, `${title}. ${label}`);
   el.hidden = false;
 }
 // A finished game's result in a word or two, as Home's last game and Records' recent games say it.
@@ -3200,11 +3206,13 @@ function renderResume() {
     const seat = g.mode === 'duo' ? `${(g.players && g.players['wb'[p.side]]) || COLOUR[p.side]} moves first as ${COLOUR[p.side]}` : `${COLOUR[g.color === 'w' ? WHITE : BLACK]} · ${you}`;
     const meta = g.result ? `${res} · ${Math.ceil(n / 2)} moves` : fresh ? seat : `Move ${no} · ${you}`;
     const verb = fresh ? `Play ${who}` : g.mode === 'duo' ? `Continue ${who}` : `Continue vs ${who}`;
-    const title = g.result ? (g.mode === 'duo' ? who : `You v ${who}`) : verb;
-    const kick = g.result ? 'Last game' : fresh && set ? set : '';
+    const kick = fresh && set ? `${set} · ` : '';
     // The shared game slot keeps its own mode, even for a result or a save from another tab.
     cg.dataset.mode = g.mode === 'duo' ? 'duo' : 'solo';
-    fillResume(cg, g, p, kick, title, meta, (kick ? kick + '. ' : '') + meta);
+    const face = cg.querySelector('.hero-face'), who2 = g.mode === 'duo' ? 'duo' : g.opp;
+    if (face.dataset.k !== who2) { face.innerHTML = who2 === 'duo' ? '<span class="seat-king half"></span>' : avatarSvg(opponentById(who2)); face.dataset.k = who2; }
+    if (g.result) fillResume(cg, g, p, 'Last game', g.mode === 'duo' ? res : res === 'Draw' ? `Draw v ${who}` : `You ${res === 'You won' ? 'beat' : 'lost to'} ${who}`, `${g.mode === 'duo' ? who : `You v ${who}`}. ${meta}`);
+    else fillResume(cg, g, p, verb, kick + meta, kick + meta);
     if (!g.result) gameNow = [verb, meta];
   } else cg.hidden = true;
   const pz = puzzled() ? game : (() => { const s = store.loadGame('puzzle').game; return s && s.pz && !s.pz.done ? s : null; })();
@@ -3212,8 +3220,8 @@ function renderResume() {
     const P = pz.pz, done = P.done ? (P.done === 'solved' ? 'Solved' : 'Missed') : '';
     const goal = goalOf({ ...P, fen: pz.fen });
     const turn = `${COLOUR[pz.color === 'w' ? WHITE : BLACK]} to play`;
-    fillResume(cp, pz, resumePosition(pz), '', done ? goal : 'Resume puzzle', done || turn,
-      `Rated ${P.rating}. ${done || `${goal} · ${turn}`}`);
+    fillResume(cp, pz, resumePosition(pz), 'Puzzle', done || turn,
+      `Continue your puzzle, rated ${P.rating}. ${done || `${goal} · ${turn}`}`);
   } else cp.hidden = true;
   // Story (§24): the game on screen, or one in progress.
   const sg = story() && !past() ? game : (() => { const s = storySaved(); return s && !s.result ? s : null; })();
@@ -3222,14 +3230,14 @@ function renderResume() {
     const o = opponentById(sg.opp), you = p.side === (sg.color === 'w' ? WHITE : BLACK) ? 'Your move' : `${o.name} to move`;
     const res = sg.result && (sg.result.result === '1/2-1/2' ? 'Draw' : (sg.result.result === '1-0') === (sg.color === 'w') ? 'You won' : 'You lost');
     const meta = res ? `${res} · ${plural(Math.ceil(n / 2), 'move')}` : n ? `Move ${Math.floor(n / 2) + 1} · ${you}` : `Not started · ${you}`;
-    fillResume(cs, sg, p, `${res ? 'Last Story game' : 'Story'} · Rung ${rungIndex(o.id) + 1}`, `You v ${o.name}`, meta, `${res ? 'Back to your last Story game' : 'Continue your Story game'}, ${rungOf(o.id).toLowerCase()}. ${meta}`);
+    fillResume(cs, sg, p, 'Story', `You v ${o.name}`, `${res ? 'Back to your last Story game' : 'Continue your Story game'}, ${rungOf(o.id).toLowerCase()}. ${meta}`);
   } else cs.hidden = true;
   // A game with the coach: the one on screen, or one in progress.
   const ck = $('continue-coach'), kg = coached() && !past() ? game : (() => { const s = store.loadGame('coach-game').game; return s && !s.result ? s : null; })();
   if (kg) {
     const p = resumePosition(kg), n = p.n, you = p.side === (kg.color === 'w' ? WHITE : BLACK) ? 'Your move' : kg.stop === n ? 'Bea is waiting' : 'Bea to move';
     const meta = kg.result ? `${resultWord(kg)} · ${plural(Math.ceil(n / 2), 'move')}` : n ? `Move ${Math.floor(n / 2) + 1} · ${you}` : `Not started · ${you}`;
-    fillResume(ck, kg, p, kg.result ? 'Last coached game' : 'Coached game', 'You v Bea', meta, `${kg.result ? 'Back to your last coached game' : 'Continue your coached game'}. ${meta}`);
+    fillResume(ck, kg, p, 'Coach', kg.result ? resultWord(kg) : 'You v Bea', `${kg.result ? 'Back to your last coached game' : 'Continue your coached game'}. ${meta}`);
   } else ck.hidden = true;
   // A course's line (§32): the one on screen, or one in progress.
   const cl = coursed() ? game : (() => { const s = store.loadGame('course').game; return s && s.cs && !s.cs.done ? s : null; })();
@@ -3238,7 +3246,7 @@ function renderResume() {
     const [k, all] = C.plan ? [C.plan.index, C.plan.order.length] : courseCount(cl, Math.min(cl.moves.length, C.uci.length));
     const kind = C.kind === 'learn' ? 'Learn' : C.plan ? 'Review' : 'Drill';
     const meta = C.done ? 'Finished' : C.plan ? `${stageName(C)} · ${k + 1}/${all}` : k ? `Move ${Math.min(k + 1, all)} of ${all}` : 'Not started';
-    fillResume(cc, cl, resumePosition(cl), `${C.done ? `Last ${kind.toLowerCase()}` : kind} · ${c.name}`, l.name, C.plan ? meta : colourName(cl.color) + ' · ' + meta, `${C.done ? 'Back to' : 'Continue'} ${c.name}, ${kind.toLowerCase()}. ${C.plan ? '' : colourName(cl.color) + '. '}${meta}`);
+    fillResume(cc, cl, resumePosition(cl), 'Course', c.name, `${C.done ? 'Back to' : 'Continue'} ${c.name}, ${kind.toLowerCase()}: ${l.name}. ${C.plan ? '' : colourName(cl.color) + '. '}${meta}`);
   } else cc.hidden = true;
   // What's on screen comes first, then the rest in the tabs' order. Moved only when the order changes: moving a focused
   // card drops its focus.
@@ -3292,9 +3300,10 @@ function dailyBoards() { // today's puzzle as you'll see it (after the opponent'
   $('pz-daily-board').innerHTML = $('next-puzzle').querySelector('.thumb').innerHTML = thumb(pos.board, solverColour(p) === 'Black');
   dailyKey = p.id;
 }
-function fillNext(el, title, detail, spoken = detail) {
+// The tile says the least that identifies it; VoiceOver hears the title, then everything the tile leaves out.
+function fillNext(el, title, detail, spoken = `${title}. ${detail}`) {
   el.querySelector('.rc-title').textContent = title; el.querySelector('.rc-sub').textContent = detail;
-  el.setAttribute('aria-label', `${title}. ${spoken}.`);
+  el.setAttribute('aria-label', `${spoken}.`);
 }
 function renderHub() {
   const now = Date.now(), sp = storyData(), next = nextRung(sp), pr = puzzleProgress(puzzleData()), cd = courseData();
@@ -3304,23 +3313,24 @@ function renderHub() {
   if (gameNow) {
     const o = opponentById(homeOpp), face = ng.querySelector('.nc-face');
     if (face.dataset.k !== o.id) { face.innerHTML = `<span class="avatar">${avatarSvg(o)}</span>`; face.dataset.k = o.id; }
-    fillNext(ng, `New game vs ${o.name}`, quickSetup(), `Computer · ${homeColor === 'r' ? 'random colour' : `as ${{ w: 'White', b: 'Black' }[homeColor]}`} · ${setupSub()}`);
+    fillNext(ng, 'New game', `You v ${o.name}`, `New game vs ${o.name}. Computer · ${homeColor === 'r' ? 'random colour' : `as ${{ w: 'White', b: 'Black' }[homeColor]}`} · ${setupSub()}`);
   }
   ns.hidden = storyInProgress() || complete(sp);
   if (!ns.hidden) {
     const o = opponentById(RUNGS[next].id), face = ns.querySelector('.nc-face');
     if (face.dataset.k !== o.id) { face.innerHTML = `<span class="avatar">${avatarSvg(o)}</span>`; face.dataset.k = o.id; }
-    fillNext(ns, `Challenge ${o.name}`, `Story · Rung ${next + 1}`, `${storyFoot(sp, null)[0]}. Story · ${rungOf(o.id)}`);
+    fillNext(ns, 'Story', `Next: ${o.name}`, `Story. Challenge ${o.name}. ${storyFoot(sp, null)[0]}. ${rungOf(o.id)}`);
   }
   np.hidden = pr.dailyDone && puzzleInProgress();
   if (!np.hidden) {
     const daily = !pr.dailyDone && puzzleSet && dailyPuzzle(puzzleSet);
     if (daily) dailyBoards();
     np.querySelector('.thumb').hidden = !daily; np.querySelector('.nc-face').hidden = !!daily;
-    const title = pr.dailyDone ? 'Start a puzzle' : 'Daily puzzle';
-    if (pzFail) fillNext(np, title, 'Couldn’t load. Tap to try again.', 'Puzzles couldn’t be loaded. Tap to try again');
-    else if (daily) fillNext(np, title, goalOf(daily), `${goalOf(daily)} · ${solverColour(daily)} to play`);
-    else fillNext(np, title, pr.dailyDone ? puzzleChoice() : 'A new one every day');
+    const title = pr.dailyDone ? 'Puzzle' : 'Daily puzzle';
+    if (pzFail) fillNext(np, title, 'Couldn’t load. Tap to try again.', `${title}. Puzzles couldn’t be loaded. Tap to try again`);
+    else if (daily) fillNext(np, title, goalOf(daily), `${title}. ${goalOf(daily)} · ${solverColour(daily)} to play`);
+    else if (pr.dailyDone) fillNext(np, title, 'Start another', `${title}. Start another. ${puzzleChoice()}`);
+    else fillNext(np, title, 'A new one every day');
     if (!puzzleSet && !pzFail && homeOpen) setTimeout(() => loadPuzzles().then(() => { if (homeOpen && puzzleSet) refreshResume(); }), 300); // in the background
   }
   const hc = !courseInProgress() && hubCourse(cd, now);
@@ -3333,16 +3343,10 @@ function renderHub() {
     const action = learn ? 'Learn' : c === plans ? 'Review' : 'Drill';
     const detail = (c === plans ? '' : drillSide(c, step.lines) + ' · ') +
       (learn ? first.name : `${plural(step.lines.length, c === plans ? 'review' : 'line')} due`);
-    fillNext(nc, `${action} ${c.name}`, detail, c === plans ? `${detail}. ${sub}` : detail);
+    fillNext(nc, 'Course', learn ? c.name : `${detail.split(' · ').pop()}`, c === plans ? `Course. ${action} ${c.name}. ${detail}. ${sub}` : `Course. ${action} ${c.name}. ${detail}`);
   }
   $('up-next').hidden = ns.hidden && np.hidden && nc.hidden;
   const recs = Object.values(store.loadRecords()), ps = COURSES.map((c) => courseProgress(cd, c, now)), sum = (k) => ps.reduce((a, p) => a + p[k], 0);
-  // The last unpaired table spans both columns. #play is moved by renderStart afterwards.
-  const tables = [gameNow ? $('continue-game') : $('play'),
-    ...$('resume').querySelectorAll('button:not([hidden])'),
-    ...$('up-next').querySelectorAll('button:not([hidden])')];
-  $('home-hub').classList.toggle('busy', tables.length > 4);
-  tables.forEach((table, i) => table.classList.toggle('wide', i === tables.length - 1 && i % 2 === 0));
   const reviews = $('reviews');
   const due = sum('due');
   $('progress-title').className = due ? 'sr-only' : 'hub-head';
@@ -3513,15 +3517,9 @@ function renderStoryHome() {
   const key = `${next} ${sg ? sg.opp : ''} ${Object.keys(p.beaten || {}).join()}`;
   if (key === storyRoomKey) return;
   storyRoomKey = key;
-  // The hero (§37): the whole climb as ten portraits, a gap at each room's door, beaten ones ringed. Progress, so the
-  // next rung isn't singled out here (its plate and the button name it). Decorative: the plates say it in words.
-  $('story-climb').innerHTML = RUNGS.map((r, i) => `<li class="${isBeaten(p, r.id) ? 'done' : isPassed(p, r.id) ? 'passed' : 'ahead'}${r.boss ? ' boss' : ''}${i && RUNGS[i - 1].ch !== r.ch ? ' door' : ''}">`
-    + `<span class="avatar">${avatarSvg(opponentById(r.id))}</span></li>`).join('');
   $('story-room-title').textContent = `${CHAPTERS[ch].n}. ${CHAPTERS[ch].title}`;
-  // Your room's plates. The long tables have six since the three were added (DECISIONS.md#added): there, the three around
-  // yours (above, yours, below), as the room had before, so yours and The Ladder stay on the first screen.
-  const room = RUNGS.map((r, i) => i).filter((i) => RUNGS[i].ch === ch), from = Math.max(0, Math.min(room.indexOf(at) - 1, room.length - 3));
-  $('story-room').innerHTML = (room.length > 4 ? room.slice(from, from + 3) : room).reverse().map((i) => rungPlate(p, RUNGS[i], i, next, sg)).join('');
+  // Every rung of your room, on the same rail as The Ladder's.
+  $('story-room').innerHTML = RUNGS.map((r, i) => i).filter((i) => RUNGS[i].ch === ch).reverse().map((i) => rungPlate(p, RUNGS[i], i, next, sg)).join('');
 }
 
 // The opponent on rung `id`: their introduction (the first time), then the challenge card. quick: the foot button,
@@ -3932,9 +3930,10 @@ function wire() {
   $('over-share').addEventListener('click', shareGame);
 
   $('moves').addEventListener('click', (e) => { const b = e.target.closest('.san'); if (b) setView(+b.dataset.ply); });
+  new ResizeObserver(() => { movesOwn = false; settleMoves(); }).observe($('moves')); // the list grew, shrank or came on screen
   $('moves').addEventListener('scroll', (e) => { // the player's own scroll: every token shows, and the edges are tidied once it stops
-    if (Math.abs(e.target.scrollLeft - movesRest) < 1) return;
-    movesRest = -1;
+    if (Math.abs(e.target.scrollLeft + e.target.scrollTop - movesRest) < 1) return;
+    movesRest = -1; movesOwn = true;
     for (const c of e.target.querySelectorAll('.cut')) c.classList.remove('cut');
     clearTimeout(movesIdle); movesIdle = setTimeout(() => tidyMoves(false), 150);
   }, { passive: true });

@@ -30,8 +30,9 @@ test('first launch: Home says what you can do, settings and records work before 
   await expect(page.locator('.home-head .tool')).toHaveText(['Records', 'Settings']); // the header holds only the two tools
   await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#home-hub')).toHaveAttribute('role', 'tabpanel');
-  await expect(page.locator('#up-next .next-card:visible .rc-title')).toHaveText(['Challenge Pip', 'Daily puzzle', 'Learn Italian Game']);
-  await expect(page.locator('#next-story')).toHaveAttribute('aria-label', 'Challenge Pip. Play Pip as White. Story · Rung 1 of 13.');
+  await expect(page.locator('#up-next .next-card:visible .rc-title')).toHaveText(['Story', 'Daily puzzle', 'Course']);
+  await expect(page.locator('#up-next .next-card:visible .rc-sub')).toHaveText(['Next: Pip', /./, 'Italian Game']);
+  await expect(page.locator('#next-story')).toHaveAttribute('aria-label', 'Story. Challenge Pip. Play Pip as White. Rung 1 of 13.');
   await expect(page.locator('#stats li')).toHaveText(['1,200?Puzzle rating', '0/13Rungs', '0/11Opponents', /^0\/\d+Studied$/]);
   await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Pip as White. Evaluation and feedback off.'); // Home's button: your last computer set-up
   await expect(page.locator('#play')).toBeInViewport();
@@ -42,7 +43,7 @@ test('first launch: Home says what you can do, settings and records work before 
   await expect(page.locator('#solo-setup')).toHaveAttribute('role', 'tabpanel');
   await expect(page.locator('#opponents .opp-card')).toHaveCount(11);
   for (const c of await page.locator('#opponents .opp-card').all()) await expect(c).toBeInViewport();
-  await expect(page.locator('.opp-card[aria-checked="true"]')).toHaveText('Pip');
+  await expect(page.locator('.opp-card[aria-checked="true"] .nm')).toHaveText('Pip');
   await expect(page.locator('#plate-name')).toHaveText('Pip');
   await expect(page.locator('#plate-rec')).toHaveText('You haven’t played yet');
   await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Pip as White. Evaluation and feedback off.');
@@ -127,7 +128,7 @@ test('choices saved before the redesign carry over: the tab, names, colour, oppo
   await expect(page.locator('#home-fb-row')).toBeHidden(); // no move feedback between two people
   await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Alice v Bob. Bob moves first as White.');
   await page.click('#tab-solo');
-  await expect(page.locator('.opp-card[aria-checked="true"]')).toHaveText('Aiko');
+  await expect(page.locator('.opp-card[aria-checked="true"] .nm')).toHaveText('Aiko');
   await expect(page.locator('#solo-setup #color-pick [aria-checked="true"]')).toHaveText('Black'); // one colour choice, as before
   await expect(page.locator('#home-feedback')).toBeChecked();
   await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play Aiko as Black. Evaluation off · Feedback on.');
@@ -192,9 +193,10 @@ test('resuming is one tap from Home: a game, a puzzle, a finished game; Records 
   await expect(page.locator('#over-marks')).toContainText('Accuracy', { timeout: 30000 }); // the review's worker is done: a reload mid-load makes WebKit log cancelled module loads
   await page.reload();
   await expect(page.locator('#home')).toHaveClass(/open/);
-  await expect(page.locator('#continue-game .rc-kick')).toHaveText('Last game');
-  await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', /^You v Priya\. Last game\. You lost · 2 moves\.$/);
-  await expect(page.locator('.opp-card[aria-checked="true"]')).toHaveText('Priya'); // a rematch is one tap: Play
+  await expect(page.locator('#continue-game .rc-title')).toHaveText('Last game');
+  await expect(page.locator('#continue-game .rc-sub')).toHaveText('You lost to Priya');
+  await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', /^Last game\. You v Priya\. You lost · 2 moves\.$/);
+  await expect(page.locator('.opp-card[aria-checked="true"] .nm')).toHaveText('Priya'); // a rematch is one tap: Play
   await expect(page.locator('#play-label')).toHaveText('Play Priya');
   await page.click('#continue-game');
   await expect(page.locator('#status')).toHaveText('You lost');
@@ -229,8 +231,8 @@ test('an open Home follows its own game: the computer\'s reply that lands while 
   await page.click('#btn-options'); // before Pip has replied
   await page.click('#opt-home');
   const card = page.locator('#continue-game');
-  await expect(card.locator('.rc-meta')).toHaveText('Move 1 · Pip to move');
-  await expect(card.locator('.rc-meta')).toHaveText('Move 2 · Your move');
+  await expect(card.locator('.rc-sub')).toHaveText('Move 1 · Pip to move');
+  await expect(card.locator('.rc-sub')).toHaveText('Move 2 · Your move');
   expect((await stored(page)).data.moves).toHaveLength(2);
 });
 
@@ -283,9 +285,9 @@ test('an open Home follows a Story game played in another tab: its card comes, k
   const card = b.locator('#continue-story');
   await expect(card).toBeVisible();
   await expect(b.locator('#resume')).toHaveAccessibleName('In progress');
-  await expect(card.locator('.rc-meta')).toHaveText('Move 2 · Your move');
+  await expect(card.locator('.rc-sub')).toHaveText('You v Pip');
   await expect(card.locator('.thumb i').nth(4 * 8 + 4).locator('.p-wp')).toHaveCount(1); // e4
-  await expect(card).toHaveAttribute('aria-label', 'You v Pip. Continue your Story game, rung 1 of 13. Move 2 · Your move.');
+  await expect(card).toHaveAttribute('aria-label', 'Story. Continue your Story game, rung 1 of 13. Move 2 · Your move.');
   await expect(b.locator('#next-story')).toBeHidden(); // the Story is in Continue now, not in Up next
   // Nothing else on that Home moved.
   await expect(marco).toHaveAttribute('aria-checked', 'true');
@@ -297,9 +299,9 @@ test('an open Home follows a Story game played in another tab: its card comes, k
   await b.evaluate(() => { window.__asleep = true; });
   await move(page, 'g1', 'f3');
   await waitState(page, 'player');
-  await expect(card.locator('.rc-meta')).toHaveText('Move 2 · Your move');
+  await expect(card).toHaveAccessibleName(/Move 2 · Your move\.$/);
   await wake(b);
-  await expect(card.locator('.rc-meta')).toHaveText('Move 3 · Your move');
+  await expect(card).toHaveAccessibleName(/Move 3 · Your move\.$/);
   await expect(card.locator('.thumb i').nth(5 * 8 + 5).locator('.p-wn')).toHaveCount(1); // f3
 
   // The game ends in the first tab: the card goes, and its focus moves on to what opening Home would focus.
@@ -323,22 +325,22 @@ test('an open Home follows the game on screen when another tab moves in it, fini
   await b.click('#btn-options');
   await b.click('#opt-home');
   const card = b.locator('#continue-game');
-  await expect(card.locator('.rc-meta')).toHaveText('Move 2 · Your move');
+  await expect(card.locator('.rc-sub')).toHaveText('Move 2 · Your move');
 
   await move(page, 'g1', 'f3');
   await waitState(page, 'player');
-  await expect(card.locator('.rc-meta')).toHaveText('Move 3 · Your move');
+  await expect(card.locator('.rc-sub')).toHaveText('Move 3 · Your move');
   await expect(card.locator('.thumb i').nth(5 * 8 + 5).locator('.p-wn')).toHaveCount(1); // f3
   await page.click('#btn-resign');
   await page.click('#resign-confirm');
-  await expect(card.locator('.rc-kick')).toHaveText('Last game');
-  await expect(card.locator('.rc-meta')).toHaveText(/^You lost · /);
+  await expect(card.locator('.rc-title')).toHaveText('Last game');
+  await expect(card.locator('.rc-sub')).toHaveText(/^You lost to /);
   // A new game from the other tab replaces it on this Home too.
   await page.click('#over-new');
   await page.locator('.opp-card', { hasText: 'Rosa' }).click();
   await page.click('#play');
   await expect(card.locator('.rc-title')).toHaveText('Play Rosa'); // untouched: an invitation, not a save to continue
-  await expect(card.locator('.rc-meta')).toHaveText('White · Your move');
+  await expect(card.locator('.rc-sub')).toHaveText('White · Your move');
   expect(b.errors).toEqual([]);
 });
 
@@ -415,17 +417,17 @@ test('keyboard and VoiceOver paths: tabs and choices by arrow keys, activation b
   await page.keyboard.press('Enter');
   await expect(page.locator('#color-pick [data-color="b"]')).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('#play-label')).toHaveText('Play Neutro as Black');
-  // The focus ring is ivory; a choice has a mode-coloured inset stroke. A focused option that isn't chosen has no fill.
+  // The focus ring is ivory; a choice has a brass inset ring. A focused option that isn't chosen has no fill.
   await page.keyboard.press('Shift+Tab'); // keyboard focus: :focus-visible
   const look = await page.evaluate(() => {
     const f = document.activeElement, cs = getComputedStyle(f), chosen = getComputedStyle(document.querySelector('#color-pick [aria-checked="true"]'));
     return { focusOutline: cs.outlineColor, focusWidth: cs.outlineWidth, focusFill: cs.backgroundColor, chosenFill: chosen.backgroundColor, edge: chosen.boxShadow, chosenOutline: chosen.outlineStyle, focused: f.dataset.color };
   });
   expect(look.focused).toBe('r');
-  expect(look.focusOutline).toBe('rgb(243, 241, 234)');
+  expect(look.focusOutline).toBe('rgb(244, 241, 232)');
   expect(look.focusWidth).toBe('3px');
   expect(look.focusFill).toBe('rgba(0, 0, 0, 0)');
-  expect(look.chosenFill).toBe('rgb(81, 38, 25)');
+  expect(look.chosenFill).toBe('rgb(42, 62, 89)');
   expect(look.edge).toContain('inset');
   expect(look.chosenOutline).toBe('none');
   // Headings and landmarks: the screen is a labelled dialog with a heading; Records and Settings have their own.
@@ -473,26 +475,29 @@ for (const [name, w, h] of [['SE', 375, 667], ['393x852', 393, 852]]) {
   });
 }
 
-test('normal text, SE: Home\'s rows, Records and Settings, and Computer\'s opponents are on the first screen with nothing in progress', async ({ page }) => {
+test('normal text, SE: Home\'s board and button, Records and Settings, and Computer\'s opponents are on the first screen; Home\'s tiles start on it', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await seed(page, null, { 'neutrochess:v1:settings': env({ sound: false }) });
   await page.goto('./?debugsafe=20,0');
   // Above the start button, not just on the screen: the button and its fade sit over the end of the page.
   const above = (sel) => page.evaluate((q) => document.querySelector(q).getBoundingClientRect().bottom <= document.querySelector('#home .screen-scroll').getBoundingClientRect().bottom + 1, sel);
-  for (const id of ['#next-story', '#next-puzzle', '#next-course', '#stats', '#go-records', '#go-settings']) expect(await above(id), id).toBe(true);
+  for (const id of ['#play', '#go-records', '#go-settings']) expect(await above(id), id).toBe(true);
+  // The full-width board leaves an SE room for the top of the tiles: enough to tap, and to show there is more below.
+  const edge = (await page.locator('.tabbar').boundingBox()).y;
+  for (const id of ['#next-story', '#next-puzzle', '#next-course']) expect(edge - (await page.locator(id).boundingBox()).y, id).toBeGreaterThanOrEqual(44);
   for (const id of ['#play', '#tab-home', '#tab-courses']) await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
   const [a, b] = await page.locator('.tool span').evaluateAll((s) => s.map((e) => e.getBoundingClientRect()));
   expect(b.left - a.right).toBeGreaterThanOrEqual(12); // "Records" and "Settings" read as two labels, not one phrase
   const head = await page.locator('.home-head').boundingBox(), brand = await page.locator('.brand').boundingBox(), tools = await page.locator('.tools').boundingBox();
   expect(tools.y).toBeLessThan(brand.y + brand.height);
-  expect(head.height).toBeLessThan(60);
+  expect(head.height).toBe(64); // one line, as tall as the strip over a game's board: the two boards share a top edge
   await reachable(page, '#home');
   await page.click('#tab-solo');
   for (const id of ['#opponents', '#opp-plate']) expect(await above(id), id).toBe(true);
   await reachable(page, '#home');
 });
 
-// §37: the bar holds six in one row at every size (its text doesn't grow), above the home indicator; the start button is
+// §37: the bar holds six in one row at every size (its text grows only from 11 to 12 px), above the home indicator; the start button is
 // above the bar, and the page ends at the button: only the fade overlaps it, nothing scrolls out of reach behind either.
 for (const [name, w, h, safe, big] of [['SE', 375, 667, [20, 0], false], ['393x852', 393, 852, [59, 34], false], ['393x852, large text', 393, 852, [59, 34], true]]) {
   test(`the bar (${name}): six in one row above the home indicator, the start button above it, nothing cut`, async ({ page }) => {
@@ -510,7 +515,7 @@ for (const [name, w, h, safe, big] of [['SE', 375, 667, [20, 0], false], ['393x8
         return { tabs, bar: r('#mode-pick'), nav: r('.tabbar'), play: r('#play'), scroll: r('#home .screen-scroll') };
       });
       expect(new Set(m.tabs.map((t) => t.top)).size, tab).toBe(1);
-      for (const t of m.tabs) { expect(t.w).toBeGreaterThanOrEqual(44); expect(t.h).toBeGreaterThanOrEqual(44); expect(t.fits).toBe(true); expect(t.size).toBe('11px'); }
+      for (const t of m.tabs) { expect(t.w).toBeGreaterThanOrEqual(44); expect(t.h).toBeGreaterThanOrEqual(44); expect(t.fits).toBe(true); expect(parseFloat(t.size)).toBeGreaterThanOrEqual(11); expect(parseFloat(t.size)).toBeLessThanOrEqual(12); }
       expect(Math.abs(m.nav.bottom - h)).toBeLessThan(1); // the bar's material runs to the bottom edge
       expect(Math.abs(m.bar.bottom - (h - safe[1]))).toBeLessThan(1); // its items stop at the home indicator
       expect(m.play.bottom).toBeLessThanOrEqual(m.bar.top);
@@ -590,7 +595,7 @@ for (const how of ['touch', 'voiceover']) for (const reduced of [false, true]) {
     await waitState(page, 'player', 10000);
     await home();
     await expect(page.locator('#resume .resume-card:not([hidden])').first()).toHaveAttribute('id', 'continue-puzzle');
-    await expect(page.locator('#continue-puzzle')).toHaveAttribute('aria-label', /^Resume puzzle\. Rated 451\./);
+    await expect(page.locator('#continue-puzzle')).toHaveAttribute('aria-label', /^Puzzle\. Continue your puzzle, rated 451\./);
     await act('#continue-game'); // the game behind the puzzle
     await expect(page.locator('#opp-name')).toHaveText('Neutro');
     await home();
@@ -646,7 +651,7 @@ test('Finding 7: Home does not file a finished game under "In progress" for Voic
   await expect(resume.getByRole('button', { name: /last game/i })).toHaveCount(0);
   const last = page.getByRole('region', { name: 'Last game', exact: true });
   await expect(last.getByRole('heading', { level: 2 })).toHaveText('Last game');
-  await expect(last.getByRole('button', { name: /Last game. You lost/ })).toBeVisible();
+  await expect(last.getByRole('button', { name: /^Last game\. You v Pip\. You lost/ })).toBeVisible();
 
   // A live Story game joins the result, so the heading must fit both rows.
   const story = savedGame({ mode: 'story', moves: ['e2e4', 'e7e5'] });
