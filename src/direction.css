@@ -47,7 +47,7 @@
 .moves { height: 100%; flex-wrap: wrap; align-content: flex-start; align-items: center; max-height: round(down, 100%, 44px); overflow-x: hidden; overflow-y: auto; padding: 0 0 0 10px; -webkit-mask-image: none; mask-image: none; scroll-snap-type: y proximity; }
 .moves li { scroll-snap-align: start; }
 .moves .num { padding: 0 1px 0 6px; font-size: 14px; }
-.moves .san { font-size: 16px; padding: 0 1px; color: var(--text); }
+.moves .san { font-size: 16px; padding: 0 1px; min-width: 44px; color: var(--text); }
 .moves .san span { padding: 4px 6px; }
 .moves .san[aria-current="true"] span { background: var(--accent); color: var(--accent-ink); }
 :root:is(.coached, .course) .moves { flex-wrap: nowrap; overflow-x: auto; }
@@ -191,13 +191,13 @@
 .sq.tgt.occ::after { inset: 5%; border: 4px solid var(--square-ink); border-radius: 50%; background: none; box-shadow: 0 0 0 1.5px var(--square-paper), inset 0 0 0 1.5px var(--square-paper); }
 
 /* ---------- Sheets, and the result under the board ---------- */
-#sheet-over { padding: 14px 16px 12px; }
+#sheet-over { padding: 14px 16px 12px; min-height: calc(var(--app-h) - var(--safe-t) - var(--safe-b) - 84px - 100vw); } /* from the board's bottom edge */
 #sheet-over .over-head { display: contents; }
 #sheet-over { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; align-content: start; }
 #sheet-over > * { grid-column: 1 / -1; }
-#sheet-over .avatar.big { --av: 52px; grid-area: 1 / 1 / 3 / 2; }
-#sheet-over #over-title { grid-area: 1 / 2; } #sheet-over #over-reason { grid-area: 2 / 2; }
-#sheet-over .over-board { grid-area: 1 / 3 / 3 / 4; margin: 0; font-size: clamp(13px, .72em, 20px); }
+#sheet-over .avatar.big { --av: 48px; grid-area: 1 / 1 / 3 / 2; }
+#sheet-over #over-title { grid-area: 1 / 2; } #sheet-over #over-reason { grid-area: 2 / 2; font-size: .92em; }
+#sheet-over .over-board { grid-area: 1 / 3 / 3 / 4; margin: 0 -6px 0 0; padding: 0; max-width: 56px; font-size: 13px; }
 #sheet-over #over-say { grid-column: 1 / -1; margin-top: 10px; text-align: left; max-width: none; color: var(--text); }
 #sheet-over .over-stats { margin: 2px 0 0; }
 #sheet-over #over-marks { border: 0; padding: 0; margin: 2px 0 0; font-weight: 500; font-size: var(--caption); color: var(--text-dim); }
