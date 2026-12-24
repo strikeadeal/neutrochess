@@ -131,19 +131,11 @@ function hairFront(l) {
   }
 }
 
-function robot(l) {
-  return `<rect width="100" height="100" fill="${l.bg}"/>
-    <path d="M18 100C18 82 32 75 50 75C68 75 82 82 82 100Z" fill="#4b5563"/>
-    <rect x="44" y="64" width="12" height="13" fill="#6b7280"/>
-    <line x1="50" y1="12" x2="50" y2="22" stroke="#9ca3af" stroke-width="3"/><circle cx="50" cy="11" r="4" fill="#f5b84a"/>
-    <rect x="27" y="22" width="46" height="44" rx="12" fill="#cbd2db"/>
-    <rect x="23" y="38" width="6" height="14" rx="3" fill="#9ca3af"/><rect x="71" y="38" width="6" height="14" rx="3" fill="#9ca3af"/>
-    <rect x="33" y="34" width="34" height="14" rx="7" fill="#1f2630"/>
-    <circle cx="43" cy="41" r="3.5" fill="#f5b84a"/><circle cx="57" cy="41" r="3.5" fill="#f5b84a"/>
-    <rect x="41" y="55" width="18" height="3.5" rx="1.75" fill="#7b8794"/>`;
-}
+const LINE = '#23211e';
+const PAWN = '<path d="M39 58C39 68 31 74 28 81H72C69 74 61 68 61 58Z"/><rect x="22" y="80" width="56" height="11" rx="3.5"/><rect x="31" y="53" width="38" height="9" rx="4.5"/>';
+const ROBOT = `<path d="M50 14V7" stroke-width="3"/><circle cx="50" cy="5.5" r="3.6" fill="#ffc436"/><rect x="26" y="14" width="48" height="40" rx="8" fill="#cbd2db"/>
+    <rect x="33" y="26" width="34" height="14" rx="5" fill="${LINE}"/><g fill="#ffc436" stroke="none"><circle cx="42" cy="33" r="3.4"/><circle cx="58" cy="33" r="3.4"/></g><path d="M42 47.5H58" fill="none"/>`;
 
-let uid = 0;
 // Keep the small silhouettes readable. Change the brow and mouth, where expression
 // survives the reduction from Story's large portrait to a line-up disc.
 function expression(o) {
@@ -159,22 +151,16 @@ function expression(o) {
 }
 
 export function avatarSvg(o) {
-  const l = o.look, id = `av-${o.id}-${++uid}`; // unique per instance: the same face can be on screen twice
-  const inner = l.robot ? robot(l) : `<rect width="100" height="100" fill="${l.bg}"/><g transform="translate(-9 -4) scale(1.18)">
+  const l = o.look, body = l.robot ? '#8b97a8' : l.shirt;
+  const head = l.robot ? ROBOT : `<g transform="translate(-10 -20) scale(1.2)" stroke-width="2.3">
     ${hairBack(l)}
-    <path d="M16 100C16 82 31 74 50 74C69 74 84 82 84 100Z" fill="${l.shirt}"/>
-    ${l.collar ? `<path d="M39 76C40 69 60 69 61 76C57 79 43 79 39 76Z" fill="${shade(l.shirt, 22)}"/>`
-      : l.hood ? `<path d="M33 79C33 68 41 64 50 64C59 64 67 68 67 79C62 75 56 73 50 73C44 73 38 75 33 79Z" fill="${shade(l.shirt, -22)}"/><path d="M45 76L44 88M55 76L56 88" stroke="#f1ece2" stroke-width="1.4" stroke-linecap="round"/>`
-      : `<path d="M42 74C44 79 56 79 58 74Z" fill="${shade(l.shirt, -25)}"/>`}
-    <rect x="43" y="58" width="14" height="18" rx="6" fill="${shade(l.skin, -22)}"/>
-    <circle cx="33" cy="47" r="4.5" fill="${shade(l.skin, -10)}"/><circle cx="67" cy="47" r="4.5" fill="${shade(l.skin, -10)}"/>
-    ${l.earrings ? `<circle cx="32.5" cy="52.5" r="1.9" fill="${l.earrings}"/><circle cx="67.5" cy="52.5" r="1.9" fill="${l.earrings}"/>` : ''}
-    <ellipse cx="50" cy="45" rx="17.5" ry="20" fill="${l.skin}"/>
-    ${l.beard ? `<path d="M33 48C34 62 42 67 50 67C58 67 66 62 67 48C63 55 58 57 50 57C42 57 37 55 33 48Z" fill="${l.beard}"/>` : ''}
-    <ellipse cx="43.5" cy="46" rx="2.1" ry="2.6" fill="#231c19"/><ellipse cx="56.5" cy="46" rx="2.1" ry="2.6" fill="#231c19"/>
+    <circle cx="33" cy="47" r="4" fill="${l.skin}"/><circle cx="67" cy="47" r="4" fill="${l.skin}"/>
+    <ellipse cx="50" cy="45" rx="17.5" ry="19" fill="${l.skin}"/>
+    ${l.beard ? `<path d="M33 48C34 60 42 65 50 65C58 65 66 60 67 48C63 55 58 57 50 57C42 57 37 55 33 48Z" fill="${l.beard}"/>` : ''}
+    <g stroke="none"><ellipse cx="43.5" cy="46.5" rx="2.2" ry="2.7" fill="${LINE}"/><ellipse cx="56.5" cy="46.5" rx="2.2" ry="2.7" fill="${LINE}"/></g>
     ${expression(o)}
     ${hairFront(l)}
-    <circle cx="38.5" cy="52" r="3" fill="#e0685a" opacity=".18"/><circle cx="61.5" cy="52" r="3" fill="#e0685a" opacity=".18"/>
-    ${l.glasses ? '<g fill="none" stroke="#1d1d1f" stroke-width="1.8"><circle cx="43.5" cy="46" r="5.5"/><circle cx="56.5" cy="46" r="5.5"/><path d="M49 46H51"/></g>' : ''}</g>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><clipPath id="${id}"><circle cx="50" cy="50" r="50"/></clipPath><g clip-path="url(#${id})">${inner}</g></svg>`;
+    ${l.earrings ? `<circle cx="32.5" cy="53" r="2" fill="${l.earrings}" stroke-width="1"/><circle cx="67.5" cy="53" r="2" fill="${l.earrings}" stroke-width="1"/>` : ''}
+    ${l.glasses ? `<g fill="none" stroke="${LINE}" stroke-width="1.9"><circle cx="43.5" cy="46.5" r="5.6"/><circle cx="56.5" cy="46.5" r="5.6"/></g>` : ''}</g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -13 106 106" aria-hidden="true"><g stroke="${LINE}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"><g fill="${body}">${PAWN}</g>${head}</g></svg>`;
 }

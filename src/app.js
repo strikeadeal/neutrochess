@@ -2512,7 +2512,7 @@ function renderMoves() {
   if (!game) { ol.innerHTML = ''; return; }
   const start = startSide(), current = viewPly === null ? game.moves.length : viewPly;
   let html = '';
-  if (!sans.length) html = '<li class="empty">No moves yet</li>';
+  
   const upto = mine && trying ? trying.k - 1 : sans.length; // From your games: nothing after the position you practise
   for (let i = 0; i < upto; i++) {
     const no = moveNo(i), white = ((i + start) & 1) === 0;
@@ -3062,7 +3062,7 @@ function renderStart() {
     }
   }
   $('play-label').textContent = featureStart ? `Play ${o.name}` : label;
-  $('play-sub').textContent = featureStart ? quickSetup() : sub;
+  $('play-sub').textContent = featureStart ? `You’re ${{ w: 'White', b: 'Black', r: 'White or Black' }[homeColor]}` : sub;
   $('play').setAttribute('aria-label', pz ? `${label}, rated ${pz.pz.rating}. ${sub}.` : `${label}. ${sub}.`);
   // Rank 8: with a puzzle saved, the settings are for the one after it, not for what the pinned button continues.
   $('pz-next-head').textContent = pz ? 'For your next puzzle' : 'Next puzzle';
@@ -3130,8 +3130,8 @@ function renderHome() {
   $('duo-h2h').textContent = homeHeadToHead();
   const list = $('opponents');
   if (!list.children.length) { // built once; later opens only update records and selection
-    list.innerHTML = `<li><button class="coach-card" role="radio" data-opp="${COACH.id}" aria-label="${COACH.name}. ${COACH.blurb}"><span class="face"><span class="avatar">${avatarSvg(COACH)}</span><i class="tag">Coach</i></span><span class="nm">${COACH.name}</span></button></li>` + OPPONENTS.map((o) => `<li><button class="opp-card" role="radio" data-opp="${o.id}">
-      <span class="face"><span class="avatar">${avatarSvg(o)}</span><i class="won" aria-hidden="true"></i></span><span class="nm">${o.name}</span></button></li>`).join('');
+    list.innerHTML = `<li><button class="coach-card" role="radio" data-opp="${COACH.id}" aria-label="${COACH.name}. ${COACH.blurb}"><span class="face"><span class="avatar">${avatarSvg(COACH)}</span><i class="tag">Coach</i></span><span class="nm">${COACH.name}</span><span class="rt-num">Coach</span></button></li>` + OPPONENTS.map((o) => `<li><button class="opp-card" role="radio" data-opp="${o.id}">
+      <span class="face"><span class="avatar">${avatarSvg(o)}</span><i class="won" aria-hidden="true"></i></span><span class="nm">${o.name}</span><span class="rt-num">${o.rating}</span></button></li>`).join('');
   }
   const recs = Object.values(store.loadRecords()), beaten = OPPONENTS.filter((o) => wdl(o.id, recs).w).length;
   $('lineup-key').hidden = !beaten; // the tick's key: it marks who you've beaten, never who's chosen (the ring)
@@ -3204,7 +3204,7 @@ function renderResume() {
     const kick = g.result ? 'Last game' : fresh && set ? set : '';
     // The shared game slot keeps its own mode, even for a result or a save from another tab.
     cg.dataset.mode = g.mode === 'duo' ? 'duo' : 'solo';
-    fillResume(cg, g, p, kick, title, meta, (kick ? kick + '. ' : '') + meta);
+    fillResume(cg, g, p, '', g.result ? kick : title.replace('Continue vs ', ''), g.result ? `${res} v ${who}` : meta.split(' · ').pop(), (kick ? kick + '. ' : '') + meta);
     if (!g.result) gameNow = [verb, meta];
   } else cg.hidden = true;
   const pz = puzzled() ? game : (() => { const s = store.loadGame('puzzle').game; return s && s.pz && !s.pz.done ? s : null; })();
@@ -3212,7 +3212,7 @@ function renderResume() {
     const P = pz.pz, done = P.done ? (P.done === 'solved' ? 'Solved' : 'Missed') : '';
     const goal = goalOf({ ...P, fen: pz.fen });
     const turn = `${COLOUR[pz.color === 'w' ? WHITE : BLACK]} to play`;
-    fillResume(cp, pz, resumePosition(pz), '', done ? goal : 'Resume puzzle', done || turn,
+    fillResume(cp, pz, resumePosition(pz), '', 'Puzzle', done || turn,
       `Rated ${P.rating}. ${done || `${goal} · ${turn}`}`);
   } else cp.hidden = true;
   // Story (§24): the game on screen, or one in progress.
@@ -3222,14 +3222,14 @@ function renderResume() {
     const o = opponentById(sg.opp), you = p.side === (sg.color === 'w' ? WHITE : BLACK) ? 'Your move' : `${o.name} to move`;
     const res = sg.result && (sg.result.result === '1/2-1/2' ? 'Draw' : (sg.result.result === '1-0') === (sg.color === 'w') ? 'You won' : 'You lost');
     const meta = res ? `${res} · ${plural(Math.ceil(n / 2), 'move')}` : n ? `Move ${Math.floor(n / 2) + 1} · ${you}` : `Not started · ${you}`;
-    fillResume(cs, sg, p, `${res ? 'Last Story game' : 'Story'} · Rung ${rungIndex(o.id) + 1}`, `You v ${o.name}`, meta, `${res ? 'Back to your last Story game' : 'Continue your Story game'}, ${rungOf(o.id).toLowerCase()}. ${meta}`);
+    fillResume(cs, sg, p, '', 'Story', `v ${o.name}`, `${res ? 'Back to your last Story game' : 'Continue your Story game'}, ${rungOf(o.id).toLowerCase()}. ${meta}`);
   } else cs.hidden = true;
   // A game with the coach: the one on screen, or one in progress.
   const ck = $('continue-coach'), kg = coached() && !past() ? game : (() => { const s = store.loadGame('coach-game').game; return s && !s.result ? s : null; })();
   if (kg) {
     const p = resumePosition(kg), n = p.n, you = p.side === (kg.color === 'w' ? WHITE : BLACK) ? 'Your move' : kg.stop === n ? 'Bea is waiting' : 'Bea to move';
     const meta = kg.result ? `${resultWord(kg)} · ${plural(Math.ceil(n / 2), 'move')}` : n ? `Move ${Math.floor(n / 2) + 1} · ${you}` : `Not started · ${you}`;
-    fillResume(ck, kg, p, kg.result ? 'Last coached game' : 'Coached game', 'You v Bea', meta, `${kg.result ? 'Back to your last coached game' : 'Continue your coached game'}. ${meta}`);
+    fillResume(ck, kg, p, '', 'Coach', kg.result ? resultWord(kg) : 'v Bea', `${kg.result ? 'Back to your last coached game' : 'Continue your coached game'}. ${meta}`);
   } else ck.hidden = true;
   // A course's line (§32): the one on screen, or one in progress.
   const cl = coursed() ? game : (() => { const s = store.loadGame('course').game; return s && s.cs && !s.cs.done ? s : null; })();
@@ -3238,7 +3238,7 @@ function renderResume() {
     const [k, all] = C.plan ? [C.plan.index, C.plan.order.length] : courseCount(cl, Math.min(cl.moves.length, C.uci.length));
     const kind = C.kind === 'learn' ? 'Learn' : C.plan ? 'Review' : 'Drill';
     const meta = C.done ? 'Finished' : C.plan ? `${stageName(C)} · ${k + 1}/${all}` : k ? `Move ${Math.min(k + 1, all)} of ${all}` : 'Not started';
-    fillResume(cc, cl, resumePosition(cl), `${C.done ? `Last ${kind.toLowerCase()}` : kind} · ${c.name}`, l.name, C.plan ? meta : colourName(cl.color) + ' · ' + meta, `${C.done ? 'Back to' : 'Continue'} ${c.name}, ${kind.toLowerCase()}. ${C.plan ? '' : colourName(cl.color) + '. '}${meta}`);
+    fillResume(cc, cl, resumePosition(cl), '', 'Course', c.name, `${C.done ? 'Back to' : 'Continue'} ${c.name}, ${kind.toLowerCase()}. ${C.plan ? '' : colourName(cl.color) + '. '}${meta}`);
   } else cc.hidden = true;
   // What's on screen comes first, then the rest in the tabs' order. Moved only when the order changes: moving a focused
   // card drops its focus.
@@ -3304,13 +3304,13 @@ function renderHub() {
   if (gameNow) {
     const o = opponentById(homeOpp), face = ng.querySelector('.nc-face');
     if (face.dataset.k !== o.id) { face.innerHTML = `<span class="avatar">${avatarSvg(o)}</span>`; face.dataset.k = o.id; }
-    fillNext(ng, `New game vs ${o.name}`, quickSetup(), `Computer · ${homeColor === 'r' ? 'random colour' : `as ${{ w: 'White', b: 'Black' }[homeColor]}`} · ${setupSub()}`);
+    fillNext(ng, 'New game', `v ${o.name}`, `Computer · ${homeColor === 'r' ? 'random colour' : `as ${{ w: 'White', b: 'Black' }[homeColor]}`} · ${setupSub()}`);
   }
   ns.hidden = storyInProgress() || complete(sp);
   if (!ns.hidden) {
     const o = opponentById(RUNGS[next].id), face = ns.querySelector('.nc-face');
     if (face.dataset.k !== o.id) { face.innerHTML = `<span class="avatar">${avatarSvg(o)}</span>`; face.dataset.k = o.id; }
-    fillNext(ns, `Challenge ${o.name}`, `Story · Rung ${next + 1}`, `${storyFoot(sp, null)[0]}. Story · ${rungOf(o.id)}`);
+    fillNext(ns, 'Story', `Challenge ${o.name}`, `${storyFoot(sp, null)[0]}. Story · ${rungOf(o.id)}`);
   }
   np.hidden = pr.dailyDone && puzzleInProgress();
   if (!np.hidden) {
@@ -3333,7 +3333,7 @@ function renderHub() {
     const action = learn ? 'Learn' : c === plans ? 'Review' : 'Drill';
     const detail = (c === plans ? '' : drillSide(c, step.lines) + ' · ') +
       (learn ? first.name : `${plural(step.lines.length, c === plans ? 'review' : 'line')} due`);
-    fillNext(nc, `${action} ${c.name}`, detail, c === plans ? `${detail}. ${sub}` : detail);
+    fillNext(nc, 'Course', learn ? c.name : detail.split(' · ').pop(), c === plans ? `${detail}. ${sub}` : `${action} ${c.name}. ${detail}`);
   }
   $('up-next').hidden = ns.hidden && np.hidden && nc.hidden;
   const recs = Object.values(store.loadRecords()), ps = COURSES.map((c) => courseProgress(cd, c, now)), sum = (k) => ps.reduce((a, p) => a + p[k], 0);
@@ -3342,7 +3342,8 @@ function renderHub() {
     ...$('resume').querySelectorAll('button:not([hidden])'),
     ...$('up-next').querySelectorAll('button:not([hidden])')];
   $('home-hub').classList.toggle('busy', tables.length > 4);
-  tables.forEach((table, i) => table.classList.toggle('wide', i === tables.length - 1 && i % 2 === 0));
+  if (gameNow) tables.push($('next-game'));
+  tables.forEach((cell, i) => { cell.dataset.sq = ((i & 1) + (i >> 1)) & 1 ? 'd' : 'l'; }); // Home is a board two squares wide
   const reviews = $('reviews');
   const due = sum('due');
   $('progress-title').className = due ? 'sr-only' : 'hub-head';
@@ -3520,8 +3521,8 @@ function renderStoryHome() {
   $('story-room-title').textContent = `${CHAPTERS[ch].n}. ${CHAPTERS[ch].title}`;
   // Your room's plates. The long tables have six since the three were added (DECISIONS.md#added): there, the three around
   // yours (above, yours, below), as the room had before, so yours and The Ladder stay on the first screen.
-  const room = RUNGS.map((r, i) => i).filter((i) => RUNGS[i].ch === ch), from = Math.max(0, Math.min(room.indexOf(at) - 1, room.length - 3));
-  $('story-room').innerHTML = (room.length > 4 ? room.slice(from, from + 3) : room).reverse().map((i) => rungPlate(p, RUNGS[i], i, next, sg)).join('');
+  const room = RUNGS.map((r, i) => i).filter((i) => RUNGS[i].ch === ch);
+  $('story-room').innerHTML = [...room].reverse().map((i) => rungPlate(p, RUNGS[i], i, next, sg)).join('');
 }
 
 // The opponent on rung `id`: their introduction (the first time), then the challenge card. quick: the foot button,

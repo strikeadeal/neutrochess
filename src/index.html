@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101925">
+<meta name="theme-color" content="#1c3326">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,7 +15,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="direction.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -104,10 +106,10 @@
     <div class="screen-scroll">
       <div class="panel" id="home-hub" role="tabpanel" aria-labelledby="tab-home">
       <header class="home-head">
-        <div class="brand"><span class="brand-mark" id="brand-mark" aria-hidden="true"></span><h1 id="home-title">NeutroChess</h1></div>
+        <div class="brand"><span class="brand-mark" id="brand-mark" aria-hidden="true"></span><h1 id="home-title">Neutro<wbr>Chess</h1></div>
         <div class="tools">
-          <button class="tool" id="go-records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5.5H5.5A3 3 0 0 0 8 10M16 5.5h2.5A3 3 0 0 1 16 10M12 13v4M9 20h6M10 17h4"/></svg><span class="sr-only">Records</span></button>
-          <button class="tool" id="go-settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></svg><span class="sr-only">Settings</span><i class="badge" id="settings-dot" hidden></i></button>
+          <button class="tool" id="go-records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5.5H5.5A3 3 0 0 0 8 10M16 5.5h2.5A3 3 0 0 1 16 10M12 13v4M9 20h6M10 17h4"/></svg><span>Records</span></button>
+          <button class="tool" id="go-settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></svg><span>Settings</span><i class="badge" id="settings-dot" hidden></i></button>
         </div>
       </header>
 
@@ -127,8 +129,8 @@
           <button class="next-card" id="next-puzzle" data-mode="puzzle" hidden><span class="thumb" aria-hidden="true" hidden></span><span class="nc-face nc-art" aria-hidden="true"><i class="pc-ico" data-piece="wn"></i><i class="kdot k-best"><svg viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></svg></i></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"></span></span></button>
           <button class="next-card" id="next-course" data-mode="course" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"></span></span></button>
         </section>
+      <button class="next-card" id="next-game" data-mode="solo" hidden><span class="nc-face" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"></span></span></button>
       </div>
-      <button class="next-card" id="next-game" data-mode="solo" hidden><span class="nc-face" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"></span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       <section class="hub-sec" aria-labelledby="progress-title">
         <h2 class="hub-head" id="progress-title">Progress</h2>
         <p id="reviews" data-mode="course" hidden></p>
