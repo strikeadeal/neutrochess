@@ -22,7 +22,6 @@
 <div id="app">
   <main id="game" class="game" aria-label="Game">
     <div class="stage">
-      <div class="feedback" id="feedback" aria-hidden="true"></div>
       <section class="player opp" id="opp-panel" aria-label="Opponent">
         <div class="avatar" id="opp-avatar"></div>
         <div class="who">
@@ -30,30 +29,8 @@
           <div class="name-row"><span class="name" id="opp-name">Opponent</span><span class="chip" id="opp-rating"></span></div>
           <div class="captures" id="opp-captures" aria-hidden="true"></div>
         </div>
-        <button id="read-note" aria-label="Read lesson note" aria-haspopup="dialog">Read</button>
         <div class="bubble" id="opp-bubble" aria-hidden="true"><b class="try-tag" id="try-tag" hidden></b><span id="opp-say"></span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
-        <div class="coach-note" id="coach-note" role="group" aria-label="What the coach says">
-          <p class="coach-head" id="coach-head"></p>
-          <p class="coach-text" id="coach-text"></p>
-          <div class="coach-keys">
-            <button id="coach-back" hidden>Take back</button>
-            <button id="coach-show" hidden>Show me</button>
-            <button id="coach-go" hidden>Play on</button>
-            <button id="coach-games" aria-haspopup="dialog" hidden>See the games</button>
-          </div>
-        </div>
-        <button id="coach-more" aria-haspopup="dialog" hidden>More</button>
       </section>
-      <div class="course-note" id="course-note"></div>
-
-      <nav class="movebar" aria-label="Moves">
-        <ol class="moves" id="moves"></ol>
-        <button class="icon-btn key-btn" id="next-mark" aria-label="Next key moment" hidden><svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6l1-7z"/></svg></button>
-        <button class="icon-btn" id="prev-move" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <button class="icon-btn" id="next-move" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-      </nav>
-
-      <div id="evaluation" role="img" hidden></div>
       <div class="board-area">
         <div class="board" id="board" role="group" aria-label="Chess board" aria-describedby="board-help review-score">
           <div class="scene" id="scene">
@@ -81,6 +58,29 @@
         <button class="pill" id="return-live" hidden>Back to game</button>
         <button class="pill" id="show-result" hidden>Result</button>
       </section>
+      <div class="pane">
+        <div id="evaluation" role="img" hidden></div>
+        <div class="feedback" id="feedback" aria-hidden="true"></div>
+        <div class="coach-note" id="coach-note" role="group" aria-label="What the coach says">
+          <p class="coach-head" id="coach-head"></p>
+          <p class="coach-text" id="coach-text"></p>
+          <div class="coach-keys">
+            <button id="coach-back" hidden>Take back</button>
+            <button id="coach-show" hidden>Show me</button>
+            <button id="coach-go" hidden>Play on</button>
+            <button id="coach-games" aria-haspopup="dialog" hidden>See the games</button>
+          </div>
+        </div>
+        <button id="coach-more" aria-haspopup="dialog" hidden>More</button>
+        <div class="course-note" id="course-note"></div>
+        <nav class="movebar" aria-label="Moves">
+          <ol class="moves" id="moves"></ol>
+          <button id="read-note" aria-label="Read lesson note" aria-haspopup="dialog">Read</button>
+          <button class="icon-btn key-btn" id="next-mark" aria-label="Next key moment" hidden><svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6l1-7z"/></svg></button>
+          <button class="icon-btn" id="prev-move" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button class="icon-btn" id="next-move" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        </nav>
+      </div>
     </div>
 
     <footer class="actions" aria-label="Game actions">

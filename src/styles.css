@@ -6,11 +6,6 @@
   --ivory: #e5dfce;
   --surface: #1c2a3c;
   --rim: #0c141f;
-  --solo-colour: #ff9279;
-  --duo-colour: #c5a5ff;
-  --story-colour: #6cdaa2;
-  --puzzle-colour: #ffd15a;
-  --course-colour: #76c5ff;
   --success: #7fdc8f;
   --portrait: 0 0 0 2px var(--rim), 0 0 0 3px rgba(255, 255, 255, 0.12);
   --selection: inset 0 0 0 1.5px var(--accent);
@@ -67,13 +62,10 @@
   --safe-b: var(--sab, env(safe-area-inset-bottom, 0px));
   --safe-l: env(safe-area-inset-left, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
-  --av: 48px;
-  --opp-h: 64px;
-  --moves-h: 44px;
-  --me-h: 44px;
-  --fb-room: 0px;
-  --note-room: 0px;
-  --chrome: calc(var(--fb-room) + var(--note-room) + var(--opp-h) + var(--moves-h) + var(--me-h) + 12px);
+  --av: 44px;
+  --top-h: 64px; /* the slots over and under the board: the same in every mode, so its top edge never moves */
+  --bottom-h: 44px;
+  --pane-h: 80px; /* the least the pane under them may shrink to before the board does */
   color-scheme: dark;
 }
 :root[data-theme="walnut"] { --light: var(--walnut-light); --dark: var(--walnut-dark); --coord-on-light: #7f5539; --coord-on-dark: #ffffff; }
@@ -122,21 +114,19 @@ svg { display: block; }
 .stage { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 
 .player { display: flex; align-items: center; gap: 10px; padding: 0 12px; flex: none; min-width: 0; }
-.player.opp { height: var(--opp-h); }
 #match-mode {
-  color: var(--solo-colour); font-size: 11px; line-height: 1.2; font-weight: 750;
+  color: var(--accent); font-size: 11px; line-height: 1.2; font-weight: 750;
   text-transform: uppercase; letter-spacing: .09em;
 }
-.duo #match-mode { color: var(--duo-colour); }
-.story #match-mode { color: var(--story-colour); }
+.duo #match-mode { color: var(--accent); }
+.story #match-mode { color: var(--accent); }
 /* The puzzle name already identifies the mode. */
 .pz #match-mode { display: none; }
-.pz #opp-name { color: var(--puzzle-colour); }
-.course #match-mode { color: var(--course-colour); }
+.pz #opp-name { color: var(--accent); }
+.course #match-mode { color: var(--accent); }
 @media (max-height: 700px) {
   #match-mode { position: absolute; clip-path: inset(50%); }
 }
-.player.me { height: var(--me-h); }
 .player.me .who { flex-direction: row; align-items: center; gap: var(--gap); }
 .booting *, .booting *::before, .booting *::after { transition: none !important; }
 .avatar { display: block; width: var(--av); height: var(--av); border-radius: 50%; flex: none; overflow: hidden; background: var(--bg-elev2); }
@@ -147,7 +137,7 @@ svg { display: block; }
 .name-row { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
 .name { font-weight: 650; font-size: 16px; letter-spacing: -0.01em; }
 .chip { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--bg-elev2); color: var(--text-dim); }
-.player.me .seat-king { width: min(36px, var(--me-h)); height: min(36px, var(--me-h)); border-radius: 50%; flex: none; }
+.player.me .seat-king { width: 36px; height: 36px; border-radius: 50%; flex: none; }
 .player.me .name-row { flex: none; max-width: 100%; }
 @media (min-height: 780px) {
   .player.me .who { flex-direction: column; align-items: stretch; gap: 2px; }
@@ -163,7 +153,7 @@ svg { display: block; }
 .captures { display: flex; align-items: center; height: 18px; min-width: 0; overflow: hidden; padding-right: var(--gap); } /* room for the last icon's negative margin */
 .player.me .who { flex: 1 1 auto; overflow: hidden; }
 /* B5: the panel beside each army belongs to that side. A flipped board puts yours on top, the opponent's below. */
-:root.swap .feedback { order: -2; } :root.swap .player.me { order: -1; } :root.swap .player.opp { order: 1; }
+:root.swap .player.me { grid-row: 1; } :root.swap .player.opp { grid-row: 3; }
 .player .status, .player .pill { flex: none; }
 .captures .cap.gap { margin-left: 9px; }
 .captures .adv { margin-left: var(--space); font-size: 13px; font-weight: 650; color: var(--text-dim); }
@@ -196,7 +186,6 @@ svg { display: block; }
 
 /* Move feedback (DECISIONS §20): your last move's rating on a line of its own, above the opponent. The line is
    there for the whole game when feedback is on (:root.fb), so the board never moves when a rating arrives. */
-:root.fb { --fb-room: 36px; } /* the line, and the 2D stage's gap above the next row */
 .feedback { display: none; }
 :root.fb .feedback {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space); height: 32px; flex: none;
@@ -215,7 +204,7 @@ svg { display: block; }
 @media (max-width: 380px) { :root.fb .feedback { font-size: 16px; } }
 
 /* Move list */
-.movebar { display: flex; align-items: center; height: var(--moves-h); flex: none; padding-right: var(--step); }
+.movebar { display: flex; align-items: center; flex: 1 1 0; min-height: 44px; padding-right: var(--step); }
 .moves {
   list-style: none; margin: 0; padding: 0 8px 0 12px; display: flex; align-items: center; flex: 1; min-width: 0;
   overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; height: 100%;
@@ -357,12 +346,12 @@ svg { display: block; }
 
 /* ---------- Sizes ---------- */
 @media (min-height: 780px) {
-  :root { --av: 60px; --opp-h: 84px; --me-h: 52px; }
+  :root { --av: 60px; --top-h: 84px; --bottom-h: 52px; --pane-h: 124px; }
   .name { font-size: 17px; }
   .bubble { font-size: 15px; }
 }
 @media (max-height: 640px) {
-  :root { --av: 40px; --opp-h: 52px; --moves-h: 44px; --me-h: 36px; }
+  :root { --av: 40px; --top-h: 52px; --bottom-h: 36px; }
   .action { height: 54px; }
   .action svg { width: 23px; height: 23px; }
 }
@@ -372,17 +361,14 @@ svg { display: block; }
 
 /* Landscape phones: board left, everything else on the right */
 @media (orientation: landscape) and (max-height: 540px) {
-  :root { --av: 40px; --opp-h: 56px; --me-h: 44px; }
-  .game { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto auto auto 1fr auto; column-gap: var(--space); padding-bottom: var(--safe-b); }
+  .game { display: grid; grid-template: 56px 44px minmax(0, 1fr) auto / auto minmax(0, 1fr); column-gap: var(--space); padding-bottom: var(--safe-b); }
   .stage { display: contents; }
   .board-area { grid-column: 1; grid-row: 1 / -1; }
-  .player.opp { grid-column: 2; grid-row: 2; }
-  .movebar { grid-column: 2; grid-row: 3; }
-  .player.me { grid-column: 2; grid-row: 4; }
-  :root.swap .player.opp { grid-row: 4; } :root.swap .player.me { grid-row: 2; }
-  .actions { grid-column: 2; grid-row: 6; border-top: 0; background: none; }
-  :root.course .course-note { grid-column: 2; grid-row: 5; align-self: start; padding: var(--step) 8px 0 0; }
-  :root.fb .feedback { grid-column: 2; grid-row: 1; align-self: end; height: auto; flex-wrap: wrap; row-gap: 2px; padding: 0 8px 4px 0; } /* the column is narrow, and there's room to wrap */
+  .player.opp { grid-area: 1 / 2; }
+  .player.me { grid-area: 2 / 2; }
+  :root.swap .player.opp { grid-area: 2 / 2; } :root.swap .player.me { grid-area: 1 / 2; }
+  .pane { grid-area: 3 / 2; }
+  .actions { grid-area: 4 / 2; border-top: 0; background: none; }
   .action { height: 54px; }
 }
 
@@ -391,11 +377,14 @@ svg { display: block; }
   .bubble .dots i { opacity: 0.8; }
 }
 
-.stage { justify-content: center; gap: var(--step); }
+/* One board position in every mode: a slot over it, a slot under it, and one pane for everything a mode has to say. */
+.stage { display: grid; grid-template: var(--top-h) auto var(--bottom-h) minmax(0, 1fr) / minmax(0, 1fr); }
+.player.opp { grid-row: 1; } .board-area { grid-row: 2; } .player.me { grid-row: 3; } .pane { grid-row: 4; }
+.pane { display: flex; flex-direction: column; min-height: 0; }
 .board { --board: min(100vw, calc(var(--app-h, 100vh) - 300px)); }
 @supports (container-type: size) {
   .stage { container-type: size; }
-  .board { --board: min(100cqw, 100cqh - var(--chrome)); }
+  .board { --board: min(100cqw, 100cqh - var(--top-h) - var(--bottom-h) - var(--pane-h)); }
 }
 .board-area { display: flex; justify-content: center; flex: none; }
 .board { position: relative; width: var(--board); height: var(--board); touch-action: none; contain: layout paint; }
@@ -461,17 +450,16 @@ svg { display: block; }
 #read-note, .course-note { display: none; }
 :root.course:not(.principle) #read-note {
   display: block; flex: none; margin-left: auto; min-height: 44px; padding: 0 10px;
-  border-radius: 12px; background: #192e47; color: var(--course-colour); font-size: clamp(16px, 1rem, 20px); font-weight: 700;
+  border-radius: 12px; background: #192e47; color: var(--accent); font-size: clamp(16px, 1rem, 20px); font-weight: 700;
 }
 :root.course .player.opp .who { flex-shrink: 1; }
 #read-note:disabled { visibility: hidden; }
 #lesson-body { line-height: 1.45; overflow-wrap: anywhere; }
 #lesson-body p { margin: 0 4px 12px; }
-#lesson-body b { color: var(--course-colour); }
+#lesson-body b { color: var(--accent); }
 #lesson-body .rec-head { padding-top: 14px; border-top: 1px solid var(--hair); }
 #sheet-lesson .close { flex: none; }
-:root.course { --note-room: 62px; } /* the box, and the stage's gap above the next row */
-:root.course .course-note { display: block; flex: none; height: 58px; margin: 0; padding: 0 14px; overflow: hidden; font-size: 14px; line-height: 1.3; color: var(--text); text-wrap: pretty; }
+:root.course .course-note { display: block; flex: 1 1 0; min-height: 0; margin: 0; padding: 0 14px; overflow-y: auto; font-size: 16px; line-height: 1.3; color: var(--text); text-wrap: pretty; }
 .course-note .them { color: var(--text-dim); }
 .course-note b { font-weight: 750; color: var(--accent); }
 :root.course .bubble { display: none; } /* the course has no one to speak for */
@@ -566,13 +554,8 @@ svg { display: block; }
 #home-hub button:focus-visible { outline-offset: -3px; }
 .tables { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin-bottom: 14px; }
 .tables > :is(#home-feature,section) { display: contents; }
-/* One palette for a mode's tables, set-up, shared actions and tab.
-   Keep the board, sheets and completion marks independent of these colours. */
-#home [data-mode="solo"]   { --accent: var(--solo-colour); --shade: #512619; --scene: url(table-game.webp); }
-#home [data-mode="duo"]    { --accent: var(--duo-colour); --shade: #382552; --scene: url(table-game.webp); }
-#home [data-mode="story"]  { --accent: var(--story-colour); --shade: #183d30; --scene: url(table-story.webp); }
-#home [data-mode="puzzle"] { --accent: var(--puzzle-colour); --shade: #493115; --scene: url(table-puzzle.webp); }
-#home [data-mode="course"] { --accent: var(--course-colour); --shade: #192e47; --scene: url(table-course.webp); }
+/* The study's groundwork: no painted scenes and no colour per mode. Each direction sets its own. */
+#home { --shade: #22334a; --scene: none; }
 #home [data-mode] {
   --selection: inset 0 0 0 1.5px var(--accent);
   --edge-colour: color-mix(in srgb, var(--accent) 74%, var(--shade));
@@ -969,7 +952,6 @@ button.rung:active { opacity: .8; }
 
 :root.with-eval {
   --eval-height: 16px;
-  --note-room: calc(var(--eval-height) + var(--step));
 }
 #evaluation {
   flex: none; height: var(--eval-height); text-align: center; line-height: var(--eval-height);
@@ -994,16 +976,10 @@ button.rung:active { opacity: .8; }
   #evaluation { grid-column: 1; grid-row: 1 / -1; align-self: start; margin-left: 8px; }
 }
 
-/* Reserve the same room for the plan choices and the explanation. The board
-   stays in place between attempts, including when text needs to scroll. */
-:root.principle { --note-room: 212px; --moves-h: 0px; --opp-h: 0px; --me-h: 34px; }
+/* A lesson has no moves to list, so the choices take the whole pane and scroll when text is large. */
 :root.principle .actions { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
-:root.principle #me-captures, :root.principle .movebar, :root.principle .player.opp { display: none; }
-:root.principle .feedback { font-size: 15px; }
-:root.principle .course-note {
-  order: 2; height: calc(var(--note-room) - var(--step)); overflow-y: auto;
-  padding: 4px 14px 8px; text-wrap: initial; font-size: max(16px, 1rem); line-height: 1.3;
-}
+:root.principle #me-captures, :root.principle .movebar { display: none; }
+:root.principle .course-note { padding: 4px 14px 8px; text-wrap: initial; font-size: max(16px, 1rem); line-height: 1.3; }
 .principle .course-note p { margin: 0 0 6px; }
 .principle .course-note b { display: block; margin: 8px 0 4px; }
 .principle .course-note button {
@@ -1012,11 +988,6 @@ button.rung:active { opacity: .8; }
 }
 .principle .course-note button:disabled { opacity: .55; text-decoration: line-through; }
 .principle .course-note button:active { background: var(--selected); }
-@media (orientation: landscape) and (max-height: 540px) {
-  :root.principle .game { grid-template-rows: auto 0 0 auto minmax(0, 1fr) auto; }
-  :root.principle .course-note { height: 100%; }
-}
-
 /* A side's name can wrap independently of its range at large text sizes. */
 #game-rating { border-block: 1px solid var(--hair); margin: 10px 4px; padding: 10px 0; font-size: min(.94em, 22px); }
 #game-rating h3 { font-size: 1em; color: var(--accent); margin: 0; }
@@ -1026,15 +997,13 @@ button.rung:active { opacity: .8; }
 #game-rating dd { margin: 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 #game-rating p { color: var(--text-dim); margin: 4px 0 0; font-size: .92em; }
 
-/* ---------- The coach (DECISIONS.md#coach) ----------
-   Her panel takes the opponent's row and the room above it, at one height, so the board never moves. */
+/* ---------- The coach (DECISIONS.md#coach) ---------- Her words take the pane; her portrait keeps the top slot. */
 .coach-note, #coach-more { display: none; }
-:root.coached { --opp-h: 182px; --coach-fs: clamp(15px, .88rem, 21px); }
-:root.coached #opp-bubble, :root.coached #match-mode { display: none; }
-:root.coached .player.opp { display: grid; grid-template: 42px minmax(0, 1fr) / 42px minmax(0, 1fr) auto; gap: 4px 10px; padding: 7px 14px; align-items: center; }
-:root.coached .player.opp .avatar { --av: 42px; }
-:root.coached .player.opp .who { max-width: none; }
-.coached .coach-note { grid-area: 2 / 1 / 3 / -1; align-self: stretch; display: flex; flex-direction: column; min-height: 0; }
+:root.coached { --coach-fs: clamp(16px, .94rem, 21px); }
+:root.coached #opp-bubble, :root.coached .feedback { display: none; }
+.coached .pane { position: relative; }
+.coached .coach-note { flex: 1 1 0; display: flex; flex-direction: column; min-height: 0; padding: 8px 14px 0; }
+.coached .coach-head { padding-right: 76px; }
 .coach-note p { margin: 0; }
 .coach-head { flex: none; height: 24px; font-size: clamp(17px, .9rem, 20px); line-height: 24px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .coach-head b { color: var(--k); font-weight: 750; }
@@ -1046,15 +1015,8 @@ button.rung:active { opacity: .8; }
 .coach-keys button { flex: 1 1 0; }
 .coach-keys #coach-back { background-color: var(--accent); color: var(--accent-ink); }
 .coach-keys:not(:has(> :not([hidden]))) { display: none; } /* no buttons: the words have their room */
-.coached #coach-more:not([hidden]) { grid-area: 1 / 3; display: block; min-width: 64px; height: 44px; margin: -1px 0; padding: 0 12px; }
-@media (max-height: 700px) { /* small phones: only what she says, in two lines */
-  :root.coached { --coach-fs: clamp(15px, .88rem, 18px); --opp-h: calc(72px + 2.54 * var(--coach-fs)); }
-  :root.coached .player.opp { display: block; position: relative; padding: 5px 12px; }
-  :root.coached .player.opp .avatar, :root.coached .player.opp .who { display: none; }
-  .coached .coach-note { height: 100%; }
-  .coached #coach-more:not([hidden]) { position: absolute; top: 0; right: 12px; margin: 0; border-width: 4px 0 14px; }
-  .coach-keys button { font-size: clamp(14px, .82rem, 16px); }
-}
+.coached #coach-more:not([hidden]) { position: absolute; top: 0; right: 10px; display: block; min-width: 64px; height: 44px; padding: 0 12px; }
+:root:is(.coached, .course) .movebar { flex: none; height: 44px; }
 #coach-body p { margin: 0 4px 10px; line-height: 1.4; }
 #coach-title .kdot { margin: 0 6px 0 4px; }
 #habits-body p { margin: 0 4px 10px; line-height: 1.4; }

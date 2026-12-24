@@ -2525,7 +2525,7 @@ function renderMoves() {
   if (!sans.length) return;
   requestAnimationFrame(() => {
     const cur = ol.querySelector('[aria-current="true"]');
-    if (viewPly === null) ol.scrollLeft = ol.scrollWidth;
+    if (viewPly === null) { ol.scrollLeft = ol.scrollWidth; ol.scrollTop = ol.scrollHeight; }
     else if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
     tidyMoves(true);
   });
