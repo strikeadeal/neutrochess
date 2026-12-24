@@ -64,7 +64,7 @@ test('every opponent resolves: its id, its level\'s setting and its opening prof
     const w = profiles[o.level][3];
     assert.equal(w.reduce((a, b) => a + b, 0), 100, `${o.id}: weights against 1.e4 add up to 100`);
     assert.ok(w.every((x) => x > 0), `${o.id}: every reply to 1.e4 is possible`);
-    assert.ok(o.rating >= 200 && o.rating <= 2700 && o.blurb && o.lines.hi && o.lines.win && o.lines.lose && o.lines.draw && o.look.bg);
+    assert.ok(o.rating >= 200 && o.rating <= 2700 && o.blurb && o.lines.hi && o.lines.win && o.lines.lose && o.lines.draw && o.look.skin && o.look.shirt);
   }
   for (const o of OPPONENTS.filter((x) => ADDED.has(x.id))) assert.ok(o.rating > 1000 && o.rating < 2000, `${o.id} is rated between 1000 and 2000`);
   assert.deepEqual(Object.keys(MID_LEVELS), ['5a', '5b', '5c']);

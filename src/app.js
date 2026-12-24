@@ -486,7 +486,7 @@ function renderFeedback() {
 }
 function showMark(ply) {
   const b = $('moves').querySelector(`[data-ply="${ply}"]`);
-  if (b) { b.innerHTML = sanHtml(ply); b.setAttribute('aria-label', plyText(ply)); } // in place: keeps focus and scroll
+  if (b) { b.innerHTML = sanHtml(ply); b.setAttribute('aria-label', plyText(ply)); settleMoves(); } // in place: keeps focus; the mark is width, which would push the last move off the end
   // A score elsewhere on a finished line changes only the move list and key-moment shortcut.
   if (game.result && shownPly() !== ply) {
     if (KEY.includes(markAt(ply)?.kind)) $('next-mark').hidden = false;
@@ -2416,7 +2416,6 @@ function renderSeats() {
   $('btn-plan').querySelector('span').textContent = inPrinciple() ? 'Draw' : 'Plan';
   root.classList.toggle('story', story());
   root.classList.toggle('no-takebacks', takebacksOff());
-  root.classList.toggle('boss', story() && rungIndex(game.opp) === BOSS); // the last door (§24): a darker table behind Neutro
 }
 
 let bubbleText = '';
@@ -2521,10 +2520,16 @@ function renderMoves() {
     if (!white || i === upto - 1) html += '</li>';
   }
   ol.innerHTML = html;
-  // Scrolling reads layout; doing it in the next frame keeps it out of the tap handler.
-  if (!sans.length) return;
-  requestAnimationFrame(() => {
-    const cur = ol.querySelector('[aria-current="true"]');
+  movesOwn = false;
+  settleMoves();
+}
+// Shows the move on the board. Scrolling reads layout; doing it in the next frame keeps it out of the tap handler.
+let movesOwn = false, settling = 0; // movesOwn: the player scrolled the list since it was last drawn, so it stays where they left it
+function settleMoves() {
+  if (!sans.length || settling || movesOwn) return;
+  settling = requestAnimationFrame(() => {
+    settling = 0; movesOwn = false;
+    const ol = $('moves'), cur = ol.querySelector('[aria-current="true"]');
     if (viewPly === null) { ol.scrollLeft = ol.scrollWidth; ol.scrollTop = ol.scrollHeight; }
     else if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
     tidyMoves(true);
@@ -2544,12 +2549,15 @@ function tidyMoves(shift) {
     const d = L + parseFloat(getComputedStyle(ol).paddingLeft) - rs[i].left, last = Math.max(...rs.filter((r) => r.right <= R + 0.5).map((r) => r.right));
     if (last + d <= R + 0.5) { ol.scrollLeft -= d; return tidyMoves(false); }
   }
+  // Where the list has several lines, the arrows take the end of the last one: nothing is half under them.
+  const nav = ($('next-mark').hidden ? $('prev-move') : $('next-mark')).getBoundingClientRect();
+  const under = (r) => r.right <= R + 0.5 && r.right > nav.left + 0.5 && r.bottom > nav.top + 2 && r.top < nav.bottom - 2;
   rs.forEach((r, k) => {
-    if (!crosses(r, L) && !crosses(r, R)) return;
+    if (!crosses(r, L) && !crosses(r, R) && !under(r)) return;
     toks[k].classList.add('cut');
-    if (crosses(r, R) && toks[k - 1]?.classList.contains('num')) toks[k - 1].classList.add('cut'); // no number left without its move
+    if (!crosses(r, L) && toks[k - 1]?.classList.contains('num')) toks[k - 1].classList.add('cut'); // no number left without its move
   });
-  movesRest = ol.scrollLeft;
+  movesRest = ol.scrollLeft + ol.scrollTop; // one of the two: it scrolls sideways, or down where it has several lines
 }
 
 const VALUES = [0, 1, 3, 3, 5, 9];
@@ -3130,7 +3138,7 @@ function renderHome() {
   $('duo-h2h').textContent = homeHeadToHead();
   const list = $('opponents');
   if (!list.children.length) { // built once; later opens only update records and selection
-    list.innerHTML = `<li><button class="coach-card" role="radio" data-opp="${COACH.id}" aria-label="${COACH.name}. ${COACH.blurb}"><span class="face"><span class="avatar">${avatarSvg(COACH)}</span><i class="tag">Coach</i></span><span class="nm">${COACH.name}</span><span class="rt-num">Coach</span></button></li>` + OPPONENTS.map((o) => `<li><button class="opp-card" role="radio" data-opp="${o.id}">
+    list.innerHTML = `<li><button class="coach-card" role="radio" data-opp="${COACH.id}" aria-label="${COACH.name}. ${COACH.blurb}"><span class="face"><span class="avatar">${avatarSvg(COACH)}</span></span><span class="nm">${COACH.name}</span><span class="rt-num">Coach</span></button></li>` + OPPONENTS.map((o) => `<li><button class="opp-card" role="radio" data-opp="${o.id}">
       <span class="face"><span class="avatar">${avatarSvg(o)}</span><i class="won" aria-hidden="true"></i></span><span class="nm">${o.name}</span><span class="rt-num">${o.rating}</span></button></li>`).join('');
   }
   const recs = Object.values(store.loadRecords()), beaten = OPPONENTS.filter((o) => wdl(o.id, recs).w).length;
@@ -3515,15 +3523,9 @@ function renderStoryHome() {
   const key = `${next} ${sg ? sg.opp : ''} ${Object.keys(p.beaten || {}).join()}`;
   if (key === storyRoomKey) return;
   storyRoomKey = key;
-  // The hero (§37): the whole climb as ten portraits, a gap at each room's door, beaten ones ringed. Progress, so the
-  // next rung isn't singled out here (its plate and the button name it). Decorative: the plates say it in words.
-  $('story-climb').innerHTML = RUNGS.map((r, i) => `<li class="${isBeaten(p, r.id) ? 'done' : isPassed(p, r.id) ? 'passed' : 'ahead'}${r.boss ? ' boss' : ''}${i && RUNGS[i - 1].ch !== r.ch ? ' door' : ''}">`
-    + `<span class="avatar">${avatarSvg(opponentById(r.id))}</span></li>`).join('');
   $('story-room-title').textContent = `${CHAPTERS[ch].n}. ${CHAPTERS[ch].title}`;
-  // Your room's plates. The long tables have six since the three were added (DECISIONS.md#added): there, the three around
-  // yours (above, yours, below), as the room had before, so yours and The Ladder stay on the first screen.
-  const room = RUNGS.map((r, i) => i).filter((i) => RUNGS[i].ch === ch);
-  $('story-room').innerHTML = [...room].reverse().map((i) => rungPlate(p, RUNGS[i], i, next, sg)).join('');
+  // Every rung of your room, on the same rail as The Ladder's.
+  $('story-room').innerHTML = RUNGS.map((r, i) => i).filter((i) => RUNGS[i].ch === ch).reverse().map((i) => rungPlate(p, RUNGS[i], i, next, sg)).join('');
 }
 
 // The opponent on rung `id`: their introduction (the first time), then the challenge card. quick: the foot button,
@@ -3934,9 +3936,10 @@ function wire() {
   $('over-share').addEventListener('click', shareGame);
 
   $('moves').addEventListener('click', (e) => { const b = e.target.closest('.san'); if (b) setView(+b.dataset.ply); });
+  new ResizeObserver(() => { movesOwn = false; settleMoves(); }).observe($('moves')); // the list grew, shrank or came on screen
   $('moves').addEventListener('scroll', (e) => { // the player's own scroll: every token shows, and the edges are tidied once it stops
-    if (Math.abs(e.target.scrollLeft - movesRest) < 1) return;
-    movesRest = -1;
+    if (Math.abs(e.target.scrollLeft + e.target.scrollTop - movesRest) < 1) return;
+    movesRest = -1; movesOwn = true;
     for (const c of e.target.querySelectorAll('.cut')) c.classList.remove('cut');
     clearTimeout(movesIdle); movesIdle = setTimeout(() => tidyMoves(false), 150);
   }, { passive: true });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#132033">
+<meta name="theme-color" content="#122034">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -16,7 +16,6 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="direction.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -126,7 +125,7 @@
         <section role="region" id="up-next" aria-labelledby="next-title" hidden>
           <h2 class="sr-only" id="next-title">Up next</h2>
           <button class="next-card" id="next-story" data-mode="story" hidden><span class="nc-face" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"></span></span></button>
-          <button class="next-card" id="next-puzzle" data-mode="puzzle" hidden><span class="thumb" aria-hidden="true" hidden></span><span class="nc-face nc-art" aria-hidden="true"><i class="pc-ico" data-piece="wn"></i><i class="kdot k-best"><svg viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></svg></i></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"></span></span></button>
+          <button class="next-card" id="next-puzzle" data-mode="puzzle" hidden><span class="thumb" aria-hidden="true" hidden></span><span class="nc-face nc-art" aria-hidden="true"><i class="pc-ico" data-piece="wn"></i></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"></span></span></button>
           <button class="next-card" id="next-course" data-mode="course" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"></span></span></button>
         </section>
         <button class="next-card" id="next-game" data-mode="solo" hidden><span class="nc-face" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"></span></span></button>
@@ -224,7 +223,6 @@
           <h2 class="mod-title" id="story-mod-title">Story</h2>
           <p class="ladder-status" id="story-status"></p>
         </div>
-        <ol class="climb" id="story-climb" aria-hidden="true"></ol>
         <p class="note story-rules">Club rules: no takebacks, no hints, no move feedback.</p>
         <section class="room" aria-labelledby="story-room-title"><h3 class="rec-head" id="story-room-title"></h3><ul class="rungs" id="story-room"></ul></section>
         <button class="pz-daily" id="go-ladder"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v20M18 2v20M6 5h12M6 10h12M6 15h12M6 20h12"/></svg><span>The Ladder<small>All thirteen rungs. Replay anyone you’ve beaten.</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
