@@ -1,0 +1,62 @@
+# TEMPORARY, removed before merge: WebKit captures, timings and both suites in shards, while the redesign is on its branch.
+# Runs only for a commit whose message asks for it: [shots], [e2e] or [perf].
+name: Redesign measurements
+on:
+  push:
+    branches: [claude/great-lamport-eyuqob]
+permissions:
+  contents: read
+concurrency:
+  group: redesign-temp-${{ github.sha }}
+jobs:
+  shots:
+    if: contains(github.event.head_commit.message, '[shots]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [before, after]
+        text: [default, large]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - name: Inter stands in for San Francisco, whose widths it is closest to
+        run: |
+          sudo apt-get install -y fonts-inter
+          mkdir -p ~/.config/fontconfig && echo '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><match><test name="family" compare="eq"><string>system-ui</string></test><edit name="family" mode="prepend" binding="strong"><string>Inter</string></edit></match><match><test name="family" compare="eq"><string>sans-serif</string></test><edit name="family" mode="prepend" binding="strong"><string>Inter</string></edit></match></fontconfig>' > ~/.config/fontconfig/fonts.conf
+          fc-cache -f; fc-match system-ui; fc-match sans-serif
+      - run: |
+          mkdir -p /tmp/main && git archive origin/main src tools | tar -x -C /tmp/main && node /tmp/main/tools/build.mjs
+          node tools/build.mjs
+          DIST=$([ ${{ matrix.side }} = before ] && echo /tmp/main/dist/ || echo $PWD/dist/) node tools/serve.mjs 4275 & sleep 2
+          BROWSER=webkit BASE_URL=http://localhost:4275/neutrochess/ node tools/redesign-shots.mjs --out=out --text=${{ matrix.text }} --scale=2 --workers=4 || true
+          ls out | wc -l
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'shots-${{ matrix.side }}-${{ matrix.text }}', path: out, retention-days: 7 }
+  e2e:
+    if: contains(github.event.head_commit.message, '[e2e]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npx playwright test --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/3 --reporter=list,json
+        env: { CI: '1', PLAYWRIGHT_JSON_OUTPUT_NAME: 'out/${{ matrix.browser }}-${{ matrix.shard }}.json' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'e2e-${{ matrix.browser }}-${{ matrix.shard }}', path: out, retention-days: 7 }
