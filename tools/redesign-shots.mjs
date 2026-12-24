@@ -65,7 +65,7 @@ const open = async (seed, large, opts = {}) => {
   page.on('pageerror', (e) => { if (!/waiting/.test(e.message)) console.log('ERROR', e.message); }); // the update check has no service worker here
   const items = Object.entries(seed).map(([k, v]) => `localStorage.setItem('neutrochess:v1:${k}', ${JSON.stringify(v)});`).join('');
   await page.addInitScript(`if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.clear(); ${items} }`);
-  if (large) await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html{font-size:28px!important}'; document.head.append(s); }));
+  if (large) await page.route((u) => u.pathname.endsWith('/neutrochess/'), async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replace('</head>', '<style>html{font-size:28px!important}</style></head>') }); }); // in the page from the start, as on the phone: Chromium doesn't re-run container queries for it later
   await page.goto(`${base}?debugsafe=59,34`);
   await wait(page, 1000);
   return [ctx, page];
