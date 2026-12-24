@@ -57,16 +57,17 @@ h2, .brand h1, .name, #plate-name, .nm, .rung-name, .rc-title, #play-label, #sto
 .moves { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: var(--m); height: 100%; max-height: round(down, 100%, 12.5vw); padding: 0; overflow-x: hidden; overflow-y: auto; -webkit-mask-image: none; mask-image: none; background: repeating-conic-gradient(var(--dark) 0 25%, var(--light) 0 50%) 0 0 / 100% calc(2 * var(--m)); background-attachment: local; }
 .moves li { display: flex; align-items: stretch; background: var(--light); }
 .moves li:is(:nth-child(4n + 2), :nth-child(4n + 3)) { background: var(--dark); color: #fff; }
-.moves .num { flex: none; align-self: flex-start; padding: 3px 0 0 4px; width: 26px; white-space: nowrap; font-size: 11.5px; font-weight: 700; line-height: 1.1; color: inherit; }
-.moves li > .san { flex: 1 1 0; min-width: 0; height: var(--m); min-height: 0; align-self: stretch; margin: 0; padding: 0 0 0 6px; font-size: 16.5px; font-weight: 650; text-align: left; color: inherit; }
+.moves li { position: relative; } .moves .num { position: absolute; left: 6px; top: 4px; padding: 0; white-space: nowrap; font-size: 11.5px; font-weight: 700; line-height: 1.1; color: inherit; }
+.moves li > .san { flex: 1 1 0; min-width: 0; height: var(--m); min-height: 0; align-self: stretch; margin: 0; padding: 7px 0 0 8px; font-size: 15.5px; font-weight: 650; text-align: left; color: inherit; }
 .moves .san span { padding: 0; border-radius: 0; }
 .moves .san[aria-current="true"] { background: var(--amber); color: var(--accent-ink); }
 .moves .san[aria-current="true"] span { background: none; color: inherit; } .moves .san span { display: inline; }
 .moves .mk { color: inherit; font-weight: 800; }
 .moves .empty { display: none; }
 .movebar .icon-btn { position: absolute; bottom: calc(100% + 4px); right: 0; width: 44px; height: var(--m); color: var(--deep-text); }
+:root:is(.coached, .course) .moves { grid-template-columns: 1fr; padding-right: 88px; } :root.course:not(.principle) .moves { padding-right: 184px; }
 #prev-move { right: 44px !important; } #next-mark { right: 88px !important; } .key-btn { color: var(--amber) !important; }
-:root.fb .movebar .icon-btn { bottom: 0; background: var(--deep); height: var(--m); }
+:root.fb .feedback { padding-right: 96px; flex-wrap: wrap; align-content: center; gap: 0 14px; } :root.fb .pane:has(#next-mark:not([hidden])) .feedback { padding-right: 138px; }
 :root:not(.fb) .pane { padding-top: calc(var(--m) + 8px); }
 .icon-btn:disabled { opacity: 1; color: color-mix(in srgb, var(--deep-text) 40%, var(--deep)); }
 
