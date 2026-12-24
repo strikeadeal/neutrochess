@@ -2,6 +2,66 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## The redesign, 24 December 2026 ([#111](https://github.com/strikeadeal/neutrochess/pull/111))
+
+**Browser checks.** [Every screen, sheet and state before and after](review/redesign/README.md): 70 of them, each at default and 28 px text, in Playwright WebKit at 393×852, scale 2, safe areas 59 and 34, against main at 85e1ebe. All 280 captures were looked at. Main shows the painted scenes, five mode colours, outlined rows and 46 pt boards on Home. Now the board starts 143 pt from the top and is 393 pt wide in every mode, and `look.spec.js` holds it there in seven kinds of game, through a flip and a result, at both text sizes. Faults the captures found, all fixed before the final set:
+
+- The last move of a list could be hidden as if it were cut, because a scroll position rounds to a whole pixel. A drill's wrong move was missing. `a lesson lists the move you just played…` fails without the fix.
+- With Bea at 28 px text the board was 389 pt wide. `the board has one place…, at 28 px` fails without the fix.
+- In a middlegame lesson the third plan sat below the fold. All three now fit in every exercise at the default size, except after two three-line replies that run over by 16 pt (main has one, by 8). A shade marks anything below the fold. The first captures had missed this because they never answered the lesson.
+- At 28 px text, captured pieces were cut by “Your move”, a name showed above a full-height sheet and the puzzle numbers were indented.
+- Home faded in over the game, which cost WebKit an extra paint. It now appears at once.
+
+**An update with everything in progress.** A save written by main 85e1ebe, on Walnut, held a game against Marco, one with Bea, a Story game, a puzzle and a lesson. This build was then served in main's place, in Chromium with the service worker. Both ways of updating were tried: Options → Update ready, and closing and reopening. Each time every saved record was identical, all five opened at their own move, online and then offline, a move was played offline, the board was still Walnut and there were no errors. WebKit wasn't tried here, because its offline emulation breaks reloads (`offline.spec.js`).
+
+**Timing.** Playwright WebKit on two CPUs, a proxy, not A16 or ProMotion. Main and the branch ran on the same machine in the order main, branch, branch, main, on three machines. Each figure is the range over the six runs, ms:
+
+| | Main | Branch |
+|---|---|---|
+| Tap to the next frame, median | 2 | 2–3 |
+| Tap to the next frame, 95th percentile | 11–16 | 10–17 |
+| Slowest tap | 13–23 | 11–23 |
+| A piece moving, frame 95th percentile | 17–22 | 17–18 |
+| Screens sliding, frame 95th percentile | 20–42 | 19–24 |
+| Slowest frame of a slide | 62–194 | 42–130 |
+| Courses sliding, frame 95th percentile | 53–93 | 35–61 |
+| Launch to ready, median | 279–414 | 280–392 |
+| First tap after launch, median | 4–5 | 4–5 |
+| Back to Home, first frame, median | 7–9 | 7–14 |
+
+Back to Home is the one that takes longer: 13–14 ms against 9 on the two slower machines, and 7 on both builds on the third. On the branch that frame shows Home complete. On main it starts a 260 ms slide.
+
+**Download.** The build is 3.02 MB against 3.52, about 1.65 MB against 2.13 compressed (text gzipped, images as they are).
+
+**Automated checks.** In CI on 86a4384, the last commit to change the app: Chromium passed 389 of 389, and WebKit passed 386 with the three standing offline exclusions skipped. No test needed a retry. All 212 unit tests passed on the same build. `a lesson lists the move you just played…` was added after that commit. It passes in Chromium locally, and the pull request's own checks run it in both browsers. No threshold, retry or skip changed. The timings and captures came from a temporary CI workflow on the branch, removed before merge, because Playwright WebKit isn't installed here.
+
+Expectations changed on purpose, because they pinned the old look or its wording:
+
+- `mode-colours`: five colours became one. Every mode marks its tab, its choice and its start button in the same brass on the same floor. The 4.5:1 contrast check stays.
+- `table-modes`: the selected tab has no outline and no title has a painted scene behind it.
+- `open-tables`: Home's four outlined cards in pairs became one full-width board with the other saves as boards under it, in rows of up to four. The checks for overlap, 44 pt targets, retrying the daily and unchanged saves stay.
+- `home`, `nav`, `story`, `courses`, `both-colours`, `puzzles`, `responsive`: Home's tiles show fewer words, so the full wording is now checked in the accessible name VoiceOver reads. A row leads with what it is (“Last game. You v Priya…”).
+- `home`: on an SE the first screen holds Home's board, its button and the top of the tiles, at least 44 pt of each, where it held every row. The header is 64 pt so that Home's board and the game's share a top edge. The bar's text may grow from 11 to 12 px. The focus ring is `rgb(244, 241, 232)` and a chosen option `rgb(42, 62, 89)`.
+- `design-review`: one brass tab replaces five colours in the bar. The strip of thirteen portraits on Story is gone, so its checks moved to the room below it. The ring round a capture is a border instead of an image. The move list may have several lines, so its test scrolls down as well. Home's shorter tiles as above.
+- `added`, `nav` and `story`: progress is read from The Ladder and the room, not the strip.
+- `test/story.test.mjs`: portraits have no background colour of their own any more, so it checks each has a skin and a shirt.
+- `offline`: the painted scene it decoded is gone, so it checks today's puzzle board instead.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Before updating, start a game and leave a puzzle and a lesson half done. Open the app, wait a few seconds, then use Options → Update ready, or close the app fully and open it again. Everything is on Home, each opens at its own move, and the board is the colour you chose.
+- [ ] Tap the board on Home, then go back to Home. The board doesn't move or change size.
+- [ ] Drag a piece, and open and close Records, Settings and a course. Motion is smooth at 120 Hz.
+- [ ] Play a game to its end against Marco with move feedback and the evaluation bar on. Captured pieces, the verdict and the moves are all readable, and the result opens under the final position.
+- [ ] Try Sage, Walnut and Slate in a dark room and outdoors. Pieces, the last move and legal moves are clear on each.
+- [ ] At the largest accessibility text size, open Home, a game, Bea and a middlegame lesson. Nothing overlaps, and the board stays as wide as the phone.
+- [ ] With VoiceOver, swipe through Home and Computer. Each tile says what it opens and where you're up to, and each opponent says their name, rating and whether they're beaten.
+- [ ] With Reduce Motion on, screens change without sliding.
+- [ ] The Home Screen icon is a flat white knight on green squares, and the app opens on navy. iOS may keep the old icon after an update. Don't delete the app to refresh it, because the saves may go with it.
+- [ ] In Aeroplane Mode, close and reopen the app, then play a move, a puzzle and a lesson.
+
+**Not tested.** The installed app, San Francisco's exact widths (Inter stood in), a real VoiceOver, 120 Hz, touch latency, battery, and whether iOS refreshes an installed icon. On an iPhone SE (375×667) a middlegame lesson's third plan is partly below the fold at the default text size, where main narrows the board instead.
+
 ## What keeps coming up in your games, 23 December 2026 ([#110](https://github.com/strikeadeal/neutrochess/pull/110))
 
 **Browser checks.** Playwright WebKit at 393×852, scale 2, safe areas 59 and 34, at default and 28 px text, on made-up histories (`test/fixtures/coached-games.js`), against main with [#109](https://github.com/strikeadeal/neutrochess/pull/109): [before](review/coach-habits/before/), [after](review/coach-habits/after/). They show the list and first words with one clear weakness, with too few games and with a weakness that has eased, then a stop at the focus and praise for a move that answers it. `habits.spec.js` covers the four histories, each claim opening its own game at that move with the game in progress untouched, games against others, and the focus through a game to the result card. Three found on the way: the first captures at 28 px showed the greeting for an eased habit cut to the half that went wrong, and the last line of a stop hidden behind its buttons (three tests now measure her words at 12 sizes each); and closing the app just after Play would have left her first words blank for good (“closed before she has read your past games”). `habits-old.spec.js` builds #109 at 4911206 and opens a game with a focus in it: the same words, the game goes on, and the focus is still there for this release. `src/store.js` hasn't changed.

@@ -60,3 +60,20 @@ for (const [w, h, safe] of [[393, 852, '59,34'], [375, 667, '20,0']]) for (const
     await expect.poll(seen).toBe(true);
   });
 }
+
+// A scroll position rounds to whole pixels: the last move was half a pixel past the edge, so it was hidden as if cut.
+test('a lesson lists the move you just played, right or wrong', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  const { uci } = line;
+  await seed(page, null, { [`${K}settings`]: env({ sound: false }), [`${K}course`]: env(savedGame({ mode: 'course', fen: line.fen, moves: [],
+    cs: { course: it.id, line: it.lines[0].id, kind: 'drill', uci, queue: [], help: 0, missed: false, done: false, fb: null } })) });
+  await page.goto('./?debugsafe=59,34');
+  await page.locator('#resume button:visible').click();
+  const last = () => page.evaluate(() => { const e = [...document.querySelectorAll('#moves .san')].at(-1); return e && `${e.dataset.ply}${e.classList.contains('cut') ? ' hidden' : ''}`; });
+  for (let i = 0; i < uci.length; i += 2) {
+    await waitState(page, 'player');
+    if (i) await expect.poll(last).toBe(`${i}`);
+    if (i === 8) { await tap(page, 'd2'); await tap(page, 'd3'); await expect.poll(last, { intervals: [20] }).toBe('9'); await expect(page.locator('#moves .san')).toHaveCount(8); }
+    await tap(page, uci[i].slice(0, 2)); await tap(page, uci[i].slice(2, 4));
+  }
+});
