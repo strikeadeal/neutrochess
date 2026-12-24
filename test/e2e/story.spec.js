@@ -56,7 +56,7 @@ test('Story from Home: the prologue at your own pace, the first challenge, then 
   await page.goto('./');
   await expect(page.locator('#home')).toHaveClass(/open/);
   // Home's Story row (§37) names the first rung; the Story module: where you are, the climb, your room, the start button.
-  await expect(page.locator('#next-story .rc-title')).toHaveText('Challenge Pip');
+  await expect(page.locator('#next-story .rc-sub')).toHaveText('Next: Pip');
   await page.click('#tab-story');
   await expect(page.locator('#story-status')).toHaveText('Thirteen rungs. Beat the player above you to climb.');
   await expect(page.locator('#story-room-title')).toHaveText('I. The front room');
@@ -214,7 +214,7 @@ test('leaving mid-game: a Story game resumes on relaunch, from Home and from the
   await page.click('#opt-home');
   await expect(page.locator('#resume .resume-card:not([hidden])')).toHaveCount(1);
   await expect(page.locator('#resume .resume-card:not([hidden])').first()).toHaveAttribute('id', 'continue-story');
-  await expect(page.locator('#continue-story .rc-kick')).toHaveText('Story · Rung 2');
+  await expect(page.locator('#continue-story')).toHaveAccessibleName('Story. Continue your Story game, rung 2 of 13. Move 3 · Your move.');
   await page.click('#continue-game');
   await waitState(page, 'player');
   expect((await hook(page)).mode).toBe(null);
@@ -331,7 +331,6 @@ test('the boss is Neutro at full strength: the arrival plays once, every search 
   await expect(page.locator('#beat-next')).toHaveText('Play as White');
   await page.click('#beat-next');
   await waitState(page, 'player');
-  await expect(page.locator('html')).toHaveClass(/\bboss\b/);
   await expect(page.locator('#opp-rating')).toHaveText('Rung 13 of 13 · 2700');
   await move(page, 'e2', 'e4');
   await waitState(page, 'player'); // Neutro has replied
@@ -375,7 +374,6 @@ test('the boss is Neutro at full strength: the arrival plays once, every search 
   await expect(page.locator('#stats li').nth(1)).toHaveText('13/13Rungs');
   await page.click('#tab-story');
   await expect(page.locator('#story-status')).toHaveText('Every rung beaten. The top plate is yours.');
-  await expect(page.locator('#story-climb li.done')).toHaveCount(13);
   await page.click('#go-ladder');
   await expect(page.locator('#story')).toHaveClass(/open/);
   await expect(page.locator('#story-scene')).not.toHaveClass(/open/); // the finale is shown once

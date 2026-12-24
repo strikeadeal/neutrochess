@@ -35,8 +35,8 @@
 :root[data-theme="slate"] { --light: var(--slate-light); --dark: var(--slate-dark); --coord-on-light: #4d6582; }
 @media (min-height: 780px) { :root { --av: 60px; --top-h: 84px; --bottom-h: 52px; --pane-h: 124px; } }
 @media (max-height: 640px) { :root { --av: 40px; --top-h: 52px; --bottom-h: 36px; } }
-:root.course { --bottom-h: 0px; --pane-h: 148px; } /* a lesson has no one across the board: your seat moves up beside its title, and the words get the room */
-:root.coached { --bottom-h: 38px; --pane-h: 184px; --coach-fs: clamp(16px, .94rem, 21px); }
+:root.course { --bottom-h: 0px; --pane-h: 172px; } /* a lesson has no one across the board: your seat moves up beside its title, and the words get the room. 172 px holds every note */
+:root.coached { --bottom-h: 38px; --coach-fs: clamp(16px, .94rem, 21px); --pane-h: calc(108px + 3.82 * var(--coach-fs)); } /* her heading, three lines, her buttons and the moves */
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 /* iOS 26 installed apps (translucent status bar) can report a viewport one status bar short, and only paint
@@ -172,11 +172,11 @@ svg { display: block; }
 .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; color: var(--text); background: var(--floor); flex: none; }
 .icon-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .icon-btn:disabled { color: #5d6d85; }
-@media (max-height: 779px) and (orientation: portrait) { /* a shorter phone keeps the board as wide: tighter words, and Bea's take your seat's line too */
+@media (max-height: 779px) and (orientation: portrait) { /* a shorter phone keeps the board as wide as it can: tighter words, and Bea's take your seat's line too */
   .pane { padding-block: 0; }
   :root.fb .feedback { height: 36px; }
   :root.course:not(.principle) .course-note { font-size: clamp(15px, .9rem, 24px); line-height: 1.28; }
-  :root.coached { --bottom-h: 0px; --pane-h: 146px; --coach-fs: clamp(15px, .88rem, 20px); }
+  :root.coached { --bottom-h: 0px; --coach-fs: clamp(15px, .88rem, 20px); --pane-h: calc(32px + 7.6 * var(--coach-fs)); } /* two lines, three at the largest text */
   :root.coached .player.me { grid-row: 1; align-self: end; justify-self: end; max-width: calc(100% - var(--av) - 28px); padding-bottom: calc((var(--top-h) - var(--av)) / 2 - 2px); }
   :root.coached .player.me .name { font-size: clamp(14px, .82rem, 19px); font-weight: 500; color: var(--text-dim); }
   :root.coached .player.opp .who { height: var(--av); gap: 0; } :root.coached #opp-captures { display: none; }
@@ -344,7 +344,7 @@ svg { display: block; }
 .toggle input:checked::before { background: var(--accent-ink); transform: translateX(20px); }
 .segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--well); }
 .segmented button { font-size: min(.95em, 20px); min-width: 0; min-height: 44px; padding: 4px 2px; border-radius: 9px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 4px; font-weight: 650; line-height: 1.15; color: var(--text-dim); }
-.segmented button[aria-checked="true"] { background: var(--raised2); color: var(--text); }
+.segmented button[aria-checked="true"] { background: var(--raised2); color: var(--text); box-shadow: inset 0 0 0 2px var(--accent); } /* the brass ring is the choice, here as on an opponent and a board */
 .theme-row { flex-wrap: wrap; } /* with large text the choices go under their label rather than off the screen */
 .themes { display: flex; gap: 8px; }
 .themes [data-theme="sage"] { --tl: var(--sage-light); --td: var(--sage-dark); }
@@ -497,8 +497,6 @@ section:first-child > .rec-head { margin-top: 6px; }
 #home-hub button:focus-visible { outline-offset: -3px; }
 .feature-face { display: none; }
 .rc-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.rail :is(.rc-title, .rc-sub) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rc-kick:not(:empty) + .rc-meta:not(:empty)::before { content: " · "; }
 /* The strip under it: who's across the board, whose move it is, and the one brass thing on the page. */
 #home-feature > button { display: grid; width: 100%; grid-template-columns: auto minmax(0, 1fr) 44px; column-gap: 12px; align-items: center; padding: 0 16px 8px 0; border-radius: 0; background: none; color: var(--text); }
 #home-feature .thumb { grid-column: 1 / -1; width: calc(100% + 16px); height: auto; aspect-ratio: 1; max-width: none; max-height: none; border-radius: 0; }
@@ -517,17 +515,17 @@ section:first-child > .rec-head { margin-top: 6px; }
 }
 #home-feature > #play::after { grid-row: 2 / 4; }
 /* Every other board you have going: four across, two with large text, and no sideways scroll. */
-.rail { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(82px, 4.8em), 1fr)); gap: 12px 10px; padding: 4px 16px 8px; }
+.rail { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(78px, 4.6em), 1fr)); gap: 12px 8px; padding: 2px 16px 8px; }
 .rail > section { display: contents; }
 .rail > section[hidden] { display: none; }
-.rail button { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.rail button { display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
 .rail :is(.thumb, .nc-face) { width: 100%; height: auto; aspect-ratio: 1; max-width: max(113px, 6em); max-height: none; border-radius: 4px; }
 .rail .nc-face { display: grid; place-items: center; background: var(--light); overflow: hidden; }
 .rail .nc-face .avatar { --av: 100%; border-radius: 0; }
 .rail .nc-art .pc-ico { width: 74%; height: 74%; }
 .rail .hero-face { display: none; }
-.rail .rc-title { font-size: .86em; line-height: 1.25; font-weight: 650; }
-.rail .rc-sub { font-size: .75em; line-height: 1.25; color: var(--text-dim); }
+.rail .rc-title { font-size: .82em; line-height: 1.2; font-weight: 650; }
+.rail .rc-sub { font-size: .75em; line-height: 1.2; color: var(--text-dim); }
 #reviews { margin: 0 0 4px; font-weight: 650; color: var(--accent); }
 .stats { list-style: none; margin: 0; padding: 4px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(max(4.4em, 64px), 1fr)); gap: 12px 4px; }
 .stats li { display: flex; flex-direction: column; gap: 2px; }
@@ -537,7 +535,7 @@ section:first-child > .rec-head { margin-top: 6px; }
 /* The tabs: a mode is told by its icon and its name, never by a colour. */
 .tabbar { flex: none; padding: 0 var(--safe-r) var(--safe-b) var(--safe-l); background: var(--bar); }
 #mode-pick { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
-#mode-pick [role="tab"] { position: relative; min-width: 0; min-height: 60px; padding: 7px 1px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--text-dim); font-size: clamp(11px, .65rem, 13px); font-weight: 600; line-height: 1.1; }
+#mode-pick [role="tab"] { position: relative; min-width: 0; min-height: 60px; padding: 7px 1px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--text-dim); font-size: clamp(11px, .65rem, 12px); font-weight: 600; line-height: 1.1; }
 #mode-pick [role="tab"]:active { background: var(--raised); }
 #mode-pick [role="tab"]:focus-visible { outline-offset: -3px; }
 #mode-pick [aria-selected="true"] { color: var(--accent); }
@@ -559,7 +557,7 @@ details.note p { margin: 0 0 4px; }
 
 /* Computer: Bea and the eleven, in order of strength, each with a rating. The ring is the choice; the tick is a win. */
 .lineup { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(4.1em, 76px), 1fr)); gap: 0 4px; }
-:is(.opp-card, .coach-card) { width: 100%; padding: 7px 0 4px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+:is(.opp-card, .coach-card) { width: 100%; padding: 6px 0 3px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
 :is(.opp-card, .coach-card) .avatar { --av: 50px; transition: transform var(--press-time); }
 :is(.opp-card, .coach-card)[aria-checked="true"] .avatar { box-shadow: 0 0 0 3px var(--floor), 0 0 0 6px var(--accent); }
 :is(.opp-card, .coach-card):active .avatar { transform: scale(0.96); }
@@ -572,7 +570,7 @@ details.note p { margin: 0 0 4px; }
 .opp-card.beaten .won { display: block; }
 .lineup-key { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: var(--small); color: var(--text-dim); }
 .lineup-key .won { display: block; position: static; flex: none; }
-.plate { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; margin: 8px 0 10px; }
+.plate { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; margin: 6px 0 6px; }
 .plate p { margin: 0; }
 .plate-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
 #plate-name { font-size: 1.24em; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; }
@@ -589,7 +587,7 @@ details.note p { margin: 0 0 4px; }
   .lineup-key { position: absolute; top: 19px; right: 0; margin: 0; } /* on the title's line */
   .computer-options { display: flex; }
   .computer-options .toggle { position: relative; flex: 1 1 0; flex-direction: column; justify-content: end; gap: 5px; text-align: center; padding: 4px 2px 8px; border: 0; }
-  .computer-options .toggle span { min-height: 2.5em; display: grid; align-items: center; line-height: 1.2; font-size: .92em; text-wrap: balance; }
+  .computer-options .toggle span { line-height: 1.2; font-size: .92em; text-wrap: balance; }
   .computer-options .toggle small { position: absolute; inset: 0; clip-path: inset(50%); }
 }
 

@@ -316,7 +316,7 @@ test('quitting and resuming mid-puzzle: a reload, a reply that was due, Home and
   // Both are in progress: the puzzle on screen comes first, the game second.
   await expect(page.locator('#resume .resume-card:not([hidden])')).toHaveCount(1);
   await expect(page.locator('#resume .resume-card:not([hidden])').first()).toHaveAttribute('id', 'continue-puzzle');
-  await expect(page.locator('#continue-puzzle')).toHaveAttribute('aria-label', /^Resume puzzle\. Rated \d+\. Mate in 3/);
+  await expect(page.locator('#continue-puzzle')).toHaveAttribute('aria-label', /^Puzzle\. Continue your puzzle, rated \d+\. Mate in 3/);
   await expect(page.locator('#continue-game')).toHaveAttribute('aria-label', /^Continue vs Pip\./);
   await page.click('#tab-puzzle');
   await expect(page.locator('#play-label')).toHaveText('Continue the puzzle');
@@ -350,7 +350,7 @@ test('the puzzle of the day, theme practice and difficulty', async ({ page }) =>
   await expect(page.locator('#feedback')).toContainText('Solution', { timeout: 10000 });
   await page.click('#btn-options');
   await page.click('#opt-home');
-  await expect(page.locator('#next-puzzle .rc-title')).toHaveText('Start a puzzle'); // Home's row: today's is done
+  await expect(page.locator('#next-puzzle .rc-sub')).toHaveText('Start another'); // Home's row: today's is done
   await page.click('#tab-puzzle');
   await expect(page.locator('#pz-daily')).toHaveClass(/done/);
   await expect(page.locator('#pz-daily')).toContainText('Done today');

@@ -63,11 +63,7 @@ test('after first launch it works fully offline, including the computer', async 
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator('#home')).toHaveClass(/open/);
-  await page.evaluate(() => Promise.all(['game', 'story', 'puzzle', 'course'].map(scene => {
-    const art = new Image();
-    art.src = 'table-' + scene + '.webp';
-    return art.decode();
-  })));
+  await expect(page.locator('#next-puzzle .thumb i')).toHaveCount(64); // today's puzzle, from the set saved with the app
   await page.click('#tab-solo');
   await page.locator('.opp-card', { hasText: 'Aiko' }).click();
   await page.click('#play');

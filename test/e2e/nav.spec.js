@@ -46,8 +46,7 @@ test('resuming, everything in progress at once: each row is 1 tap from Home; bac
   await expect(page.locator('#home-hub .resume-card:not([hidden])')).toHaveCount(4);
   const ids = await page.locator('#home-hub .resume-card:not([hidden])').evaluateAll((els) => els.map((e) => e.id));
   expect(ids).toEqual(['continue-game', 'continue-story', 'continue-puzzle', 'continue-course']);
-  await expect(page.locator('#continue-puzzle .rc-kick')).toHaveText('');
-  await expect(page.locator('#continue-puzzle .rc-meta')).toHaveText('White to play');
+  await expect(page.locator('#continue-puzzle .rc-sub')).toHaveText('White to play');
   expect(await page.locator('#resume').evaluate((el) => [...el.querySelectorAll('*')].some((e) => getComputedStyle(e).backgroundImage.includes('rgb(247, 201, 108)')))).toBe(false);
   // Up next leaves out what's in Continue: no Story rung, no course step; today's puzzle is still there (another puzzle).
   await expect(page.locator('#next-story')).toBeHidden();
@@ -93,7 +92,7 @@ test('your last computer set-up is 1 tap from Home, whatever you did last; a rem
   await homeQuietly(page);
   await expect(page.locator('#play-label')).toHaveText('Continue vs Aiko');
   await expect(page.locator('#continue-game:visible .rc-title')).toHaveText('Continue vs Aiko');
-  await expect(page.locator('#next-game .rc-title')).toHaveText('New game vs Aiko');
+  await expect(page.locator('#next-game')).toHaveAccessibleName(/^New game vs Aiko\. /);
   // Finished: the result card's Rematch, and at launch Home's button.
   await page.click('#continue-game'); await onBoard(page);
   await waitState(page, ['player', 'thinking', 'waiting']);
@@ -176,7 +175,7 @@ test('once today\'s puzzle is solved, Home\'s row starts the next one: 1 tap at 
   await seed(page, null, { ...SET(), ...DAILY_DONE() });
   await page.goto('./');
   await onHub(page);
-  await expect(page.locator('#next-puzzle .rc-title')).toHaveText('Start a puzzle');
+  await expect(page.locator('#next-puzzle .rc-sub')).toHaveText('Start another');
   const t = counter(page);
   await t('#next-puzzle');
   await onBoard(page); await expect(page.locator('#opp-name')).toHaveText('Puzzle');
@@ -215,8 +214,8 @@ test('Story: the next rung is 1 tap from Home and 3 from a game; a beaten rung i
   const t = counter(page);
   // From a game: Options, Home, the Story row.
   await t('#btn-options'); await t('#opt-home');
-  await expect(page.locator('#next-story .rc-title')).toHaveText('Challenge Ines');
-  await expect(page.locator('#next-story .rc-sub')).toHaveText('Story · Rung 10');
+  await expect(page.locator('#next-story .rc-sub')).toHaveText('Next: Ines');
+  await expect(page.locator('#next-story')).toHaveAccessibleName(/^Story\. Challenge Ines\. Play Ines as (White|Black)\. Rung 10 of 13\.$/);
   await t('#next-story');
   await onBoard(page); await expect(page.locator('#opp-rating')).toHaveText('Rung 10 of 13 · 1750');
   expect(t.n).toBe(3);
@@ -225,8 +224,6 @@ test('Story: the next rung is 1 tap from Home and 3 from a game; a beaten rung i
   await expect(page.locator('#next-story')).toBeHidden(); // Ines's game is in Continue now
   await page.click('#tab-story');
   await expect(page.locator('#story-status')).toHaveText('9 of 13 rungs climbed.');
-  await expect(page.locator('#story-climb li')).toHaveCount(13);
-  await expect(page.locator('#story-climb li.done')).toHaveCount(9);
   await expect(page.locator('#story-room-title')).toHaveText('II. The long tables');
   await expect(page.locator('#play-label')).toHaveText('Continue against Ines');
   // A beaten rung in the room you're climbing in: Story, the plate, Play on its card (replacing Ines's game asks first).
@@ -265,7 +262,7 @@ test('Courses: the next step is 1 tap from Home and 3 from a game; a chosen line
   await waitState(page, 'player');
   const t = counter(page);
   await t('#btn-options'); await t('#opt-home');
-  await expect(page.locator('#next-course')).toHaveAttribute('aria-label', 'Drill Italian Game. White · 1 line due.');
+  await expect(page.locator('#next-course')).toHaveAttribute('aria-label', 'Course. Drill Italian Game. White · 1 line due.');
   await t('#next-course');
   await onBoard(page); await expect(page.locator('#opp-rating')).toHaveText('Drill');
   expect(await page.evaluate(() => window.__nc.course())).toMatchObject({ course: 'italian', line: 'giuoco', kind: 'drill' });

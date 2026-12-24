@@ -100,7 +100,7 @@ test('open a course, learn a line, drill it, get corrected, finish, and see the 
   await expect(page.locator('#courses')).not.toHaveClass(/open/);
   await page.click('#btn-options'); await page.click('#opt-home'); // Home (§37), with the finished line in Continue
   await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#continue-course .rc-kick')).toHaveText(/^Last (learn|drill) · Italian Game$/);
+  await expect(page.locator('#continue-course')).toHaveAccessibleName(/^Course\. Back to Italian Game, (learn|drill): .+ Finished\.$/);
   await page.click('#tab-courses');
   await expect(page.locator('[data-course="italian"] .cr-prog')).toHaveText('1 of 8 lines learnt');
 
@@ -227,7 +227,7 @@ test('leave partway, launch again: the line comes back exactly where it was', as
   await expect(page.locator('#home')).toHaveClass(/open/);
   await expect(page.locator('#courses')).not.toHaveClass(/open/);
   await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#next-course')).toHaveAttribute('aria-label', 'Drill Caro-Kann Defence. Black · 1 line due.'); // played through: due for its first drill
+  await expect(page.locator('#next-course')).toHaveAttribute('aria-label', 'Course. Drill Caro-Kann Defence. Black · 1 line due.'); // played through: due for its first drill
   await page.click('#tab-courses');
   await expect(page.locator('[data-course="caro"] .cr-prog')).toHaveText('0 of 8 lines learnt');
   await expect(page.locator('[data-course="caro"] .rung-next')).toHaveText('1 due');
@@ -248,9 +248,8 @@ test('Home shows the line in progress, and Continue goes back to it', async ({ p
   await page.click('#btn-options'); await page.click('#opt-home');
   await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#next-course')).toBeHidden(); // the line is in Continue, not Up next
-  await expect(page.locator('#continue-course .rc-kick')).toHaveText('Learn · London System');
-  await expect(page.locator('#continue-course .rc-title')).toHaveText('Against …d5 and …e6');
-  await expect(page.locator('#continue-course .rc-meta')).toHaveText('White · Move 2 of 8');
+  await expect(page.locator('#continue-course .rc-sub')).toHaveText('London System');
+  await expect(page.locator('#continue-course')).toHaveAccessibleName('Course. Continue London System, learn: Against …d5 and …e6. White. Move 2 of 8.');
   await page.click('#continue-course');
   await expect(page.locator('#home')).not.toHaveClass(/open/);
   expect(await cs(page)).toMatchObject({ course: 'london', moves: ['d2d4', 'd7d5'] });

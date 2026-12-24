@@ -68,7 +68,7 @@ test('a completed six-line course keeps its tick and offers two new White lines'
   const saved = env({ lines });
   await seed(page, null, { ...settings, 'neutrochess:v1:courses': saved });
   await page.goto('./?debugsafe=59,34');
-  await expect(page.locator('#next-course')).toContainText('White · Bayonet Attack');
+  await expect(page.locator('#next-course')).toHaveAccessibleName('Course. Learn King’s Indian Defence. White · Bayonet Attack.');
   await expect(page.locator('#stats')).toContainText('7/61');
   await page.click('#tab-courses');
   const row = page.locator('[data-course="kid"]');
@@ -85,7 +85,7 @@ test('a mixed drill switches from Black to White in due order and resumes offlin
   const lines = { 'kid/samisch': finished(1), 'kid/bayonet': finished(2) };
   await seed(page, null, { ...settings, 'neutrochess:v1:courses': env({ lines }) });
   await page.goto('./');
-  await expect(page.locator('#next-course')).toContainText('Black first');
+  await expect(page.locator('#next-course')).toHaveAccessibleName(/Black first/);
   await page.click('#next-course');
   await play(page, kid, kid.lines[1], 'drill');
   await page.click('#btn-next');
