@@ -27,14 +27,14 @@ const SHAPES = {
 };
 
 const PALETTE = {
-  w: { fill: '#fffdf7', line: '#23211e', detail: '#23211e', eye: '#23211e' },
-  b: { fill: '#34312d', line: '#141312', detail: '#a39c90', eye: '#e4ddce' },
+  w: { fill: '#ffffff', line: '#141d5c', detail: '#141d5c', eye: '#141d5c' },
+  b: { fill: '#18216a', line: '#0e1546', detail: '#b9c3ef', eye: '#ffffff' },
 };
 
 export function pieceSvg(color, type, onDark = false) {
   const c = PALETTE[color];
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-<g fill="${c.fill}" stroke="${onDark ? PALETTE.w.fill : c.line}" stroke-width="${onDark ? 5 : 3.5}" stroke-linejoin="round" stroke-linecap="round">${SHAPES[type]
+<g fill="${c.fill}" stroke="${onDark ? '#ffffff' : c.line}" stroke-width="${onDark ? 5 : 3.5}" stroke-linejoin="round" stroke-linecap="round">${SHAPES[type]
     .replace(/class="d"/g, `stroke="${c.detail}" stroke-width="2.6"`)
     .replace(/class="e"/g, `fill="${c.eye}" stroke="none"`)}</g></svg>`.replace(/\s*\n\s*/g, ' ');
 }

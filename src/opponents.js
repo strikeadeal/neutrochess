@@ -132,7 +132,7 @@ function hairFront(l) {
 }
 
 function robot(l) {
-  return `<rect width="100" height="100" fill="${l.bg}"/>
+  return `<rect width="100" height="100" class="ground"/>
     <path d="M18 100C18 82 32 75 50 75C68 75 82 82 82 100Z" fill="#4b5563"/>
     <rect x="44" y="64" width="12" height="13" fill="#6b7280"/>
     <line x1="50" y1="12" x2="50" y2="22" stroke="#9ca3af" stroke-width="3"/><circle cx="50" cy="11" r="4" fill="#f5b84a"/>
@@ -141,6 +141,17 @@ function robot(l) {
     <rect x="33" y="34" width="34" height="14" rx="7" fill="#1f2630"/>
     <circle cx="43" cy="41" r="3.5" fill="#f5b84a"/><circle cx="57" cy="41" r="3.5" fill="#f5b84a"/>
     <rect x="41" y="55" width="18" height="3.5" rx="1.75" fill="#7b8794"/>`;
+}
+
+// One ink: every colour becomes the ballpoint blue, as much of it as the colour is dark.
+const INK = [24, 33, 106], tones = new Map();
+function ink(c) {
+  if (tones.has(c)) return tones.get(c);
+  const v = c[0] === '#' ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) : c.match(/\d+/g).map(Number);
+  const lum = (v[0] * 0.3 + v[1] * 0.59 + v[2] * 0.11) / 255, k = Math.min(1, Math.max(0, (lum - 0.16) / 0.66)) ** 1.15;
+  const out = `rgb(${INK.map((x) => Math.round(x + (255 - x) * k)).join()})`;
+  tones.set(c, out);
+  return out;
 }
 
 let uid = 0;
@@ -160,7 +171,7 @@ function expression(o) {
 
 export function avatarSvg(o) {
   const l = o.look, id = `av-${o.id}-${++uid}`; // unique per instance: the same face can be on screen twice
-  const inner = l.robot ? robot(l) : `<rect width="100" height="100" fill="${l.bg}"/><g transform="translate(-9 -4) scale(1.18)">
+  const inner = l.robot ? robot(l) : `<rect width="100" height="100" class="ground"/><g transform="translate(-9 -4) scale(1.18)">
     ${hairBack(l)}
     <path d="M16 100C16 82 31 74 50 74C69 74 84 82 84 100Z" fill="${l.shirt}"/>
     ${l.collar ? `<path d="M39 76C40 69 60 69 61 76C57 79 43 79 39 76Z" fill="${shade(l.shirt, 22)}"/>`
@@ -176,5 +187,5 @@ export function avatarSvg(o) {
     ${hairFront(l)}
     <circle cx="38.5" cy="52" r="3" fill="#e0685a" opacity=".18"/><circle cx="61.5" cy="52" r="3" fill="#e0685a" opacity=".18"/>
     ${l.glasses ? '<g fill="none" stroke="#1d1d1f" stroke-width="1.8"><circle cx="43.5" cy="46" r="5.5"/><circle cx="56.5" cy="46" r="5.5"/><path d="M49 46H51"/></g>' : ''}</g>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><clipPath id="${id}"><circle cx="50" cy="50" r="50"/></clipPath><g clip-path="url(#${id})">${inner}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><clipPath id="${id}"><rect width="100" height="100"/></clipPath><g clip-path="url(#${id})">${inner.replace(/#[0-9a-f]{6}\b|rgb\([^)]+\)/g, ink)}</g></svg>`;
 }
