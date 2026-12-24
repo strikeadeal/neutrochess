@@ -46,7 +46,7 @@ A mistake is a move that loses 15 points or more of winning chance out of 100. T
 - **Two checks, added:** the referee's cost of not taking back, and the seam after the repertoire by Maia-2.
 - **Promotions, added.** Bulk games showed it. It wasn't noticed in play.
 - **Moves back, dropped.** Over the first 30 moves the opponents undo a move no more often than people (for example Priya 3.2%, people 2.9%). The higher rate over whole games comes from their length.
-- **Mate in one, reversed.** On people's positions the opponents mate as often as people or more. See lead 1 in [REVIEW.md](../../REVIEW.md#leads).
+- **Mate in one, reversed.** On people's positions the opponents mate as often as people or more. See lead 1 in [REVIEW.md](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#leads).
 
 ## The games
 

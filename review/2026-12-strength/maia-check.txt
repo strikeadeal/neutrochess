@@ -1,0 +1,3 @@
+maia1: 111 games, rated 1438-1502; same move 617/882 in the first eight moves, then 2246/2514; from move 9 every move is the same in 67 of 106 games; against 106 people averaging 1403: scored 59%, rating predicted 58%
+maia5: 38 games, rated 1590-1624; same move 220/304 in the first eight moves, then 994/1067; from move 9 every move is the same in 29 of 38 games; against 35 people averaging 1575: scored 53%, rating predicted 54%
+maia9: 48 games, rated 1641-1720; same move 296/384 in the first eight moves, then 1393/1433; from move 9 every move is the same in 43 of 48 games; against 43 people averaging 1766: scored 52%, rating predicted 39%
