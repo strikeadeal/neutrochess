@@ -20,8 +20,9 @@ const MODES = {
 };
 const place = async (page) => { const b = await page.locator('#board').boundingBox(); return [b.x, b.y, b.width, b.height].map(Math.round); };
 
-test('the board has one place, whatever the mode, and through a result and a flip', async ({ page }) => {
+for (const px of [17, 28]) test(`the board has one place, whatever the mode, and through a result and a flip, at ${px} px`, async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 852 });
+  await page.addInitScript((v) => addEventListener('DOMContentLoaded', () => document.documentElement.style.setProperty('font-size', `${v}px`, 'important')), px);
   for (const [name, [solo, schema = 1, more = {}]] of Object.entries(MODES)) {
     await page.goto('about:blank');
     await page.goto('./puzzles.txt'); // the app's origin without the app, which would save over what is seeded
@@ -39,7 +40,7 @@ test('the board has one place, whatever the mode, and through a result and a fli
     await expect(page.locator('#sheet-over')).toHaveClass(/open/);
     expect(await place(page)).toEqual([0, 143, 393, 393]);
     const sheet = await page.locator('#sheet-over').boundingBox();
-    expect(Math.round(sheet.y)).toBeGreaterThanOrEqual(536); // the result opens under the final position
+    if (px === 17) expect(Math.round(sheet.y)).toBeGreaterThanOrEqual(536); // the result opens under the final position
   }
 });
 

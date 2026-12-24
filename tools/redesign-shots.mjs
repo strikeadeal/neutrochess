@@ -69,6 +69,7 @@ const win = then((p) => move(p, 'd1', 'd8'), accuracy);
 const said = async (p, n) => { await p.waitForFunction((k) => { const g = window.__nc.coach(); return g.said[k] && (g.stopped || g.moves.length > k); }, n, { timeout: 60000 }); await wait(p, 900); };
 const cards = (n) => async (p) => { for (let i = 0; i < n; i++) { await p.click('#beat-next'); await wait(p, 420); } };
 const course = (id) => async (p) => { await tab('courses')(p); await p.click(`#course-setup [data-course="${id}"]`); await wait(p, 600); };
+const lesson = async (p) => { await tab('courses')(p); await p.locator('#middlegame-list button').first().click(); await wait(p, 600); await p.click('#courses-play'); await wait(p, 1300); };
 const right = (n) => async (p) => { // your moves from the line, n of them
   for (let i = 0; i < n; i++) {
     await p.waitForFunction(() => ['player', 'over'].includes(document.body.dataset.state));
@@ -141,8 +142,9 @@ const SHOTS = [
   ['71-learn-note', CLUB, then(course('caro'), async (p) => { await p.click('#courses-play'); await wait(p, 900); await right(3)(p); await p.click('#read-note'); await wait(p, 600); })],
   ['72-drill-miss', CLUB, then(course('italian'), async (p) => { await p.click('#courses-play'); await wait(p, 900); await right(4)(p); await move(p, 'd2', 'd3'); await wait(p, 350); })],
   ['73-line-done', CLUB, then(course('italian'), async (p) => { await p.click('#courses-play'); await wait(p, 900); await right(30)(p); await wait(p, 900); })],
-  ['74-plan', CLUB, then(tab('courses'), async (p) => { await p.locator('#middlegame-list button').first().click(); await wait(p, 600); await p.click('#courses-play'); await wait(p, 1300); })],
-  ['75-plan-answered', CLUB, then(tab('courses'), async (p) => { await p.locator('#middlegame-list button').first().click(); await wait(p, 600); await p.click('#courses-play'); await wait(p, 1300); const b = p.locator('.course-note button'); if (await b.count()) await b.first().click(); await wait(p, 1200); })],
+  ['74-plan', CLUB, lesson],
+  ['75-plan-choose', CLUB, then(lesson, (p) => move(p, 'g2', 'g3'), '#btn-next', '[data-option="1"]')], // one wrong choice made
+  ['76-plan-solved', CLUB, then(lesson, (p) => move(p, 'g2', 'g3'), '#btn-next', '[data-option="0"]')],
   ['80-story-game', story('ines', 9), async (p) => wait(p, 1500)],
   ['81-story-intro', { ...CLUB, story: progress(9, ['intro:ines']) }, then(tab('story'), '#go-ladder', '#story-play')],
   ['82-story-challenge', { ...CLUB, story: progress(9) }, then(tab('story'), '#go-ladder', '#story-body [data-rung="ines"]')],
@@ -176,6 +178,7 @@ const worker = async () => {
     await wait(page, 1000);
     try { await act(page); } catch (e) { console.log('FAILED', large ? 'large' : '', name, e.message.split('\n').slice(0, 2).join(' ').slice(0, 160)); process.exitCode = 1; }
     await wait(page, 250);
+    await page.waitForFunction(() => !document.getAnimations().some((a) => a instanceof CSSTransition), null, { timeout: 5000 }).catch(() => {}); // a busy engine can hold a screen's slide back
     await page.screenshot({ path: `${out}/${large ? 'large-' : ''}${name}.jpg`, type: 'jpeg', quality: scale > 1 ? 72 : 85 });
     await ctx.close();
   }

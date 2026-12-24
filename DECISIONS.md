@@ -19,7 +19,7 @@ These rules hold on every screen. A new screen follows them before it adds anyth
 - **The only pictures are chess pieces.** Opponents are pawns: the board's own pawn, line and flat fill, with the hair, glasses, beard or cap each one had before, on a square of your board's light colour. The pieces keep their shapes and lose their gradients and baked shadows. A position is always drawn as a board: 393 pt for the main game on Home, then 113 pt three across or 82 pt four across.
 - **One typeface,** the phone's own. Size and weight carry the order. Sentence case, no small capitals.
 - **The phone's text size applies everywhere,** including the game, up to what each line can hold. Buttons, names and moves grow; the board doesn't.
-- **Motion answers a tap.** Screens slide in 180 ms (260 before) and sheets in 240, on transforms. Pieces move as they did. Nothing moves by itself.
+- **Motion answers a tap.** Home appears at once over the game, because its board is in the same place, and fades into a game in 180 ms. Records, Settings, a course and The Ladder come in from the side in 260 ms, and sheets rise in 240. Pieces move as they did. Nothing moves by itself.
 
 **What C's opponents settle.** People and pieces share one drawing style, which was the last clash in A. In the study dark hair disappeared into a navy disc, so every portrait stands on the board's light square, and the saved board colour now shows round each face as well. Names, characters, ratings and lines are untouched.
 

@@ -1,6 +1,8 @@
 # NeutroChess redesign: three directions
 
-A study, not a release. Nothing here is on `main` or on the phone. Each direction is a working prototype in the real app, on its own branch. The rules, engine, ratings, puzzles, courses and save formats are unchanged in all three.
+The study the redesign came from, kept as it was written. The player picked **A with C's opponents**, which was then [built](README.md). The captures below are of the prototypes.
+
+A study, not a release. When it was written, nothing here was on `main` or on the phone. Each direction is a working prototype in the real app, on its own branch. The rules, engine, ratings, puzzles, courses and save formats are unchanged in all three.
 
 | | Idea | Branch |
 |---|---|---|
@@ -32,51 +34,51 @@ The brief's list was checked against main.
 
 ### First launch
 
-![Home on first launch](review/redesign/compare/01-home-first.jpg)
+![Home on first launch](compare/01-home-first.jpg)
 
 ### Everything in progress
 
-![Home with everything in progress](review/redesign/compare/02-home-busy.jpg)
+![Home with everything in progress](compare/02-home-busy.jpg)
 
 ### Large text
 
-![Home on first launch, large text](review/redesign/compare/large-01-home-first.jpg)
+![Home on first launch, large text](compare/large-01-home-first.jpg)
 
-![Home with everything in progress, large text](review/redesign/compare/large-02-home-busy.jpg)
+![Home with everything in progress, large text](compare/large-02-home-busy.jpg)
 
 ## Computer set-up
 
-![Computer set-up](review/redesign/compare/03-computer.jpg)
+![Computer set-up](compare/03-computer.jpg)
 
 ## A live game
 
 Captures, move feedback and the last move.
 
-![A live game](review/redesign/compare/04-game.jpg)
+![A live game](compare/04-game.jpg)
 
 ### Large text
 
 This is the same as the default size, on main and in all three directions, for the reason given above.
 
-![A live game, large text](review/redesign/compare/large-04-game.jpg)
+![A live game, large text](compare/large-04-game.jpg)
 
 ## The result after a win
 
-![The result after a win](review/redesign/compare/06-result.jpg)
+![The result after a win](compare/06-result.jpg)
 
 ## A puzzle
 
-![A puzzle, partly solved](review/redesign/compare/08-puzzle-solving.jpg)
+![A puzzle, partly solved](compare/08-puzzle-solving.jpg)
 
 ## The Story ladder
 
 The Story tab:
 
-![The Story tab](review/redesign/compare/10-story.jpg)
+![The Story tab](compare/10-story.jpg)
 
 The Ladder:
 
-![The Ladder](review/redesign/compare/09-ladder.jpg)
+![The Ladder](compare/09-ladder.jpg)
 
 ## Recordings
 
@@ -84,7 +86,7 @@ Each shows Home, into the game, a move and its verdict, back to Home, choosing a
 
 | Today | A | B | C |
 |---|---|---|---|
-| ![Today](review/redesign/main/walk.gif) | ![A](review/redesign/a/walk.gif) | ![B](review/redesign/b/walk.gif) | ![C](review/redesign/c/walk.gif) |
+| [Today](https://github.com/strikeadeal/neutrochess/blob/19eeb1e1830f8965a614c5bbe73584374235ddfa/review/redesign/main/walk.gif) | [A](https://github.com/strikeadeal/neutrochess/blob/19eeb1e1830f8965a614c5bbe73584374235ddfa/review/redesign/a/walk.gif) | [B](https://github.com/strikeadeal/neutrochess/blob/19eeb1e1830f8965a614c5bbe73584374235ddfa/review/redesign/b/walk.gif) | [C](https://github.com/strikeadeal/neutrochess/blob/19eeb1e1830f8965a614c5bbe73584374235ddfa/review/redesign/c/walk.gif) |
 
 GIFs drop frames, so judge smoothness from [the timings](#checks), not from these.
 
@@ -134,7 +136,7 @@ GIFs drop frames, so judge smoothness from [the timings](#checks), not from thes
 
 **Idea.** The interface is a chessboard, eight squares wide. Every control is a square or a run of squares, and amber means what it means on the board: this one. The opponents are pawns with the same faces, hair, glasses and caps. The saved board colour now recolours the whole app.
 
-![C on Walnut and Slate](review/redesign/compare/c-board-colours.jpg)
+![C on Walnut and Slate](compare/c-board-colours.jpg)
 
 **Strengths**
 
@@ -190,7 +192,7 @@ PR #20 was read as a warning. It added effects (raised amber buttons, big cartoo
 - A's weak points are personality and its last two art styles. C's opponents answer both, because they are drawn with the pieces' own line.
 - The mix was tried in Computer, Story and a game. It works, but dark hair fades into the navy disc, so the disc needs to be lighter.
 
-![A, A with C's opponents, and C](review/redesign/compare/mix-computer.jpg)
+![A, A with C's opponents, and C](compare/mix-computer.jpg)
 
 Four things to fix in A if it is chosen:
 
