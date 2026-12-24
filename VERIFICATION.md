@@ -2,6 +2,58 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Even steps and ratings on Lichess rapid, 24 December 2026 (24 December review ranks 1 to 4, [#113](https://github.com/strikeadeal/neutrochess/pull/113))
+
+**Measurements.** On this build, with new games. Main is the review's build. [All figures](review/2026-12-strength/fixes/FIXES.txt), [printed again by a script](review/2026-12-strength/fixes/reproduce.sh).
+
+| | Main | Now | Target |
+|---|---:|---:|---:|
+| Tomasz, Lichess rapid | 1656 | 1421 (1409–1430) | 1400–1450 |
+| Femi | 1789 | 1587 (1575–1598) | 1550–1600 |
+| Margit | 1894 | 1732 (1722–1743) | 1725–1775 |
+| Joon | 1972 | 1896 (1881–1911) | 1875–1925 |
+| Tomasz's score against Priya | 95.8% | 79.5% ±2.4 | 65–82% |
+| Femi's against Tomasz | 66.4% | 78.4% ±2.5 | 65–82% |
+| Margit's against Femi | 66.3% | 68.8% ±2.8 | 65–82% |
+| Joon's against Margit | 62.2% | 70.8% ±2.7 | 65–82% |
+| Aiko's against Joon | 66.6% | 76.8% ±2.5 | 65–82% |
+
+- The brief asked for 1,000 new games a pair. Tomasz had them against all three networks and Femi against one. The rest are 600 new games and the review's 400 at the same settings.
+- All four take back 90–94% of the time, people 92–94%. The brief's floor was 88%.
+- A queen lost for a pawn or a minor piece, per 100 games: 0.3 Tomasz, 0.3 Femi, 0.2 Margit, 0.3 Joon, people 0.3 to 0.8. This counts one-move losses in the games above. §39's judged runs weren't repeated.
+- Tomasz misses the reply further ahead 4.3 times in 100 moves in positions of people rated 1200–1399, people 5.2, and puts a piece where it's lost 0.3 times, people 0.5.
+- By average loss Tomasz reads 1322 (1217–1379), below the 1421 his games give. His label of 1400 sits between.
+- Eight of Tomasz's openings were read by hand. They follow the repertoire, then develop normally, apart from two aimless moves from tunnel vision (7.Rg1, 12.Qd2).
+
+**Browser checks.** Main reproduced the review's rank 3 in Playwright Chromium at 393×852, scale 2, safe areas 59 and 34: the nameplate says "Rated 1100" and names no scale. Now it says "About 1400 · Lichess rapid", Neutro says "Full strength" and Records names the scale: [before](review/2026-12-strength/fixes/3/before/), [after](review/2026-12-strength/fixes/3/after/), each at default and 28 px text. The captures are Chromium, not WebKit, which isn't installed here. `docs/computer.jpg` was retaken the same way.
+
+[labels.mjs](review/2026-12-strength/labels.mjs) matched the badge, the name and the setting sent to the engine in all 77 cases across Computer, Story and Bea.
+
+These tests fail on main and pass here: `normal play's levels are exactly as calibrated`, `the first ten characters` and `every opponent resolves` in `test/story.test.mjs`, and the two `24 December rank 3` tests in `design-review.spec.js`. They cover the settings, the ratings, the nameplate at large text, Neutro, and Records with and without older games.
+
+**Expectations changed on purpose.** The Tomasz row in `normal play's levels`, which now pins Femi, Margit and Joon too. Every test that quotes a rating, for this build only: `coach-old.spec.js` checks the badge after coming back to this release. The three added opponents must sit between Tomasz and Aiko instead of between 1000 and 2000. The reply-time test uses the mix measured on this build (Tomasz 25% quick and 25% close, Joon 17% and 41%), with its limits unchanged.
+
+**Automated checks.** All 212 unit tests passed. Local Chromium passed 390 of 392, run as three shards at once and then `responsive.spec.js` alone (18 of 18). Both failures are on main 9e25599 too:
+
+| Test | This branch | Main |
+|---|---|---|
+| `her panel fits 852x393` at the default text | 3 of 3 failed alone | 3 of 3 |
+| `an update never interrupts a two-player game either`, waiting for the new version | 1 failure in the full run, then 0 of 8 alone and 0 of 10 with eight busy processes | 2 of 10 with the same eight |
+
+The second is now under Known flakes. No threshold or retry policy changed. WebKit isn't installed here. CI runs it on the PR.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Play 20 games against Tomasz with Move feedback, the evaluation bar and Takebacks off, colours alternating. A Lichess rapid 1300 should score about 7, a 1500 about 12, a Chess.com rapid 1200 about 12 to 14 and a 1300 about 14 to 16. Luck moves that by 2 either way.
+- [ ] Play 10 games against Priya, then Femi, the same way. Tomasz should feel like a step between them, not a wall.
+- [ ] Computer → Tomasz: "About 1400 · Lichess rapid" sits beside his name with your record under it, and Import a position is still above the start button.
+- [ ] Set the largest Dynamic Type and repeat. The nameplate wraps with nothing cut, and Neutro's "Full strength" takes two lines.
+- [ ] Records → Against the computer: with older games it says the ratings changed and that Tomasz to Joon became easier. Counts and ticks are as before.
+- [ ] With VoiceOver, swipe along the line-up. Tomasz reads "rating about 1400" and Neutro "full strength".
+- [ ] Open a game against Tomasz or Femi saved before the update. It goes on from the same position with the new rating.
+
+**Not tested.** A person against the new settings, the feel of a whole game with them, timing on the phone, and taps under WebKit limited to two CPUs, because WebKit isn't installed here.
+
 ## Whether the opponents play at their labels, 24 December 2026 ([#112](https://github.com/strikeadeal/neutrochess/pull/112))
 
 A review. Nothing in `src/` changed, so there are no captures and no test that fails on main. The findings are in [REVIEW.md](REVIEW.md), with the [method](review/2026-12-strength/METHOD.md), the [results](review/2026-12-strength/RESULTS.txt) and [the commands](review/2026-12-strength/reproduce.sh).
@@ -1051,6 +1103,7 @@ Medians and the midpoint of the paired 95th percentiles were unchanged. The slow
 |---|---|
 | Chromium at 4× CPU, two-player handover | 33 ms frame p95 against 17.5 ms under load on main, and occasional long tasks or a missed observation of the turning class. A Linux runner frame is no substitute for ProMotion measurement. |
 | Chromium, update during a puzzle | Intermittent timeout waiting for the new version after Next, including on main. This is distinct from the sibling-tab defect. |
+| Chromium, update between two-player games | Intermittent timeout waiting for the new version after New game, on a loaded machine: 2 of 10 on main 9e25599 (24 December 2026). Cause unconfirmed. |
 | Chromium, feedback/search and short interaction windows | A faster search can end before the required taps land. Shared-runner gaps can also trip the timing gate. Import timing and the first puzzle have had one-off late runs. |
 | WebKit, Courses screen-change taps | GitHub Actions recorded a 2.3 s main-thread stall despite 2–10 ms responses once taps landed. It passed on retry. CI runs WebKit at normal speed with the existing 1 s limit. Squeezed Linux WebKit also has occasional unrelated stalls. |
 | WebKit, Play here | A retry passed after Undo was still disabled following the computer reply on the first GitHub Actions run. There was also an isolated SE hit-test console error while the Stockfish worker loaded. |

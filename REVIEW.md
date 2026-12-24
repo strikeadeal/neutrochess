@@ -294,11 +294,11 @@ Why Lichess: the report uses it, and it can be measured again after each change.
 
 ## Implementation status
 
-Nothing from this review is built yet. Add a row for each rank as it's fixed.
+Add a row for each rank as it's fixed. The tables above are the build reviewed, not the current one.
 
 | Rank | Status | PR | Note |
 |---|---|---|---|
-| 1 | Open | | |
-| 2 | Open | | |
-| 3 | Open | | |
-| 4 | Open | | The check exists in `tools/strength.mjs`. It hasn't been used on a change yet |
+| 1 | Fixed | [#113](https://github.com/strikeadeal/neutrochess/pull/113) | Tomasz about 1420 and Femi, Margit and Joon weaker, then every label set from the measurement. No saved data changes |
+| 2 | Fixed | [#113](https://github.com/strikeadeal/neutrochess/pull/113) | Tomasz scores 79.5% against Priya, down from 95.8%. Steps from Priya to Aiko score 69–80%. No saved data changes |
+| 3 | Fixed | [#113](https://github.com/strikeadeal/neutrochess/pull/113) | Labels are on Lichess rapid and say so. Neutro shows Full strength. No saved data changes |
+| 4 | Fixed | [#113](https://github.com/strikeadeal/neutrochess/pull/113) | The check in `tools/strength.mjs` was used on ranks 1 and 2. DECISIONS asks for it on every later change. No saved data changes |

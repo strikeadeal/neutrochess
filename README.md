@@ -26,7 +26,7 @@ See [how the app works now](DECISIONS.md), the [original decision log](DECISIONS
 - **Rematch against the computer:** If you chose Random, the first game draws a colour and each rematch switches sides. The button tells you which colour you’ll play. Starting a new game with Random draws again. If you chose White or Black, Rematch keeps that colour.
 - **Bea, the coach** (in **Computer**, first in the line-up): a full game against a club coach who says why. After each of your moves her panel gives its label and, for a slip, the reason and a better move: "You take a knight, but then my bishop takes your queen. Qd2 was better." She says so when there's no clear reason, praises a move that earned it, and stays quiet after the rest.
   - **When it matters, she waits.** At a blunder or a missed chance she can explain, she stops with a hint before replying. **Take back** gives you another go, **Show me** plays the moves out on the board, and **Play on** gives the reason and goes on. **More** has the whole explanation and a habit to practise.
-  - **Her strength** is one of the ten opponents' settings, shown under her name ("Plays like Priya · 800"). It starts at the strongest opponent you've beaten without help, or at Marco's, goes up a step when you win and down when you lose. **Easier** and **Harder** are a step either side.
+  - **Her strength** is one of the ten opponents' settings, shown under her name ("Plays like Priya · 1250"). It starts at the strongest opponent you've beaten without help, or at Marco's, goes up a step when you win and down when you lose. **Easier** and **Harder** are a step either side.
   - **Afterwards** the result card names one thing to work on, one thing done well and one next step: matching puzzles, or your own move to look at again.
   - Her game has its own board on Home, so it never replaces the game you have going. Once it ends, it stays ended (no Undo). It's kept in **Recent games** and doesn't count in Records or your ratings, because she helps. How she knows: [DECISIONS](DECISIONS.md#coach).
   - **What keeps coming up:** once the same kind of slip turns up in three of your last ten games, she opens with it, watches for it and tells you when a good move answers it. **What keeps coming up** on her plate, and **See the games** in a game, list your habits with the games they came from. Tap one to see the move. With too few games she says so. Checked games against other opponents count too. [How a habit is counted](DECISIONS.md#habits).
@@ -100,21 +100,21 @@ Every opponent except Neutro sees the obvious move first: taking back a piece ju
 
 | Opponent | Rating* | Style |
 |---|---|---|
-| Pip | ~200 | Just learned the moves; hangs pieces, often misses mate-in-1 |
-| Rosa | ~400 | Plays for fun, loves trades |
-| Marco | ~600 | Attacks early, forgets to defend |
-| Priya | ~800 | Punishes loose pieces |
-| Tomasz | ~1100 | Patient, positional |
-| Femi | ~1200 | Gambits: gives a pawn to get at your king |
-| Margit | ~1300 | Solid; waits for you to overreach |
-| Joon | ~1400 | Booked up in the main lines, careful from move one |
-| Aiko | ~1500 | Sharp tactician |
-| Dr. Ofori | ~2000 | Converts small edges |
-| Neutro | ~2700 | Deep preparation, then full-strength Stockfish |
+| Pip | ~750 | Just learned the moves; hangs pieces, often misses mate-in-1 |
+| Rosa | ~900 | Plays for fun, loves trades |
+| Marco | ~1050 | Attacks early, forgets to defend |
+| Priya | ~1250 | Punishes loose pieces |
+| Tomasz | ~1400 | Patient, positional |
+| Femi | ~1600 | Gambits: gives a pawn to get at your king |
+| Margit | ~1750 | Solid; waits for you to overreach |
+| Joon | ~1900 | Booked up in the main lines, careful from move one |
+| Aiko | ~2050 | Sharp tactician |
+| Dr. Ofori | ~2300 | Converts small edges |
+| Neutro | Full strength | Deep preparation, then full-strength Stockfish |
 
-Story mode adds two players between them, only on the ladder: **Ines** (~1750, the club captain: solid in defence, quick on the counter) between Aiko and Dr. Ofori, and **Emil** (~2250, the club champion: plays the whole board) between Dr. Ofori and Neutro. [DECISIONS.md §24](DECISIONS.md#24-story-mode-the-club-ladder) has their calibration. Femi, Margit and Joon were added later, measured against Tomasz, Aiko and each other: [DECISIONS.md](DECISIONS.md#added) has the matches and confidence intervals.
+Story mode adds two players between them, only on the ladder: **Ines** (~2200, the club captain: solid in defence, quick on the counter) between Aiko and Dr. Ofori, and **Emil** (~2550, the club champion: plays the whole board) between Dr. Ofori and Neutro. [DECISIONS.md §24](DECISIONS.md#24-story-mode-the-club-ladder) has their calibration. Femi, Margit and Joon were added later, measured against Tomasz, Aiko and each other: [DECISIONS.md](DECISIONS.md#added) has the matches and confidence intervals.
 
-\*These are approximate. See [DECISIONS.md §12](DECISIONS.md#12-calibration-measured) for how they were measured and how reliable they are. They follow no rating site. A check in December 2026 put Tomasz at about 1650 on Lichess rapid, and [REVIEW.md](REVIEW.md#every-opponent) has the others. Your win/draw/loss record against each opponent is on their nameplate in Computer, and all of them are in Records (a tick on a portrait means you've beaten them).
+\*On Lichess rapid, to the nearest 50: an opponent rated 1400 should score about half against people rated 1400 there. The figures were measured against programs that play like people, not against people, and are least certain for Pip, Rosa, Marco and Emil. Chess.com rapid runs lower, by roughly 400 points at Priya's level and 100 at Dr. Ofori's. Neutro has no measured rating. [DECISIONS.md](DECISIONS.md#labels) has how they were set, and [REVIEW.md](REVIEW.md#every-opponent) the ranges. Tomasz, Femi, Margit and Joon became easier in December 2026 so that [each step up is about the same size](DECISIONS.md#even-steps). Your win/draw/loss record against each opponent is on their nameplate in Computer, and all of them are in Records (a tick on a portrait means you've beaten them).
 
 ## Install it on an iPhone
 
@@ -226,7 +226,7 @@ Layout tests depend on font widths. If a layout test passes locally and fails in
 - **`tools/story-run.mjs`:** the whole story by touch on the built app, offline, against Stockfish for your side (`STOCKFISH=/usr/games/stockfish`): Pip, Rosa and the boss game played out through the UI, the middle rungs settled with the test hook, plus a loss and retry, a draw, a relaunch mid-game, the finale and a replay.
 - **`tools/calibrate.mjs`:** level matches in Node, new engine against new or against the house engine rebuilt from git (`pair new:3 old:3 40`, `ladder 20 1 7`); tactical awareness (`tactics new:1`); the review's categories on fixed games, old against new against a deep referee (`labels`); and the puzzle rule's measurement (`puzzles`). DECISIONS.md §33.
 - **`tools/opponent-review.mjs`** measures how far the opponents behave like people: games against themselves, their moves in positions from Lichess games, a referee's scores, reply times and how easily two can be told apart. **`tools/play-by-hand.mjs`** serves the built app to play an opponent one command at a time, with every reply timed. `sh review/2026-12-opponents/reproduce.sh <empty dir>` repeats the [review](review/2026-12-opponents/METHOD.md). **`tools/opponent-fix-shots.mjs`** captures its fixes in the app and times the replies over a game ([before and after](review/2026-12-opponents/fixes/)).
-- **`tools/strength.mjs`** measures how strong the opponents are against people: games against networks whose Lichess ratings come from people, mistakes beside people's in the same positions, and either on an older build. The [method](review/2026-12-strength/METHOD.md) has the needs, and `sh review/2026-12-strength/reproduce.sh <dir>` prints the current results.
+- **`tools/strength.mjs`** measures how strong the opponents are against people: games against networks whose Lichess ratings come from people, mistakes beside people's in the same positions, and either on an older build. The [method](review/2026-12-strength/METHOD.md) has the needs, and `sh review/2026-12-strength/reproduce.sh <dir>` prints the review's results. `sh review/2026-12-strength/fixes/reproduce.sh <dir>` prints those of the weaker Tomasz, Femi, Margit and Joon. `opponent-fix-shots.mjs labels` captures every place a rating shows.
 - **`tools/rating-games.mjs`** scores Lichess rapid games for **`tools/rating-fit.mjs`**. See the [inputs, fit and held-out errors](review/game-rating/). **`tools/rating-shots.mjs`** captures and times the report and result handlers.
 - **`tools/review-budget-shots.mjs`** captures the report and records UCI searches, live ratings, bar and replies. With a build served on port 4173, run `taskset -c 0,1 node tools/review-budget-shots.mjs review/search/after 4173`. Compare fixed games with `node tools/calibrate.mjs budgets 50000 100000 500000`.
 - **`tools/perf.mjs`:** the engine's costs in Playwright WebKit pinned to two cores: launch to first tap, the first computer move, a hint, a full-game review and memory with both engines searching. `DIST=` measures another build, so before and after compare like for like.
@@ -309,7 +309,7 @@ Turn on Evaluation bar in Computer setup for a Stockfish score from White’s pe
 
 ## What's next, and what was left out
 
-The [24 December review](REVIEW.md) measures whether the computer opponents play at their labels, with build briefs for even steps and for labels on a named scale. The [21 December review](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md) ranks what makes them feel unlike people; its implementation table lists what's fixed, and what's still open is carried forward. The [18 December review](https://github.com/strikeadeal/neutrochess/blob/aea88a9/REVIEW.md) compares daily offline play with Chess.com and Lichess, and its implementation table links the changes and lists what stays deferred.
+The [24 December review](REVIEW.md) measured whether the computer opponents play at their labels. Its two briefs, even steps and labels on a named scale, are built. The [21 December review](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md) ranks what makes them feel unlike people; its implementation table lists what's fixed, and what's still open is carried forward. The [18 December review](https://github.com/strikeadeal/neutrochess/blob/aea88a9/REVIEW.md) compares daily offline play with Chess.com and Lichess, and its implementation table links the changes and lists what stays deferred.
 
 **Done.** Pass-and-play on one phone, PGN and FEN import, play from a position, opening and middlegame courses, and practice from your own games. Puzzles tracks first tries by theme. The offline set now has at least twenty puzzles per theme within 150 points of Normal's target for ratings 600 to 800.
 
