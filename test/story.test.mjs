@@ -50,9 +50,9 @@ test('normal play\'s levels are exactly as calibrated (§33, §39, 21 December r
   });
 });
 
-test('the first ten characters: ids, names, levels and styles as they have always been, ratings on Lichess rapid (24 December review rank 3)', () => {
-  const was = { pip: ['Pip', 1, 750], rosa: ['Rosa', 2, 900], marco: ['Marco', 3, 1050], priya: ['Priya', 4, 1250], tomasz: ['Tomasz', 5, 1400], aiko: ['Aiko', 6, 2050],
-    ofori: ['Dr. Ofori', 7, 2300], neutro: ['Neutro', 8, 2700], ines: ['Ines', 'captain', 2200], emil: ['Emil', 'champion', 2550] };
+test('the first ten characters: ids, names, levels and styles as they have always been, ratings on Chess.com rapid (24 December review rank 3)', () => {
+  const was = { pip: ['Pip', 1, 200], rosa: ['Rosa', 2, 400], marco: ['Marco', 3, 550], priya: ['Priya', 4, 850], tomasz: ['Tomasz', 5, 1050], aiko: ['Aiko', 6, 1900],
+    ofori: ['Dr. Ofori', 7, 2200], neutro: ['Neutro', 8, 2700], ines: ['Ines', 'captain', 2050], emil: ['Emil', 'champion', 2450] };
   for (const [id, [name, level, rating]] of Object.entries(was)) {
     const o = opponentById(id);
     assert.deepEqual([o.id, o.name, o.level, o.rating], [id, name, level, rating]);

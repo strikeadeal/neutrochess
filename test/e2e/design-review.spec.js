@@ -393,9 +393,9 @@ test('Computer: the tick has a key, the record says whose, and the level is said
   await expect(page.locator('#lineup-key')).toBeVisible();
   await expect(page.locator('#lineup-key')).toHaveText('Beaten: 1 of 11');
   await expect(page.locator('#lineup-key .won')).toBeVisible(); // the same tick as on the portraits
-  await expect(page.locator('.opp-card[data-opp="pip"]')).toHaveAttribute('aria-label', /^Pip, rating about 750\. Beaten\. /);
+  await expect(page.locator('.opp-card[data-opp="pip"]')).toHaveAttribute('aria-label', /^Pip, rating about 200\. Beaten\. /);
   await expect(page.locator('#plate-rec')).toHaveText('Your record: 1 win · 1 loss');
-  await expect(page.locator('#plate-level')).toHaveText('About 750 · Lichess rapid');
+  await expect(page.locator('#plate-level')).toHaveText('About 200 · Chess.com rapid');
   await expect(page.locator('#opp-plate .pips')).toHaveCount(0);
   await page.locator('.opp-card', { hasText: 'Rosa' }).click();
   await expect(page.locator('#plate-rec')).toHaveText('You haven’t played yet');
@@ -1335,7 +1335,7 @@ test('24 December rank 3: a rating names its scale, Neutro has none, and Records
   await big(page);
   await page.goto('./');
   await page.click('#tab-solo');
-  await expect(page.locator('#plate-level')).toHaveText('About 1250 · Lichess rapid');
+  await expect(page.locator('#plate-level')).toHaveText('About 850 · Chess.com rapid');
   await noClipping(page, '#opp-plate');
   const neutro = page.locator('.opp-card[data-opp="neutro"]');
   await expect(neutro).toHaveAttribute('aria-label', /^Neutro, full strength\. /);
@@ -1344,7 +1344,7 @@ test('24 December rank 3: a rating names its scale, Neutro has none, and Records
   await expect(page.locator('#solo-setup')).not.toContainText('2700');
   await page.click('#tab-home');
   await page.click('#go-records');
-  await expect(page.locator('#rec-solo ~ .rec-scale')).toHaveText('Ratings are on Lichess rapid’s scale. They changed in December 2026, when Tomasz, Femi, Margit and Joon also became easier: an older win over them was worth more.');
+  await expect(page.locator('#rec-solo ~ .rec-scale')).toHaveText('Ratings are on Chess.com rapid’s scale. Most changed in December 2026, when Tomasz, Femi, Margit and Joon also became easier: an older win over them was worth more.');
   await expect(page.locator('#records-body .rec-table').first()).toContainText('Full strength');
   await noClipping(page, '#records-body');
 });
@@ -1353,5 +1353,5 @@ test('24 December rank 3: with no older games, Records names the scale and nothi
   await seed(page, null, SET());
   await page.goto('./');
   await page.click('#go-records');
-  await expect(page.locator('#rec-solo ~ .rec-scale')).toHaveText('Ratings are on Lichess rapid’s scale.');
+  await expect(page.locator('#rec-solo ~ .rec-scale')).toHaveText('Ratings are on Chess.com rapid’s scale.');
 });

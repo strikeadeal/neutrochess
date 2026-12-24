@@ -52,7 +52,7 @@ A and C both use games, but against different models. Only B is free of game res
 
 ## Chess.com
 
-No open data links the two sites, so the conversion is second-hand. Two published tables were used: one that copies ChessGoals' survey ([PeekChess](https://peekchess.com/compare/lichess-to-chess-com-rating)) and one from players who gave both ratings ([Chesstriage](https://chesstriage.com/chess-rating-percentiles/)). For Lichess rapid 1500 they say about 1100 and 1180. Where both apply they differ by about 80 to 130 points. The range given is the spread between them. ChessGoals' own site refused an automated visit, so its table wasn't checked at the source.
+No open data links the two sites, so the conversion is second-hand. Two published tables were used: one that copies ChessGoals' survey ([PeekChess](https://peekchess.com/compare/lichess-to-chess-com-rating)) and lucb3's, which matched the quality of moves in 75,000 games across both sites ([Chesstriage](https://chesstriage.com/chess-rating-percentiles/)). For Lichess rapid 1500 they say about 1100 and 1180. Where both apply they differ by about 80 to 130 points. The range given is the spread between them. ChessGoals' own site refused an automated visit, so its table wasn't checked at the source.
 
 ## Limits
 

@@ -48,8 +48,8 @@ test('a win moves her up one and a loss down one, once per game; draws and short
 });
 
 test('she says who she plays like, and why that changed', () => {
-  assert.match(greeting(null, 'marco'), /^Hi, I’m Bea\. I’ll play like Marco today, about 1050\./);
-  assert.match(greeting({ at: 'priya', last: { res: 'win', plays: 'marco' } }, 'priya'), /You won last time, so I’m playing a little stronger: like Priya, about 1250/);
+  assert.match(greeting(null, 'marco'), /^Hi, I’m Bea\. I’ll play like Marco today, about 550\./);
+  assert.match(greeting({ at: 'priya', last: { res: 'win', plays: 'marco' } }, 'priya'), /You won last time, so I’m playing a little stronger: like Priya, about 850/);
   assert.match(greeting({ at: 'rosa', last: { res: 'loss', plays: 'marco' } }, 'rosa'), /easing off a little: like Rosa/);
   assert.doesNotMatch(greeting({ at: 'marco', last: { res: 'win', plays: 'rosa' } }, 'rosa'), /stronger/); // Easier, after a win at Easier
 });

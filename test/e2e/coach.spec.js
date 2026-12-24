@@ -47,13 +47,13 @@ test('you start a game with her from Computer; it has its own save and leaves th
   await reachable(page, '#home');
   await noClipping(page, '#home');
   await page.locator('#coach-pick button', { hasText: 'Harder' }).click();
-  await expect(page.locator('#play')).toContainText('Plays like Priya · 1250');
+  await expect(page.locator('#play')).toContainText('Plays like Priya · 850');
   await page.locator('#coach-pick button', { hasText: 'My level' }).click();
-  await expect(page.locator('#play')).toContainText('Plays like Marco · 1050');
+  await expect(page.locator('#play')).toContainText('Plays like Marco · 550');
   await page.locator('#color-pick button', { hasText: 'White' }).click();
   await page.click('#play');
   await expect(page.locator('#home')).not.toHaveClass(/open/); // the game in progress isn't replaced, so there's no question
-  await expect(page.locator('#coach-text')).toHaveText('Hi, I’m Bea. I’ll play like Marco today, about 1050. Play your moves, and I’ll stop you when something matters.');
+  await expect(page.locator('#coach-text')).toHaveText('Hi, I’m Bea. I’ll play like Marco today, about 550. Play your moves, and I’ll stop you when something matters.');
   expect((await read(page, 'coach-game')).schema).toBe(8);
   expect((await read(page, 'game')).data.id).toBe(casual.id);
   expect((await read(page, 'settings')).data.opp).toBe('rosa'); // an older release would play an opponent it doesn't know as Pip
@@ -239,7 +239,7 @@ test('a rematch is another game with her, one step easier after a loss', async (
   await page.waitForFunction(() => window.__nc.coach()?.moves.length < 2);
   const g = await coach(page);
   expect([g.mode, g.plays, g.color]).toEqual(['coach', 'rosa', 'w']);
-  await expect(page.locator('#opp-rating')).toHaveText('Plays like Rosa · 900');
+  await expect(page.locator('#opp-rating')).toHaveText('Plays like Rosa · 400');
 });
 
 test('casual games keep their panel, feedback line and result card', async ({ page }) => {
@@ -253,7 +253,7 @@ test('casual games keep their panel, feedback line and result card', async ({ pa
 });
 
 test('her greeting drops a sentence that doesn’t fit, at any size, and is never cut', async ({ page }) => {
-  const hi = 'Hi, I’m Bea. I’ll play like Marco today, about 1050. Play your moves, and I’ll stop you when something matters.';
+  const hi = 'Hi, I’m Bea. I’ll play like Marco today, about 550. Play your moves, and I’ll stop you when something matters.';
   await seed(page, null, { ...settings(), [`${K}coach-game`]: env(coachGame({ ...FRIED, moves: [], hi }), 8) });
   await page.goto('./?debugsafe=59,34');
   await expect(page.locator('#coach-text')).toHaveText(hi);

@@ -3101,7 +3101,7 @@ function renderPlate() {
   $('go-import').hidden = homeMode === 'home' || (homeMode === 'solo' ? bea : homeMode !== 'duo');
   for (const b of $('coach-pick').children) { const on = +b.dataset.pick === (settings.coachPick || 0); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; }
   $('plate-name').textContent = o.name;
-  $('plate-level').textContent = bea ? levelText(o) : ratingText(o, 'About ') + (o.full ? '' : ' · Lichess rapid'); // the scale, said once, where you choose
+  $('plate-level').textContent = bea ? levelText(o) : ratingText(o, 'About ') + (o.full ? '' : ' · Chess.com rapid'); // the scale, said once, where you choose
   $('plate-blurb').textContent = o.blurb;
   $('plate-rec').textContent = r.n ? `Your record: ${[[r.w, 'win'], [r.d, 'draw'], [r.l, 'loss', 'losses']].filter(([n]) => n).map(([n, a, b]) => plural(n, a, b)).join(' · ')}` : 'You haven’t played yet';
   $('plate-rec').setAttribute('aria-label', r.n ? `Your record: ${recText(r)}.` : 'You haven’t played yet.');
@@ -3413,7 +3413,7 @@ function renderRecords() {
   $('records-body').innerHTML = `
     <section aria-labelledby="rec-past"><h3 class="rec-head" id="rec-past">Recent games</h3>${pastList()}</section>
     <section aria-labelledby="rec-solo"><h3 class="rec-head" id="rec-solo">Against the computer</h3>
-      <p class="note rec-scale">Ratings are on Lichess rapid’s scale.${recs.some((r) => r.at < RELABELLED) ? ' They changed in December 2026, when Tomasz, Femi, Margit and Joon also became easier: an older win over them was worth more.' : ''}</p>
+      <p class="note rec-scale">Ratings are on Chess.com rapid’s scale.${recs.some((r) => r.at < RELABELLED) ? ' Most changed in December 2026, when Tomasz, Femi, Margit and Joon also became easier: an older win over them was worth more.' : ''}</p>
       ${folded(games ? `${plural(games, 'game')}, ${plural(wins, 'win')}.` : 'No games finished yet.', `<table class="rec-table">${head}<tbody>${rows}</tbody></table>`, !games)}</section>
     <section aria-labelledby="rec-story"><h3 class="rec-head" id="rec-story">Story</h3>
       ${folded(climb, `<table class="rec-table">${head}<tbody>${storyRows}</tbody></table>`, STORY_CAST.every((o) => !wdl(o.id, recs).n))}</section>

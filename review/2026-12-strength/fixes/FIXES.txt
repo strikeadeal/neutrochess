@@ -104,3 +104,17 @@ femi: 2699 replies, quick 22%, close 32%
 joon: 2999 replies, quick 17%, close 41%
 margit: 3275 replies, quick 17%, close 40%
 tomasz: 2128 replies, quick 25%, close 25%
+
+## The labels: Lichess rapid converted to Chess.com rapid (chesscom.mjs)
+Pip: Lichess 732 | ChessGoals 98* | lucb3 337* | middle 217 | label 200
+Rosa: Lichess 902 | ChessGoals 316* | lucb3 519* | middle 417 | label 400
+Marco: Lichess 1032 | ChessGoals 483* | lucb3 658* | middle 571 | label 550
+Priya: Lichess 1251 | ChessGoals 765* | lucb3 892 | middle 828 | label 850
+Tomasz: Lichess 1421 | ChessGoals 989 | lucb3 1083 | middle 1036 | label 1050
+Femi: Lichess 1587 | ChessGoals 1215 | lucb3 1300 | middle 1257 | label 1250
+Margit: Lichess 1732 | ChessGoals 1409 | lucb3 1508 | middle 1459 | label 1450
+Joon: Lichess 1896 | ChessGoals 1643 | lucb3 1741 | middle 1692 | label 1700
+Aiko: Lichess 2053 | ChessGoals 1853 | lucb3 1942 | middle 1898 | label 1900
+Ines: Lichess 2195 | ChessGoals 2031 | lucb3 2117* | middle 2074 | label 2050
+Dr. Ofori: Lichess 2302 | ChessGoals 2156 | lucb3 2249* | middle 2203 | label 2200
+Emil: Lichess 2527 | ChessGoals 2372 | lucb3 2527* | middle 2450 | label 2450

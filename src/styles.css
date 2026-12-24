@@ -576,7 +576,7 @@ details.note p { margin: 0 0 4px; }
 .opp-card.beaten .won { display: block; }
 .lineup-key { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: var(--small); color: var(--text-dim); }
 .lineup-key .won { display: block; position: static; flex: none; }
-.plate { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; margin: 6px 0 6px; }
+.plate { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; margin: 4px 0; }
 .plate p { margin: 0; }
 .plate-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
 #plate-name { font-size: 1.24em; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; }
@@ -592,7 +592,7 @@ details.note p { margin: 0 0 4px; }
   #solo-setup .field-label { margin: 0; }
   .lineup-key { position: absolute; top: 19px; right: 0; margin: 0; } /* on the title's line */
   .computer-options { display: flex; }
-  .computer-options .toggle { position: relative; flex: 1 1 0; flex-direction: column; justify-content: end; gap: 5px; text-align: center; padding: 4px 2px 8px; border: 0; }
+  .computer-options .toggle { position: relative; flex: 1 1 0; flex-direction: column; justify-content: end; gap: 5px; text-align: center; padding: 2px 2px 4px; border: 0; } /* close, so Import clears the start button with your record on its own line */
   .computer-options .toggle span { line-height: 1.2; font-size: .92em; text-wrap: balance; }
   .computer-options .toggle small { position: absolute; inset: 0; clip-path: inset(50%); }
 }

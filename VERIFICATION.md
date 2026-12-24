@@ -2,7 +2,7 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
-## Even steps and ratings on Lichess rapid, 24 December 2026 (24 December review ranks 1 to 4, [#113](https://github.com/strikeadeal/neutrochess/pull/113))
+## Even steps and ratings on Chess.com rapid, 24 December 2026 (24 December review ranks 1 to 4, [#113](https://github.com/strikeadeal/neutrochess/pull/113))
 
 **Measurements.** On this build, with new games. Main is the review's build. [All figures](review/2026-12-strength/fixes/FIXES.txt), [printed again by a script](review/2026-12-strength/fixes/reproduce.sh).
 
@@ -22,35 +22,45 @@ Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 p
 - All four take back 90–94% of the time, people 92–94%. The brief's floor was 88%.
 - A queen lost for a pawn or a minor piece, per 100 games: 0.3 Tomasz, 0.3 Femi, 0.2 Margit, 0.3 Joon, people 0.3 to 0.8. This counts one-move losses in the games above. §39's judged runs weren't repeated.
 - Tomasz misses the reply further ahead 4.3 times in 100 moves in positions of people rated 1200–1399, people 5.2, and puts a piece where it's lost 0.3 times, people 0.5.
-- By average loss Tomasz reads 1322 (1217–1379), below the 1421 his games give. His label of 1400 sits between.
+- By average loss Tomasz reads 1322 (1217–1379), below the 1421 his games give. That is about 910 on Chess.com against his label of 1050.
+- Labels are the Lichess figures converted to Chess.com rapid. [chesscom.mjs](review/2026-12-strength/fixes/chesscom.mjs) works out each from two published tables and matches all 12. Nothing was measured on Chess.com.
 - Eight of Tomasz's openings were read by hand. They follow the repertoire, then develop normally, apart from two aimless moves from tunnel vision (7.Rg1, 12.Qd2).
 
-**Browser checks.** Main reproduced the review's rank 3 in Playwright Chromium at 393×852, scale 2, safe areas 59 and 34: the nameplate says "Rated 1100" and names no scale. Now it says "About 1400 · Lichess rapid", Neutro says "Full strength" and Records names the scale: [before](review/2026-12-strength/fixes/3/before/), [after](review/2026-12-strength/fixes/3/after/), each at default and 28 px text. The captures are Chromium, not WebKit, which isn't installed here. `docs/computer.jpg` was retaken the same way.
+**Browser checks.** Main reproduced the review's rank 3 in Playwright Chromium at 393×852, scale 2, safe areas 59 and 34: the nameplate says "Rated 1100" and names no scale. Now it says "About 1050 · Chess.com rapid", Neutro says "Full strength" and Records names the scale: [before](review/2026-12-strength/fixes/3/before/), [after](review/2026-12-strength/fixes/3/after/), each at default and 28 px text. The captures are Chromium, not WebKit, which isn't installed here. `docs/computer.jpg` was retaken the same way.
 
 [labels.mjs](review/2026-12-strength/labels.mjs) matched the badge, the name and the setting sent to the engine in all 77 cases across Computer, Story and Bea.
 
 These tests fail on main and pass here: `normal play's levels are exactly as calibrated`, `the first ten characters` and `every opponent resolves` in `test/story.test.mjs`, and the two `24 December rank 3` tests in `design-review.spec.js`. They cover the settings, the ratings, the nameplate at large text, Neutro, and Records with and without older games.
 
+**The record's extra line.** The first CI run failed, in Chromium and WebKit, `Computer at 393×852 with the phone’s line breaks` and `Computer at 17 px keeps Import in reach`: your record had moved to a line of its own, and Import a position sat 7.6 px too low. Fonts here are narrower, so both passed locally. With only DejaVu Sans installed they failed the same way, at the same 694.7 px. With 10 px taken from the gaps they pass in both fonts, at 684.2 px or less against a limit of 687.1.
+
 **Expectations changed on purpose.** The Tomasz row in `normal play's levels`, which now pins Femi, Margit and Joon too. Every test that quotes a rating, for this build only: `coach-old.spec.js` checks the badge after coming back to this release. The three added opponents must sit between Tomasz and Aiko instead of between 1000 and 2000. The reply-time test uses the mix measured on this build (Tomasz 25% quick and 25% close, Joon 17% and 41%), with its limits unchanged.
 
-**Automated checks.** All 212 unit tests passed. Local Chromium passed 390 of 392, run as three shards at once and then `responsive.spec.js` alone (18 of 18). Both failures are on main 9e25599 too:
+**Automated checks.** All 212 unit tests passed. Local Chromium passed 388 of 392, run as three shards at once and then `responsive.spec.js` alone. None of the four failures is new. Run alone on this branch and on main 9e25599:
 
-| Test | This branch | Main |
+| Test | This branch failed | Main failed |
 |---|---|---|
-| `her panel fits 852x393` at the default text | 3 of 3 failed alone | 3 of 3 |
-| `an update never interrupts a two-player game either`, waiting for the new version | 1 failure in the full run, then 0 of 8 alone and 0 of 10 with eight busy processes | 2 of 10 with the same eight |
+| `her panel fits 852x393` at the default text | 3 of 3 | 3 of 3 |
+| `every handover` | 5 of 5 | 5 of 5 |
+| `buttons work immediately after every Courses screen change` | 2 of 5 | 4 of 5 |
+| `the first tap after opening Home or switching modules` | 2 of 5 | 2 of 5 |
 
-The second is now under Known flakes. No threshold or retry policy changed. WebKit isn't installed here. CI runs it on the PR.
+An earlier full run, with the labels on Lichess rapid, passed `responsive.spec.js` 18 of 18 and failed `an update never interrupts a two-player game either` once, waiting for the new version. That test then passed 18 of 18 on the branch, ten of them with eight busy processes. Main failed 2 of 10 with the same eight, so it is now under Known flakes.
+
+With only DejaVu Sans installed, nine layout specs passed 190 of 192. The two failures, both of Home's large text at 393×852, also fail on main with that font.
+
+No threshold or retry policy changed. WebKit isn't installed here. On the first commits CI's WebKit passed 387 and failed only the two Import checks above. CI runs it again on the PR.
 
 **On the installed iPhone 14 Pro.**
 
 - [ ] Play 20 games against Tomasz with Move feedback, the evaluation bar and Takebacks off, colours alternating. A Lichess rapid 1300 should score about 7, a 1500 about 12, a Chess.com rapid 1200 about 12 to 14 and a 1300 about 14 to 16. Luck moves that by 2 either way.
 - [ ] Play 10 games against Priya, then Femi, the same way. Tomasz should feel like a step between them, not a wall.
-- [ ] Computer → Tomasz: "About 1400 · Lichess rapid" sits beside his name with your record under it, and Import a position is still above the start button.
+- [ ] Computer → Tomasz: "About 1050 · Chess.com rapid" sits beside his name with your record under it, and Import a position is still above the start button.
 - [ ] Set the largest Dynamic Type and repeat. The nameplate wraps with nothing cut, and Neutro's "Full strength" takes two lines.
-- [ ] Records → Against the computer: with older games it says the ratings changed and that Tomasz to Joon became easier. Counts and ticks are as before.
-- [ ] With VoiceOver, swipe along the line-up. Tomasz reads "rating about 1400" and Neutro "full strength".
+- [ ] Records → Against the computer: with older games it says most ratings changed and that Tomasz to Joon became easier. Counts and ticks are as before.
+- [ ] With VoiceOver, swipe along the line-up. Tomasz reads "rating about 1050" and Neutro "full strength".
 - [ ] Open a game against Tomasz or Femi saved before the update. It goes on from the same position with the new rating.
+- [ ] Finish a game and open its report. The estimate says Lichess rapid, and About explains why it runs higher than the opponent's label.
 
 **Not tested.** A person against the new settings, the feel of a whole game with them, timing on the phone, and taps under WebKit limited to two CPUs, because WebKit isn't installed here.
 

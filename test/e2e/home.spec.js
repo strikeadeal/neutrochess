@@ -51,7 +51,7 @@ test('first launch: Home says what you can do, settings and records work before 
   // Choosing changes what Play says, at once.
   await page.locator('.opp-card', { hasText: 'Tomasz' }).click();
   await expect(page.locator('#plate-name')).toHaveText('Tomasz');
-  await expect(page.locator('#plate-level')).toHaveText('About 1400 · Lichess rapid');
+  await expect(page.locator('#plate-level')).toHaveText('About 1050 · Chess.com rapid');
   await expect(page.locator('#opp-plate .pips')).toHaveCount(0); // the level once, in words: no meter beside the record (§38)
   await page.locator('#color-pick button', { hasText: 'Random' }).click();
   await page.locator('#home-feedback').check();

@@ -51,6 +51,6 @@ test('and this release finds them again', async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('#continue-coach')).toContainText('You v Bea');
   await page.click('#continue-coach');
-  await expect(page.locator('#opp-rating')).toHaveText('Plays like Marco · 1050');
+  await expect(page.locator('#opp-rating')).toHaveText('Plays like Marco · 550');
   await waitState(page, 'player');
 });

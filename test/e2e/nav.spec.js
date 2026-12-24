@@ -54,7 +54,7 @@ test('resuming, everything in progress at once: each row is 1 tap from Home; bac
   await expect(page.locator('#next-puzzle .rc-title')).toHaveText('Daily puzzle');
   const t = counter(page);
   for (const [row, check] of [
-    ['#continue-story', async () => expect(page.locator('#opp-rating')).toHaveText('Rung 10 of 13 · 2200')],
+    ['#continue-story', async () => expect(page.locator('#opp-rating')).toHaveText('Rung 10 of 13 · 2050')],
     ['#continue-puzzle', async () => expect(page.locator('#opp-name')).toHaveText('Puzzle')],
     ['#continue-course', async () => expect(page.locator('#opp-rating')).toHaveText('Drill')],
     ['#continue-game', async () => expect(page.locator('#opp-name')).toHaveText('Tomasz')],
@@ -217,7 +217,7 @@ test('Story: the next rung is 1 tap from Home and 3 from a game; a beaten rung i
   await expect(page.locator('#next-story .rc-sub')).toHaveText('Next: Ines');
   await expect(page.locator('#next-story')).toHaveAccessibleName(/^Story\. Challenge Ines\. Play Ines as (White|Black)\. Rung 10 of 13\.$/);
   await t('#next-story');
-  await onBoard(page); await expect(page.locator('#opp-rating')).toHaveText('Rung 10 of 13 · 2200');
+  await onBoard(page); await expect(page.locator('#opp-rating')).toHaveText('Rung 10 of 13 · 2050');
   expect(t.n).toBe(3);
   // The Story module: where you are, your room, the same start.
   await homeQuietly(page);

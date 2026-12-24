@@ -29,3 +29,4 @@ h "What a person sees first, the opponent and then the people"
 for f in tomasz.1200-1399 tomasz.1400-1599 femi.1400-1599 margit.1650-1849 joon.1900-2099; do node tools/opponent-review.mjs features $D/s/$f.jsonl | grep "^###\|takes back\|mate in one"; done
 h "One-move losses in the matches, beside people's games (calibrate.mjs patterns, as run)"; cat $D/patterns.txt
 h "How the replies are timed: 60 games each (strength.mjs mix, as run)"; cat $D/mix.txt
+h "The labels: Lichess rapid converted to Chess.com rapid (chesscom.mjs)"; node $H/fixes/chesscom.mjs

@@ -26,7 +26,7 @@ See [how the app works now](DECISIONS.md), the [original decision log](DECISIONS
 - **Rematch against the computer:** If you chose Random, the first game draws a colour and each rematch switches sides. The button tells you which colour you’ll play. Starting a new game with Random draws again. If you chose White or Black, Rematch keeps that colour.
 - **Bea, the coach** (in **Computer**, first in the line-up): a full game against a club coach who says why. After each of your moves her panel gives its label and, for a slip, the reason and a better move: "You take a knight, but then my bishop takes your queen. Qd2 was better." She says so when there's no clear reason, praises a move that earned it, and stays quiet after the rest.
   - **When it matters, she waits.** At a blunder or a missed chance she can explain, she stops with a hint before replying. **Take back** gives you another go, **Show me** plays the moves out on the board, and **Play on** gives the reason and goes on. **More** has the whole explanation and a habit to practise.
-  - **Her strength** is one of the ten opponents' settings, shown under her name ("Plays like Priya · 1250"). It starts at the strongest opponent you've beaten without help, or at Marco's, goes up a step when you win and down when you lose. **Easier** and **Harder** are a step either side.
+  - **Her strength** is one of the ten opponents' settings, shown under her name ("Plays like Priya · 850"). It starts at the strongest opponent you've beaten without help, or at Marco's, goes up a step when you win and down when you lose. **Easier** and **Harder** are a step either side.
   - **Afterwards** the result card names one thing to work on, one thing done well and one next step: matching puzzles, or your own move to look at again.
   - Her game has its own board on Home, so it never replaces the game you have going. Once it ends, it stays ended (no Undo). It's kept in **Recent games** and doesn't count in Records or your ratings, because she helps. How she knows: [DECISIONS](DECISIONS.md#coach).
   - **What keeps coming up:** once the same kind of slip turns up in three of your last ten games, she opens with it, watches for it and tells you when a good move answers it. **What keeps coming up** on her plate, and **See the games** in a game, list your habits with the games they came from. Tap one to see the move. With too few games she says so. Checked games against other opponents count too. [How a habit is counted](DECISIONS.md#habits).
@@ -100,21 +100,21 @@ Every opponent except Neutro sees the obvious move first: taking back a piece ju
 
 | Opponent | Rating* | Style |
 |---|---|---|
-| Pip | ~750 | Just learned the moves; hangs pieces, often misses mate-in-1 |
-| Rosa | ~900 | Plays for fun, loves trades |
-| Marco | ~1050 | Attacks early, forgets to defend |
-| Priya | ~1250 | Punishes loose pieces |
-| Tomasz | ~1400 | Patient, positional |
-| Femi | ~1600 | Gambits: gives a pawn to get at your king |
-| Margit | ~1750 | Solid; waits for you to overreach |
-| Joon | ~1900 | Booked up in the main lines, careful from move one |
-| Aiko | ~2050 | Sharp tactician |
-| Dr. Ofori | ~2300 | Converts small edges |
+| Pip | ~200 | Just learned the moves; hangs pieces, often misses mate-in-1 |
+| Rosa | ~400 | Plays for fun, loves trades |
+| Marco | ~550 | Attacks early, forgets to defend |
+| Priya | ~850 | Punishes loose pieces |
+| Tomasz | ~1050 | Patient, positional |
+| Femi | ~1250 | Gambits: gives a pawn to get at your king |
+| Margit | ~1450 | Solid; waits for you to overreach |
+| Joon | ~1700 | Booked up in the main lines, careful from move one |
+| Aiko | ~1900 | Sharp tactician |
+| Dr. Ofori | ~2200 | Converts small edges |
 | Neutro | Full strength | Deep preparation, then full-strength Stockfish |
 
-Story mode adds two players between them, only on the ladder: **Ines** (~2200, the club captain: solid in defence, quick on the counter) between Aiko and Dr. Ofori, and **Emil** (~2550, the club champion: plays the whole board) between Dr. Ofori and Neutro. [DECISIONS.md §24](DECISIONS.md#24-story-mode-the-club-ladder) has their calibration. Femi, Margit and Joon were added later, measured against Tomasz, Aiko and each other: [DECISIONS.md](DECISIONS.md#added) has the matches and confidence intervals.
+Story mode adds two players between them, only on the ladder: **Ines** (~2050, the club captain: solid in defence, quick on the counter) between Aiko and Dr. Ofori, and **Emil** (~2450, the club champion: plays the whole board) between Dr. Ofori and Neutro. [DECISIONS.md §24](DECISIONS.md#24-story-mode-the-club-ladder) has their calibration. Femi, Margit and Joon were added later, measured against Tomasz, Aiko and each other: [DECISIONS.md](DECISIONS.md#added) has the matches and confidence intervals.
 
-\*On Lichess rapid, to the nearest 50: an opponent rated 1400 should score about half against people rated 1400 there. The figures were measured against programs that play like people, not against people, and are least certain for Pip, Rosa, Marco and Emil. Chess.com rapid runs lower, by roughly 400 points at Priya's level and 100 at Dr. Ofori's. Neutro has no measured rating. [DECISIONS.md](DECISIONS.md#labels) has how they were set, and [REVIEW.md](REVIEW.md#every-opponent) the ranges. Tomasz, Femi, Margit and Joon became easier in December 2026 so that [each step up is about the same size](DECISIONS.md#even-steps). Your win/draw/loss record against each opponent is on their nameplate in Computer, and all of them are in Records (a tick on a portrait means you've beaten them).
+\*On Chess.com rapid, to the nearest 50: an opponent rated 1050 should score about half against people rated 1050 there. The figures were measured on Lichess rapid against programs that play like people, not against people, then converted with two published tables that differ by about 100 points. They are least certain for Pip, Rosa, Marco and Emil. Lichess rapid runs higher, by roughly 400 points at Priya's level and 100 at Dr. Ofori's, and the estimate in a game's report is on Lichess. Neutro has no measured rating. [DECISIONS.md](DECISIONS.md#labels) has how they were set, and [REVIEW.md](REVIEW.md#every-opponent) the ranges. Tomasz, Femi, Margit and Joon became easier in December 2026 so that [each step up is about the same size](DECISIONS.md#even-steps). Your win/draw/loss record against each opponent is on their nameplate in Computer, and all of them are in Records (a tick on a portrait means you've beaten them).
 
 ## Install it on an iPhone
 
