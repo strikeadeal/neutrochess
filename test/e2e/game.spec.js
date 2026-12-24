@@ -344,7 +344,7 @@ test('the shared PGN, ongoing: seven tags, Termination "unterminated", and it re
   await page.goto('./');
   await expect(page.locator('#moves .san')).toHaveCount(3);
   const text = await sharedPgn(page), t = strict(text, { result: '*', termination: 'unterminated' });
-  expect([t.White, t.Black]).toEqual(['You', 'Pip (200)']);
+  expect([t.White, t.Black]).toEqual(['You', 'Pip (750)']);
   expect((await readBack(page, text)).moves).toEqual(['e2e4', 'e7e5', 'g1f3']);
 });
 

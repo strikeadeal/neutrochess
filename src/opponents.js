@@ -1,62 +1,62 @@
 // The eleven computer opponents: original characters drawn for this app, in order of strength.
-// `level` indexes engine LEVELS (or names a MID_LEVELS setting); `rating` is the approximate strength label (see
-// DECISIONS.md §12; Neutro's, §33; Femi's, Margit's and Joon's, DECISIONS.md#added).
+// `level` indexes engine LEVELS (or names a MID_LEVELS setting); `rating` is the measured strength on Lichess rapid, to the
+// nearest 50 (DECISIONS.md#labels). Neutro's was never measured: his only sorts him last, and the app says "Full strength".
 
 export const OPPONENTS = [
   {
-    id: 'pip', name: 'Pip', level: 1, rating: 200, blurb: 'Brand new to chess. Leaves pieces hanging.',
+    id: 'pip', name: 'Pip', level: 1, rating: 750, blurb: 'Brand new to chess. Leaves pieces hanging.',
     look: { skin: '#f2c7a5', shirt: '#e35d4f', hair: 'cap', hairColor: '#3b6fd8' },
     lines: { hi: 'Hi! Is it my turn yet?', win: 'Wait… I won?!', lose: 'Good game! You’re really good.', draw: 'A tie! I’ll take it.' },
   },
   {
-    id: 'rosa', name: 'Rosa', level: 2, rating: 400, blurb: 'Plays for fun. Trades whenever possible.',
+    id: 'rosa', name: 'Rosa', level: 2, rating: 900, blurb: 'Plays for fun. Trades whenever possible.',
     look: { skin: '#c98e66', shirt: '#2f6f73', hair: 'bun', hairColor: '#3a2419' },
     lines: { hi: 'Let’s swap some pieces!', win: 'Yes! Rematch?', lose: 'You got me. Nice!', draw: 'Even-steven.' },
   },
   {
-    id: 'marco', name: 'Marco', level: 3, rating: 600, blurb: 'Attacks early. Forgets to defend.', style: { aggression: 1.7 },
+    id: 'marco', name: 'Marco', level: 3, rating: 1050, blurb: 'Attacks early. Forgets to defend.', style: { aggression: 1.7 },
     look: { skin: '#e9b48e', shirt: '#f2a33a', hair: 'curly', hairColor: '#2c1d14' },
     lines: { hi: 'Charge!', win: 'Attack always works!', lose: 'Too much attacking, not enough defending…', draw: 'Hmm. A draw.' },
   },
   {
-    id: 'priya', name: 'Priya', level: 4, rating: 800, blurb: 'Club newcomer. Punishes loose pieces.',
+    id: 'priya', name: 'Priya', level: 4, rating: 1250, blurb: 'Club newcomer. Punishes loose pieces.',
     look: { skin: '#a86f4c', shirt: '#2d3a6b', hair: 'long', hairColor: '#1d1512', glasses: true },
     lines: { hi: 'Watch your pieces.', win: 'Every piece counts. Good game.', lose: 'Well played. I missed that.', draw: 'Fair result.' },
   },
   {
-    id: 'tomasz', name: 'Tomasz', level: 5, rating: 1100, blurb: 'Patient and positional. Likes long games.', style: { aggression: 0.8 },
+    id: 'tomasz', name: 'Tomasz', level: 5, rating: 1400, blurb: 'Patient and positional. Likes long games.', style: { aggression: 0.8 },
     look: { skin: '#efc3a0', shirt: '#7a4b8c', hair: 'short', hairColor: '#8a5a2b', beard: '#7a4e25' },
     lines: { hi: 'No rush. Let’s build.', win: 'No hurry. Same time tomorrow?', lose: 'Impressive. You earned that.', draw: 'A balanced game.' },
   },
   // Added later (DECISIONS.md#added), between Tomasz and Aiko. Saved games against them carry a newer envelope (store.js), so the release
   // before them, which doesn't know their ids, refuses those games instead of playing them as Pip.
   {
-    id: 'femi', name: 'Femi', level: '5a', rating: 1200, blurb: 'Gambit player. Gives a pawn to get at your king.', style: { aggression: 1.4 },
+    id: 'femi', name: 'Femi', level: '5a', rating: 1600, blurb: 'Gambit player. Gives a pawn to get at your king.', style: { aggression: 1.4 },
     look: { skin: '#6b4430', shirt: '#3949ab', hair: 'twists', hairColor: '#1a1210' },
     lines: { hi: 'Free pawn. Take it if you dare.', win: 'Fortune favours the bold!', lose: 'Fine. Next time I gamble twice as hard.', draw: 'Huh. Nobody got mated.' },
   },
   {
-    id: 'margit', name: 'Margit', level: '5b', rating: 1300, blurb: 'Solid as a wall. Waits for you to overreach.', style: { aggression: 0.7 },
+    id: 'margit', name: 'Margit', level: '5b', rating: 1750, blurb: 'Solid as a wall. Waits for you to overreach.', style: { aggression: 0.7 },
     look: { skin: '#efd2bd', shirt: '#5b7d6a', hair: 'crop', hairColor: '#dcd8d2', earrings: '#f4efe4' },
     lines: { hi: 'Take your time. I have all evening.', win: 'The wall holds. Another game?', lose: 'You found the way in. Well done.', draw: 'Nobody broke through. Fair.' },
   },
   {
-    id: 'joon', name: 'Joon', level: '5c', rating: 1400, blurb: 'Knows his openings. Careful from move one.',
+    id: 'joon', name: 'Joon', level: '5c', rating: 1900, blurb: 'Knows his openings. Careful from move one.',
     look: { skin: '#eccaa6', shirt: '#c94c3f', hair: 'swoop', hairColor: '#15131a' },
     lines: { hi: 'I prepared for this.', win: 'Preparation pays. Good game.', lose: 'That wasn’t in my notes. Good game.', draw: 'Balanced, as theory predicts.' },
   },
   {
-    id: 'aiko', name: 'Aiko', level: 6, rating: 1500, blurb: 'Sharp tactician. Sees forks you don’t.', style: { aggression: 1.3 },
+    id: 'aiko', name: 'Aiko', level: 6, rating: 2050, blurb: 'Sharp tactician. Sees forks you don’t.', style: { aggression: 1.3 },
     look: { skin: '#f1cfb0', shirt: '#24252b', hair: 'bob', hairColor: '#17161a' },
     lines: { hi: 'Mind the forks.', win: 'Tactics decide games.', lose: 'Ooh, sharp play. Respect.', draw: 'Neither of us blinked.' },
   },
   {
-    id: 'ofori', name: 'Dr. Ofori', level: 7, rating: 2000, blurb: 'Endgame specialist. Converts small edges.',
+    id: 'ofori', name: 'Dr. Ofori', level: 7, rating: 2300, blurb: 'Endgame specialist. Converts small edges.',
     look: { skin: '#6e4632', shirt: '#e9e2d0', hair: 'grey', hairColor: '#d8d6d0', glasses: true, beard: '#cfcdc6' },
     lines: { hi: 'Every pawn matters.', win: 'I’ll take the point. Another game?', lose: 'You earned that. Congratulations.', draw: 'A draw. I’ll accept that.' },
   },
   {
-    id: 'neutro', name: 'Neutro', level: 8, rating: 2700, blurb: 'Deep openings, then full-strength Stockfish.',
+    id: 'neutro', name: 'Neutro', level: 8, rating: 2700, full: true, blurb: 'Deep openings, then full-strength Stockfish.',
     look: { robot: true },
     lines: { hi: 'Engine online.', win: 'Calculation complete.', lose: 'Unexpected. Well played, human.', draw: 'Equilibrium reached.' },
   },
@@ -66,12 +66,12 @@ export const OPPONENTS = [
 // club champion, between Dr. Ofori and Neutro. `level` names their engine setting (STORY_LEVELS in engine.js).
 export const STORY_CAST = [
   {
-    id: 'ines', name: 'Ines', level: 'captain', rating: 1750, blurb: 'The club captain. Solid in defence, quick on the counter.',
+    id: 'ines', name: 'Ines', level: 'captain', rating: 2200, blurb: 'The club captain. Solid in defence, quick on the counter.',
     look: { skin: '#d9a57c', shirt: '#9e3b3b', hair: 'pony', hairColor: '#2a1c17' },
     lines: { hi: 'Captain’s table. Good luck.', win: 'Defend first, then strike.', lose: 'Well played. You’ve earned it.', draw: 'Honours even.' },
   },
   {
-    id: 'emil', name: 'Emil', level: 'champion', rating: 2250, blurb: 'Club champion, eleven years running. Plays the whole board.',
+    id: 'emil', name: 'Emil', level: 'champion', rating: 2550, blurb: 'Club champion, eleven years running. Plays the whole board.',
     look: { skin: '#f0c9a8', shirt: '#26292f', hair: 'swept', hairColor: '#3b2d24', temples: '#bdb6ac' },
     lines: { hi: 'So you’re the one climbing.', win: 'Not this year.', lose: 'It’s been a long time since I lost.', draw: 'Even. For now.' },
   },
@@ -95,6 +95,8 @@ export function thinkMs({ quick, close }, random = Math.random) {
   return Math.max(180, Math.min(2500, (quick ? THINK.quick : close ? THINK.close : THINK.other) * Math.exp(0.9 * bell - 0.3)));
 }
 
+// The label on screen: "Rated 1400", with `lead` in place of "Rated ".
+export const ratingText = (o, lead = 'Rated ') => (o.full ? 'Full strength' : lead + o.rating);
 export const opponentById = (id) => OPPONENTS.find((o) => o.id === id) || (id === COACH.id && COACH) || STORY_CAST.find((o) => o.id === id) || OPPONENTS[0];
 // The opponents added later (DECISIONS.md#added): a release from before them doesn't know these ids (store.js, app.js's settings.oppAdded).
 export const ADDED = new Set(['femi', 'margit', 'joon']);

@@ -5,6 +5,8 @@
 //   BASE_URL=... node tools/opponent-fix-shots.mjs times [plies] [opponent...]
 //     Rank 4: a game in the app against each, the other side played by an engine at the same level, every reply timed
 //     from your move landing. Prints the median and the spread (sd over average) once out of the repertoire.
+//   BASE_URL=... node tools/opponent-fix-shots.mjs labels <out dir>
+//     24 December review, rank 3: where a rating shows, for a player with an old win over Tomasz, at both text sizes.
 // Chromium by default; BROWSER=webkit.
 import { webkit, chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -53,7 +55,26 @@ if (mode === 'shots') for (const [rank, name, opp, color, fen, last] of SHOTS) {
     if (hit) break;
   }
   console.log(`${opp}, 12 replies: ${Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')}`);
-} else {
+}
+else if (mode === 'labels') for (const large of [false, true]) {
+  mkdirSync(args[0], { recursive: true });
+  const page = await open('tomasz', 'w', START_FEN, large, ['e2e4', 'e7e5']), wait = (ms = 700) => page.waitForTimeout(ms);
+  const shot = async (name) => { await wait(); await page.screenshot({ path: `${args[0]}/393-${large ? 'large-' : ''}${name}.jpg`, type: 'jpeg', quality: 80 }); };
+  await page.addInitScript(() => {
+    const put = (k, data) => localStorage.setItem(`neutrochess:v1:${k}`, JSON.stringify({ schema: 1, rev: 1, tab: 'seed', at: 0, data }));
+    put('records', { games: { a: { opp: 'tomasz', res: 'win', color: 'w', plies: 40, at: 5 }, b: { opp: 'tomasz', res: 'loss', color: 'b', plies: 40, at: 6 } } });
+    put('settings', { sound: false, opp: 'tomasz' });
+    put('story', { beaten: Object.fromEntries(['pip', 'rosa', 'marco', 'priya'].map((id, i) => [id, { at: i + 1, gid: id, ladder: 13 }])), seen: { prologue: 1, 'ch:0': 1, 'ch:1': 1, 'onward:priya': 1, 'intro:tomasz': 1 }, last: 'b' });
+  });
+  await page.reload(); await yours(page); await shot('01-game');
+  await page.click('#btn-options'); await page.click('#opt-home'); await page.waitForSelector('#home.open');
+  await page.click('#tab-solo'); await shot('02-computer');
+  await page.locator('#opp-plate').scrollIntoViewIfNeeded(); if (large) await shot('03-nameplate');
+  await page.click('.opp-card[data-opp="neutro"]'); await shot('04-neutro');
+  await page.click('#tab-story'); await shot('05-story');
+  await page.click('#tab-home'); await page.click('#go-records'); await shot('06-records');
+}
+else {
   const [plies = 80, ...who] = args;
   await Promise.all((who.length ? who : ['pip', 'priya', 'aiko', 'ofori']).map(async (opp) => {
     const o = OPPONENTS.find((x) => x.id === opp), e = nodeEngine(), page = await open(opp, 'w', START_FEN), t = [], kinds = { back: [], rest: [] };

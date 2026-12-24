@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => { page.errors = []; page.on('pageerror', (e)
 test.afterEach(async ({ page }) => { expect(page.errors).toEqual([]); });
 
 for (const [name, words, focus, eased] of [
-  ['none', 'Hi, I’m Bea. I’ll play like Marco today, about 600. Play your moves, and I’ll stop you when something matters.', null, null],
+  ['none', 'Hi, I’m Bea. I’ll play like Marco today, about 1050. Play your moves, and I’ll stop you when something matters.', null, null],
   ['few', 'I’ve seen 2 games of yours, too few to know your habits. Let’s take it move by move.', null, null],
   ['weak', 'In 4 of your last 10 games, you left something that could be won. Before you let go of a piece, ask what could take it on its new square.', FOCUS, null],
   ['eased', 'In 4 of 6 earlier games with me, you left something that could be won. In the last 5, not once.', null, 'loose'],

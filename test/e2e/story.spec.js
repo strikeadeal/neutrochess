@@ -82,7 +82,7 @@ test('Story from Home: the prologue at your own pace, the first challenge, then 
   for (const id of ['#story-scene', '#story', '#home']) await expect(page.locator(id)).not.toHaveClass(/open/);
   await waitState(page, 'player');
   expect((await hook(page)).game).toMatchObject({ opp: 'pip', color: 'w', feedback: false, moves: 0 });
-  await expect(page.locator('#opp-rating')).toHaveText('Rung 1 of 13 · 200');
+  await expect(page.locator('#opp-rating')).toHaveText('Rung 1 of 13 · 750');
   await move(page, 'e2', 'e4');
   await waitState(page, 'player');
   await page.waitForTimeout(600);
@@ -331,7 +331,7 @@ test('the boss is Neutro at full strength: the arrival plays once, every search 
   await expect(page.locator('#beat-next')).toHaveText('Play as White');
   await page.click('#beat-next');
   await waitState(page, 'player');
-  await expect(page.locator('#opp-rating')).toHaveText('Rung 13 of 13 · 2700');
+  await expect(page.locator('#opp-rating')).toHaveText('Rung 13 of 13 · Full strength');
   await move(page, 'e2', 'e4');
   await waitState(page, 'player'); // Neutro has replied
   await clubRules(page);
@@ -388,7 +388,7 @@ test('the captain and the champion play at their own Story settings, and only in
   await page.click('#story-play');
   await waitState(page, 'player'); // Emil (White) moved
   expect((await posts(page)).filter((p) => 'level' in p.opts).map((p) => p.opts.level)).toEqual(['champion']);
-  await expect(page.locator('#opp-rating')).toHaveText('Rung 12 of 13 · 2250');
+  await expect(page.locator('#opp-rating')).toHaveText('Rung 12 of 13 · 2550');
   await page.click('#btn-resign');
   await page.click('#resign-confirm');
   await page.click('#over-new');
