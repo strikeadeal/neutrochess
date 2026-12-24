@@ -171,7 +171,7 @@ const worker = async () => {
     await page.addInitScript(`if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.clear(); ${items} }`);
     // Large text is in the page from the start, as on the phone: Chromium doesn't re-run container queries for a style added later.
     if (large) await page.route((u) => u.pathname.endsWith('/neutrochess/'), async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replace('</head>', '<style>html{font-size:28px!important}</style></head>') }); });
-    page.setDefaultTimeout(9000);
+    page.setDefaultTimeout(20000);
     await page.goto(`${base}?debugsafe=${safe}`);
     await wait(page, 1000);
     try { await act(page); } catch (e) { console.log('FAILED', large ? 'large' : '', name, e.message.split('\n').slice(0, 2).join(' ').slice(0, 160)); process.exitCode = 1; }

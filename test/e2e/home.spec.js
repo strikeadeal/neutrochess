@@ -651,7 +651,7 @@ test('Finding 7: Home does not file a finished game under "In progress" for Voic
   await expect(resume.getByRole('button', { name: /last game/i })).toHaveCount(0);
   const last = page.getByRole('region', { name: 'Last game', exact: true });
   await expect(last.getByRole('heading', { level: 2 })).toHaveText('Last game');
-  await expect(last.getByRole('button', { name: /Last game. You lost/ })).toBeVisible();
+  await expect(last.getByRole('button', { name: /^Last game\. You v Pip\. You lost/ })).toBeVisible();
 
   // A live Story game joins the result, so the heading must fit both rows.
   const story = savedGame({ mode: 'story', moves: ['e2e4', 'e7e5'] });

@@ -1,5 +1,5 @@
 /* NeutroChess. Original design (DECISIONS.md#look): the board stays put.
-   One room (navy), one typeface (the phone's own), one accent (brass: what starts something, and what's chosen).
+   One room (navy), one typeface (the phone's own), one accent (brass: what starts something, and what's chosen). Green is done: beaten, learnt, solved.
    Nothing is outlined; a raised surface means "this one". The only pictures are chess pieces, the opponents included. */
 :root {
   --floor: #122034; --bar: #0e1929; --raised: #1c2c42; --raised2: #2a3e59; --well: #0b1523;
@@ -80,7 +80,7 @@ svg { display: block; }
 .seat-king { display: block; width: 100%; height: 100%; background-size: 80%; background-position: center; }
 .seat-king.half, .seg-piece.half { background: linear-gradient(90deg, #f4f1e8 50%, #2b2926 50%); border-radius: 50%; box-shadow: 0 0 0 2px #8c877c; }
 .seat-king.half { transform: scale(.5); }
-.seg-piece.half { width: 18px; height: 18px; }
+.seg-piece.half { width: 16px; height: 16px; margin-inline: 2px 3px; } /* a king has its own margins */
 .glyph { display: block; width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .chev { flex: none; width: 1.3em; height: 1.3em; fill: none; stroke: var(--text-dim); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -342,7 +342,7 @@ svg { display: block; }
 .toggle input::before { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; transition: transform var(--fade-time); }
 .toggle input:checked { background: var(--accent); }
 .toggle input:checked::before { background: var(--accent-ink); transform: translateX(20px); }
-.segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--well); }
+.segmented { display: grid; grid-template-columns: repeat(3, auto); gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--well); }
 .segmented button { font-size: min(.95em, 20px); min-width: 0; min-height: 44px; padding: 4px 2px; border-radius: 9px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 4px; font-weight: 650; line-height: 1.15; color: var(--text-dim); }
 .segmented button[aria-checked="true"] { background: var(--raised2); color: var(--text); box-shadow: inset 0 0 0 2px var(--accent); } /* the brass ring is the choice, here as on an opponent and a board */
 .theme-row { flex-wrap: wrap; } /* with large text the choices go under their label rather than off the screen */
@@ -515,7 +515,7 @@ section:first-child > .rec-head { margin-top: 6px; }
 }
 #home-feature > #play::after { grid-row: 2 / 4; }
 /* Every other board you have going: four across, two with large text, and no sideways scroll. */
-.rail { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(78px, 4.6em), 1fr)); gap: 12px 8px; padding: 2px 16px 8px; }
+.rail { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(78px, 4.6em), 1fr)); align-items: start; gap: 12px 8px; padding: 2px 16px 8px; }
 .rail > section { display: contents; }
 .rail > section[hidden] { display: none; }
 .rail button { display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
@@ -535,7 +535,7 @@ section:first-child > .rec-head { margin-top: 6px; }
 /* The tabs: a mode is told by its icon and its name, never by a colour. */
 .tabbar { flex: none; padding: 0 var(--safe-r) var(--safe-b) var(--safe-l); background: var(--bar); }
 #mode-pick { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
-#mode-pick [role="tab"] { position: relative; min-width: 0; min-height: 60px; padding: 7px 1px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--text-dim); font-size: clamp(11px, .65rem, 12px); font-weight: 600; line-height: 1.1; }
+#mode-pick [role="tab"] { position: relative; min-width: 0; min-height: 60px; padding: 7px 1px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--text-dim); font-size: clamp(11px, min(.65rem, 3vw), 12px); font-weight: 600; line-height: 1.1; }
 #mode-pick [role="tab"]:active { background: var(--raised); }
 #mode-pick [role="tab"]:focus-visible { outline-offset: -3px; }
 #mode-pick [aria-selected="true"] { color: var(--accent); }
@@ -626,24 +626,26 @@ details.note p { margin: 0 0 4px; }
 .pz-daily.done .pz-tick { background: #46a352; }
 .pz-daily.done .pz-tick::after { content: ""; width: 7px; height: 12px; margin-top: -3px; border: solid #1f1e1b; border-width: 0 3px 3px 0; transform: rotate(45deg); }
 .pz-theme { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 0 0 10px; }
-.pz-theme select { min-width: 0; max-width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius); font: inherit; font-size: max(16px, 1em); font-weight: 650; color: var(--text); background: var(--well); }
+.pz-theme select { min-width: 0; max-width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius); font: inherit; font-size: max(16px, 1em); font-weight: 650; color: var(--text);
+  -webkit-appearance: none; appearance: none; padding-right: 38px;
+  background: var(--well) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b7c1d0' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 16px; }
 .pz-tries { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; font-size: var(--caption); color: var(--text-dim); }
 
-/* The ladder (DECISIONS §24): one rail of people, Neutro at the top. Beaten rungs join up in brass, the next one is raised. */
+/* The ladder (DECISIONS §24): one rail of people, Neutro at the top. Beaten rungs join up in green, as a beaten portrait's tick is; the next one is raised. */
 .story-rules { margin-top: 2px; }
 .rungs { list-style: none; margin: 0; padding: 0; }
 .rung { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 7px 10px 7px 6px; border-radius: var(--radius); text-align: left; }
 .rung::before { content: ""; position: absolute; left: calc(6px + .95em); top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--raised2); }
-.rung.climbed::before { background: var(--accent); }
+.rung.climbed::before { background: var(--success); }
 .rungs li:first-child .rung::before { top: 50%; } .rungs li:last-child .rung::before { bottom: 50%; }
 .rung-no { position: relative; flex: none; width: 1.9em; padding: 4px 0; text-align: center; background: var(--floor); line-height: 1; font-weight: 700; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .rung .avatar { --av: 46px; }
 .rung-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .rung-name { font-size: 1.03em; font-weight: 650; line-height: 1.22; overflow-wrap: anywhere; }
 .rung-text small { font-size: var(--caption); line-height: 1.3; color: var(--text-dim); }
-.rung.climbed .rung-no { color: var(--accent); }
+.rung.climbed .rung-no { color: var(--success); }
 .rung-won { flex: none; width: 1.3em; height: 1.3em; display: grid; place-items: center; }
-.rung-won::after { content: ""; width: .36em; height: .66em; margin-top: -.2em; border: solid var(--accent); border-width: 0 .15em .15em 0; transform: rotate(45deg); }
+.rung-won::after { content: ""; width: .36em; height: .66em; margin-top: -.2em; border: solid var(--success); border-width: 0 .15em .15em 0; transform: rotate(45deg); }
 .rung.next { background: var(--raised); }
 .rung.next .rung-no { background: var(--raised); color: var(--text); }
 .rung-next { flex: none; padding: 3px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: var(--small); font-weight: 700; }

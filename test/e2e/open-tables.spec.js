@@ -27,13 +27,22 @@ async function checkTables(page, ids, below = []) {
   await reachable(page, '#home');
 }
 
+test('a first launch shows everything there is to start without a scroll', async ({ page }) => {
+  await seed(page, null, settings);
+  await page.goto(url);
+  // The runner's DejaVu sets text about 15 % wider than the phone's font and breaks 'Brand new to chess. You’re White.' in two.
+  await page.addStyleTag({ content: '#home-feature, .rail { font-size: .87em }' });
+  await expect(page.locator('#next-puzzle .thumb i')).toHaveCount(64);
+  await checkTables(page, ['play', 'next-story', 'next-puzzle', 'next-course']);
+});
+
 test('Home opens on your board, full width, with the other three under it, and the daily can be retried in place', async ({ page }) => {
   await seed(page, null, settings);
   await page.route('**/puzzles.txt', r => r.abort());
   await page.goto(url);
   await page.tap('#next-puzzle');
   await expect(page.locator('#next-puzzle')).toContainText('Tap to try again');
-  await checkTables(page, ['play', 'next-story', 'next-puzzle', 'next-course']);
+  await checkTables(page, ['play', 'next-story', 'next-puzzle', 'next-course'], ['next-puzzle']); // the message is longer than the name it replaces
   const rects = await page.locator('.tables button:visible').evaluateAll(els => els.map(e => e.getBoundingClientRect()));
   expect(rects[0].width).toBe(393);
   for (const r of rects.slice(1)) { expect(r.top).toBe(rects[1].top); expect(r.top).toBeGreaterThanOrEqual(rects[0].bottom); expect(r.width).toBeGreaterThanOrEqual(78); }
