@@ -1,0 +1,487 @@
+# Results of review/2026-12-strength (reproduce.sh)
+
+## The networks here against the accounts' real games (maia-check.py)
+maia1: 111 games, rated 1438-1502; same move 617/882 in the first eight moves, then 2246/2514; from move 9 every move is the same in 67 of 106 games; against 106 people averaging 1403: scored 59%, rating predicted 58%
+maia5: 38 games, rated 1590-1624; same move 220/304 in the first eight moves, then 994/1067; from move 9 every move is the same in 29 of 38 games; against 35 people averaging 1575: scored 53%, rating predicted 54%
+maia9: 48 games, rated 1641-1720; same move 296/384 in the first eight moves, then 1393/1433; from move 9 every move is the same in 43 of 48 games; against 43 people averaging 1766: scored 52%, rating predicted 39%
+
+## A: ratings from games against maia1, maia5 and maia9 alone (Lichess rapid)
+priya: 1253 (1227 to 1278)
+priya@babd7f6: 1268 (1247 to 1296)
+maia1: 1510 (given)
+tomasz@101ea79: 1543 (1514 to 1570)
+tomasz@c0c7023: 1558 (1540 to 1574)
+maia5: 1620 (given)
+tomasz@babd7f6: 1631 (1619 to 1644)
+tomasz: 1643 (1631 to 1654)
+coach:tomasz: 1654 (1634 to 1673)
+maia9: 1715 (given)
+femi@babd7f6: 1734 (1717 to 1755)
+femi: 1763 (1744 to 1783)
+margit@babd7f6: 1883 (1865 to 1907)
+margit: 1894 (1868 to 1913)
+joon@babd7f6: 1955 (1933 to 1980)
+joon: 1972 (1945 to 1997)
+aiko@babd7f6: 2009 (1984 to 2038)
+aiko: 2035 (2011 to 2064)
+ines@babd7f6: 2163 (2125 to 2207)
+ines: 2195 (2154 to 2247)
+ofori@babd7f6: 2276 (2227 to 2333)
+ofori: 2302 (2253 to 2376)
+emil: 2527 (2456 to 2648)
+emil@babd7f6: 2569 (2473 to 2706)
+aiko since babd7f6: 26 (-11 to 62)
+emil since babd7f6: -42 (-180 to 121)
+femi since babd7f6: 30 (1 to 56)
+ines since babd7f6: 31 (-21 to 90)
+joon since babd7f6: 17 (-20 to 50)
+margit since babd7f6: 11 (-23 to 41)
+ofori since babd7f6: 26 (-62 to 116)
+priya since babd7f6: -16 (-53 to 17)
+tomasz since 101ea79: 100 (73 to 130)
+tomasz since babd7f6: 11 (-8 to 28)
+tomasz since c0c7023: 85 (65 to 109)
+fit: aiko@babd7f6 v maia1 95% (95%), aiko@babd7f6 v maia5 90% (90%), aiko@babd7f6 v maia9 85% (84%), aiko v maia1 95% (95%), aiko v maia5 90% (92%), aiko v maia9 88% (86%), coach:tomasz v maia1 68% (70%), coach:tomasz v maia5 50% (55%), coach:tomasz v maia9 47% (41%), emil@babd7f6 v maia1 99% (100%), emil@babd7f6 v maia5 100% (100%), emil@babd7f6 v maia9 100% (99%), emil v maia1 100% (100%), emil v maia5 100% (99%), emil v maia9 99% (99%), femi@babd7f6 v maia1 79% (78%), femi@babd7f6 v maia5 63% (66%), femi@babd7f6 v maia9 54% (53%), femi v maia1 81% (81%), femi v maia5 67% (70%), femi v maia9 60% (57%), ines@babd7f6 v maia1 97% (98%), ines@babd7f6 v maia5 95% (96%), ines@babd7f6 v maia9 94% (93%), ines v maia1 98% (98%), ines v maia5 97% (96%), ines v maia9 94% (94%), joon@babd7f6 v maia1 93% (93%), joon@babd7f6 v maia5 87% (87%), joon@babd7f6 v maia9 81% (80%), joon v maia1 92% (93%), joon v maia5 88% (88%), joon v maia9 83% (81%), margit@babd7f6 v maia1 87% (90%), margit@babd7f6 v maia5 81% (82%), margit@babd7f6 v maia9 76% (72%), margit v maia1 92% (90%), margit v maia5 82% (83%), margit v maia9 73% (74%), ofori@babd7f6 v maia1 98% (99%), ofori@babd7f6 v maia5 98% (98%), ofori@babd7f6 v maia9 96% (96%), ofori v maia1 99% (99%), ofori v maia5 97% (98%), ofori v maia9 97% (97%), priya@babd7f6 v maia1 19% (20%), priya@babd7f6 v maia5 10% (12%), priya@babd7f6 v maia9 10% (7%), priya v maia1 18% (19%), priya v maia5 9% (11%), priya v maia9 9% (7%), tomasz@101ea79 v maia1 52% (55%), tomasz@101ea79 v maia5 41% (39%), tomasz@101ea79 v maia9 28% (27%), tomasz@babd7f6 v maia1 63% (67%), tomasz@babd7f6 v maia5 50% (52%), tomasz@babd7f6 v maia9 43% (38%), tomasz@c0c7023 v maia1 55% (57%), tomasz@c0c7023 v maia5 36% (41%), tomasz@c0c7023 v maia9 36% (29%), tomasz v maia1 66% (68%), tomasz v maia5 51% (53%), tomasz v maia9 43% (40%)
+
+## A and C: with the simulated people
+pip: 732 (681 to 775)
+pip@babd7f6: 763 (708 to 811)
+rosa@babd7f6: 882 (848 to 921)
+rosa: 902 (858 to 934)
+marco: 1032 (994 to 1061)
+marco@babd7f6: 1072 (1029 to 1104)
+person:1000: 1170 (1153 to 1184)
+priya@babd7f6: 1239 (1219 to 1254)
+priya: 1251 (1235 to 1266)
+person:1300: 1347 (1333 to 1360)
+person:1500: 1381 (1369 to 1394)
+person:1700: 1442 (1429 to 1458)
+maia1: 1510 (given)
+tomasz@101ea79: 1543 (1519 to 1566)
+tomasz@c0c7023: 1558 (1540 to 1576)
+maia5: 1620 (given)
+tomasz@babd7f6: 1638 (1628 to 1649)
+coach:tomasz: 1654 (1637 to 1672)
+tomasz: 1656 (1646 to 1665)
+maia9: 1715 (given)
+femi@babd7f6: 1744 (1733 to 1760)
+femi: 1789 (1772 to 1802)
+margit@babd7f6: 1883 (1863 to 1907)
+margit: 1894 (1870 to 1915)
+joon@babd7f6: 1955 (1934 to 1982)
+joon: 1972 (1947 to 1998)
+aiko@babd7f6: 2019 (1994 to 2048)
+aiko: 2053 (2027 to 2075)
+ines@babd7f6: 2163 (2124 to 2207)
+ines: 2195 (2150 to 2240)
+ofori@babd7f6: 2276 (2223 to 2333)
+ofori: 2302 (2253 to 2361)
+emil: 2527 (2432 to 2648)
+emil@babd7f6: 2569 (2473 to 2745)
+aiko since babd7f6: 34 (-3 to 73)
+emil since babd7f6: -42 (-203 to 121)
+femi since babd7f6: 44 (21 to 64)
+ines since babd7f6: 31 (-37 to 92)
+joon since babd7f6: 17 (-16 to 51)
+margit since babd7f6: 11 (-19 to 50)
+ofori since babd7f6: 26 (-41 to 113)
+priya since babd7f6: 12 (-7 to 34)
+tomasz since 101ea79: 112 (88 to 141)
+tomasz since babd7f6: 17 (3 to 34)
+tomasz since c0c7023: 98 (75 to 118)
+marco since babd7f6: -40 (-81 to 5)
+pip since babd7f6: -31 (-101 to 29)
+rosa since babd7f6: 21 (-37 to 71)
+fit: aiko@babd7f6 v maia1 95% (95%), aiko@babd7f6 v maia5 90% (91%), aiko@babd7f6 v maia9 85% (85%), aiko v maia1 95% (96%), aiko v maia5 90% (92%), aiko v maia9 88% (88%), coach:tomasz v maia1 68% (70%), coach:tomasz v maia5 50% (55%), coach:tomasz v maia9 47% (41%), emil@babd7f6 v maia1 99% (100%), emil@babd7f6 v maia5 100% (100%), emil@babd7f6 v maia9 100% (99%), emil v maia1 100% (100%), emil v maia5 100% (99%), emil v maia9 99% (99%), femi@babd7f6 v maia1 79% (79%), femi@babd7f6 v maia5 63% (67%), femi@babd7f6 v maia9 54% (54%), femi v maia1 81% (83%), femi v maia5 67% (73%), femi v maia9 60% (60%), ines@babd7f6 v maia1 97% (98%), ines@babd7f6 v maia5 95% (96%), ines@babd7f6 v maia9 94% (93%), ines v maia1 98% (98%), ines v maia5 97% (96%), ines v maia9 94% (94%), joon@babd7f6 v maia1 93% (93%), joon@babd7f6 v maia5 87% (87%), joon@babd7f6 v maia9 81% (80%), joon v maia1 92% (93%), joon v maia5 88% (88%), joon v maia9 83% (81%), margit@babd7f6 v maia1 87% (90%), margit@babd7f6 v maia5 81% (82%), margit@babd7f6 v maia9 76% (72%), margit v maia1 92% (90%), margit v maia5 82% (83%), margit v maia9 73% (74%), ofori@babd7f6 v maia1 98% (99%), ofori@babd7f6 v maia5 98% (98%), ofori@babd7f6 v maia9 96% (96%), ofori v maia1 99% (99%), ofori v maia5 97% (98%), ofori v maia9 97% (97%), priya@babd7f6 v maia1 19% (17%), priya@babd7f6 v maia5 10% (10%), priya@babd7f6 v maia9 10% (6%), priya v maia1 18% (18%), priya v maia5 9% (11%), priya v maia9 9% (6%), tomasz@101ea79 v maia1 52% (55%), tomasz@101ea79 v maia5 41% (39%), tomasz@101ea79 v maia9 28% (27%), tomasz@babd7f6 v maia1 63% (68%), tomasz@babd7f6 v maia5 50% (53%), tomasz@babd7f6 v maia9 43% (39%), tomasz@c0c7023 v maia1 55% (57%), tomasz@c0c7023 v maia5 36% (41%), tomasz@c0c7023 v maia9 36% (29%), tomasz v maia1 66% (70%), tomasz v maia5 51% (55%), tomasz v maia9 43% (42%), aiko@babd7f6 v person:1000 100% (99%), aiko@babd7f6 v person:1300 99% (98%), aiko v person:1000 100% (99%), aiko v person:1300 99% (98%), aiko v person:1500 99% (98%), aiko v person:1700 98% (97%), femi@babd7f6 v person:1000 99% (96%), femi@babd7f6 v person:1300 94% (91%), femi v person:1000 99% (97%), femi v person:1300 94% (93%), femi v person:1500 95% (91%), femi v person:1700 92% (88%), marco@babd7f6 v person:1000 36% (36%), marco v maia1 9% (6%), marco v person:1000 30% (31%), person:1000 v maia1 12% (12%), person:1000 v maia5 8% (7%), person:1000 v maia9 6% (4%), person:1300 v maia1 25% (28%), person:1300 v maia5 23% (17%), person:1300 v maia9 14% (11%), person:1300 v person:1000 75% (73%), person:1500 v maia1 38% (32%), person:1500 v maia5 21% (20%), person:1500 v maia9 17% (13%), person:1500 v person:1300 56% (55%), person:1700 v maia1 45% (40%), person:1700 v maia5 31% (26%), person:1700 v maia9 20% (17%), person:1700 v person:1500 61% (59%), pip@babd7f6 v person:1000 9% (9%), pip v maia1 2% (1%), pip v person:1000 7% (7%), priya@babd7f6 v person:1000 55% (60%), priya@babd7f6 v person:1300 33% (35%), priya v person:1000 62% (61%), priya v person:1300 35% (37%), priya v person:1500 33% (32%), rosa@babd7f6 v person:1000 16% (16%), rosa v maia1 5% (3%), rosa v person:1000 17% (18%), tomasz@babd7f6 v person:1000 95% (94%), tomasz@babd7f6 v person:1300 86% (84%), tomasz@babd7f6 v person:1500 81% (81%), tomasz@babd7f6 v person:1700 81% (76%), tomasz v person:1000 97% (94%), tomasz v person:1300 88% (86%), tomasz v person:1500 86% (83%), tomasz v person:1700 83% (77%)
+
+## C: ratings from the simulated people alone
+pip: 736 (682 to 785)
+pip@babd7f6: 782 (728 to 825)
+rosa@babd7f6: 901 (856 to 945)
+rosa: 910 (864 to 954)
+marco: 1039 (1001 to 1069)
+marco@babd7f6: 1091 (1052 to 1132)
+person:1000: 1189 (1172 to 1203)
+priya@babd7f6: 1238 (1215 to 1268)
+priya: 1276 (1255 to 1301)
+person:1300: 1377 (1363 to 1391)
+person:1500: 1412 (1399 to 1425)
+person:1700: 1475 (1458 to 1488)
+maia1: 1510 (given)
+maia5: 1620 (given)
+tomasz@babd7f6: 1693 (1667 to 1713)
+maia9: 1715 (given)
+tomasz: 1736 (1707 to 1764)
+femi@babd7f6: 1860 (1810 to 1919)
+femi: 1900 (1860 to 1942)
+aiko: 2177 (2115 to 2250)
+aiko@babd7f6: 2250 (2147 to 2407)
+aiko since babd7f6: -72 (-243 to 35)
+femi since babd7f6: 40 (-29 to 109)
+marco since babd7f6: -52 (-108 to -6)
+pip since babd7f6: -45 (-104 to 28)
+priya since babd7f6: 38 (4 to 73)
+rosa since babd7f6: 10 (-57 to 64)
+tomasz since babd7f6: 43 (10 to 73)
+fit: person:1000 v maia1 12% (14%), person:1000 v maia5 8% (8%), person:1000 v maia9 6% (5%), person:1300 v maia1 25% (32%), person:1300 v maia5 23% (20%), person:1300 v maia9 14% (12%), person:1500 v maia1 38% (36%), person:1500 v maia5 21% (23%), person:1500 v maia9 17% (15%), person:1700 v maia1 45% (45%), person:1700 v maia5 31% (30%), person:1700 v maia9 20% (20%), aiko@babd7f6 v person:1000 100% (100%), aiko@babd7f6 v person:1300 99% (99%), aiko v person:1000 100% (100%), aiko v person:1300 99% (99%), aiko v person:1500 99% (99%), aiko v person:1700 98% (98%), femi@babd7f6 v person:1000 99% (98%), femi@babd7f6 v person:1300 94% (94%), femi v person:1000 99% (98%), femi v person:1300 94% (95%), femi v person:1500 95% (94%), femi v person:1700 92% (92%), marco@babd7f6 v person:1000 36% (36%), marco v person:1000 30% (30%), person:1300 v person:1000 75% (75%), person:1500 v person:1300 56% (55%), person:1700 v person:1500 61% (59%), pip@babd7f6 v person:1000 9% (9%), pip v person:1000 7% (7%), priya@babd7f6 v person:1000 55% (57%), priya@babd7f6 v person:1300 33% (31%), priya v person:1000 62% (62%), priya v person:1300 35% (36%), priya v person:1500 33% (31%), rosa@babd7f6 v person:1000 16% (16%), rosa v person:1000 17% (17%), tomasz@babd7f6 v person:1000 95% (95%), tomasz@babd7f6 v person:1300 86% (86%), tomasz@babd7f6 v person:1500 81% (83%), tomasz@babd7f6 v person:1700 81% (78%), tomasz v person:1000 97% (96%), tomasz v person:1300 88% (89%), tomasz v person:1500 86% (87%), tomasz v person:1700 83% (82%)
+
+## Every match: A and C
+aiko@babd7f6 v maia1: 500 games +459 =29 -12  94.7% ±1.7, 501 points (451 to 569), 47 moves a game
+aiko@babd7f6 v maia5: 500 games +426 =46 -28  89.8% ±2.3, 378 points (338 to 427), 52 moves a game
+aiko@babd7f6 v maia9: 500 games +400 =50 -50  85.0% ±2.8, 301 points (266 to 343), 54 moves a game
+aiko v maia1: 500 games +465 =24 -11  95.4% ±1.6, 527 points (473 to 602), 42 moves a game
+aiko v maia5: 500 games +422 =56 -22  90.0% ±2.2, 382 points (343 to 429), 51 moves a game
+aiko v maia9: 500 games +413 =53 -34  87.9% ±2.5, 344 points (307 to 389), 56 moves a game
+coach:tomasz v maia1: 400 games +241 =62 -97  68.0% ±4.1, 131 points (99 to 165), 44 moves a game
+coach:tomasz v maia5: 400 games +174 =54 -172  50.2% ±4.6, 2 points (-30 to 34), 49 moves a game
+coach:tomasz v maia9: 400 games +157 =65 -178  47.4% ±4.5, -18 points (-50 to 13), 50 moves a game
+emil@babd7f6 v maia1: 400 games +395 =4 -1  99.3% ±0.7, 849 points (734 to 1286), 35 moves a game
+emil@babd7f6 v maia5: 400 games +398 =2 -0  99.8% ±0.3, 1040 points (889 to NaN), 40 moves a game
+emil@babd7f6 v maia9: 400 games +398 =1 -1  99.6% ±0.5, 970 points (813 to NaN), 42 moves a game
+emil v maia1: 400 games +396 =4 -0  99.5% ±0.5, 920 points (800 to 1562), 34 moves a game
+emil v maia5: 400 games +397 =2 -1  99.5% ±0.6, 920 points (782 to NaN), 39 moves a game
+emil v maia9: 400 games +395 =4 -1  99.3% ±0.7, 849 points (734 to 1286), 42 moves a game
+femi@babd7f6 v maia1: 500 games +365 =60 -75  79.0% ±3.2, 230 points (198 to 266), 45 moves a game
+femi@babd7f6 v maia5: 500 games +286 =62 -152  63.4% ±3.9, 95 points (67 to 126), 52 moves a game
+femi@babd7f6 v maia9: 500 games +231 =82 -187  54.4% ±4.0, 31 points (3 to 59), 49 moves a game
+femi v maia1: 500 games +378 =51 -71  80.7% ±3.2, 249 points (215 to 286), 44 moves a game
+femi v maia5: 500 games +298 =70 -132  66.6% ±3.8, 120 points (91 to 150), 53 moves a game
+femi v maia9: 500 games +254 =95 -151  60.3% ±3.8, 73 points (45 to 101), 53 moves a game
+ines@babd7f6 v maia1: 400 games +380 =17 -3  97.1% ±1.3, 611 points (545 to 717), 43 moves a game
+ines@babd7f6 v maia5: 400 games +375 =12 -13  95.3% ±1.9, 521 points (459 to 613), 45 moves a game
+ines@babd7f6 v maia9: 400 games +370 =13 -17  94.1% ±2.1, 482 points (424 to 564), 50 moves a game
+ines v maia1: 400 games +386 =10 -4  97.8% ±1.2, 655 points (577 to 795), 42 moves a game
+ines v maia5: 400 games +378 =17 -5  96.6% ±1.5, 583 points (518 to 683), 48 moves a game
+ines v maia9: 400 games +365 =24 -11  94.3% ±1.9, 486 points (432 to 561), 49 moves a game
+joon@babd7f6 v maia1: 400 games +359 =25 -16  92.9% ±2.2, 446 points (395 to 514), 50 moves a game
+joon@babd7f6 v maia5: 400 games +332 =29 -39  86.6% ±3.1, 325 points (282 to 376), 52 moves a game
+joon@babd7f6 v maia9: 400 games +290 =65 -45  80.6% ±3.3, 248 points (213 to 288), 54 moves a game
+joon v maia1: 400 games +352 =33 -15  92.1% ±2.2, 427 points (380 to 489), 50 moves a game
+joon v maia5: 400 games +330 =45 -25  88.1% ±2.7, 348 points (307 to 398), 51 moves a game
+joon v maia9: 400 games +307 =50 -43  83.0% ±3.2, 275 points (238 to 319), 55 moves a game
+margit@babd7f6 v maia1: 400 games +327 =39 -34  86.6% ±3.0, 325 points (284 to 374), 47 moves a game
+margit@babd7f6 v maia5: 400 games +291 =66 -43  81.0% ±3.3, 252 points (217 to 292), 53 moves a game
+margit@babd7f6 v maia9: 400 games +272 =66 -62  76.3% ±3.7, 203 points (169 to 240), 58 moves a game
+margit v maia1: 400 games +352 =33 -15  92.1% ±2.2, 427 points (380 to 489), 50 moves a game
+margit v maia5: 400 games +298 =57 -45  81.6% ±3.3, 259 points (223 to 301), 57 moves a game
+margit v maia9: 400 games +260 =63 -77  72.9% ±3.9, 172 points (139 to 208), 54 moves a game
+ofori@babd7f6 v maia1: 400 games +390 =7 -3  98.4% ±1.1, 713 points (624 to 897), 39 moves a game
+ofori@babd7f6 v maia5: 400 games +389 =8 -3  98.3% ±1.1, 700 points (614 to 869), 46 moves a game
+ofori@babd7f6 v maia9: 400 games +377 =15 -8  96.1% ±1.6, 558 points (494 to 656), 49 moves a game
+ofori v maia1: 400 games +395 =4 -1  99.3% ±0.7, 849 points (734 to 1286), 41 moves a game
+ofori v maia5: 400 games +383 =13 -4  97.4% ±1.3, 628 points (556 to 748), 45 moves a game
+ofori v maia9: 400 games +383 =11 -6  97.1% ±1.4, 611 points (539 to 733), 47 moves a game
+priya@babd7f6 v maia1: 500 games +67 =55 -378  18.9% ±3.1, -253 points (-291 to -220), 35 moves a game
+priya@babd7f6 v maia5: 500 games +30 =41 -429  10.1% ±2.3, -380 points (-430 to -339), 35 moves a game
+priya@babd7f6 v maia9: 500 games +26 =45 -429  9.7% ±2.2, -388 points (-437 to -347), 34 moves a game
+priya v maia1: 500 games +68 =47 -385  18.3% ±3.1, -260 points (-299 to -226), 35 moves a game
+priya v maia5: 500 games +27 =34 -439  8.8% ±2.2, -406 points (-460 to -363), 35 moves a game
+priya v maia9: 500 games +20 =47 -433  8.7% ±2.1, -408 points (-460 to -367), 37 moves a game
+tomasz@101ea79 v maia1: 200 games +79 =50 -71  52.0% ±6.0, 14 points (-28 to 56), 44 moves a game
+tomasz@101ea79 v maia5: 200 games +54 =55 -91  40.8% ±5.8, -65 points (-108 to -24), 43 moves a game
+tomasz@101ea79 v maia9: 200 games +32 =49 -119  28.2% ±5.2, -162 points (-210 to -119), 42 moves a game
+tomasz@babd7f6 v maia1: 1000 games +556 =145 -299  62.8% ±2.8, 91 points (71 to 112), 45 moves a game
+tomasz@babd7f6 v maia5: 1000 games +416 =174 -410  50.3% ±2.8, 2 points (-18 to 22), 47 moves a game
+tomasz@babd7f6 v maia9: 1000 games +352 =165 -483  43.5% ±2.8, -46 points (-66 to -26), 50 moves a game
+tomasz@c0c7023 v maia1: 400 games +189 =58 -153  54.5% ±4.5, 31 points (0 to 63), 42 moves a game
+tomasz@c0c7023 v maia5: 400 games +121 =46 -233  36.0% ±4.4, -100 points (-134 to -68), 42 moves a game
+tomasz@c0c7023 v maia9: 400 games +118 =55 -227  36.4% ±4.4, -97 points (-131 to -65), 45 moves a game
+tomasz v maia1: 1000 games +596 =137 -267  66.5% ±2.7, 119 points (98 to 140), 46 moves a game
+tomasz v maia5: 1000 games +443 =141 -416  51.3% ±2.9, 9 points (-11 to 29), 48 moves a game
+tomasz v maia9: 1000 games +354 =161 -485  43.5% ±2.8, -46 points (-66 to -26), 50 moves a game
+aiko@babd7f6 v person:1000: 400 games +399 =1 -0  99.9% ±0.2, 1161 points (972 to NaN), 27 moves a game
+aiko@babd7f6 v person:1300: 400 games +394 =6 -0  99.3% ±0.6, 849 points (746 to 1124), 36 moves a game
+aiko v person:1000: 400 games +398 =2 -0  99.8% ±0.3, 1040 points (889 to NaN), 27 moves a game
+aiko v person:1300: 400 games +395 =2 -3  99.0% ±0.9, 798 points (684 to 1221), 36 moves a game
+aiko v person:1500: 400 games +394 =4 -2  99.0% ±0.8, 798 points (691 to 1121), 36 moves a game
+aiko v person:1700: 400 games +389 =6 -5  98.0% ±1.2, 676 points (590 to 845), 42 moves a game
+femi@babd7f6 v person:1000: 400 games +393 =2 -5  98.5% ±1.1, 727 points (627 to 977), 36 moves a game
+femi@babd7f6 v person:1300: 400 games +369 =11 -20  93.6% ±2.3, 467 points (410 to 547), 44 moves a game
+femi v person:1000: 400 games +395 =4 -1  99.3% ±0.7, 849 points (734 to 1286), 31 moves a game
+femi v person:1300: 400 games +369 =16 -15  94.3% ±2.1, 486 points (429 to 567), 41 moves a game
+femi v person:1500: 400 games +373 =13 -14  94.9% ±2.0, 507 points (447 to 595), 43 moves a game
+femi v person:1700: 400 games +359 =15 -26  91.6% ±2.5, 416 points (365 to 483), 49 moves a game
+marco@babd7f6 v person:1000: 400 games +124 =42 -234  36.3% ±4.4, -98 points (-132 to -65), 44 moves a game
+marco v maia1: 200 games +8 =20 -172  9.0% ±3.3, -402 points (-488 to -341), 30 moves a game
+marco v person:1000: 400 games +98 =41 -261  29.6% ±4.2, -150 points (-187 to -117), 43 moves a game
+person:1000 v maia1: 400 games +27 =42 -331  12.0% ±2.8, -346 points (-397 to -305), 30 moves a game
+person:1000 v maia5: 400 games +11 =38 -351  7.5% ±2.1, -436 points (-497 to -390), 29 moves a game
+person:1000 v maia9: 400 games +12 =25 -363  6.1% ±2.0, -474 points (-547 to -421), 28 moves a game
+person:1300 v maia1: 400 games +78 =45 -277  25.1% ±3.9, -190 points (-228 to -155), 37 moves a game
+person:1300 v maia5: 400 games +66 =55 -279  23.4% ±3.7, -206 points (-245 to -172), 39 moves a game
+person:1300 v maia9: 400 games +31 =50 -319  14.0% ±2.9, -315 points (-362 to -276), 35 moves a game
+person:1300 v person:1000: 400 games +253 =94 -53  75.0% ±3.5, 191 points (160 to 225), 38 moves a game
+person:1500 v maia1: 400 games +112 =76 -212  37.5% ±4.2, -89 points (-121 to -58), 39 moves a game
+person:1500 v maia5: 400 games +57 =52 -291  20.8% ±3.6, -233 points (-273 to -197), 38 moves a game
+person:1500 v maia9: 400 games +45 =48 -307  17.3% ±3.3, -272 points (-316 to -235), 35 moves a game
+person:1500 v person:1300: 400 games +174 =96 -130  55.5% ±4.2, 38 points (9 to 69), 40 moves a game
+person:1700 v maia1: 400 games +139 =82 -179  45.0% ±4.3, -35 points (-66 to -5), 43 moves a game
+person:1700 v maia5: 400 games +89 =68 -243  30.8% ±4.0, -141 points (-175 to -109), 43 moves a game
+person:1700 v maia9: 400 games +53 =55 -292  20.1% ±3.5, -239 points (-280 to -204), 40 moves a game
+person:1700 v person:1500: 400 games +184 =122 -94  61.3% ±3.9, 80 points (51 to 109), 37 moves a game
+pip@babd7f6 v person:1000: 400 games +9 =52 -339  8.8% ±2.1, -407 points (-460 to -365), 34 moves a game
+pip v maia1: 200 games +0 =9 -191  2.3% ±1.4, -655 points (-834 to -567), 20 moves a game
+pip v person:1000: 400 games +5 =45 -350  6.9% ±1.9, -453 points (-511 to -408), 35 moves a game
+priya@babd7f6 v person:1000: 400 games +194 =54 -152  55.3% ±4.5, 37 points (5 to 69), 48 moves a game
+priya@babd7f6 v person:1300: 400 games +106 =51 -243  32.9% ±4.3, -124 points (-159 to -91), 46 moves a game
+priya v person:1000: 400 games +226 =40 -134  61.5% ±4.5, 81 points (49 to 115), 42 moves a game
+priya v person:1300: 400 games +119 =45 -236  35.4% ±4.4, -105 points (-139 to -72), 46 moves a game
+priya v person:1500: 400 games +110 =43 -247  32.9% ±4.3, -124 points (-159 to -91), 44 moves a game
+rosa@babd7f6 v person:1000: 400 games +39 =50 -311  16.0% ±3.1, -288 points (-333 to -250), 39 moves a game
+rosa v maia1: 200 games +1 =17 -182  4.8% ±2.1, -521 points (-629 to -452), 25 moves a game
+rosa v person:1000: 400 games +42 =50 -308  16.8% ±3.2, -279 points (-322 to -241), 39 moves a game
+tomasz@babd7f6 v person:1000: 400 games +371 =14 -15  94.5% ±2.0, 494 points (435 to 578), 39 moves a game
+tomasz@babd7f6 v person:1300: 400 games +336 =17 -47  86.1% ±3.2, 317 points (274 to 370), 45 moves a game
+tomasz@babd7f6 v person:1500: 400 games +310 =28 -62  81.0% ±3.6, 252 points (214 to 296), 47 moves a game
+tomasz@babd7f6 v person:1700: 400 games +308 =28 -64  80.5% ±3.7, 246 points (208 to 290), 51 moves a game
+tomasz v person:1000: 400 games +380 =12 -8  96.5% ±1.6, 576 points (508 to 684), 34 moves a game
+tomasz v person:1300: 400 games +341 =20 -39  87.8% ±3.0, 342 points (298 to 397), 42 moves a game
+tomasz v person:1500: 400 games +337 =16 -47  86.3% ±3.2, 319 points (276 to 372), 44 moves a game
+tomasz v person:1700: 400 games +316 =28 -56  82.5% ±3.5, 269 points (230 to 315), 48 moves a game
+
+## The ladder
+aiko v joon: 1000 games +615 =103 -282  66.6% ±2.7, 120 points (99 to 142), 68 moves a game
+emil v ofori: 1000 games +827 =92 -81  87.3% ±1.8, 335 points (308 to 366), 63 moves a game
+femi v tomasz: 1000 games +645 =38 -317  66.4% ±2.9, 118 points (96 to 141), 62 moves a game
+ines v aiko: 1000 games +616 =145 -239  68.8% ±2.6, 138 points (117 to 159), 70 moves a game
+joon v margit: 1000 games +582 =79 -339  62.2% ±2.9, 86 points (65 to 108), 69 moves a game
+marco v rosa: 1000 games +832 =73 -95  86.9% ±1.9, 328 points (300 to 359), 54 moves a game
+margit v femi: 1000 games +632 =63 -305  66.3% ±2.8, 118 points (96 to 140), 66 moves a game
+ofori v ines: 1000 games +608 =104 -288  66.0% ±2.8, 115 points (94 to 137), 68 moves a game
+priya v marco: 1000 games +824 =31 -145  84.0% ±2.2, 287 points (260 to 318), 49 moves a game
+rosa v pip: 1000 games +817 =163 -20  89.8% ±1.4, 379 points (354 to 407), 63 moves a game
+tomasz v priya: 1000 games +951 =14 -35  95.8% ±1.2, 543 points (498 to 603), 43 moves a game
+
+## Stockfish's own scale (UCI_Elo)
+aiko v uci:1320: 400 games +389 =1 -10  97.4% ±1.5, 628 points (544 to 785), 44 moves a game
+aiko v uci:1500: 400 games +376 =6 -18  94.8% ±2.1, 503 points (440 to 595), 48 moves a game
+aiko v uci:1700: 400 games +350 =13 -37  89.1% ±2.9, 365 points (318 to 425), 54 moves a game
+ines v uci:1320: 400 games +399 =1 -0  99.9% ±0.2, 1161 points (972 to NaN), 38 moves a game
+ines v uci:1500: 400 games +389 =3 -8  97.6% ±1.4, 646 points (561 to 808), 41 moves a game
+ines v uci:1700: 400 games +378 =9 -13  95.6% ±1.9, 536 points (471 to 636), 47 moves a game
+maia1 v uci:1320: 400 games +174 =67 -159  51.9% ±4.5, 13 points (-18 to 44), 48 moves a game
+maia1 v uci:1500: 400 games +114 =80 -206  38.5% ±4.2, -81 points (-113 to -51), 52 moves a game
+maia1 v uci:1700: 400 games +56 =87 -257  24.9% ±3.6, -192 points (-227 to -160), 56 moves a game
+maia5 v uci:1320: 400 games +235 =60 -105  66.3% ±4.2, 117 points (85 to 151), 46 moves a game
+maia5 v uci:1500: 400 games +181 =67 -152  53.6% ±4.5, 25 points (-6 to 57), 48 moves a game
+maia5 v uci:1700: 400 games +114 =88 -198  39.5% ±4.2, -74 points (-105 to -44), 59 moves a game
+maia9 v uci:1320: 400 games +257 =54 -89  71.0% ±4.1, 156 points (123 to 191), 44 moves a game
+maia9 v uci:1500: 400 games +198 =58 -144  56.8% ±4.5, 47 points (16 to 79), 50 moves a game
+maia9 v uci:1700: 400 games +164 =58 -178  48.3% ±4.5, -12 points (-44 to 19), 54 moves a game
+tomasz@101ea79 v uci:1320: 200 games +81 =18 -101  45.0% ±6.6, -35 points (-82 to 11), 68 moves a game
+tomasz v uci:1320: 400 games +283 =13 -104  72.4% ±4.3, 167 points (132 to 207), 56 moves a game
+tomasz v uci:1500: 400 games +207 =15 -178  53.6% ±4.8, 25 points (-8 to 59), 59 moves a game
+tomasz v uci:1700: 400 games +166 =22 -212  44.3% ±4.7, -40 points (-74 to -7), 63 moves a game
+
+## B: Tomasz in the positions of people rated 1000-1199, now and before #108, seeds 1-4
+tomasz in 1000-1199: 120 games, 14696 moves | lose 15+ 5.6 (4.9–6.4), people 11.2 (9.6–13.0) | lose 30+ 1.8 (1.5–2.1), people 4.7 (3.7–5.8) | average loss 4.0 (3.7–4.3), people 5.8 (5.3–6.5)
+tomasz@babd7f6 in 1000-1199: 120 games, 14696 moves | lose 15+ 5.8 (5.0–6.6), people 11.2 (9.6–13.1) | lose 30+ 1.7 (1.5–2.1), people 4.7 (3.6–5.8) | average loss 4.0 (3.7–4.4), people 5.8 (5.2–6.5)
+priya in 800-999: 120 games, 7294 moves | lose 15+ 13.3 (11.9–14.9), people 15.7 (13.5–18.0) | lose 30+ 5.9 (5.0–6.7), people 7.2 (6.1–8.4) | average loss 7.0 (6.4–7.6), people 7.5 (6.8–8.4)
+priya@babd7f6 in 800-999: 120 games, 7294 moves | lose 15+ 12.3 (10.8–13.9), people 15.7 (13.6–18.1) | lose 30+ 5.7 (4.9–6.6), people 7.2 (6.0–8.5) | average loss 6.5 (6.0–7.2), people 7.5 (6.8–8.4)
+femi in 1200-1399: 120 games, 8090 moves | lose 15+ 4.8 (4.0–5.7), people 10.2 (8.6–11.9) | lose 30+ 1.2 (0.9–1.7), people 3.5 (2.8–4.2) | average loss 3.8 (3.5–4.1), people 5.3 (4.8–5.9)
+femi@babd7f6 in 1200-1399: 120 games, 8090 moves | lose 15+ 5.0 (4.2–5.9), people 10.2 (8.7–11.9) | lose 30+ 1.1 (0.9–1.4), people 3.5 (2.8–4.3) | average loss 3.8 (3.5–4.1), people 5.3 (4.8–5.9)
+aiko in 1400-1599: 120 games, 11262 moves | lose 15+ 3.7 (3.0–4.4), people 9.8 (8.5–11.1) | lose 30+ 0.7 (0.4–1.0), people 3.4 (2.7–4.2) | average loss 3.2 (2.9–3.5), people 5.3 (4.8–5.8)
+aiko@babd7f6 in 1400-1599: 120 games, 11262 moves | lose 15+ 3.6 (3.0–4.3), people 9.8 (8.4–11.3) | lose 30+ 0.8 (0.5–1.2), people 3.4 (2.7–4.2) | average loss 3.2 (3.0–3.5), people 5.3 (4.8–5.9)
+
+## B: the change with #108, same positions
+tomasz.1000-1199
+lose 15+: 5.76 then 5.65, difference -0.11 (-0.62 to 0.37) over 109 games
+lose 30+: 1.74 then 1.80, difference 0.05 (-0.21 to 0.32) over 109 games
+average loss: 4.05 then 3.98, difference -0.07 (-0.22 to 0.09) over 109 games
+priya.800-999
+lose 15+: 12.26 then 13.34, difference 1.08 (0.05 to 2.09) over 111 games
+lose 30+: 5.66 then 5.87, difference 0.21 (-0.43 to 0.85) over 111 games
+average loss: 6.54 then 6.98, difference 0.45 (0.12 to 0.79) over 111 games
+femi.1200-1399
+lose 15+: 4.99 then 4.85, difference -0.15 (-0.73 to 0.47) over 116 games
+lose 30+: 1.11 then 1.25, difference 0.14 (-0.15 to 0.42) over 116 games
+average loss: 3.78 then 3.81, difference 0.03 (-0.13 to 0.20) over 116 games
+aiko.1400-1599
+lose 15+: 3.59 then 3.69, difference 0.11 (-0.24 to 0.45) over 119 games
+lose 30+: 0.83 then 0.72, difference -0.11 (-0.28 to 0.07) over 119 games
+average loss: 3.24 then 3.19, difference -0.04 (-0.14 to 0.06) over 119 games
+tomasz.1000-1199, the first 60 games only
+lose 15+: 5.39 then 5.38, difference -0.01 (-0.71 to 0.60) over 54 games
+lose 30+: 1.57 then 1.78, difference 0.22 (-0.12 to 0.52) over 54 games
+average loss: 3.97 then 3.94, difference -0.03 (-0.25 to 0.18) over 54 games
+
+## B: the rating where people slip as often (error-equivalent)
+aiko, lose 15+: people of 2409 (2278–2580) | 1300: 2.5 v 10.0, 1500: 3.7 v 9.8, 1750: 3.3 v 8.0, 2000: 4.3 v 6.8, 2250: 4.1 v 5.0
+aiko, lose 30+: people of 2519 (2306–3022) | 1300: 0.5 v 3.3, 1500: 0.7 v 3.4, 1750: 0.6 v 2.7, 2000: 0.8 v 1.7, 2250: 0.8 v 1.2
+aiko, average loss: people of 2315 (2251–2408) | 1300: 2.9 v 5.3, 1500: 3.2 v 5.3, 1750: 3.1 v 4.7, 2000: 3.6 v 4.3, 2250: 3.5 v 3.5
+emil, lose 15+: people of 3325 (2887–4344) | 1500: 1.4 v 9.9, 1750: 1.0 v 8.0, 2000: 1.8 v 6.8, 2250: 1.4 v 5.0
+emil, lose 30+: people of 4144 (-24199–20910) | 1500: 0.2 v 3.3, 1750: 0.2 v 2.7, 2000: 0.5 v 1.7, 2250: 0.1 v 1.2
+emil, average loss: people of 2864 (2704–3092) | 1500: 2.2 v 5.4, 1750: 2.1 v 4.7, 2000: 2.5 v 4.3, 2250: 2.3 v 3.5
+femi, lose 15+: people of 2042 (1964–2162) | 1100: 4.4 v 11.2, 1300: 4.7 v 10.2, 1500: 6.0 v 9.9, 1750: 5.3 v 8.0, 2000: 6.5 v 6.8, 2250: 6.4 v 5.0
+femi, lose 30+: people of 2040 (1933–2162) | 1100: 1.2 v 5.0, 1300: 1.2 v 3.5, 1500: 1.5 v 3.3, 1750: 1.4 v 2.7, 2000: 1.7 v 1.7, 2250: 1.8 v 1.2
+femi, average loss: people of 1907 (1860–1972) | 1100: 3.5 v 5.9, 1300: 3.8 v 5.3, 1500: 4.1 v 5.4, 1750: 4.1 v 4.7, 2000: 4.6 v 4.3, 2250: 4.5 v 3.5
+ines, lose 15+: people of 2614 (2438–2975) | 1500: 3.2 v 9.9, 1750: 2.5 v 8.0, 2000: 3.7 v 6.8, 2250: 3.4 v 5.0
+ines, lose 30+: people of 2444 (2297–2763) | 1500: 0.7 v 3.3, 1750: 0.5 v 2.7, 2000: 0.8 v 1.7, 2250: 0.9 v 1.2
+ines, average loss: people of 2429 (2342–2539) | 1500: 2.9 v 5.4, 1750: 2.9 v 4.7, 2000: 3.2 v 4.3, 2250: 3.1 v 3.5
+joon, lose 15+: people of 2261 (2173–2368) | 1300: 2.8 v 10.0, 1500: 4.3 v 9.9, 1750: 3.8 v 8.0, 2000: 5.0 v 6.8, 2250: 5.0 v 5.0
+joon, lose 30+: people of 2296 (2145–2601) | 1300: 0.7 v 3.3, 1500: 0.9 v 3.3, 1750: 0.9 v 2.7, 2000: 1.2 v 1.7, 2250: 1.1 v 1.2
+joon, average loss: people of 2169 (2110–2246) | 1300: 3.2 v 5.3, 1500: 3.4 v 5.4, 1750: 3.4 v 4.7, 2000: 4.0 v 4.3, 2250: 3.7 v 3.5
+maia1, lose 15+: people of 1479 (1436–1520) | 700: 7.4 v 15.4, 900: 9.2 v 15.7, 1100: 7.1 v 11.2, 1300: 8.2 v 10.2, 1500: 10.4 v 9.8, 1750: 10.1 v 8.3, 2000: 10.7 v 6.9, 2250: 13.1 v 5.3
+maia1, lose 30+: people of 1394 (1344–1449) | 700: 3.3 v 7.8, 900: 3.6 v 7.2, 1100: 2.9 v 4.7, 1300: 3.2 v 3.5, 1500: 3.7 v 3.4, 1750: 3.8 v 2.6, 2000: 4.1 v 1.9, 2250: 5.2 v 1.4
+maia1, average loss: people of 1513 (1479–1550) | 700: 4.3 v 7.8, 900: 4.9 v 7.5, 1100: 4.3 v 5.8, 1300: 4.8 v 5.3, 1500: 5.4 v 5.3, 1750: 5.4 v 4.8, 2000: 5.7 v 4.3, 2250: 6.5 v 3.6
+maia5, lose 15+: people of 1697 (1646–1746) | 700: 6.9 v 15.4, 900: 7.9 v 15.7, 1100: 6.3 v 11.2, 1300: 6.4 v 10.2, 1500: 8.6 v 9.8, 1750: 8.1 v 8.3, 2000: 8.5 v 6.9, 2250: 9.8 v 5.3
+maia5, lose 30+: people of 1590 (1531–1657) | 700: 3.1 v 7.8, 900: 3.0 v 7.2, 1100: 2.3 v 4.7, 1300: 2.0 v 3.5, 1500: 3.1 v 3.4, 1750: 2.8 v 2.6, 2000: 3.1 v 1.9, 2250: 3.8 v 1.4
+maia5, average loss: people of 1729 (1692–1764) | 700: 4.0 v 7.8, 900: 4.4 v 7.5, 1100: 3.8 v 5.8, 1300: 3.9 v 5.3, 1500: 4.8 v 5.3, 1750: 4.7 v 4.8, 2000: 4.9 v 4.3, 2250: 5.4 v 3.6
+maia9, lose 15+: people of 1816 (1765–1874) | 700: 5.9 v 15.4, 900: 7.7 v 15.7, 1100: 5.5 v 11.2, 1300: 5.8 v 10.2, 1500: 7.9 v 9.8, 1750: 6.8 v 8.3, 2000: 7.6 v 6.9, 2250: 9.2 v 5.3
+maia9, lose 30+: people of 1676 (1612–1756) | 700: 2.7 v 7.8, 900: 3.2 v 7.2, 1100: 2.2 v 4.7, 1300: 2.0 v 3.5, 1500: 2.8 v 3.4, 1750: 2.4 v 2.6, 2000: 2.5 v 1.9, 2250: 3.4 v 1.4
+maia9, average loss: people of 1841 (1796–1889) | 700: 3.7 v 7.8, 900: 4.2 v 7.5, 1100: 3.6 v 5.8, 1300: 3.7 v 5.3, 1500: 4.4 v 5.3, 1750: 4.3 v 4.8, 2000: 4.6 v 4.3, 2250: 5.0 v 3.6
+marco, lose 15+: people of 661 (549–761) | 500: 14.0 v 17.2, 700: 18.0 v 15.6, 900: 18.2 v 16.1, 1100: 16.9 v 11.2, 1300: 17.2 v 10.0, 1500: 18.7 v 9.9
+marco, lose 30+: people of 682 (563–771) | 500: 7.2 v 9.1, 700: 9.4 v 8.1, 900: 8.5 v 7.6, 1100: 7.8 v 5.0, 1300: 7.9 v 3.3, 1500: 8.7 v 3.3
+marco, average loss: people of 664 (552–757) | 500: 7.3 v 9.1, 700: 8.9 v 7.9, 900: 8.8 v 7.6, 1100: 8.4 v 5.9, 1300: 8.8 v 5.3, 1500: 9.0 v 5.4
+margit, lose 15+: people of 2286 (2164–2457) | 1300: 4.1 v 10.0, 1500: 5.2 v 9.9, 1750: 4.2 v 8.0, 2000: 5.4 v 6.8, 2250: 5.0 v 5.0
+margit, lose 30+: people of 2364 (2170–2719) | 1300: 1.0 v 3.3, 1500: 1.1 v 3.3, 1750: 0.8 v 2.7, 2000: 1.1 v 1.7, 2250: 1.2 v 1.2
+margit, average loss: people of 2090 (2032–2166) | 1300: 3.5 v 5.3, 1500: 3.7 v 5.4, 1750: 3.6 v 4.7, 2000: 4.2 v 4.3, 2250: 3.9 v 3.5
+ofori, lose 15+: people of 2919 (2660–3407) | 1500: 2.7 v 9.9, 1750: 1.8 v 8.0, 2000: 2.6 v 6.8, 2250: 2.7 v 5.0
+ofori, lose 30+: people of 3391 (2667–8087) | 1500: 0.6 v 3.3, 1750: 0.4 v 2.7, 2000: 0.5 v 1.7, 2250: 0.4 v 1.2
+ofori, average loss: people of 2582 (2459–2742) | 1500: 2.7 v 5.4, 1750: 2.5 v 4.7, 2000: 2.9 v 4.3, 2250: 2.9 v 3.5
+pip, lose 15+: people of -20 (-390–168) | 500: 27.7 v 17.2, 700: 35.1 v 15.6, 900: 36.8 v 16.1, 1100: 34.7 v 11.2
+pip, lose 30+: people of 72 (-476–254) | 500: 16.1 v 9.1, 700: 21.2 v 8.1, 900: 21.6 v 7.6, 1100: 21.8 v 5.0
+pip, average loss: people of 29 (-383–211) | 500: 13.6 v 9.1, 700: 16.2 v 7.9, 900: 17.0 v 7.6, 1100: 16.5 v 5.9
+priya, lose 15+: people of 1087 (1018–1156) | 500: 9.1 v 17.2, 700: 13.0 v 15.6, 900: 12.8 v 15.7, 1100: 10.7 v 11.2, 1300: 12.3 v 10.0, 1500: 14.3 v 9.9
+priya, lose 30+: people of 1023 (946–1094) | 500: 4.6 v 9.1, 700: 6.0 v 8.1, 900: 5.8 v 7.2, 1100: 4.5 v 5.0, 1300: 5.2 v 3.3, 1500: 6.3 v 3.3
+priya, average loss: people of 1033 (981–1093) | 500: 5.4 v 9.1, 700: 6.6 v 7.9, 900: 6.9 v 7.5, 1100: 6.2 v 5.9, 1300: 6.9 v 5.3, 1500: 7.5 v 5.4
+rosa, lose 15+: people of 444 (313–525) | 500: 17.7 v 17.2, 700: 21.6 v 15.6, 900: 23.8 v 16.1, 1100: 22.1 v 11.2
+rosa, lose 30+: people of 474 (295–566) | 500: 9.7 v 9.1, 700: 11.1 v 8.1, 900: 12.3 v 7.6, 1100: 12.6 v 5.0
+rosa, average loss: people of 455 (331–541) | 500: 9.3 v 9.1, 700: 10.3 v 7.9, 900: 11.2 v 7.6, 1100: 11.0 v 5.9
+tomasz, lose 15+: people of 1839 (1780–1905) | 700: 5.7 v 15.4, 900: 6.8 v 15.7, 1100: 5.6 v 11.2, 1300: 6.4 v 10.2, 1500: 7.4 v 9.8, 1750: 7.2 v 8.3, 2000: 7.5 v 6.9, 2250: 8.3 v 5.3
+tomasz, lose 30+: people of 1838 (1758–1931) | 700: 2.0 v 7.8, 900: 2.3 v 7.2, 1100: 1.8 v 4.7, 1300: 1.9 v 3.5, 1500: 2.5 v 3.4, 1750: 2.0 v 2.6, 2000: 2.1 v 1.9, 2250: 2.5 v 1.4
+tomasz, average loss: people of 1750 (1709–1795) | 700: 3.8 v 7.8, 900: 4.2 v 7.5, 1100: 3.9 v 5.8, 1300: 4.3 v 5.3, 1500: 4.7 v 5.3, 1750: 4.7 v 4.8, 2000: 4.8 v 4.3, 2250: 5.0 v 3.6
+tomasz@babd7f6, lose 15+: people of 1893 (1808–2004) | 900: 6.4 v 15.7, 1100: 5.4 v 11.2, 1300: 6.2 v 10.2, 1500: 7.2 v 9.8, 1750: 7.4 v 8.3, 2000: 7.3 v 6.9
+tomasz@babd7f6, lose 30+: people of 1816 (1729–1924) | 900: 2.1 v 7.2, 1100: 1.6 v 4.7, 1300: 2.1 v 3.5, 1500: 2.5 v 3.4, 1750: 2.2 v 2.6, 2000: 2.3 v 1.9
+tomasz@babd7f6, average loss: people of 1763 (1714–1818) | 900: 4.0 v 7.5, 1100: 4.0 v 5.8, 1300: 4.3 v 5.3, 1500: 4.7 v 5.3, 1750: 4.6 v 4.8, 2000: 4.8 v 4.3
+aiko, average loss set by the three networks: 1994 (1955–2051)
+emil, average loss set by the three networks: 2329 (2232–2469)
+femi, average loss set by the three networks: 1745 (1716–1785)
+ines, average loss set by the three networks: 2064 (2011–2131)
+joon, average loss set by the three networks: 1905 (1869–1952)
+maia1, average loss set by the three networks: 1504 (1483–1527), earned 1510
+maia5, average loss set by the three networks: 1636 (1614–1657), earned 1620
+maia9, average loss set by the three networks: 1704 (1677–1734), earned 1715
+marco, average loss set by the three networks: 986 (917–1043)
+margit, average loss set by the three networks: 1857 (1821–1903)
+ofori, average loss set by the three networks: 2157 (2082–2255)
+pip, average loss set by the three networks: 598 (346–709)
+priya, average loss set by the three networks: 1211 (1179–1247)
+rosa, average loss set by the three networks: 858 (782–911)
+tomasz, average loss set by the three networks: 1649 (1624–1677)
+tomasz@babd7f6, average loss set by the three networks: 1657 (1627–1690)
+
+## B: what the mistakes are
+priya in 800-999, per 100 of 3647 moves: missed mate in one 0.08 (0.00–0.19) | left a free piece 1.65 (1.30–2.04) | put a piece where it is lost 1.59 (1.14–2.07) | forgot a piece under attack 1.40 (1.00–1.84) | missed a win further ahead 3.56 (2.86–4.29) | missed the reply further ahead 4.52 (3.63–5.46)
+800-999: the people, per 100 of 3647 moves: missed mate in one 0.19 (0.07–0.33) | left a free piece 1.59 (1.19–2.07) | put a piece where it is lost 1.12 (0.84–1.47) | forgot a piece under attack 2.00 (1.59–2.46) | missed a win further ahead 4.22 (3.24–5.29) | missed the reply further ahead 6.61 (5.50–7.95)
+tomasz@babd7f6 in 1000-1199, per 100 of 3674 moves: missed mate in one 0.03 (0.00–0.10) | left a free piece 0.63 (0.37–0.90) | put a piece where it is lost 0.05 (0.00–0.14) | forgot a piece under attack 0.71 (0.45–1.01) | missed a win further ahead 1.77 (1.38–2.20) | missed the reply further ahead 2.23 (1.64–2.84)
+1000-1199: the people, per 100 of 3674 moves: missed mate in one 0.08 (0.00–0.18) | left a free piece 1.25 (0.80–1.80) | put a piece where it is lost 0.68 (0.41–1.02) | forgot a piece under attack 0.90 (0.57–1.27) | missed a win further ahead 2.97 (2.37–3.57) | missed the reply further ahead 5.33 (4.47–6.23)
+tomasz in 1000-1199, per 100 of 3674 moves: missed mate in one 0.00 (0.00–0.00) | left a free piece 0.27 (0.12–0.42) | put a piece where it is lost 0.11 (0.03–0.21) | forgot a piece under attack 0.87 (0.55–1.21) | missed a win further ahead 1.80 (1.40–2.22) | missed the reply further ahead 2.50 (1.95–3.15)
+1000-1199: the people, per 100 of 3674 moves: missed mate in one 0.08 (0.00–0.18) | left a free piece 1.25 (0.80–1.80) | put a piece where it is lost 0.68 (0.41–1.02) | forgot a piece under attack 0.90 (0.57–1.27) | missed a win further ahead 2.97 (2.37–3.57) | missed the reply further ahead 5.33 (4.47–6.23)
+tomasz in 1400-1599, per 100 of 5631 moves: missed mate in one 0.00 (0.00–0.00) | left a free piece 0.23 (0.11–0.39) | put a piece where it is lost 0.25 (0.13–0.37) | forgot a piece under attack 0.89 (0.62–1.18) | missed a win further ahead 2.27 (1.77–2.78) | missed the reply further ahead 3.73 (3.18–4.31)
+1400-1599: the people, per 100 of 5631 moves: missed mate in one 0.02 (0.00–0.06) | left a free piece 0.53 (0.34–0.78) | put a piece where it is lost 0.41 (0.25–0.59) | forgot a piece under attack 0.48 (0.30–0.69) | missed a win further ahead 3.23 (2.65–3.93) | missed the reply further ahead 5.11 (4.36–6.01)
+tomasz in 1650-1849, per 100 of 5854 moves: missed mate in one 0.00 (0.00–0.00) | left a free piece 0.26 (0.14–0.39) | put a piece where it is lost 0.17 (0.07–0.29) | forgot a piece under attack 0.79 (0.59–0.99) | missed a win further ahead 2.29 (1.94–2.70) | missed the reply further ahead 3.74 (3.18–4.29)
+1650-1849: the people, per 100 of 5854 moves: missed mate in one 0.02 (0.00–0.05) | left a free piece 0.46 (0.26–0.68) | put a piece where it is lost 0.24 (0.13–0.37) | forgot a piece under attack 0.48 (0.30–0.69) | missed a win further ahead 2.89 (2.43–3.39) | missed the reply further ahead 4.22 (3.59–4.92)
+maia1 in 1400-1599, per 100 of 5631 moves: missed mate in one 0.04 (0.00–0.09) | left a free piece 0.30 (0.16–0.48) | put a piece where it is lost 0.41 (0.24–0.59) | forgot a piece under attack 0.69 (0.49–0.92) | missed a win further ahead 3.20 (2.69–3.68) | missed the reply further ahead 5.75 (4.98–6.57)
+1400-1599: the people, per 100 of 5631 moves: missed mate in one 0.02 (0.00–0.06) | left a free piece 0.53 (0.34–0.78) | put a piece where it is lost 0.41 (0.25–0.59) | forgot a piece under attack 0.48 (0.30–0.69) | missed a win further ahead 3.23 (2.65–3.93) | missed the reply further ahead 5.11 (4.36–6.01)
+
+## The second referee, Ethereal, on 60 games of each
+Ethereal:  maia1 in 1000-1199: 60 games, 1822 moves | lose 15+ 9.5 (7.6–11.4), people 13.7 (11.0–16.5) | lose 30+ 3.7 (2.6–5.0), people 5.9 (4.1–8.0) | average loss 5.5 (4.8–6.2), people 7.2 (6.2–8.3)
+Stockfish: maia1 in 1000-1199: 60 games, 1836 moves | lose 15+ 7.5 (6.1–8.9), people 11.5 (9.2–14.0) | lose 30+ 3.2 (2.2–4.4), people 5.4 (3.6–7.3) | average loss 4.5 (4.0–5.2), people 6.2 (5.3–7.1)
+Ethereal:  maia1 in 1400-1599: 60 games, 2759 moves | lose 15+ 10.7 (9.1–12.4), people 10.7 (8.8–12.8) | lose 30+ 4.1 (3.1–5.1), people 3.6 (2.6–4.6) | average loss 6.1 (5.4–6.8), people 6.1 (5.3–6.9)
+Stockfish: maia1 in 1400-1599: 60 games, 2759 moves | lose 15+ 9.8 (8.2–11.3), people 9.6 (7.9–11.5) | lose 30+ 4.0 (3.1–5.0), people 3.2 (2.3–4.1) | average loss 5.3 (4.6–5.9), people 5.1 (4.4–5.8)
+Ethereal:  maia1 in 1650-1849: 60 games, 2725 moves | lose 15+ 10.9 (8.8–13.1), people 9.6 (7.6–12.2) | lose 30+ 3.6 (2.7–4.7), people 3.0 (2.1–4.0) | average loss 6.1 (5.4–7.0), people 5.7 (5.0–6.6)
+Stockfish: maia1 in 1650-1849: 60 games, 2722 moves | lose 15+ 8.7 (7.3–10.3), people 7.6 (6.0–9.4) | lose 30+ 3.5 (2.7–4.4), people 2.5 (1.7–3.5) | average loss 5.1 (4.4–5.8), people 4.5 (3.8–5.3)
+Ethereal:  priya in 800-999: 60 games, 1871 moves | lose 15+ 15.3 (12.7–18.1), people 17.4 (14.2–21.0) | lose 30+ 6.6 (5.2–8.1), people 7.9 (6.0–10.0) | average loss 7.9 (6.9–9.0), people 8.2 (7.0–9.5)
+Stockfish: priya in 800-999: 60 games, 1899 moves | lose 15+ 11.6 (9.5–13.9), people 14.6 (11.6–18.1) | lose 30+ 6.0 (4.7–7.3), people 7.1 (5.2–8.9) | average loss 6.7 (5.7–7.6), people 7.1 (6.0–8.2)
+Ethereal:  tomasz in 1000-1199: 60 games, 1822 moves | lose 15+ 7.2 (6.1–8.4), people 13.7 (11.0–16.5) | lose 30+ 2.0 (1.5–2.6), people 5.9 (4.1–8.0) | average loss 4.9 (4.4–5.3), people 7.2 (6.2–8.3)
+Stockfish: tomasz in 1000-1199: 60 games, 1836 moves | lose 15+ 5.3 (4.2–6.4), people 11.5 (9.2–14.0) | lose 30+ 1.7 (1.2–2.3), people 5.4 (3.6–7.3) | average loss 3.8 (3.4–4.2), people 6.2 (5.3–7.1)
+Ethereal:  tomasz in 1400-1599: 60 games, 2759 moves | lose 15+ 9.7 (8.0–11.6), people 10.7 (8.8–12.8) | lose 30+ 3.0 (2.1–4.0), people 3.6 (2.6–4.6) | average loss 5.9 (5.3–6.5), people 6.1 (5.3–6.9)
+Stockfish: tomasz in 1400-1599: 60 games, 2759 moves | lose 15+ 7.4 (5.9–8.9), people 9.6 (7.9–11.5) | lose 30+ 2.8 (2.1–3.5), people 3.2 (2.3–4.1) | average loss 4.8 (4.2–5.3), people 5.1 (4.4–5.8)
+Ethereal:  tomasz in 1650-1849: 60 games, 2725 moves | lose 15+ 8.7 (7.0–10.7), people 9.6 (7.6–12.2) | lose 30+ 2.5 (1.8–3.4), people 3.0 (2.1–4.0) | average loss 5.8 (5.2–6.5), people 5.7 (5.0–6.6)
+Stockfish: tomasz in 1650-1849: 60 games, 2722 moves | lose 15+ 6.8 (5.7–8.2), people 7.6 (6.0–9.4) | lose 30+ 2.1 (1.5–2.8), people 2.5 (1.7–3.5) | average loss 4.5 (3.9–5.1), people 4.5 (3.8–5.3)
+Ethereal:  tomasz@babd7f6 in 1000-1199: 60 games, 1822 moves | lose 15+ 7.7 (6.0–9.7), people 13.7 (11.0–16.5) | lose 30+ 1.9 (1.1–2.9), people 5.9 (4.1–8.0) | average loss 5.3 (4.6–6.1), people 7.2 (6.2–8.3)
+Stockfish: tomasz@babd7f6 in 1000-1199: 60 games, 1836 moves | lose 15+ 5.4 (4.1–6.9), people 11.5 (9.2–14.0) | lose 30+ 1.6 (0.9–2.4), people 5.4 (3.6–7.3) | average loss 4.0 (3.5–4.6), people 6.2 (5.3–7.1)
+Where people lose as much, by each referee, over the same 60 games in three bands
+Ethereal:  maia1, average loss: people of 1571 (1481–1676) | 1100: 5.5 v 7.2, 1500: 6.1 v 6.1, 1750: 6.1 v 5.7
+Stockfish: maia1, average loss: people of 1526 (1433–1623) | 1100: 4.5 v 6.2, 1500: 5.3 v 5.1, 1750: 5.1 v 4.5
+Ethereal:  tomasz, average loss: people of 1655 (1574–1774) | 1100: 4.9 v 7.2, 1500: 5.9 v 6.1, 1750: 5.8 v 5.7
+Stockfish: tomasz, average loss: people of 1699 (1614–1846) | 1100: 3.8 v 6.2, 1500: 4.8 v 5.1, 1750: 4.5 v 4.5
+
+## Brief 2: single changes to Tomasz, against maia1
+b12: tomasz v maia1: 300 games +118 =51 -131  47.8% ±5.1, -15 points (-51 to 21), 44 moves a game
+b20: tomasz v maia1: 300 games +95 =39 -166  38.2% ±5.1, -84 points (-123 to -47), 39 moves a game
+d2: tomasz v maia1: 300 games +147 =45 -108  56.5% ±5.2, 45 points (9 to 83), 44 moves a game
+d2t120: tomasz v maia1: 300 games +118 =45 -137  46.8% ±5.2, -22 points (-59 to 14), 43 moves a game
+d2t150: tomasz v maia1: 300 games +122 =33 -145  46.2% ±5.3, -27 points (-64 to 10), 41 moves a game
+t130: tomasz v maia1: 300 games +148 =35 -117  55.2% ±5.3, 36 points (-1 to 74), 43 moves a game
+t170: tomasz v maia1: 300 games +129 =51 -120  51.5% ±5.2, 10 points (-25 to 46), 43 moves a game
+
+## Brief 2: the tested set of four
+aiko v joon: 400 games +298 =26 -76  77.8% ±3.9, 217 points (181 to 259), 67 moves a game
+femi v maia1: 400 games +209 =55 -136  59.1% ±4.5, 64 points (32 to 97), 42 moves a game
+femi v maia5: 400 games +152 =56 -192  45.0% ±4.5, -35 points (-67 to -3), 47 moves a game
+femi v maia9: 400 games +112 =67 -221  36.4% ±4.3, -97 points (-130 to -66), 49 moves a game
+femi v tomasz: 400 games +318 =7 -75  80.4% ±3.8, 245 points (205 to 291), 52 moves a game
+joon v maia5: 400 games +308 =46 -46  82.8% ±3.3, 272 points (235 to 316), 53 moves a game
+joon v maia9: 400 games +284 =45 -71  76.6% ±3.8, 206 points (171 to 246), 55 moves a game
+joon v margit: 400 games +260 =34 -106  69.3% ±4.3, 141 points (107 to 178), 67 moves a game
+margit v femi: 400 games +273 =17 -110  70.4% ±4.4, 150 points (115 to 188), 61 moves a game
+margit v maia1: 400 games +288 =50 -62  78.3% ±3.7, 222 points (187 to 262), 48 moves a game
+margit v maia5: 400 games +236 =59 -105  66.4% ±4.2, 118 points (86 to 152), 51 moves a game
+margit v maia9: 400 games +181 =81 -138  55.4% ±4.3, 37 points (7 to 68), 54 moves a game
+tomasz v maia1: 400 games +124 =60 -216  38.5% ±4.4, -81 points (-114 to -50), 41 moves a game
+tomasz v maia5: 400 games +67 =60 -273  24.3% ±3.7, -198 points (-235 to -164), 41 moves a game
+tomasz v maia9: 400 games +45 =44 -311  16.8% ±3.3, -279 points (-323 to -241), 41 moves a game
+tomasz v person:1300: 400 games +247 =37 -116  66.4% ±4.4, 118 points (85 to 154), 46 moves a game
+tomasz v priya: 400 games +316 =6 -78  79.8% ±3.9, 238 points (199 to 283), 51 moves a game
+tomasz: 1428 (1408 to 1446)
+maia1: 1510 (given)
+femi: 1592 (1574 to 1611)
+maia5: 1620 (given)
+maia9: 1715 (given)
+margit: 1742 (1723 to 1763)
+joon: 1909 (1883 to 1935)
+fit: femi v maia1 59% (62%), femi v maia5 45% (46%), femi v maia9 36% (33%), joon v maia5 83% (84%), joon v maia9 77% (75%), margit v maia1 78% (79%), margit v maia5 66% (67%), margit v maia9 55% (54%), tomasz v maia1 39% (38%), tomasz v maia5 24% (25%), tomasz v maia9 17% (16%)
+the set tried before it:
+tomasz: 1376 (1349 to 1404)
+maia1: 1510 (given)
+maia5: 1620 (given)
+maia9: 1715 (given)
+margit: 1796 (1775 to 1816)
+fit: margit v maia1 83% (84%), margit v maia5 73% (73%), margit v maia9 63% (61%), tomasz v maia1 31% (32%), tomasz v maia5 20% (20%)
+tomasz, lose 15+: people of 1380 (1324–1450) | 900: 10.2 v 15.7, 1100: 9.2 v 11.2, 1300: 9.4 v 10.2, 1500: 11.2 v 9.8, 1750: 11.0 v 8.3
+tomasz, lose 30+: people of 1414 (1338–1505) | 900: 3.8 v 7.2, 1100: 3.2 v 4.7, 1300: 3.2 v 3.5, 1500: 4.0 v 3.4, 1750: 3.6 v 2.6
+tomasz, average loss: people of 1308 (1253–1353) | 900: 5.5 v 7.5, 1100: 5.2 v 5.8, 1300: 5.5 v 5.3, 1500: 6.2 v 5.3, 1750: 6.1 v 4.8
+tomasz, average loss set by the three networks: 1379 (1345–1407)
+femi in 1400-1599: 120 games, 5631 moves | lose 15+ 7.9 (6.9–9.0), people 9.8 (8.5–11.1) | lose 30+ 2.7 (2.1–3.4), people 3.4 (2.7–4.2) | average loss 4.9 (4.5–5.4), people 5.3 (4.8–5.8)
+joon in 1900-2099: 120 games, 6574 moves | lose 15+ 5.4 (4.7–6.3), people 6.9 (6.0–7.9) | lose 30+ 1.2 (0.9–1.6), people 1.9 (1.4–2.4) | average loss 4.1 (3.8–4.4), people 4.3 (4.0–4.7)
+margit in 1650-1849: 120 games, 5854 moves | lose 15+ 5.7 (5.0–6.5), people 8.3 (7.2–9.4) | lose 30+ 1.4 (1.1–1.8), people 2.6 (2.1–3.2) | average loss 4.1 (3.8–4.4), people 4.8 (4.4–5.2)
+tomasz in 1000-1199: 120 games, 3674 moves | lose 15+ 9.2 (8.0–10.6), people 11.2 (9.6–13.0) | lose 30+ 3.2 (2.6–3.8), people 4.7 (3.7–5.8) | average loss 5.2 (4.8–5.7), people 5.8 (5.3–6.5)
+tomasz in 1200-1399: 120 games, 4045 moves | lose 15+ 9.4 (7.9–11.0), people 10.2 (8.6–11.9) | lose 30+ 3.2 (2.5–3.9), people 3.5 (2.8–4.2) | average loss 5.5 (5.1–6.0), people 5.3 (4.8–5.9)
+tomasz in 1400-1599: 120 games, 5631 moves | lose 15+ 11.2 (9.8–12.6), people 9.8 (8.5–11.1) | lose 30+ 4.0 (3.3–4.8), people 3.4 (2.7–4.2) | average loss 6.2 (5.7–6.7), people 5.3 (4.8–5.8)
+tomasz in 1650-1849: 120 games, 5854 moves | lose 15+ 11.0 (10.0–12.2), people 8.3 (7.2–9.4) | lose 30+ 3.6 (3.1–4.1), people 2.6 (2.1–3.2) | average loss 6.1 (5.7–6.5), people 4.8 (4.4–5.2)
+tomasz in 800-999: 120 games, 3647 moves | lose 15+ 10.2 (8.7–11.7), people 15.7 (13.5–18.0) | lose 30+ 3.8 (3.1–4.6), people 7.2 (6.1–8.4) | average loss 5.5 (5.0–6.0), people 7.5 (6.8–8.4)
+tomasz in 1400-1599, per 100 of 5631 moves: missed mate in one 0.00 (0.00–0.00) | left a free piece 0.44 (0.27–0.63) | put a piece where it is lost 0.27 (0.15–0.41) | forgot a piece under attack 1.31 (1.00–1.65) | missed a win further ahead 3.16 (2.58–3.73) | missed the reply further ahead 6.00 (5.01–6.98)
+1400-1599: the people, per 100 of 5631 moves: missed mate in one 0.02 (0.00–0.06) | left a free piece 0.53 (0.34–0.78) | put a piece where it is lost 0.41 (0.25–0.59) | forgot a piece under attack 0.48 (0.30–0.69) | missed a win further ahead 3.23 (2.65–3.93) | missed the reply further ahead 5.11 (4.36–6.01)
+new-tomasz.1200-1399
+takes back 90.8% (87–94) of 271 | the queen's taker 84.8% (72–92) of 46 | takes a free piece 79.9% (76–83) of 556
+mate in one 75.4% (63–84) of 61 | pushes the runner 60.5% (46–74) of 43 | takes an even trade 20.6% (17–24) of 529 | underpromotes 0.0% (0–15) of 22
+pieces lost per 40 live moves 1.77: put 0.21 (to a pawn 0.06), took 0.18, left 1.21, uncovered 0.18; share put 11.8% (8–18) of 169
+takes back 91.5% (88–94) of 271 | the queen's taker 87.0% (74–94) of 46 | takes a free piece 79.7% (76–83) of 558
+mate in one 60.7% (48–72) of 61 | pushes the runner 41.9% (28–57) of 43 | takes an even trade 37.8% (34–42) of 529 | underpromotes 0.0% (0–16) of 20
+pieces lost per 40 live moves 1.43: put 0.29 (to a pawn 0.04), took 0.07, left 0.80, uncovered 0.26; share put 20.6% (15–28) of 136
+new-tomasz.1400-1599
+takes back 93.9% (91–96) of 363 | the queen's taker 93.2% (84–97) of 59 | takes a free piece 79.9% (77–83) of 628
+mate in one 82.7% (70–91) of 52 | pushes the runner 48.6% (37–60) of 72 | takes an even trade 21.7% (19–25) of 789 | underpromotes 0.0% (0–13) of 26
+pieces lost per 40 live moves 1.53: put 0.20 (to a pawn 0.05), took 0.18, left 0.97, uncovered 0.18; share put 13.0% (9–18) of 200
+takes back 94.2% (91–96) of 363 | the queen's taker 94.9% (86–98) of 59 | takes a free piece 83.6% (81–86) of 629
+mate in one 71.2% (58–82) of 52 | pushes the runner 41.7% (31–53) of 72 | takes an even trade 33.3% (30–37) of 789 | underpromotes 0.0% (0–14) of 24
+pieces lost per 40 live moves 0.89: put 0.25 (to a pawn 0.02), took 0.08, left 0.45, uncovered 0.11; share put 28.4% (21–37) of 116
+tomasz.1400-1599
+takes back 93.9% (91–96) of 363 | the queen's taker 91.5% (82–96) of 59 | takes a free piece 83.4% (80–86) of 628
+mate in one 80.8% (68–89) of 52 | pushes the runner 52.8% (41–64) of 72 | takes an even trade 24.2% (21–27) of 788 | underpromotes 0.0% (0–13) of 26
+pieces lost per 40 live moves 1.45: put 0.24 (to a pawn 0.05), took 0.16, left 0.84, uncovered 0.21; share put 16.3% (12–22) of 190
+takes back 94.2% (91–96) of 363 | the queen's taker 94.9% (86–98) of 59 | takes a free piece 83.6% (81–86) of 629
+mate in one 71.2% (58–82) of 52 | pushes the runner 41.7% (31–53) of 72 | takes an even trade 33.3% (30–37) of 789 | underpromotes 0.0% (0–14) of 24
+pieces lost per 40 live moves 0.89: put 0.25 (to a pawn 0.02), took 0.08, left 0.45, uncovered 0.11; share put 28.4% (21–37) of 116

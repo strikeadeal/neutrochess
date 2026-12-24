@@ -129,7 +129,9 @@ async function score(file, shard = 0, shards = 1) {
     const aev = [];
     if (g.alt) for (let k = 0; k < g.alt.length; k++) if (g.alt[k]) {
       send(`position startpos moves ${[...g.moves.slice(0, k), g.alt[k]].join(' ')}`); send(`go nodes ${NODES}`);
-      aev[k] = -val((await until('bestmove')).findLast((x) => x.includes(' score ') && !/multipv 2|bound/.test(x)));
+      const l = (await until('bestmove')).findLast((x) => x.includes(' score ') && !/multipv 2|bound/.test(x)), end = new Position(START_FEN);
+      if (!l) for (const u of [...g.moves.slice(0, k), g.alt[k]]) end.make(end.moveFromUci(u)); // the game is over, and only Stockfish says so
+      aev[k] = l ? -val(l) : end.inCheck() ? 10000 : 0;
     }
     print({ ...g, ev, sec, best, ...(g.alt && { aev }) });
   }
@@ -350,7 +352,7 @@ function time(files) {
   for (const [k, s] of Object.entries(S)) console.log(`${k}: ${s.all.length} replies | median s: takes back ${med(s.back) ?? '–'}, only move ${med(s.only) ?? '–'}, first six moves ${med(s.book) ?? '–'}, the rest ${med(s.rest) ?? '–'} | the rest, tenth to ninetieth percentile ${med(s.rest, 0.1)}-${med(s.rest, 0.9)}, longest ${Math.max(...s.all)} | sd over mean within a game ${s.games.length ? med(s.games).toFixed(2) : '–'}`);
 }
 
-const [mode, ...a] = process.argv.slice(2);
+const [mode, ...a] = process.argv[1]?.endsWith('opponent-review.mjs') ? process.argv.slice(2) : []; // strength.mjs imports `moments`
 function openings(files) {
   for (const f of files) {
     const c = {}, G = lines(f);

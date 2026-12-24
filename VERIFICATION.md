@@ -2,6 +2,29 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Whether the opponents play at their labels, 24 December 2026 ([#112](https://github.com/strikeadeal/neutrochess/pull/112))
+
+A review. Nothing in `src/` changed, so there are no captures and no test that fails on main. The findings are in [REVIEW.md](REVIEW.md), with the [method](review/2026-12-strength/METHOD.md), the [results](review/2026-12-strength/RESULTS.txt) and [the commands](review/2026-12-strength/reproduce.sh).
+
+**Measurements.** Tomasz plays at about 1650 on Lichess rapid against a label of 1100: 1643 (1631–1654) from 3,000 games against networks with ratings earned from people, 1649 (1624–1677) from his mistakes in people's positions. Before #108 it was 1631 and 1657.
+
+- The three networks match the Lichess accounts' own moves 89%, 93% and 97% of the time from move 9 ([output](review/2026-12-strength/maia-check.txt)).
+- `tools/strength.mjs errors` gives the 21 December figures for Tomasz from that review's own file: 5.0% of moves lose 15 points, people 11.5%.
+- `reproduce.sh` printed the same `RESULTS.txt` twice from the kept results. Its `FULL=1` path was only checked with stand-in programs: it asks for exactly the runs that were kept. It wasn't played again from an empty folder.
+
+**Browser checks.** [labels.mjs](review/2026-12-strength/labels.mjs) read the name, the rating and the setting sent to the engine in Computer, Story and Bea, for new and reopened games, and for Bea after a win and a loss. All 77 matched, in Chromium at 393×852.
+
+**Tool change.** `opponent-review.mjs score` stopped with an error when a referee other than Stockfish was asked about a finished game. It now scores mate and stalemate itself. Stockfish's scores are as before.
+
+**Automated checks.** All 212 unit tests passed. Local Chromium passed 387 of 390. `her panel fits 852x393` (default text), `engine search never blocks taps… move feedback on` and `every handover` failed. Repeated three times alone, the first and last failed 3 of 3 here and 3 of 3 on main 9558ad1. The second passed 3 of 3 here and failed 1 of 3 on main. No threshold, retry or skip changed. WebKit isn't installed here, so it runs in the pull request only.
+
+**On the installed iPhone 14 Pro.** The score to expect for your own rating is in [REVIEW.md](REVIEW.md#check-it-on-the-iphone-14-pro).
+
+- [ ] Play 20 games against Tomasz with Move feedback, the evaluation bar and Takebacks off, colours alternating. A Chess.com rapid 1300 should score about 8 to 10. 12 or less says he is stronger than 1100, 15 or more contradicts the review.
+- [ ] Play 10 games against Priya the same way. Someone who scores 6 or 7 should take only 1 or 2 from ten games against Tomasz.
+
+**Not tested.** Any opponent against a person, the effect of playing without a clock, Neutro's strength, the settings in the review's first brief by hand, and anything on the phone or in WebKit.
+
 ## The redesign, 24 December 2026 ([#111](https://github.com/strikeadeal/neutrochess/pull/111))
 
 **Browser checks.** [Every screen, sheet and state before and after](review/redesign/README.md): 70 of them, each at default and 28 px text, in Playwright WebKit at 393×852, scale 2, safe areas 59 and 34, against main at 85e1ebe. All 280 captures were looked at. Main shows the painted scenes, five mode colours, outlined rows and 46 pt boards on Home. Now the board starts 143 pt from the top and is 393 pt wide in every mode, and `look.spec.js` holds it there in seven kinds of game, through a flip and a result, at both text sizes. Faults the captures found, all fixed before the final set:
@@ -189,7 +212,7 @@ A review only. Nothing in `src/` changed, so there is no before and after, no ti
 
 **Automated checks.** 172 unit tests passed. Local Chromium passed 337 of 338. `every handover` in `responsive.spec.js` found two long tasks of 104 and 51 ms. Run five times alone, it failed four on this branch and four on aea88a9. #106 recorded the same test missing its limit on both builds. No threshold or retry policy changed. `@playwright/test` wasn't installed here, so the run used the preinstalled Playwright of the same version, 1.63.0. WebKit isn't installed here. CI runs it on the PR.
 
-**On the installed iPhone 14 Pro.** Not tested. The five checks for this review, and the six still open from 18 December, are in [REVIEW.md](REVIEW.md#checks-for-the-installed-iphone-14-pro).
+**On the installed iPhone 14 Pro.** Not tested. The five checks for this review, and the six still open from 18 December, are in [REVIEW.md](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#checks-for-the-installed-iphone-14-pro).
 
 **Not tested.** Pip against people of his own strength, any opponent's results against people, and whether people notice the flaws in the order given.
 
