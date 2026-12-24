@@ -33,7 +33,7 @@ Back to Home is the one that takes longer: 13–14 ms against 9 on the two slowe
 
 **Download.** The build is 3.02 MB against 3.52, about 1.65 MB against 2.13 compressed (text gzipped, images as they are).
 
-**Automated checks.** In CI on 86a4384, the last commit to change the app: Chromium passed 389 of 389, and WebKit passed 386 with the three standing offline exclusions skipped. No test needed a retry. All 212 unit tests passed on the same build. `a lesson lists the move you just played…` was added after that commit. It passes in Chromium locally, and the pull request's own checks run it in both browsers. No threshold, retry or skip changed. The timings and captures came from a temporary CI workflow on the branch, removed before merge, because Playwright WebKit isn't installed here.
+**Automated checks.** In CI on 86a4384: Chromium passed 389 of 389, and WebKit passed 386 with the three standing offline exclusions skipped. No test needed a retry. All 212 unit tests passed on the same build. Two things came after that commit: `a lesson lists the move you just played…`, which passes in Chromium locally, and one unused line taken out of `app.js`. The pull request's own checks run both suites on the result. No threshold, retry or skip changed. The timings and captures came from a temporary CI workflow on the branch, removed before merge, because Playwright WebKit isn't installed here.
 
 Expectations changed on purpose, because they pinned the old look or its wording:
 

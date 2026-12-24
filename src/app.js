@@ -3042,7 +3042,6 @@ const aidsText = () => {
     + (settings.takebacks === false ? ' · Takebacks off' : '');
 };
 const setupSub = () => (homeOpp === COACH.id ? levelText(coachAs(coachPlays())) : aidsText());
-const quickSetup = () => `${{ w: 'White', b: 'Black', r: 'Random colour' }[homeColor]} · ${setupSub()}`;
 const puzzleChoice = () => `${{ easier: 'Easier', normal: 'Normal', harder: 'Harder' }[settings.pdiff] || 'Normal'} · ${PRACTICE[settings.ptheme] ? PRACTICE[settings.ptheme][0] : 'any theme'}`;
 // The start button says what it starts, and under that the choices it starts it with. On Home: the game in progress
 // (§38), else your last computer set-up.
