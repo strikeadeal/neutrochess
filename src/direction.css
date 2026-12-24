@@ -51,6 +51,7 @@ h2, .brand h1, .name, #plate-name, .nm, .rung-name, .rc-title, #play-label, #sto
 /* The verdict is on the dark rail; the moves are squares, one full move each */
 :root.fb .feedback { height: calc(var(--m) + 8px); padding: 0 14px; font-size: 17px; font-weight: 650; color: var(--deep-text); }
 .feedback .pz-goal, .feedback .fb-wait { color: var(--deep-text); }
+.feedback .k-best { --k: #63c26f; } .toggle small { color: inherit; }
 .feedback .kdot { width: 24px; height: 24px; border-radius: 0; }
 .kdot { border-radius: 0; }
 .movebar { align-items: stretch; padding: 0; position: relative; display: block; }
