@@ -34,7 +34,7 @@ const PALETTE = {
 export function pieceSvg(color, type, onDark = false) {
   const c = PALETTE[color];
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-<g fill="${c.fill}" stroke="${onDark ? PALETTE.w.fill : c.line}" stroke-width="${onDark ? 5 : 3.5}" stroke-linejoin="round" stroke-linecap="round">${SHAPES[type]
+<g fill="${onDark ? '#8496b1' : c.fill}" stroke="${onDark ? '#132033' : c.line}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">${SHAPES[type]
     .replace(/class="d"/g, `stroke="${c.detail}" stroke-width="2.6"`)
     .replace(/class="e"/g, `fill="${c.eye}" stroke="none"`)}</g></svg>`.replace(/\s*\n\s*/g, ' ');
 }

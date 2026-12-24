@@ -132,7 +132,7 @@ function hairFront(l) {
 }
 
 function robot(l) {
-  return `<rect width="100" height="100" fill="${l.bg}"/>
+  return `<rect width="100" height="100" fill="#3a5170"/>
     <path d="M18 100C18 82 32 75 50 75C68 75 82 82 82 100Z" fill="#4b5563"/>
     <rect x="44" y="64" width="12" height="13" fill="#6b7280"/>
     <line x1="50" y1="12" x2="50" y2="22" stroke="#9ca3af" stroke-width="3"/><circle cx="50" cy="11" r="4" fill="#f5b84a"/>
@@ -160,7 +160,7 @@ function expression(o) {
 
 export function avatarSvg(o) {
   const l = o.look, id = `av-${o.id}-${++uid}`; // unique per instance: the same face can be on screen twice
-  const inner = l.robot ? robot(l) : `<rect width="100" height="100" fill="${l.bg}"/><g transform="translate(-9 -4) scale(1.18)">
+  const inner = l.robot ? robot(l) : `<rect width="100" height="100" fill="#3a5170"/><g transform="translate(-9 -4) scale(1.18)">
     ${hairBack(l)}
     <path d="M16 100C16 82 31 74 50 74C69 74 84 82 84 100Z" fill="${l.shirt}"/>
     ${l.collar ? `<path d="M39 76C40 69 60 69 61 76C57 79 43 79 39 76Z" fill="${shade(l.shirt, 22)}"/>`

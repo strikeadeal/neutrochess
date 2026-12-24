@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101925">
+<meta name="theme-color" content="#132033">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -16,6 +16,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="direction.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -113,9 +114,10 @@
 
       <div class="tables">
         <div id="home-feature"></div>
+        <div class="rail">
         <section role="region" id="resume" aria-labelledby="resume-title" hidden>
           <h2 class="sr-only" id="resume-title">In progress</h2>
-          <button class="resume-card" id="continue-game" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"><span class="rc-kick"></span><span class="rc-meta"></span></span></span></button>
+          <button class="resume-card" id="continue-game" hidden><span class="thumb" aria-hidden="true"></span><span class="avatar hero-face" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"><span class="rc-kick"></span><span class="rc-meta"></span></span></span></button>
           <button class="resume-card" id="continue-coach" data-mode="solo" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"><span class="rc-kick"></span><span class="rc-meta"></span></span></span></button>
           <button class="resume-card" id="continue-story" data-mode="story" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"><span class="rc-kick"></span><span class="rc-meta"></span></span></span></button>
           <button class="resume-card" id="continue-course" data-mode="course" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"><span class="rc-kick"></span><span class="rc-meta"></span></span></span></button>
@@ -127,8 +129,9 @@
           <button class="next-card" id="next-puzzle" data-mode="puzzle" hidden><span class="thumb" aria-hidden="true" hidden></span><span class="nc-face nc-art" aria-hidden="true"><i class="pc-ico" data-piece="wn"></i><i class="kdot k-best"><svg viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></svg></i></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"></span></span></button>
           <button class="next-card" id="next-course" data-mode="course" hidden><span class="thumb" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"></span></span></button>
         </section>
+        <button class="next-card" id="next-game" data-mode="solo" hidden><span class="nc-face" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"></span></span></button>
+        </div>
       </div>
-      <button class="next-card" id="next-game" data-mode="solo" hidden><span class="nc-face" aria-hidden="true"></span><span class="rc-text"><span class="rc-title"></span><span class="rc-sub"></span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       <section class="hub-sec" aria-labelledby="progress-title">
         <h2 class="hub-head" id="progress-title">Progress</h2>
         <p id="reviews" data-mode="course" hidden></p>

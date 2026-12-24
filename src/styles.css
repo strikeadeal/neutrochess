@@ -536,7 +536,6 @@ svg { display: block; }
 #tab-home[aria-selected="true"] .badge { display: none; }
 
 .thumb { flex: none; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); width: 4em; height: 4em; max-width: 80px; max-height: 80px; border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 3px 8px rgba(0, 0, 0, 0.35); }
-.resume-card .thumb, .next-card .thumb, .nc-face { width: 2.6em; height: 2.6em; max-width: 52px; max-height: 52px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 2px 5px rgba(0, 0, 0, 0.3); }
 .thumb i { position: relative; background: var(--light); }
 .thumb i.d { background: var(--dark); }
 /* Open tables. The first move and the saved activities share one grid with
@@ -562,43 +561,10 @@ svg { display: block; }
   --selected: var(--shade);
 }
 #home :is(.climb .done, .rung-won, .rung.climbed .rung-no) { --accent: var(--brass); }
-#home-hub .tables button {
-  display: flex; position: relative; flex-direction: column; align-items: flex-start; min-width: 0;
-  min-height: 183px; padding: 14px 12px 70px; gap: 4px; text-align: left; color: #fff8ec;
-  border-radius: var(--radius); border: 1px solid var(--edge-colour);
-  background: linear-gradient(var(--shade) calc(100% - 86px), transparent calc(100% - 22px)),
-    var(--scene) bottom center / 100% auto no-repeat, var(--shade);
-  box-shadow: 0 4px 8px #0408114a;
-}
 .feature-face { display: none; }
-.tables .feature-face { display: block; border-radius: 50%; }
+.tables .feature-face { display: block; }
 .feature-face svg { width: 100%; height: 100%; }
-.tables :is(.thumb,.feature-face,.nc-face) {
-  position: absolute; bottom: 10px; left: 12px; width: 46px; height: 46px; box-shadow: 0 1px 4px #000b;
-}
-.tables :is(.rc-title,#play-label) { font: 700 1.24em/1.12 var(--serif); }
-.tables :is(.rc-sub,#play-sub) { color: #f1e8db; font-size: var(--caption); opacity: 1; }
-#home-feature #play-label::before {
-  content: "Computer"; display: block; font: 700 .72rem/1.3 system-ui, sans-serif;
-  letter-spacing: .09em; text-transform: uppercase; color: var(--accent); margin-bottom: var(--step);
-}
-#home-hub.busy .tables button { min-height: 164px; padding: 10px 11px 66px; }
-#home-hub .tables button.wide {
-  grid-column: 1 / -1; padding: 12px 23% 12px 72px; min-height: 80px; justify-content: center;
-  background: linear-gradient(90deg,var(--shade) 68%,transparent), var(--scene) right center / 52% auto no-repeat, var(--shade);
-}
-.tables .wide :is(.thumb,.feature-face,.nc-face) { top: calc(50% - 23px); bottom: auto; }
-@container (width < 19em) {
-  .tables { grid-template-columns: minmax(0,1fr); }
-  #home-hub .tables button.wide { padding-right: 12px; background: var(--shade); }
-}
-#next-game {
-  display: flex; align-items: center; gap: var(--space); width: 100%; text-align: left;
-  border-radius: var(--radius); border: 1px solid var(--edge-colour); padding: 9px 14px; margin-bottom: 16px; background: var(--shade);
-}
-#next-game .nc-face { width: 36px; height: 36px; }
-#next-game .rc-text { flex: 1; }
-#next-game .chev { width: 16px; stroke: var(--accent); }
+#home-hub .tables button { position: relative; min-width: 0; text-align: left; }
 .rc-text { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .rc-title { font-weight: 650; line-height: 1.22; }
 .rc-sub { font-size: var(--caption); line-height: 1.3; color: var(--text-dim); }
