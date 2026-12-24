@@ -105,8 +105,9 @@ GIFs drop frames, so judge smoothness from [the timings](#checks), not from thes
 - Import a position slides partly under the Play button.
 - It has the least personality of the three. Dark navy with a gold accent is a familiar look.
 - Portraits and pieces are still two styles, though quieter ones.
+- 108 course notes are too long for their space: 48 of the 54 lines' closing summaries and 60 move notes.
 
-**Build risk: low.** The layout work is done and most screens inherit it.
+**Build risk: low.** The main layouts are done and most screens inherit them. Course notes and smaller phone sizes are the real work left.
 
 ## B. Scoresheet
 
@@ -118,6 +119,7 @@ GIFs drop frames, so judge smoothness from [the timings](#checks), not from thes
 - It is the easiest to read in daylight.
 - The result is written as it would be on a scoresheet, and the ladder shows where "You" stand.
 - It has a clear identity without illustration.
+- It has the most room under the board, and every course note fits.
 
 **Costs**
 
@@ -147,7 +149,7 @@ GIFs drop frames, so judge smoothness from [the timings](#checks), not from thes
 - Equal squares give weak order: only amber says what comes first.
 - The strips above and below the board share its colours, so its edge rests on a 2 pt line.
 - Mini boards on dark squares are low in contrast.
-- Long titles and large text strain fixed squares.
+- Long titles and large text strain fixed squares. 107 course notes are too long for their space.
 
 **Build risk: high.** Text-heavy screens (Records, Settings, course notes, lessons) don't fit a grid of squares, and need their own answer before the idea holds everywhere.
 
@@ -155,16 +157,20 @@ GIFs drop frames, so judge smoothness from [the timings](#checks), not from thes
 
 | | Today | A | B | C |
 |---|---|---|---|---|
-| Unit tests | pass | 212 of 212 | 212 of 212 | 212 of 212 |
+| Unit tests | 212 of 212 | 212 of 212 | 212 of 212 | 212 of 212 |
 | Download, gzipped | 2.13 MB | 1.99 MB | 2.00 MB | 2.00 MB |
 | Tap response, median / 95th percentile | 17.4–17.5 / 22 ms | 17.4–17.6 / 22–23 ms | 17.4–17.5 / 23–24 ms | 17.5–17.6 / 22 ms |
 | Longest frame while a move animates | 17.5 ms | 17.6 ms | 17.6 ms | 17.5 ms |
 | Positions of the board's top edge | 7 | 1 | 1 | 1 |
-| Browser tests | base | BROWSER_A | BROWSER_B | BROWSER_C |
+| Browser tests, before any are updated | not run here | 307 of 382 | 300 of 382 | 304 of 382 |
+| Course notes that don't fit | 0 | 108 | 0 | 107 |
 
 - Timings are from Chromium on Linux, held to two CPUs, two runs each: a proxy, not A16 or ProMotion. 120 Hz isn't tested.
 - Contrast and 44 pt targets were measured on the ten captured screens at both text sizes. The faults found were fixed: A's shortest moves were 34 pt wide, and C's "Best" was 4.27:1.
-- BROWSER_NOTE
+- Most browser-test failures pin the old look on purpose: tile wording ("Continue vs Marco"), five mode colours, the painted scenes and the shape of a capture target. A wording mismatch stops a test early, so whatever follows it in that test is unchecked. The failures that touch taps, saves, contrast, large text, notes and complete flows were read one by one, and the real faults are fixed or listed here. The rest are sorted by name only.
+- The checks that open a save from an older release, and the ones that make an older release refuse a newer save, all pass in A and B. C fails one, on wording.
+- Offline: each direction was opened with the network off, started a game and got the computer's reply.
+- Only 393×852 was designed. In A and C, Bea's panel fails its fit checks at smaller phone sizes, including Safari's own 390×664 window. All three fail them in landscape.
 - Not tested: VoiceOver, a real iPhone, and updating a current save on the phone. Main's saves were opened in each prototype by the captures, with no format change.
 
 ## What was studied
@@ -186,6 +192,11 @@ PR #20 was read as a warning. It added effects (raised amber buttons, big cartoo
 
 ![A, A with C's opponents, and C](review/redesign/compare/mix-computer.jpg)
 
-Two things to fix in A if it is chosen: bring Course, Daily puzzle and New game back within reach without a swipe, and let the game screen follow the phone's text size.
+Four things to fix in A if it is chosen:
+
+- Bring Course, Daily puzzle and New game back within reach without a swipe.
+- Give course notes the room they need.
+- Let the game screen follow the phone's text size.
+- Make "See the board" grow with large text, which none of the three does.
 
 Choose C instead if the app should be unmistakable and a busier play screen is an acceptable price. Choose B if most play is in daylight or the move list matters most.
