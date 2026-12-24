@@ -242,3 +242,4 @@ li.rung.you { background: var(--hi) !important; padding-left: 0; } li.rung.you .
 #sheet-over .over-stats { margin: 0; } #sheet-over #over-stats { margin-top: 12px; }
 #sheet-over #over-marks { border: 0; padding: 0; margin: 2px 0 0; font-weight: 500; color: var(--text-dim); }
 .sq.tgt.occ::after { inset: 5%; border: 4px solid var(--square-ink); border-radius: 50%; background: none; box-shadow: 0 0 0 1.5px var(--square-paper), inset 0 0 0 1.5px var(--square-paper); }
+#duo-setup > .toggle { width: auto; }
