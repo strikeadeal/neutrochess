@@ -3,7 +3,7 @@
 // Every opponent in Computer, Story and Bea's games, new or resumed, then again after a reload. Reads the badge at the table and
 // the request the app sends its engine. Also Bea's own start screen, for My level, Easier and Harder, and after a win and a loss.
 import { chromium } from 'playwright';
-import { OPPONENTS, STORY_CAST } from '../../src/opponents.js';
+import { OPPONENTS, STORY_CAST, ratingText } from '../../src/opponents.js';
 import { RUNGS } from '../../src/story.js';
 
 const base = process.env.BASE_URL || 'http://localhost:4175/neutrochess/', K = 'neutrochess:v1:', CAST = [...OPPONENTS, ...STORY_CAST];
@@ -21,7 +21,7 @@ const saved = (extra) => ({ id: 'g1', color: 'b', chose: 'b', fen: 'rnbqkbnr/ppp
 async function look(page, what, o, style) {
   const ask = await page.waitForFunction(() => window.__asks.find((a) => 'level' in a.opts), null, { timeout: 20000 }).then((h) => h.jsonValue());
   const name = await page.textContent('#opp-name'), badge = await page.textContent('#opp-rating');
-  const ok = String(ask.opts.level) === String(o.level) && badge.includes(String(o.rating)) && JSON.stringify(ask.opts.style ?? null) === JSON.stringify(style ?? null) && (name === o.name || badge.includes(`Plays like ${o.name}`));
+  const ok = String(ask.opts.level) === String(o.level) && badge.includes(ratingText(o, '')) && JSON.stringify(ask.opts.style ?? null) === JSON.stringify(style ?? null) && (name === o.name || badge.includes(`Plays like ${o.name}`));
   if (!ok) bad++;
   rows.push(`${ok ? 'match' : 'WRONG'}  ${what}: "${name}, ${badge.trim()}", engine asked for level ${ask.opts.level}${ask.opts.style ? ` with style ${ask.opts.style.aggression}` : ''}`);
 }

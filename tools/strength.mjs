@@ -15,6 +15,8 @@
 //   node tools/strength.mjs against <a.jsonl> <b.jsonl>    two builds in the same positions: the difference, resampled by game
 //   node tools/strength.mjs kinds <scored.jsonl>...        what the mistakes were, the player's and people's, per 100 moves
 //   node tools/strength.mjs equal <scored.jsonl>...        the rating where people slip as much as the player does
+//   node tools/strength.mjs mix <opponent> <games.jsonl>   the share of its replies that are quick, and that are close (opponents.js thinkMs), in 60 games
+//   node tools/strength.mjs patterns <player> <games>...   its games in the form `calibrate.mjs patterns` reads
 // SEED (1), AT (games at once, 6), TUNE='{"5":{"temp":120}}' as in opponent-review.mjs. MAIA=<python with maia2 and onnxruntime>,
 // MAIA1=<dir of maia-1100/1500/1900.onnx>, MAIA2=<dir of Maia-2's weights>. REFEREE (/usr/games/stockfish) for uci:.
 import { execFileSync, spawn } from 'node:child_process';
@@ -108,6 +110,16 @@ async function same(spec, file) {
       while (out[shown]) { print(out[shown]); out[shown++] = 1; }
     }
   }));
+}
+
+async function mix(id, file) {
+  const o = CAST.find((x) => x.id === id), e = nodeEngine();
+  let n = 0, quick = 0, close = 0;
+  for (const g of lines(file).slice(0, 60)) for (let i = +(g.white !== id); i < g.moves.length; i += 2) {
+    const r = await e.request({ game: g.id, fen: START_FEN, moves: g.moves.slice(0, i), opts: { level: o.level, style: o.style } });
+    n++; if (r.quick) quick++; else if (r.close) close++;
+  }
+  console.log(`${id}: ${n} replies, quick ${(100 * quick / n).toFixed(0)}%, close ${(100 * close / n).toFixed(0)}%`);
 }
 
 // ---- results
@@ -218,6 +230,8 @@ function kinds(files) {
 
 const [mode, ...a] = process.argv.slice(2);
 if (mode === 'slim') for (const g of a.flatMap(lines)) print({ set: g.set, id: g.id, plies: g.moves.length, end: g.end, result: g.result, white: g.white });
+else if (mode === 'patterns') for (const g of a.slice(1).flatMap(lines)) print({ level: a[0], white: g.white === a[0], moves: g.moves, how: Object.fromEntries([...g.how].map((h, i) => [i, { tunnel: h === 't' }])) });
+else if (mode === 'mix') await mix(a[0], a[1]);
 else if (mode === 'match') await match(a[0], a[1], +a[2]);
 else if (mode === 'same') await same(a[0], a[1]);
 else if (mode === 'scores') scores(a);

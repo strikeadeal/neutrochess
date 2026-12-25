@@ -33,7 +33,7 @@ function oldProgress(n, extra = {}) {
   return { 'neutrochess:v1:story': env({ beaten, seen, last: 'b', ...(n >= 10 ? { done: 10 } : {}), ...extra }) };
 }
 
-for (const [id, name, rating, level] of [['femi', 'Femi', 1200, '5a'], ['margit', 'Margit', 1300, '5b'], ['joon', 'Joon', 1400, '5c']]) {
+for (const [id, name, rating, level] of [['femi', 'Femi', 1250, '5a'], ['margit', 'Margit', 1450, '5b'], ['joon', 'Joon', 1700, '5c']]) {
   test(`${name} in Computer: picked from the line-up, played at their own level, resumed after a kill, recorded`, async ({ page }) => {
     await page.addInitScript(() => { window.__asks ||= []; });
     await seed(page, null, SET({ opp: 'tomasz' }));
@@ -48,7 +48,7 @@ for (const [id, name, rating, level] of [['femi', 'Femi', 1200, '5a'], ['margit'
     await card.click();
     await expect(card).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('#plate-name')).toHaveText(name);
-    await expect(page.locator('#plate-level')).toHaveText(`Rated ${rating}`);
+    await expect(page.locator('#plate-level')).toHaveText(`About ${rating} · Chess.com rapid`);
     await expect(page.locator('#plate-rec')).toHaveText('You haven’t played yet');
     await page.locator('#color-pick button', { hasText: 'White' }).click();
     await page.click('#play');
@@ -92,7 +92,7 @@ test('Story, a new climber: Tomasz, then Femi, then Margit; only a win moves you
   await expect(page.locator('#story-status')).toHaveText('5 of 13 rungs climbed.');
   await expect(page.locator('#story-room-title')).toHaveText('II. The long tables');
   await expect(page.locator('#story-room [data-rung="femi"]')).toHaveClass(/next/);
-  await expect(page.locator('#story-room [data-rung="femi"]')).toHaveAttribute('aria-label', 'Rung 6, Femi, rated about 1200: next.');
+  await expect(page.locator('#story-room [data-rung="femi"]')).toHaveAttribute('aria-label', 'Rung 6, Femi, rated about 1250: next.');
   await expect(page.locator('#story-room [data-rung="margit"]')).toHaveCount(0); // not a button yet
   await expect(page.locator('#play-label')).toHaveText(/^Play Femi as /);
   await page.click('#play'); // Femi's challenge, with his first words on it (18 December review rank 7)
@@ -104,7 +104,7 @@ test('Story, a new climber: Tomasz, then Femi, then Margit; only a win moves you
   await page.click('#beat-next');
   await waitState(page, 'player');
   expect((await hook(page)).game).toMatchObject({ opp: 'femi' });
-  await expect(page.locator('#opp-rating')).toHaveText('Rung 6 of 13 · 1200');
+  await expect(page.locator('#opp-rating')).toHaveText('Rung 6 of 13 · 1250');
   await expect(page.locator('#btn-hint')).toBeHidden(); // club rules
   await expect(page.locator('#btn-undo')).toBeHidden();
   expect((await raw(page, 'neutrochess:v1:story-game')).schema).toBe(5);
@@ -137,7 +137,7 @@ test('Story, a new climber: Tomasz, then Femi, then Margit; only a win moves you
   await page.click('#go-ladder');
   await expect(page.locator('#story-body .rung')).toHaveCount(13);
   await expect(page.locator('#story-body [data-rung="femi"]')).toHaveClass(/climbed/);
-  await expect(page.locator('#story-body [data-rung="margit"]')).toHaveAttribute('aria-label', 'Rung 7, Margit, rated about 1300: game in progress.');
+  await expect(page.locator('#story-body [data-rung="margit"]')).toHaveAttribute('aria-label', 'Rung 7, Margit, rated about 1450: game in progress.');
   await expect(page.locator('#story-body .rung.locked')).toHaveCount(6); // Joon to Neutro
 });
 
@@ -159,7 +159,7 @@ test('Story, climbed past before they came: the next opponent is unchanged, the 
   await expect(page.locator('#beat-kick')).toHaveText('Rung 9 of 13');
   await expect(page.locator('#beat-title')).toHaveText('Aiko');
   await page.click('#beat-skip'); // Not now: the ladder
-  for (const [id, n, r] of [['femi', 6, 1200], ['margit', 7, 1300], ['joon', 8, 1400]]) {
+  for (const [id, n, r] of [['femi', 6, 1250], ['margit', 7, 1450], ['joon', 8, 1700]]) {
     const plate = page.locator(`#story-body [data-rung="${id}"]`);
     await expect(plate).toHaveClass(/passed/);
     await expect(plate.locator('.rung-new')).toHaveText('New');

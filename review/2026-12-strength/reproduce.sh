@@ -2,7 +2,8 @@
 # Every number in RESULTS.txt, from the repository root:
 #   sh review/2026-12-strength/reproduce.sh <dir>        only prints, from the results kept here (a few minutes, needs Node and xz)
 #   FULL=1 sh review/2026-12-strength/reproduce.sh <empty dir>   plays and judges everything again (about six hours on four cores)
-# FULL needs the whole git history (git fetch --unshallow), curl, zstd, Debian's stockfish 16 and ethereal-chess 12, a C compiler,
+# FULL needs the reviewed build, whose opponents are the ones without a revision here (git checkout 9e25599),
+# the whole git history (git fetch --unshallow), curl, zstd, Debian's stockfish 16 and ethereal-chess 12, a C compiler,
 # and MAIA=<python 3.12 with maia2 0.11.0, torch 2.8.0, onnxruntime 1.32.0 and chess 1.11.2>. Games are drawn at random with
 # several at once, so a rerun lands inside the intervals, not on the same digits.
 set -e

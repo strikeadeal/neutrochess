@@ -1,0 +1,120 @@
+# The strength review's fixes, ranks 1 and 2, measured on 24 December 2026 (reproduce.sh)
+
+## Ratings from the new games alone, against maia1, maia5 and maia9 (Lichess rapid)
+tomasz: 1417 (1405 to 1431)
+femi: 1584 (1570 to 1599)
+margit: 1726 (1711 to 1742)
+joon: 1889 (1872 to 1907)
+
+## With the review's 400 games at the same settings
+tomasz: 1421 (1409 to 1430)
+femi: 1587 (1575 to 1598)
+margit: 1732 (1722 to 1743)
+joon: 1896 (1881 to 1911)
+
+## The steps, 600 new games and the review's 400 together
+tomasz v priya: 1000 games +781 =28 -191  79.5% ±2.4, 235 points (210 to 263), 52 moves a game
+femi v tomasz: 1000 games +771 =26 -203  78.4% ±2.5, 224 points (199 to 251), 53 moves a game
+margit v femi: 1000 games +663 =49 -288  68.8% ±2.8, 137 points (115 to 160), 62 moves a game
+joon v margit: 1000 games +673 =69 -258  70.8% ±2.7, 153 points (131 to 177), 66 moves a game
+aiko v joon: 1000 games +734 =67 -199  76.8% ±2.5, 207 points (184 to 233), 66 moves a game
+
+## A simulated person (person:1300, measured at 1350) against Tomasz, the person's opponent first
+tomasz v person:1300: 400 games +230 =46 -124  63.2% ±4.4, 94 points (62 to 128), 49 moves a game
+
+## Mistakes beside people's, in the same positions
+femi in 1200-1399: 120 games, 4045 moves | lose 15+ 6.8 (5.7–8.0), people 10.2 (8.6–11.9) | lose 30+ 2.6 (2.0–3.2), people 3.5 (2.8–4.2) | average loss 4.6 (4.2–5.0), people 5.3 (4.8–5.9)
+femi in 1400-1599: 120 games, 5631 moves | lose 15+ 8.6 (7.6–9.7), people 9.8 (8.5–11.1) | lose 30+ 2.8 (2.3–3.4), people 3.4 (2.7–4.2) | average loss 5.0 (4.6–5.4), people 5.3 (4.8–5.8)
+femi in 1650-1849: 120 games, 5854 moves | lose 15+ 7.9 (7.0–8.9), people 8.3 (7.2–9.4) | lose 30+ 2.4 (2.0–2.8), people 2.6 (2.1–3.2) | average loss 4.9 (4.5–5.3), people 4.8 (4.4–5.2)
+joon in 1400-1599: 120 games, 5631 moves | lose 15+ 4.5 (3.7–5.3), people 9.8 (8.5–11.1) | lose 30+ 0.9 (0.6–1.3), people 3.4 (2.7–4.2) | average loss 3.6 (3.3–3.9), people 5.3 (4.8–5.8)
+joon in 1650-1849: 120 games, 5854 moves | lose 15+ 4.6 (3.9–5.3), people 8.3 (7.2–9.4) | lose 30+ 1.0 (0.7–1.3), people 2.6 (2.1–3.2) | average loss 3.7 (3.5–4.0), people 4.8 (4.4–5.2)
+joon in 1900-2099: 120 games, 6574 moves | lose 15+ 4.9 (4.2–5.7), people 6.9 (6.0–7.9) | lose 30+ 1.0 (0.7–1.5), people 1.9 (1.4–2.4) | average loss 4.0 (3.7–4.3), people 4.3 (4.0–4.7)
+margit in 1400-1599: 120 games, 5631 moves | lose 15+ 5.9 (5.0–6.8), people 9.8 (8.5–11.1) | lose 30+ 1.5 (1.1–2.0), people 3.4 (2.7–4.2) | average loss 4.1 (3.7–4.5), people 5.3 (4.8–5.8)
+margit in 1650-1849: 120 games, 5854 moves | lose 15+ 5.8 (5.1–6.7), people 8.3 (7.2–9.4) | lose 30+ 1.7 (1.4–2.1), people 2.6 (2.1–3.2) | average loss 4.3 (4.0–4.6), people 4.8 (4.4–5.2)
+margit in 1900-2099: 120 games, 6574 moves | lose 15+ 6.9 (6.0–7.8), people 6.9 (6.0–7.9) | lose 30+ 1.9 (1.4–2.4), people 1.9 (1.4–2.4) | average loss 4.6 (4.2–4.9), people 4.3 (4.0–4.7)
+tomasz in 1000-1199: 120 games, 3674 moves | lose 15+ 9.9 (8.5–11.2), people 11.2 (9.6–13.0) | lose 30+ 3.6 (2.9–4.4), people 4.7 (3.7–5.8) | average loss 5.6 (5.1–6.1), people 5.8 (5.3–6.5)
+tomasz in 1200-1399: 120 games, 4045 moves | lose 15+ 8.9 (7.4–10.5), people 10.2 (8.6–11.9) | lose 30+ 3.1 (2.4–3.8), people 3.5 (2.8–4.2) | average loss 5.5 (5.0–6.0), people 5.3 (4.8–5.9)
+tomasz in 1400-1599: 120 games, 5631 moves | lose 15+ 11.2 (9.9–12.6), people 9.8 (8.5–11.1) | lose 30+ 3.7 (3.0–4.5), people 3.4 (2.7–4.2) | average loss 6.1 (5.6–6.6), people 5.3 (4.8–5.8)
+tomasz in 1650-1849: 120 games, 5854 moves | lose 15+ 11.0 (9.9–12.2), people 8.3 (7.2–9.4) | lose 30+ 3.8 (3.2–4.4), people 2.6 (2.1–3.2) | average loss 6.1 (5.7–6.6), people 4.8 (4.4–5.2)
+
+## The rating where people lose as much as Tomasz does (his four bands, set by the three networks)
+tomasz, lose 15+: people of 1357 (1245–1439) | 1100: 9.9 v 11.2, 1300: 8.9 v 10.2, 1500: 11.2 v 9.8, 1750: 11.0 v 8.3
+tomasz, lose 30+: people of 1389 (1250–1508) | 1100: 3.6 v 4.7, 1300: 3.1 v 3.5, 1500: 3.7 v 3.4, 1750: 3.8 v 2.6
+tomasz, average loss: people of 1215 (1042–1309) | 1100: 5.6 v 5.8, 1300: 5.5 v 5.3, 1500: 6.1 v 5.3, 1750: 6.1 v 4.8
+tomasz, average loss set by the three networks: 1322 (1217–1379)
+
+## What the mistakes are, the opponent's and then the people's
+tomasz in 1200-1399, per 100 of 4045 moves: missed mate in one 0.10 (0.02–0.21) | left a free piece 0.69 (0.44–0.96) | put a piece where it is lost 0.30 (0.16–0.46) | forgot a piece under attack 1.01 (0.67–1.36) | missed a win further ahead 2.50 (1.93–3.07) | missed the reply further ahead 4.30 (3.35–5.30)
+1200-1399: the people, per 100 of 4045 moves: missed mate in one 0.05 (0.00–0.13) | left a free piece 0.77 (0.50–1.07) | put a piece where it is lost 0.47 (0.26–0.72) | forgot a piece under attack 1.09 (0.76–1.42) | missed a win further ahead 2.67 (2.05–3.28) | missed the reply further ahead 5.17 (4.27–6.12)
+tomasz in 1400-1599, per 100 of 5631 moves: missed mate in one 0.04 (0.00–0.09) | left a free piece 0.46 (0.27–0.68) | put a piece where it is lost 0.30 (0.17–0.46) | forgot a piece under attack 1.39 (1.10–1.70) | missed a win further ahead 3.04 (2.40–3.63) | missed the reply further ahead 5.95 (5.13–6.88)
+1400-1599: the people, per 100 of 5631 moves: missed mate in one 0.02 (0.00–0.06) | left a free piece 0.53 (0.34–0.78) | put a piece where it is lost 0.41 (0.25–0.59) | forgot a piece under attack 0.48 (0.30–0.69) | missed a win further ahead 3.23 (2.65–3.93) | missed the reply further ahead 5.11 (4.36–6.01)
+femi in 1400-1599, per 100 of 5631 moves: missed mate in one 0.04 (0.00–0.09) | left a free piece 0.30 (0.14–0.52) | put a piece where it is lost 0.18 (0.07–0.31) | forgot a piece under attack 1.28 (0.97–1.62) | missed a win further ahead 2.40 (1.96–2.82) | missed the reply further ahead 4.46 (3.77–5.18)
+1400-1599: the people, per 100 of 5631 moves: missed mate in one 0.02 (0.00–0.06) | left a free piece 0.53 (0.34–0.78) | put a piece where it is lost 0.41 (0.25–0.59) | forgot a piece under attack 0.48 (0.30–0.69) | missed a win further ahead 3.23 (2.65–3.93) | missed the reply further ahead 5.11 (4.36–6.01)
+margit in 1650-1849, per 100 of 5854 moves: missed mate in one 0.02 (0.00–0.05) | left a free piece 0.32 (0.19–0.50) | put a piece where it is lost 0.17 (0.07–0.29) | forgot a piece under attack 0.56 (0.37–0.77) | missed a win further ahead 1.78 (1.37–2.27) | missed the reply further ahead 2.97 (2.48–3.57)
+1650-1849: the people, per 100 of 5854 moves: missed mate in one 0.02 (0.00–0.05) | left a free piece 0.46 (0.26–0.68) | put a piece where it is lost 0.24 (0.13–0.37) | forgot a piece under attack 0.48 (0.30–0.69) | missed a win further ahead 2.89 (2.43–3.39) | missed the reply further ahead 4.22 (3.59–4.92)
+joon in 1900-2099, per 100 of 6574 moves: missed mate in one 0.00 (0.00–0.00) | left a free piece 0.18 (0.08–0.31) | put a piece where it is lost 0.14 (0.06–0.23) | forgot a piece under attack 0.17 (0.07–0.28) | missed a win further ahead 1.87 (1.52–2.21) | missed the reply further ahead 2.53 (2.04–3.02)
+1900-2099: the people, per 100 of 6574 moves: missed mate in one 0.02 (0.00–0.05) | left a free piece 0.44 (0.25–0.64) | put a piece where it is lost 0.18 (0.09–0.28) | forgot a piece under attack 0.38 (0.24–0.54) | missed a win further ahead 2.11 (1.71–2.51) | missed the reply further ahead 3.76 (3.25–4.25)
+
+## What a person sees first, the opponent and then the people
+### tomasz in 1200-1399: 120 games, 29 moves each
+takes back 90.0% (86–93) of 270 | the queen's taker 84.8% (72–92) of 46 | takes a free piece 77.7% (74–81) of 557
+mate in one 78.7% (67–87) of 61 | pushes the runner 48.8% (35–63) of 43 | takes an even trade 21.7% (18–25) of 529 | underpromotes 0.0% (0–13) of 26
+### tomasz in 1200-1399: the people: 120 games, 29 moves each
+takes back 91.5% (88–94) of 271 | the queen's taker 87.0% (74–94) of 46 | takes a free piece 79.7% (76–83) of 558
+mate in one 60.7% (48–72) of 61 | pushes the runner 41.9% (28–57) of 43 | takes an even trade 37.8% (34–42) of 529 | underpromotes 0.0% (0–16) of 20
+### tomasz in 1400-1599: 120 games, 36 moves each
+takes back 92.6% (89–95) of 364 | the queen's taker 93.2% (84–97) of 59 | takes a free piece 80.5% (77–83) of 630
+mate in one 73.1% (60–83) of 52 | pushes the runner 45.8% (35–57) of 72 | takes an even trade 21.3% (19–24) of 788 | underpromotes 0.0% (0–12) of 27
+### tomasz in 1400-1599: the people: 120 games, 36 moves each
+takes back 94.2% (91–96) of 363 | the queen's taker 94.9% (86–98) of 59 | takes a free piece 83.6% (81–86) of 629
+mate in one 71.2% (58–82) of 52 | pushes the runner 41.7% (31–53) of 72 | takes an even trade 33.3% (30–37) of 789 | underpromotes 0.0% (0–14) of 24
+### femi in 1400-1599: 120 games, 36 moves each
+takes back 92.6% (89–95) of 363 | the queen's taker 93.2% (84–97) of 59 | takes a free piece 84.7% (82–87) of 628
+mate in one 82.7% (70–91) of 52 | pushes the runner 40.3% (30–52) of 72 | takes an even trade 24.8% (22–28) of 789 | underpromotes 0.0% (0–13) of 25
+### femi in 1400-1599: the people: 120 games, 36 moves each
+takes back 94.2% (91–96) of 363 | the queen's taker 94.9% (86–98) of 59 | takes a free piece 83.6% (81–86) of 629
+mate in one 71.2% (58–82) of 52 | pushes the runner 41.7% (31–53) of 72 | takes an even trade 33.3% (30–37) of 789 | underpromotes 0.0% (0–14) of 24
+### margit in 1650-1849: 120 games, 36 moves each
+takes back 90.1% (87–93) of 364 | the queen's taker 94.8% (86–98) of 58 | takes a free piece 78.3% (75–81) of 580
+mate in one 86.8% (73–94) of 38 | pushes the runner 58.6% (41–74) of 29 | takes an even trade 23.3% (21–26) of 872 | underpromotes 0.0% (0–17) of 19
+### margit in 1650-1849: the people: 120 games, 36 moves each
+takes back 91.5% (88–94) of 364 | the queen's taker 93.1% (84–97) of 58 | takes a free piece 83.0% (80–86) of 582
+mate in one 73.7% (58–85) of 38 | pushes the runner 44.8% (28–62) of 29 | takes an even trade 31.8% (29–35) of 871 | underpromotes 5.0% (1–24) of 20
+### joon in 1900-2099: 120 games, 39 moves each
+takes back 93.5% (91–95) of 429 | the queen's taker 96.8% (89–99) of 63 | takes a free piece 83.4% (80–86) of 646
+mate in one 93.9% (80–98) of 33 | pushes the runner 78.6% (60–90) of 28 | takes an even trade 23.0% (21–26) of 1062 | underpromotes 0.0% (0–13) of 26
+### joon in 1900-2099: the people: 120 games, 39 moves each
+takes back 92.3% (89–94) of 430 | the queen's taker 95.2% (87–98) of 63 | takes a free piece 82.4% (79–85) of 648
+mate in one 72.7% (56–85) of 33 | pushes the runner 67.9% (49–82) of 28 | takes an even trade 31.3% (29–34) of 1062 | underpromotes 4.2% (1–20) of 24
+
+## One-move losses in the matches, beside people's games (calibrate.mjs patterns, as run)
+| Level / band | Games | Moves | Hung to captures, per 40 moves | of them tunnel vision | Queen for a minor or pawn, found | confirmed | per 100 games (players) |
+|---|---|---|---|---|---|---|---|
+| tomasz | 3000 | 75425 | 1.06 | 42% | 71 | 8 | 0.3 |
+| femi | 2200 | 68819 | 0.77 | 49% | 33 | 6 | 0.3 |
+| margit | 1800 | 71492 | 0.49 | 37% | 15 | 3 | 0.2 |
+| joon | 1800 | 84575 | 0.26 | – | 19 | 5 | 0.3 |
+| 1800-2000 | 600 (1200 players) | 35469 | 0.42 | – | 16 | 4 | 0.3 |
+| 1400-1600 | 600 (1200 players) | 32899 | 0.60 | – | 15 | 9 | 0.8 |
+| 1200-1400 | 600 (1200 players) | 30088 | 0.87 | – | 13 | 4 | 0.3 |
+| 1600-1800 | 600 (1200 players) | 35518 | 0.46 | – | 12 | 6 | 0.5 |
+
+## How the replies are timed: 60 games each (strength.mjs mix, as run)
+femi: 2699 replies, quick 22%, close 32%
+joon: 2999 replies, quick 17%, close 41%
+margit: 3275 replies, quick 17%, close 40%
+tomasz: 2128 replies, quick 25%, close 25%
+
+## The labels: Lichess rapid converted to Chess.com rapid (chesscom.mjs)
+Pip: Lichess 732 | ChessGoals 98* | lucb3 337* | middle 217 | label 200
+Rosa: Lichess 902 | ChessGoals 316* | lucb3 519* | middle 417 | label 400
+Marco: Lichess 1032 | ChessGoals 483* | lucb3 658* | middle 571 | label 550
+Priya: Lichess 1251 | ChessGoals 765* | lucb3 892 | middle 828 | label 850
+Tomasz: Lichess 1421 | ChessGoals 989 | lucb3 1083 | middle 1036 | label 1050
+Femi: Lichess 1587 | ChessGoals 1215 | lucb3 1300 | middle 1257 | label 1250
+Margit: Lichess 1732 | ChessGoals 1409 | lucb3 1508 | middle 1459 | label 1450
+Joon: Lichess 1896 | ChessGoals 1643 | lucb3 1741 | middle 1692 | label 1700
+Aiko: Lichess 2053 | ChessGoals 1853 | lucb3 1942 | middle 1898 | label 1900
+Ines: Lichess 2195 | ChessGoals 2031 | lucb3 2117* | middle 2074 | label 2050
+Dr. Ofori: Lichess 2302 | ChessGoals 2156 | lucb3 2249* | middle 2203 | label 2200
+Emil: Lichess 2527 | ChessGoals 2372 | lucb3 2527* | middle 2450 | label 2450

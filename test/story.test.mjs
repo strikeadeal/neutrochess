@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { RUNGS, BOSS, CHAPTERS, nextRung, canPlay, colourFor, settle, complete, introScene, onwardScene, pendingScene, markSeen, PROLOGUE, isPassed, isBeaten, ADDED_NEWS } from '../src/story.js';
-import { OPPONENTS, STORY_CAST, ADDED, opponentById } from '../src/opponents.js';
+import { OPPONENTS, STORY_CAST, ADDED, opponentById, ratingText } from '../src/opponents.js';
 import { LEVELS, STORY_LEVELS, MID_LEVELS, levelOf } from '../src/engine.js';
 import { profiles } from '../src/repertoire.js';
 import { createStore } from '../src/store.js';
@@ -27,17 +27,22 @@ test('the ladder: the eleven in order of strength, the captain and the champion 
   for (let i = 1; i < ratings.length; i++) assert.ok(ratings[i] > ratings[i - 1], `${RUNGS[i].id} is rated above ${RUNGS[i - 1].id}`);
 });
 
-test('normal play\'s eight levels are exactly as calibrated (§33, §39, 21 December review rank 1)', () => {
+test('normal play\'s levels are exactly as calibrated (§33, §39, 21 December review rank 1, 24 December review ranks 1 and 2)', () => {
   assert.deepEqual(LEVELS, [
     { depth: 1, top: 99, temp: 450, blunder: 0.4, eye: { take: 2.5, cap: 1500 } },
     { depth: 1, top: 8, temp: 370, blunder: 0.28, eye: { take: 2.5, cap: 1500 } },
     { depth: 2, top: 7, temp: 305, blunder: 0.18 },
     { depth: 2, top: 5, temp: 185, blunder: 0.13 },
-    { depth: 3, top: 4, temp: 90, blunder: 0.06, recapture: true },
+    { depth: 2, top: 5, temp: 120, blunder: 0.1, recapture: true },
     { depth: 4, top: 3, temp: 80, margin: 150, blunder: 0 },
     { nodes: 3500, top: 3, temp: 37, margin: 150, blunder: 0 },
     { nodes: 600000, top: 1, temp: 0, blunder: 0, maxMs: 6000 },
   ]);
+  assert.deepEqual(MID_LEVELS, {
+    '5a': { depth: 3, top: 4, temp: 90, blunder: 0.09, recapture: true },
+    '5b': { depth: 3, top: 4, temp: 85, margin: 150, blunder: 0.05, recapture: true },
+    '5c': { depth: 3, top: 4, temp: 85, margin: 150, blunder: 0 },
+  });
   assert.deepEqual(OPPONENTS.map((o) => o.level), [1, 2, 3, 4, 5, '5a', '5b', '5c', 6, 7, 8]);
   assert.deepEqual(STORY_LEVELS, {
     captain: { nodes: 2500, top: 3, temp: 42, margin: 150, blunder: 0 },
@@ -45,9 +50,9 @@ test('normal play\'s eight levels are exactly as calibrated (§33, §39, 21 Dece
   });
 });
 
-test('the existing ten characters are unchanged: ids, names, levels, ratings, styles and portraits', () => {
-  const was = { pip: ['Pip', 1, 200], rosa: ['Rosa', 2, 400], marco: ['Marco', 3, 600], priya: ['Priya', 4, 800], tomasz: ['Tomasz', 5, 1100], aiko: ['Aiko', 6, 1500],
-    ofori: ['Dr. Ofori', 7, 2000], neutro: ['Neutro', 8, 2700], ines: ['Ines', 'captain', 1750], emil: ['Emil', 'champion', 2250] };
+test('the first ten characters: ids, names, levels and styles as they have always been, ratings on Chess.com rapid (24 December review rank 3)', () => {
+  const was = { pip: ['Pip', 1, 200], rosa: ['Rosa', 2, 400], marco: ['Marco', 3, 550], priya: ['Priya', 4, 850], tomasz: ['Tomasz', 5, 1050], aiko: ['Aiko', 6, 1900],
+    ofori: ['Dr. Ofori', 7, 2200], neutro: ['Neutro', 8, 2700], ines: ['Ines', 'captain', 2050], emil: ['Emil', 'champion', 2450] };
   for (const [id, [name, level, rating]] of Object.entries(was)) {
     const o = opponentById(id);
     assert.deepEqual([o.id, o.name, o.level, o.rating], [id, name, level, rating]);
@@ -66,8 +71,10 @@ test('every opponent resolves: its id, its level\'s setting and its opening prof
     assert.ok(w.every((x) => x > 0), `${o.id}: every reply to 1.e4 is possible`);
     assert.ok(o.rating >= 200 && o.rating <= 2700 && o.blurb && o.lines.hi && o.lines.win && o.lines.lose && o.lines.draw && (o.look.robot || (o.look.skin && o.look.shirt)));
   }
-  for (const o of OPPONENTS.filter((x) => ADDED.has(x.id))) assert.ok(o.rating > 1000 && o.rating < 2000, `${o.id} is rated between 1000 and 2000`);
+  for (const o of OPPONENTS.filter((x) => ADDED.has(x.id))) assert.ok(o.rating > opponentById('tomasz').rating && o.rating < opponentById('aiko').rating, `${o.id} is rated between Tomasz and Aiko`);
   assert.deepEqual(Object.keys(MID_LEVELS), ['5a', '5b', '5c']);
+  // Only Neutro has no measured rating: his number sorts him last and is never shown.
+  for (const o of [...OPPONENTS, ...STORY_CAST]) assert.equal(ratingText(o), o.id === 'neutro' ? 'Full strength' : `Rated ${o.rating}`);
 });
 
 test('the boss is Neutro at full strength: the same level as in normal play, and the strongest setting on the ladder', () => {

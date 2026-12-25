@@ -2,7 +2,7 @@
 // Stockfish, which searches in its own worker (engine.js, DECISIONS §33).
 import { spoken, sayNote } from './speech.js';
 import { Position, START_FEN, WHITE, BLACK, FLAG_CASTLE, moveFrom, moveTo, movePromo, sqName } from './chess.js';
-import { OPPONENTS, STORY_CAST, ADDED, COACH, coachAs, opponentById, avatarSvg, thinkMs } from './opponents.js';
+import { OPPONENTS, STORY_CAST, ADDED, COACH, coachAs, opponentById, avatarSvg, ratingText, thinkMs } from './opponents.js';
 import { RUNGS, BOSS, CHAPTERS, RULES, rungIndex, nextRung, isBeaten, isPassed, complete, canPlay, colourFor, settle, introScene, onwardScene, pendingScene, markSeen } from './story.js';
 import { createStore } from './store.js';
 import { readGame } from './pgn.js';
@@ -2357,7 +2357,7 @@ function renderAll() {
 
 // Story's own cast have a title for a level (Captain, Champion), seen when met outside the ladder (Play here, §26). The
 // line-up is described by rating (DECISIONS.md#added): with eleven, a level number no longer says where anyone stands.
-const levelText = (o) => (o.plays ? `Plays like ${o.plays} · ${o.rating}` : STORY_CAST.includes(o) ? `${o.level[0].toUpperCase()}${o.level.slice(1)} · ${o.rating}` : `Rated ${o.rating}`);
+const levelText = (o) => (o.plays ? `Plays like ${o.plays} · ${o.rating}` : STORY_CAST.includes(o) ? `${o.level[0].toUpperCase()}${o.level.slice(1)} · ${o.rating}` : ratingText(o));
 function renderOpponent() {
   if (!game) return;
   const chip = $('opp-rating');
@@ -2395,7 +2395,7 @@ function renderOpponent() {
     const o = opp();
     $('opp-avatar').innerHTML = avatarSvg(o);
     $('opp-name').textContent = o.name;
-    chip.textContent = story() ? `${rungOf(o.id)} · ${o.rating}` : levelText(o); chip.hidden = false;
+    chip.textContent = story() ? `${rungOf(o.id)} · ${ratingText(o, '')}` : levelText(o); chip.hidden = false;
     $('me-name').textContent = 'You';
     $('opp-panel').setAttribute('aria-label', coached() ? 'Bea, your coach' : 'Opponent');
     $('me-panel').setAttribute('aria-label', 'You');
@@ -3101,7 +3101,7 @@ function renderPlate() {
   $('go-import').hidden = homeMode === 'home' || (homeMode === 'solo' ? bea : homeMode !== 'duo');
   for (const b of $('coach-pick').children) { const on = +b.dataset.pick === (settings.coachPick || 0); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; }
   $('plate-name').textContent = o.name;
-  $('plate-level').textContent = levelText(o);
+  $('plate-level').textContent = bea ? levelText(o) : ratingText(o, 'About ') + (o.full ? '' : ' · Chess.com rapid'); // the scale, said once, where you choose
   $('plate-blurb').textContent = o.blurb;
   $('plate-rec').textContent = r.n ? `Your record: ${[[r.w, 'win'], [r.d, 'draw'], [r.l, 'loss', 'losses']].filter(([n]) => n).map(([n, a, b]) => plural(n, a, b)).join(' · ')}` : 'You haven’t played yet';
   $('plate-rec').setAttribute('aria-label', r.n ? `Your record: ${recText(r)}.` : 'You haven’t played yet.');
@@ -3138,7 +3138,7 @@ function renderHome() {
   const list = $('opponents');
   if (!list.children.length) { // built once; later opens only update records and selection
     list.innerHTML = `<li><button class="coach-card" role="radio" data-opp="${COACH.id}" aria-label="${COACH.name}. ${COACH.blurb}"><span class="face"><span class="avatar">${avatarSvg(COACH)}</span></span><span class="nm">${COACH.name}</span><span class="rt-num">Coach</span></button></li>` + OPPONENTS.map((o) => `<li><button class="opp-card" role="radio" data-opp="${o.id}">
-      <span class="face"><span class="avatar">${avatarSvg(o)}</span><i class="won" aria-hidden="true"></i></span><span class="nm">${o.name}</span><span class="rt-num">${o.rating}</span></button></li>`).join('');
+      <span class="face"><span class="avatar">${avatarSvg(o)}</span><i class="won" aria-hidden="true"></i></span><span class="nm">${o.name}</span><span class="rt-num">${ratingText(o, '')}</span></button></li>`).join('');
   }
   const recs = Object.values(store.loadRecords()), beaten = OPPONENTS.filter((o) => wdl(o.id, recs).w).length;
   $('lineup-key').hidden = !beaten; // the tick's key: it marks who you've beaten, never who's chosen (the ring)
@@ -3150,7 +3150,7 @@ function renderHome() {
     b.setAttribute('aria-checked', String(o.id === homeOpp));
     b.tabIndex = o.id === homeOpp ? 0 : -1;
     b.classList.toggle('beaten', r.w > 0);
-    b.setAttribute('aria-label', `${o.name}, rating about ${o.rating}.${r.w ? ' Beaten.' : ''} ${o.blurb}${r.n ? ` Your record: ${recText(r)}.` : ''}`);
+    b.setAttribute('aria-label', `${o.name}, ${ratingText(o, 'rating about ').toLowerCase()}.${r.w ? ' Beaten.' : ''} ${o.blurb}${r.n ? ` Your record: ${recText(r)}.` : ''}`);
   }
   for (const b of $('color-pick').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.color === homeColor));
   renderPlate();
@@ -3394,13 +3394,14 @@ function closeSub(restore = true) {
   if (restore && subFocus && document.contains(subFocus)) subFocus.focus({ preventScroll: true });
 }
 
+const RELABELLED = Date.UTC(2026, 11, 25); // the ratings before weren't on a named scale (DECISIONS.md#labels)
 function renderRecords() {
   const recs = Object.values(store.loadRecords()), pr = puzzleProgress(puzzleData());
   let wins = 0, games = 0;
-  const row = (o, r, what) => `<tr${r.w ? ' class="beaten"' : ''}><th scope="row"><span class="rt"><span class="avatar" aria-hidden="true">${avatarSvg(o)}</span><span class="rt-name">${o.name}<small>${what}${what === 'Rated' ? ' ' : ' · '}${o.rating}${r.w ? ' · beaten' : ''}</small></span></span></th>`
+  const row = (o, r, what) => `<tr${r.w ? ' class="beaten"' : ''}><th scope="row"><span class="rt"><span class="avatar" aria-hidden="true">${avatarSvg(o)}</span><span class="rt-name">${o.name}<small>${what}${ratingText(o, what ? ' · ' : 'Rated ')}${r.w ? ' · beaten' : ''}</small></span></span></th>`
     + `<td>${r.w}</td><td>${r.d}</td><td>${r.l}</td></tr>`;
   const head = '<thead><tr><th scope="col">Opponent</th><th scope="col"><abbr title="Wins">W</abbr></th><th scope="col"><abbr title="Draws">D</abbr></th><th scope="col"><abbr title="Losses">L</abbr></th></tr></thead>';
-  const rows = OPPONENTS.map((o) => { const r = wdl(o.id, recs); wins += r.w; games += r.n; return row(o, r, 'Rated'); }).join('');
+  const rows = OPPONENTS.map((o) => { const r = wdl(o.id, recs); wins += r.w; games += r.n; return row(o, r, ''); }).join('');
   // Story (§24): how far up the ladder, and the two opponents only the story has (games against the eleven count above).
   const sp = storyData(), sn = nextRung(sp), open = RUNGS.filter((r) => isPassed(sp, r.id)).length;
   const climb = complete(sp) ? (open ? `Complete: Neutro beaten. ${plural(open, 'new plate')} open below.` : 'Complete: every rung beaten, Neutro included.')
@@ -3412,6 +3413,7 @@ function renderRecords() {
   $('records-body').innerHTML = `
     <section aria-labelledby="rec-past"><h3 class="rec-head" id="rec-past">Recent games</h3>${pastList()}</section>
     <section aria-labelledby="rec-solo"><h3 class="rec-head" id="rec-solo">Against the computer</h3>
+      <p class="note rec-scale">Ratings are on Chess.com rapid’s scale.${recs.some((r) => r.at < RELABELLED) ? ' Most changed in December 2026, when Tomasz, Femi, Margit and Joon also became easier: an older win over them was worth more.' : ''}</p>
       ${folded(games ? `${plural(games, 'game')}, ${plural(wins, 'win')}.` : 'No games finished yet.', `<table class="rec-table">${head}<tbody>${rows}</tbody></table>`, !games)}</section>
     <section aria-labelledby="rec-story"><h3 class="rec-head" id="rec-story">Story</h3>
       ${folded(climb, `<table class="rec-table">${head}<tbody>${storyRows}</tbody></table>`, STORY_CAST.every((o) => !wdl(o.id, recs).n))}</section>
@@ -3473,10 +3475,10 @@ function rungPlate(p, r, i, next = nextRung(p), sg = storyInProgress()) {
   const state = playing ? 'game in progress' : won ? 'beaten' : skip ? 'new since you climbed past, open to play' : here ? 'next' : 'not reached yet';
   const cls = `rung${won ? ' climbed' : ''}${skip ? ' passed' : ''}${here ? ' next' : ''}${r.boss ? ' boss' : ''}`;
   const inner = `<span class="rung-no" aria-hidden="true">${i + 1}</span><span class="avatar" aria-hidden="true">${avatarSvg(o)}</span>`
-    + `<span class="rung-text"><span class="rung-name">${o.name}</span><small>${playing ? 'In progress' : `Rated ${o.rating}`}</small></span>`
+    + `<span class="rung-text"><span class="rung-name">${o.name}</span><small>${playing ? 'In progress' : ratingText(o)}</small></span>`
     + (won ? '<i class="rung-won" aria-hidden="true"></i>' : here && !playing ? '<b class="rung-next" aria-hidden="true">Next</b>' : skip ? '<b class="rung-new" aria-hidden="true">New</b>' : '');
   return canPlay(p, r.id) || playing
-    ? `<li><button class="${cls}" data-rung="${r.id}" aria-label="Rung ${i + 1}, ${o.name}, rated about ${o.rating}: ${state}.">${inner}</button></li>`
+    ? `<li><button class="${cls}" data-rung="${r.id}" aria-label="Rung ${i + 1}, ${o.name}, ${ratingText(o, 'rated about ').toLowerCase()}: ${state}.">${inner}</button></li>`
     : `<li><div class="${cls} locked"><span class="sr-only">Rung ${i + 1}: </span>${inner}<span class="sr-only">, ${state}.</span></div></li>`;
 }
 const storyStatus = (p, next = nextRung(p), open = RUNGS.filter((r) => isPassed(p, r.id)).length) => (complete(p)
@@ -3566,7 +3568,7 @@ function showBeat(refresh = false) { // refresh: another tab moved the ladder; t
   $('beat-text').classList.toggle('said', !ch && !!b.who);
   $('beat-say').textContent = ch && b.text ? `“${b.text}”` : ''; $('beat-say').hidden = !(ch && b.text); // their first words, after who they are
   const r = ch && wdl(o.id), colour = colourName(colourFor(p));
-  $('beat-facts').innerHTML = !ch ? '' : [`Rated about ${o.rating}`, `You play ${colour}`, 'Club rules: no takebacks, no hints, no move feedback', r.n ? `Your record: ${recText(r)}` : '']
+  $('beat-facts').innerHTML = !ch ? '' : [ratingText(o, 'Rated about '), `You play ${colour}`, 'Club rules: no takebacks, no hints, no move feedback', r.n ? `Your record: ${recText(r)}` : '']
     .filter(Boolean).map((t) => `<li>${t}</li>`).join('');
   const last = scene.at === scene.beats.length - 1, more = scene.beats.slice(scene.at + 1).some((x) => x.kind !== 'challenge');
   $('beat-next').textContent = ch ? `Play as ${colour}` : 'Continue';
