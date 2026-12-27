@@ -237,6 +237,49 @@ Rosa could not take most even trades in rank 2, because she then couldn't finish
 
 Rejected: castling early as Joon's habit (Aiko and Dr. Ofori castle as early without one), more threats as Aiko's (her share of threatening moves hardly moved), fewer trades for Margit too (she and Tomasz would then share a habit), a gambit book for Femi (the book holds what people play, and [the courses](#courses) are built on it), and a habit for every opponent (Priya, Ines and Emil read well without one). No saved data changes.
 
+<a id="resigns"></a>
+
+**Giving up a lost game, plan (21 December review, rank 5).** No opponent ever resigns. Three pawns' worth or thirty, every won game has to be played to mate, and against themselves they lost all 316 judged games that they'd fallen five pawns behind in. People resign 41% of the games they lose at 1000–1199, 56% at 1400–1599 and 76% at 1900–2099, after holding on for 3.5 to 9 moves. Let the opponents from Priya up resign some lost games. Pip, Rosa and Marco never do: beginners play on, and beating them to mate is part of learning. No draw offers: people agree a draw in 0–1% of games.
+
+Targets, set before the final build was measured. A resigned position would have been saved, had it been played on by equal opponents, in 2% or less. The share of lost games resigned climbs with rating and stays at or under people's. Each holds on for 3 turns or more first. The resignation never comes with your mate in one or two on the board. Your win counts everywhere a win counts, and every word on screen and in VoiceOver says who resigned.
+
+**Giving up a lost game, decision (rank 5, [#117](https://github.com/strikeadeal/neutrochess/pull/117)).** `givesUp` in `opponents.js` is asked once the engine has a reply, and gives up instead of playing it when all of this holds:
+
+- **Far behind, for a while.** Nine pawns' worth of pieces down (a queen), or seven from Joon up (a rook and two pawns), at each of its last 3 to 6 turns. A trade half done never counts.
+- **Its own search agrees,** at 7 pawns or more behind.
+- **No mate in sight.** After the reply it was about to play, you have no forced mate within two moves. If you have, it plays on and you deliver it.
+- **It's one of its games to resign.** Priya and Femi would in 60% of games, Tomasz in 75%, Margit in 85%, Joon and Aiko in 90%, Ines, Dr. Ofori and Emil in 95%. Mates that come sooner, or out of the blue, keep the rest: you still mate them in about half the games you win.
+
+The choice and the 3 to 6 turns come from the game's id, and the turns behind are counted from its moves. So a killed app, a reload or a second tab changes nothing, and nothing new is saved. Every character waits 1.2 seconds before resigning.
+
+| | Lost games resigned | People | Saved, had it played on against its equal | Moves to go | Saved against the networks |
+|---|---:|---:|---:|---:|---:|
+| Priya | 35% | 41% (800–999) | 1.3% of 231 | 13 | 15% of 196 |
+| Tomasz | 39% | 41% (1000–1199) | 0.9% of 218 | 14 | 8% of 188 |
+| Femi | 25% | not measured | 0.6% of 166 | 13 | 15% of 126 |
+| Margit | 41% | not measured | 0.0% of 185 | 13 | 16% of 74 |
+| Joon | 49% | 56% (1400–1599) | 0.0% of 201 | 15 | 24% of 50 |
+| Aiko | 53% | 56% (1400–1599) | 0.0% of 193 | 18 | 2 of 25 |
+| Ines | 55% | not measured | 1.0% of 201 | 11 | 4 of 17 |
+| Dr. Ofori | 57% | 76% (1900–2099) | 0.5% of 188 | 11 | 1 of 8 |
+| Emil | 50% | not measured | 0.0% of 155 | 8 | none lost |
+
+Each first holds on for a median of 3 or 4 moves after falling that far behind. Against its equal, a resigned position was lost all but 0 to 1.3% of the time, inside the 2% target. **Against a player who can't finish, it isn't.** The networks play like people but don't look ahead, and let 14% of these positions slip, nearly all to stalemate or repetition. In 840 Lichess games, people that far behind for four turns saved 25 of 149, 14 of them by stalemate or repetition. Ten stricter rules (11 or 13 pawns, a lower score, only with pieces left, only with moves left) each left the networks between 10% and 14%, so the slip is in the finishing, not in the rule. People resign these positions all the same. The cost is that an opponent now and then hands you a win you might have let slip.
+
+The cases:
+
+- **What you see.** The status says "Tomasz resigned" and the board stays put for 0.75 seconds, as after a mate you deliver. Then the result card opens: "You won", "Tomasz resigned.", and his losing line. When you resign it says "You resigned against Tomasz." and he keeps his winning line. The end sound is the usual one. VoiceOver hears "Tomasz resigned. You won."
+- **Your captured pieces** leave the row below the board while it says who resigned: "Dr. Ofori resigned" needs their room.
+- **Story.** It counts as a win, so you move up the ladder. Club rules stay.
+- **Undo** takes a resignation back like any result, and the win leaves Records until the game ends again. A takeback says you're still playing, so he holds on for three more turns.
+- **Play here and imported positions.** They never resign there: it's practice, and often a won ending you set up to convert.
+- **Bea** never resigns, whoever she plays like. She teaches to the end.
+- **Neutro** doesn't either. His moves and manner are full strength to the last, and few games get him there.
+- **Home open or the app hidden.** The game is won and saved underneath. No sheet opens over what you're doing, and Home's card changes to "Last game" and your win. Tap it and the board shows who resigned, with Result beside it.
+- **Evaluation bar.** It shows the score of the position he resigned, as it did after your own resignation. It doesn't jump to a full win, as it does at mate.
+
+Rejected: seven pawns for everyone (against his equal Tomasz would have been saved in about 3%), a saved "will resign" field (the id does it, and older releases stay safe), deciding from the search's score alone (a shallow search can be wrong, so the pieces must agree), a random choice at each turn (an app killed and reopened could change its mind), resigning at once when a queen is lost (people hold on), a separate sheet asking you to accept (a tap for nothing), a rate as high as people's 76% for Dr. Ofori (most of the rest are games that you mate first), and draw offers. No saved data changes: `resign` was already a result, and the winner was always read from the score.
+
 <a id="strength"></a>
 
 **What a rating on an opponent means ([24 December 2026 strength review](REVIEW.md), [#112](https://github.com/strikeadeal/neutrochess/pull/112)).** An opponent plays at 1100 when it scores 50% against people rated 1100 on **Lichess rapid**. The game report already speaks that scale, and it's the only one with open games to measure on. By that rule Tomasz played at about 1650, not 1100, and every label from Priya to Dr. Ofori was low. The [settings](#even-steps) and the [labels](#labels) changed next.

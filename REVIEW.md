@@ -272,7 +272,7 @@ Why Lichess: the report uses it, and it can be measured again after each change.
 | Rank there | Flaw | Now |
 |---:|---|---|
 | 2 | [Plays moves out of nowhere](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#2-plays-moves-out-of-nowhere) | Fixed by [#114](https://github.com/strikeadeal/neutrochess/pull/114) |
-| 5 | [Never resigns](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#5-never-resigns) | Open |
+| 5 | [Never resigns](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#5-never-resigns) | Fixed by [#117](https://github.com/strikeadeal/neutrochess/pull/117) |
 | 6 | [Too few mistakes for the label](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#6-too-few-mistakes-for-the-label) | Taken over by ranks 1 and 2 here. Its reading of 1650–1849 for Tomasz was right |
 | 7 | [Can't be told apart by their moves](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#7-cant-be-told-apart-by-their-moves) | Fixed by [#116](https://github.com/strikeadeal/neutrochess/pull/116) |
 | 9 | [Puts pieces in front of pawns](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#9-puts-pieces-in-front-of-pawns) | Open |
@@ -305,3 +305,4 @@ Add a row for each rank as it's fixed. The tables above are the build reviewed, 
 | 21 December, rank 2 | Fixed | [#114](https://github.com/strikeadeal/neutrochess/pull/114) | Reasons in the move choice, paid for mostly with tunnel vision. Out of nowhere: Rosa 21% to 12%, Priya 14% to 7%, Aiko 8% to 5%, and lower at every level except Neutro's. Rosa and Marco slip a little more often than on main. No saved data changes |
 | 21 December, rank 10 | Fixed | [#114](https://github.com/strikeadeal/neutrochess/pull/114) | Rosa castles in 59% of her games and Marco in 52%, up from 22% and 33%. Pip still seldom does. No saved data changes |
 | 21 December, rank 7 | Fixed | [#116](https://github.com/strikeadeal/neutrochess/pull/116) | A habit each for eight opponents, and nameplates that say it. By the board alone, Rosa and Marco take 4 games to tell apart, Femi and Margit 11, Femi and Tomasz 13, Aiko and Joon 19. The review's figure for Femi and Margit was about 300. No saved data changes |
+| 21 December, rank 5 | Fixed | [#117](https://github.com/strikeadeal/neutrochess/pull/117) | Priya and up give up some lost games: 25% of them for Femi to 57% for Dr. Ofori. Against an equal, 0 to 1.3% of those would have been saved, but against networks that finish badly, 14%. No saved data changes |

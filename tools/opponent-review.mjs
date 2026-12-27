@@ -8,6 +8,7 @@
 //   node tools/opponent-review.mjs score <file.jsonl> [shard] [shards]  every position judged by the referee, two lines each
 //   node tools/opponent-review.mjs judge <scored.jsonl>...            mistakes, swings, won and lost games, per set
 //   node tools/opponent-review.mjs report <scored.jsonl>...           the range the game report would show each side (its formula, the referee's scores)
+//   node tools/opponent-review.mjs resign <file.jsonl>...            when each opponent would have resigned, and how those games ended (bots and strength.mjs match write what it needs)
 //   node tools/opponent-review.mjs tell <file.jsonl> <file.jsonl>     how many games it takes to tell two sets apart by what the board shows
 //   node tools/opponent-review.mjs openings <file.jsonl>...           how many different first five plies, and the commonest
 //   node tools/opponent-review.mjs time <file.jsonl>...               time to reply by kind of move (people's clocks, or play-by-hand's games)
@@ -20,7 +21,7 @@ import { createReadStream, readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { Position, START_FEN, PAWN, KING, moveFrom, moveTo, movePromo } from '../src/chess.js';
 import { seedRandom, levelOf, pressure, inBook } from '../src/engine.js';
-import { OPPONENTS, STORY_CAST } from '../src/opponents.js';
+import { OPPONENTS, STORY_CAST, givesUp } from '../src/opponents.js';
 import { winChance } from '../src/review.js';
 import { gameRating } from '../src/rating.js';
 import { nodeEngine } from './sf-node.mjs';
@@ -37,14 +38,14 @@ async function bots(id, games, id2 = id) {
   // A Stockfish each, as if each side were its own phone: neither sees the other's hash.
   const o = [id, id2].map((x) => CAST.find((c) => c.id === x)), e = o.map(() => nodeEngine());
   for (let g = 0; g < games; g++) {
-    const pos = new Position(START_FEN), moves = [], how = [], side = g % 2;
+    const pos = new Position(START_FEN), moves = [], how = [], sc = [], side = g % 2;
     let st = null;
     while (!(st = pos.status()) && moves.length < 400) {
       const p = pos.side ^ side, r = await e[p].request({ game: `${id}${seed}.${g}.${p}`, fen: START_FEN, moves, opts: { level: o[p].level, style: process.env.NOSTYLE ? undefined : o[p].style } });
-      moves.push(r.move); how.push(r.book ? 'b' : r.blunder ? 't' : 's');
+      moves.push(r.move); how.push(r.book ? 'b' : r.blunder ? 't' : 's'); sc.push(r.score);
       pos.make(pos.moveFromUci(r.move));
     }
-    print({ set: id === id2 ? id : `${id}-${id2}`, id: `${id}${seed}.${g}`, moves, how: how.join(''), end: st?.reason || 'length', result: st?.result || '*', white: o[side].id });
+    print({ set: id === id2 ? id : `${id}-${id2}`, id: `${id}${seed}.${g}`, moves, how: how.join(''), sc, end: st?.reason || 'length', result: st?.result || '*', white: o[side].id });
   }
 }
 // The cleanest comparison: the same positions, a person's move and the opponent's.
@@ -367,6 +368,36 @@ function time(files) {
 }
 
 const [mode, ...a] = process.argv[1]?.endsWith('opponent-review.mjs') ? process.argv.slice(2) : []; // strength.mjs imports `moments`
+// When each opponent would have resigned in games played to the end, and what happened to those games. Every hold and every
+// game counts here, whatever share of games it resigns in; the last figure has the share too.
+function resign(files) {
+  const S = {};
+  for (const g of files.flatMap(lines)) {
+    const [a, b] = g.set.includes(' v ') ? g.set.split(' v ') : [g.set, g.set], bots = /maia|person/.test(g.set) ? 'the networks' : 'opponents';
+    for (const side of [0, 1]) {
+      const id = g.set.includes(' v ') ? ((g.white === a) === (side === 0) ? a : b) : g.set, o = CAST.find((c) => c.id === id);
+      if (!o?.resigns) continue;
+      const s = S[`${id}, against ${bots}`] ||= { games: 0, lost: 0, would: 0, really: 0, saved: [], left: [], held: [], mated: 0 };
+      const won = g.result === (side ? '0-1' : '1-0'), lost = g.result === (side ? '1-0' : '0-1'), down = [];
+      s.games++; s.lost += lost;
+      const pos = new Position(START_FEN);
+      let first = null;
+      for (let k = 0; k < g.moves.length; k++) {
+        if (pos.side === side) {
+          if ((side ? 1 : -1) * material(pos) >= (o.rating < 1700 ? 9 : 7)) first ??= k; else first = null;
+          const at = (share) => givesUp({ ...o, resigns: share }, { id: `${g.id}.${side}`, fen: START_FEN, moves: g.moves.slice(0, k) }, { score: g.sc[k], move: g.moves[k] });
+          if (first !== null && g.sc[k] != null && at(1)) {
+            s.would++; if (!lost) s.saved.push(won ? 'won' : g.end); else s.left.push((g.moves.length - k) / 2);
+            s.held.push((k - first) / 2); if (at(o.resigns)) s.really++;
+            break;
+          }
+        }
+        pos.make(pos.moveFromUci(g.moves[k]));
+      }
+    }
+  }
+  for (const [k, s] of Object.entries(S)) console.log(`${k}: ${s.games} games, lost ${s.lost} | resignable ${s.would}, saved if played on ${pct(s.saved.length, s.would)} (${Object.entries(s.saved.reduce((a, x) => (a[x] = (a[x] || 0) + 1, a), {})).map((x) => x.join(' ')).join(', ')}) | held on ${med(s.held)} moves, ${med(s.left)} left | resigns in ${pct(s.really, s.lost)} of lost games`);
+}
 function openings(files) {
   for (const f of files) {
     const c = {}, G = lines(f);
@@ -384,6 +415,7 @@ else if (mode === 'score') await score(...a);
 else if (mode === 'features') features(a);
 else if (mode === 'judge') judge(a);
 else if (mode === 'openings') openings(a);
+else if (mode === 'resign') resign(a);
 else if (mode === 'time') time(a);
 else if (mode === 'report') await report(a);
 else if (mode === 'tell') tell(...a);

@@ -77,7 +77,7 @@ async function player(spec) {
     let last = null;
     return () => async (moves, game) => { if (game !== last) { m.clearMemory(); last = game; } const p = new m.Position(START_FEN); for (const u of moves) p.make(p.moveFromUci(u)); return { move: p.uci(m.think(p, m.levelOf(o.level), style).move), how: 's' }; };
   }
-  return () => { const e = nodeEngine(m.Engine); return async (moves, game) => { const r = await e.request({ game, fen: START_FEN, moves, opts: { level: o.level, style } }); return { move: r.move, how: r.book ? 'b' : r.blunder ? 't' : 's' }; }; };
+  return () => { const e = nodeEngine(m.Engine); return async (moves, game) => { const r = await e.request({ game, fen: START_FEN, moves, opts: { level: o.level, style } }); return { move: r.move, how: r.book ? 'b' : r.blunder ? 't' : 's', score: r.score }; }; };
 }
 
 async function match(a, b, games) {
@@ -86,14 +86,14 @@ async function match(a, b, games) {
   await Promise.all(Array.from({ length: Math.min(AT, games) }, async () => {
     const me = P.map((p) => p());
     for (let g; (g = next++) < games;) {
-      const pos = new Position(START_FEN), moves = [], how = [], side = g % 2; // even games: a has White
+      const pos = new Position(START_FEN), moves = [], how = [], sc = [], side = g % 2; // even games: a has White
       let st = null;
       while (!(st = pos.status()) && moves.length < 400) {
         const p = pos.side ^ side, r = await me[p](moves, `${SEED}.${g}.${p}`), m = pos.moveFromUci(r.move);
         if (!m) throw new Error(`${[a, b][p]} played ${r.move} in ${pos.fen()}`);
-        moves.push(r.move); how.push(r.how); pos.make(m);
+        moves.push(r.move); how.push(r.how); sc.push(r.score ?? null); pos.make(m);
       }
-      print({ set: `${a} v ${b}`, id: `${SEED}.${g}`, moves, how: how.join(''), end: st?.reason || 'length', result: st?.result || '1/2-1/2', white: side ? b : a });
+      print({ set: `${a} v ${b}`, id: `${SEED}.${g}`, moves, how: how.join(''), sc, end: st?.reason || 'length', result: st?.result || '1/2-1/2', white: side ? b : a });
     }
   }));
 }

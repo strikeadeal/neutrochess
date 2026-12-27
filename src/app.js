@@ -2,7 +2,7 @@
 // Stockfish, which searches in its own worker (engine.js, DECISIONS §33).
 import { spoken, sayNote } from './speech.js';
 import { Position, START_FEN, WHITE, BLACK, FLAG_CASTLE, moveFrom, moveTo, movePromo, sqName } from './chess.js';
-import { OPPONENTS, STORY_CAST, ADDED, COACH, coachAs, opponentById, avatarSvg, ratingText, thinkMs } from './opponents.js';
+import { OPPONENTS, STORY_CAST, ADDED, COACH, coachAs, opponentById, avatarSvg, ratingText, thinkMs, givesUp } from './opponents.js';
 import { RUNGS, BOSS, CHAPTERS, RULES, rungIndex, nextRung, isBeaten, isPassed, complete, canPlay, colourFor, settle, introScene, onwardScene, pendingScene, markSeen } from './story.js';
 import { createStore } from './store.js';
 import { readGame } from './pgn.js';
@@ -216,7 +216,8 @@ function maybeEngineMove(retries = 2) {
   renderStatus(); renderButtons();
   engine.search({ game: gid, fen: game.fen, moves: game.moves, opts: { level: o.level, style: o.style } }, 25000)
     .then((r) => {
-      const wait = Math.max(0, thinkMs(r) - (performance.now() - t0));
+      const up = token === engineToken && givesUp(o, game, r); // it resigns instead (DECISIONS.md#resigns), after a pause of its own
+      const wait = Math.max(0, (up ? 1200 : thinkMs(r)) - (performance.now() - t0));
       setTimeout(function land(waited) {
         if (token !== engineToken || game.id !== gid || game.moves.length !== ply || game.result || duo() || lesson()) return;
         if (judgingFor(ply) && (waited !== true || homeOpen || document.hidden)) { // the coach speaks first, unless the verdict is very late; the analyst rests while the game is out of sight
@@ -226,6 +227,7 @@ function maybeEngineMove(retries = 2) {
         }
         reply = null;
         thinking = false;
+        if (up) { resign(pos.side); return; }
         const m = r.move && pos.moveFromUci(r.move);
         if (m) applyMove(m);
       }, wait);
@@ -1241,8 +1243,9 @@ function undo() {
   turnSoon(land);
 }
 
-// side: who resigns (solo: you). A two-player game can also end in a draw by agreement.
-function resign(side = playerSide()) { endGame({ result: side === WHITE ? '0-1' : '1-0', reason: 'resign' }, duo() ? `${nameOf(side)} resigned. ${nameOf(side ^ 1)} won.` : 'You resigned.'); }
+// side: who resigns: you, either of two players, or an opponent giving up. A two-player game can also end in a draw by agreement.
+function resign(side = playerSide()) { endGame({ result: side === WHITE ? '0-1' : '1-0', reason: 'resign' }, duo() ? `${nameOf(side)} resigned. ${nameOf(side ^ 1)} won.` : side === playerSide() ? 'You resigned.' : `${opp().name} resigned. You won.`); }
+const gaveUp = () => !duo() && game.result?.reason === 'resign' && outcome() === 'win'; // the opponent resigned
 function agreeDraw() { endGame({ result: '1/2-1/2', reason: 'agreed' }, 'Draw agreed.'); }
 function endGame(result, said) {
   if (!game || game.result) return;
@@ -1257,10 +1260,11 @@ function endGame(result, said) {
   recordResult();
   computeLegal();
   renderOpponent(); renderBoard({ animate: true }); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
-  if (!duo()) say(opp().lines.win);
+  if (!duo()) say(opp().lines[gaveUp() ? 'lose' : 'win']);
   sound.end();
   announce(said);
-  openSheet('sheet-over');
+  if (!gaveUp()) openSheet('sheet-over');
+  else setTimeout(() => { if (game?.result && !sheetOpen && !homeOpen) openSheet('sheet-over'); }, 750); // as after its mate: the board first, and never over something else
   analyse();
 }
 
@@ -2439,7 +2443,7 @@ function renderStatus() {
   if (viewPly !== null) text = `Move ${viewPly} of ${game.moves.length}`;
   else if (puzzled()) [text, alert] = puzzleStatus();
   else if (coursed()) [text, alert] = courseStatus();
-  else if (game.result) text = resultText().title;
+  else if (game.result) text = gaveUp() ? `${opp().name} resigned` : resultText().title;
   else if (stopped()) text = 'Bea is waiting';
   else if (thinking) text = `${opp().name} is thinking…`;
   else if (duo()) { // the player at the bottom is "you"; on a fixed board the one at the top may be to move
@@ -2579,7 +2583,7 @@ function renderCaptures() {
     return s + (adv > 0 ? `<span class="adv">+${adv}</span>` : '');
   };
   const me = duo() ? bottomSide() : playerSide();
-  $('me-captures').innerHTML = html(me);
+  $('me-captures').innerHTML = gaveUp() && viewPly === null ? '' : html(me); // "Dr. Ofori resigned" takes their room
   $('opp-captures').innerHTML = html(me ^ 1);
 }
 
@@ -3659,7 +3663,7 @@ function fillGameOver() {
   $('over-avatar').innerHTML = avatarSvg(o);
   $('over-say').textContent = o.lines[oc === 'win' ? 'lose' : oc === 'loss' ? 'win' : 'draw'];
   $('over-title').textContent = t.title;
-  $('over-reason').textContent = `${t.reason[0].toUpperCase()}${t.reason.slice(1)} against ${o.name}.`;
+  $('over-reason').textContent = gaveUp() ? `${o.name} resigned.` : game.result.reason === 'resign' ? `You resigned against ${o.name}.` : `${t.reason[0].toUpperCase()}${t.reason.slice(1)} against ${o.name}.`;
   const moves = Math.ceil(game.moves.length / 2);
   $('over-stats').textContent = `${game.from ? 'From a set position, not recorded · ' : ''}${moves} move${moves === 1 ? '' : 's'} · ${st ? `${rungOf(o.id)} · club rules` : `${barGame() ? 'Evaluation bar on · ' : ''}${game.hints} hint${game.hints === 1 ? '' : 's'} · ${game.undos} takeback${game.undos === 1 ? '' : 's'}`}`;
   fillMarks();
