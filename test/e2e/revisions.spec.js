@@ -92,8 +92,8 @@ test('a stale Undo cannot delete another finish of the same game from history or
 });
 
 test('only the replacement position receives a reply when a stale search finishes', async ({ page, context }) => {
-  // Start outside the opening book. Hold the first real Stockfish reply at the worker boundary.
-  await seed(page, savedGame({ opp: 'margit', fen: START.replace('0 1', '1 1'), moves: ['e2e4'] }));
+  // Start outside the opening book, against Aiko: she never has tunnel vision, whose replies skip Stockfish. Hold the first real reply at the worker boundary.
+  await seed(page, savedGame({ opp: 'aiko', fen: START.replace('0 1', '1 1'), moves: ['e2e4'] }));
   await page.addInitScript(() => {
     window.positions = [];
     const post = Worker.prototype.postMessage;
