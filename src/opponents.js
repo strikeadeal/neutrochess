@@ -9,12 +9,12 @@ export const OPPONENTS = [
     lines: { hi: 'Hi! Is it my turn yet?', win: 'Wait… I won?!', lose: 'Good game! You’re really good.', draw: 'A tie! I’ll take it.' },
   },
   {
-    id: 'rosa', name: 'Rosa', level: 2, rating: 400, blurb: 'Plays for fun. Trades whenever possible.',
+    id: 'rosa', name: 'Rosa', level: 2, rating: 400, blurb: 'Plays for fun. Trades whenever possible.', style: { even: 2.8 },
     look: { skin: '#c98e66', shirt: '#2f6f73', hair: 'bun', hairColor: '#3a2419' },
     lines: { hi: 'Let’s swap some pieces!', win: 'Yes! Rematch?', lose: 'You got me. Nice!', draw: 'Even-steven.' },
   },
   {
-    id: 'marco', name: 'Marco', level: 3, rating: 550, blurb: 'Attacks early. Forgets to defend.', style: { aggression: 1.7 },
+    id: 'marco', name: 'Marco', level: 3, rating: 550, blurb: 'Throws pawns at your king. Forgets to defend.', style: { king: 1.5, storm: 3 },
     look: { skin: '#e9b48e', shirt: '#f2a33a', hair: 'curly', hairColor: '#2c1d14' },
     lines: { hi: 'Charge!', win: 'Attack always works!', lose: 'Too much attacking, not enough defending…', draw: 'Hmm. A draw.' },
   },
@@ -24,34 +24,34 @@ export const OPPONENTS = [
     lines: { hi: 'Watch your pieces.', win: 'Every piece counts. Good game.', lose: 'Well played. I missed that.', draw: 'Fair result.' },
   },
   {
-    id: 'tomasz', name: 'Tomasz', level: 5, rating: 1050, blurb: 'Patient and positional. Likes long games.', style: { aggression: 0.8 },
+    id: 'tomasz', name: 'Tomasz', level: 5, rating: 1050, blurb: 'Patient. Keeps the pieces on the board.', style: { king: -0.7, even: -1 },
     look: { skin: '#efc3a0', shirt: '#7a4b8c', hair: 'short', hairColor: '#8a5a2b', beard: '#7a4e25' },
     lines: { hi: 'No rush. Let’s build.', win: 'No hurry. Same time tomorrow?', lose: 'Impressive. You earned that.', draw: 'A balanced game.' },
   },
   // Added later (DECISIONS.md#added), between Tomasz and Aiko. Saved games against them carry a newer envelope (store.js), so the release
   // before them, which doesn't know their ids, refuses those games instead of playing them as Pip.
   {
-    id: 'femi', name: 'Femi', level: '5a', rating: 1250, blurb: 'Gambit player. Gives a pawn to get at your king.', style: { aggression: 1.4 },
+    id: 'femi', name: 'Femi', level: '5a', rating: 1250, blurb: 'Always attacking. Goes straight for your king.', style: { king: 2.5, storm: 1.5 },
     look: { skin: '#6b4430', shirt: '#3949ab', hair: 'twists', hairColor: '#1a1210' },
-    lines: { hi: 'Free pawn. Take it if you dare.', win: 'Fortune favours the bold!', lose: 'Fine. Next time I gamble twice as hard.', draw: 'Huh. Nobody got mated.' },
+    lines: { hi: 'I hope your king is comfortable.', win: 'Fortune favours the bold!', lose: 'Fine. Next time I gamble twice as hard.', draw: 'Huh. Nobody got mated.' },
   },
   {
-    id: 'margit', name: 'Margit', level: '5b', rating: 1450, blurb: 'Solid as a wall. Waits for you to overreach.', style: { aggression: 0.7 },
+    id: 'margit', name: 'Margit', level: '5b', rating: 1450, blurb: 'Solid as a wall. Leaves the attacking to you.', style: { king: -1.5 },
     look: { skin: '#efd2bd', shirt: '#5b7d6a', hair: 'crop', hairColor: '#dcd8d2', earrings: '#f4efe4' },
     lines: { hi: 'Take your time. I have all evening.', win: 'The wall holds. Another game?', lose: 'You found the way in. Well done.', draw: 'Nobody broke through. Fair.' },
   },
   {
-    id: 'joon', name: 'Joon', level: '5c', rating: 1700, blurb: 'Knows his openings. Careful from move one.',
+    id: 'joon', name: 'Joon', level: '5c', rating: 1700, blurb: 'Knows his openings. In no hurry to attack.', style: { king: -1.5 },
     look: { skin: '#eccaa6', shirt: '#c94c3f', hair: 'swoop', hairColor: '#15131a' },
     lines: { hi: 'I prepared for this.', win: 'Preparation pays. Good game.', lose: 'That wasn’t in my notes. Good game.', draw: 'Balanced, as theory predicts.' },
   },
   {
-    id: 'aiko', name: 'Aiko', level: 6, rating: 1900, blurb: 'Sharp tactician. Sees forks you don’t.', style: { aggression: 1.3 },
+    id: 'aiko', name: 'Aiko', level: 6, rating: 1900, blurb: 'Sharp tactician. Keeps your king busy.', style: { king: 4 },
     look: { skin: '#f1cfb0', shirt: '#24252b', hair: 'bob', hairColor: '#17161a' },
     lines: { hi: 'Mind the forks.', win: 'Tactics decide games.', lose: 'Ooh, sharp play. Respect.', draw: 'Neither of us blinked.' },
   },
   {
-    id: 'ofori', name: 'Dr. Ofori', level: 7, rating: 2200, blurb: 'Endgame specialist. Converts small edges.',
+    id: 'ofori', name: 'Dr. Ofori', level: 7, rating: 2200, blurb: 'Endgame specialist. Swaps pieces when ahead.', style: { trade: 5, ahead: 80 },
     look: { skin: '#6e4632', shirt: '#e9e2d0', hair: 'grey', hairColor: '#d8d6d0', glasses: true, beard: '#cfcdc6' },
     lines: { hi: 'Every pawn matters.', win: 'I’ll take the point. Another game?', lose: 'You earned that. Congratulations.', draw: 'A draw. I’ll accept that.' },
   },
@@ -66,12 +66,12 @@ export const OPPONENTS = [
 // club champion, between Dr. Ofori and Neutro. `level` names their engine setting (STORY_LEVELS in engine.js).
 export const STORY_CAST = [
   {
-    id: 'ines', name: 'Ines', level: 'captain', rating: 2050, blurb: 'The club captain. Solid in defence, quick on the counter.',
+    id: 'ines', name: 'Ines', level: 'captain', rating: 2050, blurb: 'The club captain. Keeps the ladder honest.',
     look: { skin: '#d9a57c', shirt: '#9e3b3b', hair: 'pony', hairColor: '#2a1c17' },
     lines: { hi: 'Captain’s table. Good luck.', win: 'Defend first, then strike.', lose: 'Well played. You’ve earned it.', draw: 'Honours even.' },
   },
   {
-    id: 'emil', name: 'Emil', level: 'champion', rating: 2450, blurb: 'Club champion, eleven years running. Plays the whole board.',
+    id: 'emil', name: 'Emil', level: 'champion', rating: 2450, blurb: 'Club champion, eleven years running.',
     look: { skin: '#f0c9a8', shirt: '#26292f', hair: 'swept', hairColor: '#3b2d24', temples: '#bdb6ac' },
     lines: { hi: 'So you’re the one climbing.', win: 'Not this year.', lose: 'It’s been a long time since I lost.', draw: 'Even. For now.' },
   },

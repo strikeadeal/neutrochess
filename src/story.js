@@ -21,9 +21,9 @@ export const RUNGS = [
   { id: 'rosa', ch: 0, intro: 'Pip says you’re good. Let’s swap some pieces and find out!', onward: 'Marco’s next. He only goes forwards. Good luck!' },
   { id: 'marco', ch: 0, intro: 'A ladder game? Great. I don’t do slow. Charge!', onward: 'Fine. Priya’s next. She won’t let you off so easily.' },
   { id: 'priya', ch: 0, intro: 'I watched your last game. You left a piece loose. Watch your pieces.', onward: 'The long tables are through there. Tomasz is expecting you.' },
-  { id: 'tomasz', ch: 1, intro: 'Welcome to the long tables. No rush here. Let’s build.', onward: 'Femi’s next. He’ll offer you a pawn. Think before you take it.' },
+  { id: 'tomasz', ch: 1, intro: 'Welcome to the long tables. No rush here. Let’s build.', onward: 'Femi’s next. He goes straight for your king. Castle early.' },
   // Added later (`added`, DECISIONS.md#added): the long climb from Tomasz to Aiko in three steps.
-  { id: 'femi', ch: 1, added: true, intro: 'I’m Femi. Tomasz builds; I set fire to it. Here, have a pawn.', onward: 'Margit’s next. Forty years at that table. Bring patience.' },
+  { id: 'femi', ch: 1, added: true, intro: 'I’m Femi. Tomasz builds; I set fire to it. Mind your king.', onward: 'Margit’s next. Forty years at that table. Bring patience.' },
   { id: 'margit', ch: 1, added: true, intro: 'Margit. I don’t attack. I wait for you to, then I take what you left behind.', onward: 'Joon’s next. He’s read every book in the club library. Twice.' },
   { id: 'joon', ch: 1, added: true, intro: 'Joon. I’ve prepared for you. Let’s see if you’ve prepared for me.', onward: 'Aiko’s next. She sees everything. Take your time.' },
   { id: 'aiko', ch: 1, intro: 'Tomasz says you’re patient. Patience won’t stop a fork.', onward: 'Ines runs the ladder. Go and say hello. She’ll be ready.' },

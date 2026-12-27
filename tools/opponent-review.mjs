@@ -200,9 +200,19 @@ export function moments(g) { // one record per ply; with `alt`, one per ply wher
     const L = last[me];
     r.undo = !!L && L.to === from && L.from === to && !took;
     if (piece === KING && Math.abs(from - to) === 2) castled[me] = (i >> 1) + 1;
+    // Rank 7: a pawn move on the wing where the other king stands, and a move after which it threatens a new piece or pawn.
+    const k = pos.kings[me ^ 1] & 7, wing = (s) => (k >= 5 && (s & 7) >= 5) || (k <= 2 && (s & 7) <= 2);
+    if (all.some((x) => (pos.board[moveFrom(x)] & 7) === PAWN && wing(moveFrom(x)))) r.storm = piece === PAWN && wing(from);
+    const loot = () => squares.filter((q) => pos.board[q] && pos.board[q] >> 3 !== me && (pos.board[q] & 7) !== KING && swap(pos, q) > 0);
+    const eyed = r.check || took ? null : loot();
     const before = passed(pos);
     pos.make(m);
     if (movePromo(m)) r.promo = movePromo(m);
+    if (eyed) { // as if it were its move again
+      const { side, ep } = pos;
+      r.gives = pos.inCheck();
+      if (!r.gives) { pos.side = me; pos.ep = -1; r.threat = loot().some((q) => !eyed.includes(q)); pos.side = side; pos.ep = ep; }
+    }
     let worst = 0, at = null;
     const over = !pos.hasLegalMove();
     if (!over) for (const q of squares) if (pos.board[q] && pos.board[q] >> 3 === me && VAL[pos.board[q] & 7] >= 3) { const s = swap(pos, q); if (s > worst) { worst = s; at = q; } }
@@ -324,9 +334,13 @@ async function report(files) {
 // d': the gap between two sets' averages in standard deviations of one side's game. Telling them apart nine times in
 // ten takes about (2.56 / d')^2 games.
 function tell(a, b) {
+  const share = (M, k) => { const t = M.filter((r) => r[k] !== undefined); return t.length ? t.filter((r) => r[k]).length / t.length : null; };
   const F = {
     'moves at the king (checks and squares beside it) above chance': (M) => mean(M.filter((r) => r.press0 !== undefined).map((r) => r.press - r.press0)),
-    'share of even trades taken': (M) => { const t = M.filter((r) => r.trade !== undefined); return t.length ? t.filter((r) => r.trade).length / t.length : null; },
+    'share of even trades taken': (M) => share(M, 'trade'),
+    'share of even trades taken when a pawn or more ahead': (M) => share(M.filter((r) => r.mat >= 1), 'trade'),
+    'pawn moves on the wing where the other king stands': (M) => share(M, 'storm'),
+    'quiet moves that threaten something new': (M) => share(M, 'threat'),
     'castled by move 15': (M) => +(M.at(-1).castled <= 15 && M.at(-1).castled !== null),
     'captures': (M) => M.filter((r) => r.took).length / M.length,
     'pawn moves': (M) => M.filter((r) => r.piece === PAWN).length / M.length,

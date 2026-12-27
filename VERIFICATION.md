@@ -2,6 +2,59 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## A habit for each opponent, 27 December 2026 (21 December review rank 7, [#116](https://github.com/strikeadeal/neutrochess/pull/116))
+
+**Measurements.** On this build, with new games, beside main 18b571b (rank 2 merged). [All figures](review/2026-12-opponents/fixes/7/FIXES.txt), [measured by one script](review/2026-12-opponents/fixes/measure.sh).
+
+| Told apart by the board alone | Best clue | Games needed | Target |
+|---|---|---:|---:|
+| Rosa and Marco | Even trades taken, 88% against 43% | 4 | Under 25 |
+| Femi and Margit | Moves at the king above chance, 0.086 against 0.030 | 11 | Under 25 |
+| Femi and Tomasz | Even trades taken, 37% against 16% | 13 | Under 25 |
+| Aiko and Joon | Moves at the king above chance, 0.072 against 0.030 | 19 | Under 25 |
+
+Each from 80 games an opponent played against itself. The settings were tuned on other games.
+
+| | Out of nowhere: main | Now | Lichess rapid, or score against main | Target |
+|---|---:|---:|---:|---:|
+| Rosa | 11.6% | 10.8% | 48.0% ±4.4 | 45–55% |
+| Marco | 16.3% | 16.1% | 49.4% ±4.9 | 45–55% |
+| Tomasz | 7.0% | 7.5% | 1424 (1404–1443) | 1381–1461 |
+| Femi | 8.0% | 8.3% | 1579 (1563–1597) | 1547–1627 |
+| Margit | 7.3% | 7.2% | 1716 (1698–1734) | 1692–1772 |
+| Joon | 5.5% | 5.6% | 1916 (1895–1940) | 1856–1936 |
+| Aiko | 4.9% | 4.8% | 2070 (2040–2106) | 2013–2093 |
+| Dr. Ofori | 4.5% | 4.5% | 49.3% ±4.2 | 45–55% |
+
+- **Unchanged.** Pip, Priya, Ines, Emil and Neutro play as on main. Priya measures 1245 in new games. Labels are unchanged.
+- **Steps** from Priya to Aiko: 72.6%, 68.9%, 67.5%, 77.9% and 71.6%, target 65–82%.
+- **Pieces lost** per 40 moves, in people's positions, main and then now: Marco 4.11 and 3.89, Rosa 3.44 and 3.16, Femi 1.29 and 1.33, Aiko 0.71 and 0.75. All eight are level with people of their rating or under, except Marco (people 2.07), who was over before.
+- **Mistakes.** Rosa's fall from 21.0% to 19.6%, inside the interval she had before rank 2 (14.8–20.7). Marco's are 22.0% (21.3% on main). The others move by less than a point.
+- **Castling.** Rosa in 53% of her games and Marco in 49%, target over 40%.
+- **Finishing.** Against themselves, 100 games each: Rosa mates in 76 (main 80), Marco 96, Tomasz 99, Femi 96, Margit 96, Joon 86, Aiko 84, Dr. Ofori 78 (main 81).
+- **Drift over both ranks.** Against 2f11dd6, the build before rank 2: Marco 52.9% ±4.8, Dr. Ofori 50.1% ±4.4, Rosa **57.0% ±4.4**, over 55%. Against the simulated 1000-rated player she scores 13.5% ±3.1, where that build scored 16.8% ±3.2, so against people-like play she isn't stronger.
+- **Time to choose a move,** without the search: at most 0.01 ms more at the median, on two CPUs in Bun, whose JavaScript engine is WebKit's. A proxy, not WebKit in a page, A16 or ProMotion.
+
+**A tool that was wrong.** `strength.mjs` played an older build's levels with today's `style`. It now loads that commit's `opponents.js` too. The figures above against main and 2f11dd6 use the corrected tool. #113 and #114 didn't change `style`, so theirs stand.
+
+**Browser checks.** Playwright Chromium at 393×852, scale 2, safe areas 59 and 34, 12 replies in each position. Rosa swaps her bishop for a knight every time (main never did). Marco pushes a pawn at your castled king in 5 of 12 (main none). Dr. Ofori, a pawn ahead, swaps rooks every time (main 10 of 12). [Before](review/2026-12-opponents/fixes/7/before/), [after](review/2026-12-opponents/fixes/7/after/), with Marco's and Femi's nameplates, each at default and 28 px text. The captures are Chromium, not WebKit, which isn't installed here.
+
+This test fails on main and passes here: `Rosa swaps, Marco throws pawns at a castled king, and Dr. Ofori swaps when ahead (rank 7)` in `test/engine.test.mjs`.
+
+**Expectations changed on purpose.** `test/story.test.mjs` pins the new settings and habits. `test/e2e/added.spec.js` expects Femi's new introduction and nameplate in Story.
+
+**Automated checks.** Unit tests: 215 pass, one of them new. The full Chromium suite passed 390 of 392 here. One failure was a second place in `added.spec.js` that pinned Femi's old nameplate, since updated and passing. The other, `her panel fits 852x393`, fails the same way on main on this machine. No test, threshold or retry was loosened. WebKit runs in CI only.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Play three games each against Rosa and Marco without looking at the name. Rosa should swap a piece whenever she can. Marco's pawns should come at your castled king.
+- [ ] Offer Tomasz and then Rosa an even trade of knights. Tomasz should usually leave it, Rosa take it.
+- [ ] Go a pawn or two behind against Dr. Ofori. He should start swapping pieces.
+- [ ] Femi against Margit: Femi's pieces should turn up around your king, Margit's seldom.
+- [ ] In Computer, the new nameplate words fit at your usual text size and read well with VoiceOver.
+
+**Not tested.** Whether a person notices the habits. The figure is an estimate of how many games a careful counter needs.
+
 ## A test that needs Stockfish's reply asks an opponent who always searches, 27 December 2026 ([#115](https://github.com/strikeadeal/neutrochess/pull/115))
 
 A test only. Nothing in `src/` changed, so there are no captures and nothing to check on the phone.

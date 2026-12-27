@@ -96,10 +96,10 @@ test('Story, a new climber: Tomasz, then Femi, then Margit; only a win moves you
   await expect(page.locator('#story-room [data-rung="margit"]')).toHaveCount(0); // not a button yet
   await expect(page.locator('#play-label')).toHaveText(/^Play Femi as /);
   await page.click('#play'); // Femi's challenge, with his first words on it (18 December review rank 7)
-  await expect(page.locator('#beat-say')).toHaveText('“I’m Femi. Tomasz builds; I set fire to it. Here, have a pawn.”');
+  await expect(page.locator('#beat-say')).toHaveText('“I’m Femi. Tomasz builds; I set fire to it. Mind your king.”');
   await expect(page.locator('#beat-kick')).toHaveText('Rung 6 of 13');
   await expect(page.locator('#beat-title')).toHaveText('Femi');
-  await expect(page.locator('#beat-text')).toHaveText('Gambit player. Gives a pawn to get at your king.');
+  await expect(page.locator('#beat-text')).toHaveText('Always attacking. Goes straight for your king.');
   await expect(page.locator('#beat-next')).toHaveText(/^Play as /);
   await page.click('#beat-next');
   await waitState(page, 'player');

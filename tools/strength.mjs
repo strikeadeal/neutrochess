@@ -40,9 +40,10 @@ async function build(rev) {
   if (!rev) return now;
   if (!builds.has(rev)) {
     const dir = mkdtempSync(join(tmpdir(), 'build-')), all = execFileSync('git', ['ls-tree', '--name-only', rev, 'src/'], { encoding: 'utf8' }).split('\n');
-    for (const f of ['engine.js', 'chess.js', 'book.js', 'repertoire.js', 'repertoire-data.js']) if (all.includes('src/' + f)) writeFileSync(join(dir, f), execFileSync('git', ['show', `${rev}:src/${f}`]));
+    for (const f of ['engine.js', 'chess.js', 'book.js', 'repertoire.js', 'repertoire-data.js', 'opponents.js']) if (all.includes('src/' + f)) writeFileSync(join(dir, f), execFileSync('git', ['show', `${rev}:src/${f}`]));
     const m = await import(join(dir, 'engine.js'));
-    builds.set(rev, m.Engine ? m : { ...m, Position: (await import(join(dir, 'chess.js'))).Position });
+    const { OPPONENTS: a, STORY_CAST: b = [] } = await import(join(dir, 'opponents.js')); // with the habits it had then
+    builds.set(rev, { ...m, cast: [...a, ...b], ...!m.Engine && { Position: (await import(join(dir, 'chess.js'))).Position } });
   }
   return builds.get(rev);
 }
@@ -71,7 +72,7 @@ async function player(spec) {
   if (!o) throw new Error('no player ' + spec);
   if (!rev) for (const [k, v] of Object.entries(JSON.parse(process.env.TUNE || '{}'))) Object.assign(m.levelOf(/^\d+$/.test(k) ? +k : k), v);
   m.seedRandom(SEED * 7919 + [...spec].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7));
-  const style = coach ? undefined : o.style;
+  const style = coach ? undefined : (m.cast || CAST).find((c) => c.id === o.id)?.style;
   if (!m.Engine) { // the house engine keeps one table for all games, so it takes them one at a time (AT=1)
     let last = null;
     return () => async (moves, game) => { if (game !== last) { m.clearMemory(); last = game; } const p = new m.Position(START_FEN); for (const u of moves) p.make(p.moveFromUci(u)); return { move: p.uci(m.think(p, m.levelOf(o.level), style).move), how: 's' }; };

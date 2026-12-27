@@ -21,7 +21,7 @@ import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Position, START_FEN, QUEEN, KNIGHT, BISHOP, PAWN, moveFrom, moveTo, movePromo } from '../src/chess.js';
-import { seedRandom, inBook, levelOf, ANALYSE, PUZZLE, pressure } from '../src/engine.js';
+import { seedRandom, inBook, levelOf, ANALYSE, PUZZLE } from '../src/engine.js';
 import { OPPONENTS, STORY_CAST } from '../src/opponents.js';
 import { classify, moveInfo, accuracy, winChance, MATE } from '../src/review.js';
 import { parseSet, judgeAlternative, mateAfter, SEES } from '../src/puzzle.js';
@@ -479,7 +479,7 @@ else if (mode === 'ladder') {
   for (const h of lines.filter((g) => g.band)) lines.push({ ...h, band: `${h.band}, ${CALM / 60}+ min left`, live: h.live.filter((p) => h.clk[p] >= CALM), flagged: h.flagged.filter((f) => h.clk[f.ply] >= CALM) });
   for (const g of lines) {
     if (Array.isArray(g.live)) g.live = g.live.length;
-    const key = g.level ?? g.band, r = rows[key] ||= { games: 0, players: 0, live: 0, moves: 0, n: 0, withOne: 0, qxm: 0, hung: 0, cause: {}, lean: 0, searches: 0, boundFinal: 0, mixedFinal: 0, tunnelMoves: 0 };
+    const key = g.level ?? g.band, r = rows[key] ||= { games: 0, players: 0, live: 0, moves: 0, n: 0, withOne: 0, qxm: 0, hung: 0, cause: {}, searches: 0, boundFinal: 0, mixedFinal: 0, tunnelMoves: 0 };
     const L = g.level != null && levelOf(lv(g.level)), nodeLimited = L && !L.depth;
     r.games++; r.players += g.level != null ? 1 : 2; r.live += g.live; r.moves += g.mine;
     for (const h of Object.values(g.how || {})) {
@@ -501,14 +501,6 @@ else if (mode === 'ladder') {
         const used = h.lines[0][1] - h.lines.find((y) => y[0] === f.move)[1];
         cause = used >= 150 ? 'softmax' : !x || sc(complete[0][1]) - sc(x[1]) >= 150 ? 'parser' : 'horizon';
         if (h.lines.some((x) => Math.abs(x[1]) > 1500)) cause += '+mate';
-        const o = [...OPPONENTS, ...STORY_CAST].find((x) => String(x.level) === String(g.level));
-        if (o.style && o.style.aggression !== 1) { // how much the style's lean raised this move's chance (§4)
-          const pos = new Position();
-          for (const u of g.moves.slice(0, f.ply)) pos.make(pos.moveFromUci(u));
-          const lean = (o.style.aggression - 1) * 40, T = L.temp, w = (k) => h.lines.map((x) => Math.exp((Math.min(1500, Math.max(-1500, x[1])) + k * lean * pressure(pos, pos.moveFromUci(x[0]))) / T));
-          const p = (k) => { const a = w(k); return a[h.lines.findIndex((x) => x[0] === f.move)] / a.reduce((s, x) => s + x, 0); };
-          r.lean += 1 - p(0) / p(1);
-        }
       }
       r.cause[cause] = (r.cause[cause] || 0) + 1;
       if (queenForMinor(f)) r.qxm++;
@@ -517,7 +509,7 @@ else if (mode === 'ladder') {
     }
   }
   console.log('| Level / band | Games | Live moves | Blunders | Per game | Per 40 live moves | Games with one | Hung to captures | Queen for a minor | Causes |\n|---|---|---|---|---|---|---|---|---|---|');
-  for (const [k, r] of Object.entries(rows)) console.log(`| ${k} | ${r.games}${r.players !== r.games ? ` (${r.players} players)` : ''} | ${r.live} | ${r.n} | ${(r.n / r.players).toFixed(2)} | ${(40 * r.n / r.live).toFixed(2)} | ${(100 * r.withOne / r.games).toFixed(0)}% | ${r.hung} | ${r.qxm} | ${Object.entries(r.cause).map(([c, n]) => `${c} ${n}`).join(', ')}${r.lean ? `; lean's share ${r.lean.toFixed(2)}` : ''} |`);
+  for (const [k, r] of Object.entries(rows)) console.log(`| ${k} | ${r.games}${r.players !== r.games ? ` (${r.players} players)` : ''} | ${r.live} | ${r.n} | ${(r.n / r.players).toFixed(2)} | ${(40 * r.n / r.live).toFixed(2)} | ${(100 * r.withOne / r.games).toFixed(0)}% | ${r.hung} | ${r.qxm} | ${Object.entries(r.cause).map(([c, n]) => `${c} ${n}`).join(', ')} |`);
   console.log('\nSearches: final batch with a bound line / with mixed depths; tunnel-vision moves per game');
   for (const [k, r] of Object.entries(rows)) if (r.searches) console.log(`${k}: ${r.searches} searches, bound ${(100 * r.boundFinal / r.searches).toFixed(1)}%, mixed ${(100 * r.mixedFinal / r.searches).toFixed(1)}%; tunnel ${(r.tunnelMoves / r.games).toFixed(2)}/game`);
   if (process.env.EXAMPLES) for (const x of examples) console.log(JSON.stringify(x));
