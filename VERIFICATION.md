@@ -2,6 +2,68 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Quiet moves with a reason, and castling, 27 December 2026 (21 December review ranks 2 and 10, [#PR](https://github.com/strikeadeal/neutrochess/pull/PR))
+
+**Measurements.** On this build, with new games, beside main 2f11dd6 in the same positions. [All figures](review/2026-12-opponents/fixes/2/FIXES.txt), [measured by one script](review/2026-12-opponents/fixes/measure.sh).
+
+| | Out of nowhere: main | Now | Target | People | Lichess rapid, or score against main | Target |
+|---|---:|---:|---:|---:|---:|---:|
+| Pip | 35.3% | 33.0% | Lower | 7.3% | 51.7% ±2.8 | 45–55% |
+| Rosa | 20.6% | 11.6% | Under 12% | 7.3% | 52.8% ±4.2 | 45–55% |
+| Marco | 18.0% | 16.3% | Lower | 3.5% | 52.1% ±4.8 | 45–55% |
+| Priya | 13.6% | 6.8% | Under 7% | 1.9% | 1245 (1216–1271) | 1211–1291 |
+| Tomasz | 12.9% | 7.0% | Lower | 2.0% | 1426 (1413–1441) | 1381–1461 |
+| Femi | 12.6% | 8.0% | Lower | 2.2% | 1576 (1562–1588) | 1547–1627 |
+| Margit | 11.1% | 7.3% | Lower | 2.2% | 1700 (1687–1712) | 1692–1772 |
+| Joon | 10.1% | 5.5% | Lower | 1.5% | 1895 (1873–1921) | 1856–1936 |
+| Aiko | 8.1% | 4.9% | Under 5% | 1.5% | 2078 (2047–2121) | 2013–2093 |
+| Ines | 6.9% | 3.7% | Lower | 1.2% | 51.9% ±4.5 | 45–55% |
+| Dr. Ofori | 7.7% | 4.5% | Lower | 1.4% | 45.9% ±4.3 | 45–55% |
+| Emil | 6.5% | 4.2% | Lower | 1.4% | 51.6% ±3.1 | 45–55% |
+
+- **Strength.** 400 games a pair, 800 for Tomasz, Femi, Margit and Emil. Margit's last 400 against each network, on their own, give 1689, three points under her range. All 800 give 1700, inside it. Steps from Priya to Aiko: 70.6%, 76.8%, 69.3%, 80.4% and 76.0%, target 65–82%. With every game counted, Rosa, Marco, Pip, Ines, Dr. Ofori and Emil stay in their ranges in [REVIEW.md](REVIEW.md). Labels are unchanged.
+- **Finishing won games.** Against themselves, 100 games each, main and then now: Pip mates in 40 and 50, Rosa 82 and 80, Marco 96 and 96, Priya 93 and 95, Tomasz 97 and 98, Femi 94 and 95, Margit 92 and 93, Joon 91 and 86, Aiko 85 and 83, Ines 88 and 79, Dr. Ofori 89 and 81, Emil 75 and 73. From five pawns up, the mate comes in a median of 20.5 moves for Rosa on main and 26.5 now. Pip's is longer too, 37.5 against 19.5, but he finishes 44 games from there instead of 33. The others are within three moves of main or quicker. Joon to Emil now draw 7 to 12 games in 100 by repetition, where main drew 0 to 4 (Ines none, now 11). In 42 of those 46 games the two were within two points of material.
+- **Kept from #108.** In the same positions, taking back: Pip 65% (main 64%), Rosa 87% (75%), Marco 93% (82%), Priya 91% (91%), Tomasz 93% (92%), Aiko 90%. Free pieces taken went up from Marco to Joon. Nobody made a lesser promotion except Marco, once in 14.
+- **The queen for a pawn or a minor piece (§39):** 25 found in 4,800 games of Tomasz to Joon against the networks, one of them confirmed by the referee. People do it 0.3 to 0.8 times in 100 games ([#113](#even-steps-and-ratings-on-chesscom-rapid-24-december-2026-24-december-review-ranks-1-to-4-113)).
+- **Pieces put in front of pawns** fell or stayed level at every level.
+- **Reply times.** Quick and close replies are 30% and 29% of Rosa's (main 24% and 19%), 23% and 28% of Priya's (23% and 26%), 24% and 29% of Tomasz's (24% and 26%). The first version never called a tunnel vision move close, which this caught.
+- **Time to choose a move,** without the search: at most 0.09 ms more at the median and 0.21 ms more at the 95th percentile, on two CPUs in Bun, whose JavaScript engine is WebKit's ([choose-time.mjs](review/2026-12-opponents/fixes/choose-time.mjs)). A proxy, not WebKit in a page, A16 or ProMotion. The target was 5 ms.
+
+**What missed.** One target: mistakes inside main's intervals. Marco loses 15 points or more of winning chance on 21.3% of his moves (17.5–25.7), against 15.7% (12.1–18.9) on main and 15.1% for people. Rosa's are 21.0% (17.1–24.4) against 17.8% (14.8–20.7) on main, just outside too. Both are the price of moves with a point at the same strength. Rosa also takes a free piece less often than on main, 41% against 50%, and people take 57%. Marco's moves out of nowhere fell least. The step from Marco to Priya grew: she scores 92% against him, 84% on main.
+
+**Twelve games read by hand,** at eight levels. The moves still without a visible reason:
+
+| Game | Moves |
+|---|---|
+| Rosa v main's Rosa | 18...Kf7, 19...g5 |
+| Rosa v a simulated 1000 | 9.h3, 10.h4 |
+| Marco v main's Marco | 14.Bd1, 30.Kf1 |
+| Marco v maia1 | 14...Qb8, 38...a5 |
+| Priya v maia1, two games | 8...Ke7 and 9...b6 in one, none in the other |
+| Tomasz v maia1, two games | 13.Ra2; 28...Kd8 |
+| Femi v maia1, Joon v maia9, Aiko v maia9 | None |
+| Margit v maia5 | 8.b3, 20.Rc1 |
+
+The games are in the [results](review/2026-12-opponents/fixes/2/results.tar.xz).
+
+**Browser checks.** Playwright Chromium at 393×852, scale 2, safe areas 59 and 34. In a position where Priya can castle, main plays Ng5 most often and castles once in 12 replies. Now castling is her commonest reply, 6 in 12: [before](review/2026-12-opponents/fixes/2/before/), [after](review/2026-12-opponents/fixes/2/after/), each at default and 28 px text. The captures are Chromium, not WebKit, which isn't installed here.
+
+These tests fail on main and pass here: `Tomasz takes the pawn on offer, and Priya castles when she can (ranks 2 and 10)` (main 72 of 200 and 50 of 200, the test asks for 150 and 80) and `nobody has tunnel vision when well ahead, however often it comes otherwise (rank 2)`, both in `test/engine.test.mjs`.
+
+**Expectations changed on purpose.** `normal play's levels` and the Story levels in `test/story.test.mjs` pin the new settings. The check that each rung is at least as strong as the one below on every setting now starts from Rosa: she and Pip are weak in different ways, and only their games order them (Rosa scores 88% against her).
+
+**Automated checks.** Unit tests: 214 pass. Browser suites: @E2E@
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Play three games each against Rosa, Priya and Tomasz. Most quiet moves should have a point you can name, even when it's a bad one.
+- [ ] In the same games, count how often each castles. Priya and Tomasz should in most games, Rosa in about half.
+- [ ] Leave a knight or bishop undefended against Rosa. She takes it less than half the time. Priya nearly always does.
+- [ ] Lose a queen and a rook to Pip or Rosa on purpose. Rosa should mate you in most games, Pip in some.
+- [ ] Replies still feel neither instant nor slow.
+
+**Not tested.** A person against these settings. Whether an opponent feels human can only be judged at the board.
+
 ## Even steps and ratings on Chess.com rapid, 24 December 2026 (24 December review ranks 1 to 4, [#113](https://github.com/strikeadeal/neutrochess/pull/113))
 
 **Measurements.** On this build, with new games. Main is the review's build. [All figures](review/2026-12-strength/fixes/FIXES.txt), [printed again by a script](review/2026-12-strength/fixes/reproduce.sh).

@@ -7,7 +7,7 @@
 // that sees what a move captures, not what it loses). Stockfish can't give that view: its shallowest search already
 // resolves captures, and its network is trained to see them coming.
 import { openingMove } from './repertoire.js';
-import { START_FEN, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, moveFrom, moveTo, movePromo, setPieceSquareTables, Position, VALUE, gain } from './chess.js';
+import { START_FEN, FLAG_CASTLE, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, moveFrom, moveTo, movePromo, setPieceSquareTables, Position, VALUE, gain } from './chess.js';
 
 export const MATE = 31000, MATE_BOUND = 30000; // a mate in n plies scores MATE - n (review.js reads the same scale)
 
@@ -81,29 +81,33 @@ function staticEval(pos) {
 // depth/nodes/maxMs limit Stockfish's search; top is how many of its best moves (MultiPV) the level chooses among;
 // temp is the softmax temperature (cp) for that choice; margin (cp) leaves out moves its search scored that far below
 // its best; blunder is the per-move chance of tunnel vision; recapture makes that look see its piece taken back on the
-// square it moved to. Tomasz, Femi and Margit keep tunnel vision but with recapture, and from Joon up there's none:
-// before, tunnel vision gave the queen for a minor 8 or more times as often as humans of the level's rating (§39).
+// square it moved to; won replaces settings when five pawns or more ahead, so Pip and Rosa still finish a game.
+// From Tomasz to Joon tunnel vision sees recapture, and from Aiko up there's none: before, it gave the queen for a
+// minor 8 or more times as often as humans of the level's rating (§39).
+// Rosa plays on what she sees. She takes back, grabs pawns and guards the piece she moves, but overlooks a free piece and
+// a threat against her. That pays for her reasons (DECISIONS.md#reasons).
+const ROSA = { cap: 1500, why: 2.3, piece: -0.3, pawn: 3, even: 0.4, bad: -1.4, take: 3, castle: 1.2, check: 0.8, attack: 0.4, save: -0.2, centre: 2, lost: -2.4 };
 export const LEVELS = [
-  { depth: 1, top: 99, temp: 450, blunder: 0.4, eye: { take: 2.5, cap: 1500 } },
-  { depth: 1, top: 8, temp: 370, blunder: 0.28, eye: { take: 2.5, cap: 1500 } },
-  { depth: 2, top: 7, temp: 305, blunder: 0.18 },
-  { depth: 2, top: 5, temp: 185, blunder: 0.13 },
-  { depth: 2, top: 5, temp: 120, blunder: 0.1, recapture: true },
-  { depth: 4, top: 3, temp: 80, margin: 150, blunder: 0 },
-  { nodes: 3500, top: 3, temp: 37, margin: 150, blunder: 0 },
+  { depth: 1, top: 99, temp: 1500, blunder: 0.4, eye: { cap: 1500, why: 0.2, take: 10 }, won: { temp: 650 } },
+  { depth: 1, top: 10, temp: 1500, blunder: 1, eye: ROSA, won: { temp: 370, eye: { cap: 2000, why: 0.8 } } },
+  { depth: 2, top: 7, temp: 305, blunder: 1, eye: { why: 0.7, castle: 6, save: 0.5 } },
+  { depth: 2, top: 5, temp: 185, blunder: 0.48 },
+  { depth: 2, top: 5, temp: 120, blunder: 0.29, recapture: true },
+  { depth: 4, top: 3, temp: 80, margin: 150, blunder: 0, eye: { why: 1.2 } },
+  { nodes: 3500, top: 3, temp: 44, margin: 150, blunder: 0 },
   { nodes: 600000, top: 1, temp: 0, blunder: 0, maxMs: 6000 },
 ];
 // Story-only rungs (§24): between levels 6 and 7 (the captain) and 7 and 8 (the champion).
 export const STORY_LEVELS = {
-  captain: { nodes: 2500, top: 3, temp: 42, margin: 150, blunder: 0 },
+  captain: { nodes: 2500, top: 3, temp: 50, margin: 150, blunder: 0 },
   champion: { nodes: 8000, top: 3, temp: 26, margin: 150, blunder: 0 },
 };
 // Between Tomasz (5) and Aiko (6), in normal play and on the ladder (DECISIONS.md#added): Femi, Margit and Joon. Named, so levels 1-8
 // keep their numbers (repertoire profiles, saves and tests key on them). Set for even steps against people-like players (DECISIONS.md#even-steps).
 export const MID_LEVELS = {
-  '5a': { depth: 3, top: 4, temp: 90, blunder: 0.09, recapture: true },
-  '5b': { depth: 3, top: 4, temp: 85, margin: 150, blunder: 0.05, recapture: true },
-  '5c': { depth: 3, top: 4, temp: 85, margin: 150, blunder: 0 },
+  '5a': { depth: 3, top: 4, temp: 90, blunder: 0.2, recapture: true },
+  '5b': { depth: 3, top: 4, temp: 85, margin: 150, blunder: 0.13, recapture: true },
+  '5c': { depth: 3, top: 4, temp: 85, margin: 150, blunder: 0.025, recapture: true },
 };
 export const levelOf = (level) => (typeof level === 'string' ? STORY_LEVELS[level] || MID_LEVELS[level] : LEVELS[level - 1]);
 export const HINT = { nodes: 300000, maxMs: 2000 };
@@ -119,12 +123,19 @@ export function seedRandom(seed) {
   rng = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
 }
 
-// What a person sees first (REVIEW ranks 1 and 3): a head start in the choice, in units of the level's temperature, so it
-// means the same at every level. take: back what was just captured, or a new queen that wins material; free: a piece for
-// nothing; push: a pawn nobody can stop; trade: a piece for one worth the same, when winning. Then two scores in
-// centipawns: cap, where a lead stops counting, and mate, how far above that a mate in one stands (half as far for mate
-// in two, and so on).
-const EYE = { take: 3.5, free: 1, push: 2, trade: 1, cap: 5000, mate: 140 };
+// Why a person would play a move (21 December review, ranks 1, 2 and 3; DECISIONS.md#reasons): a head start in the choice,
+// in units of the level's temperature, so it means the same at every level. The sizes come from what Maia-2 says people
+// play in the review's games. A capture that wins a piece or a pawn, comes out level or loses; take: extra for taking back
+// what was just captured. A move that gives check, castles, attacks something, saves something, pushes a passed pawn or
+// one nobody can stop, or heads for the centre. Against it: an edge pawn, a piece back to the first rank, or a move to
+// where the piece or pawn is lost. trade: more for a level swap of pieces when winning.
+export const WHY = {
+  piece: 4, pawn: 3.5, even: 1, bad: -3, take: 2.5, trade: 1,
+  castle: 2.3, check: 2.2, attack: 1.7, save: 2, passer: 2, push: 3, centre: 1.3, edge: -1, home: -1.4, lost: -5, lostPawn: -2.5,
+};
+// Two scores in centipawns: cap, where a lead stops counting, and mate, how far above that a mate in one stands (half as
+// far for mate in two, and so on). why scales the reasons, for a level that should miss them.
+const EYE = { ...WHY, cap: 5000, mate: 140, why: 1 };
 
 // A passed pawn move that wins the race alone: only pawns and a king left against it, and the king too far away.
 function unstoppable(pos, m) {
@@ -141,16 +152,51 @@ function unstoppable(pos, m) {
   return Math.max(Math.abs((k & 7) - f), Math.abs((k >> 4) - (me ? 0 : 7))) > steps;
 }
 
-// How many temperatures of head start a move gets. `back` is the square the opponent just captured on, or -1.
-function seen(pos, m, back, K, winning) {
-  const to = moveTo(m), v = VALUE[pos.board[to] & 7];
-  if (v || movePromo(m)) {
-    const g = gain(pos, m);
-    if (movePromo(m) ? g >= 3 : to === back && g >= 0) return K.take;
-    if (g >= 3) return K.free;
-    if (winning && v >= 3 && v === VALUE[pos.board[moveFrom(m)] & 7]) return K.trade;
+// The pieces of `side` the other side could win where they stand, undefended or attacked by something cheaper: square → pawns.
+const caps = new Int32Array(256);
+function loose(pos, side) {
+  const { side: was, ep, board: b } = pos, out = new Map();
+  pos.side = side ^ 1; pos.ep = -1; // as if it were the other side's move
+  const n = pos.gen(caps, 0, false);
+  pos.side = was; pos.ep = ep;
+  for (let i = 0; i < n; i++) {
+    const q = moveTo(caps[i]), v = VALUE[b[q] & 7], w = pos.isAttacked(q, side) ? v - (VALUE[b[moveFrom(caps[i])] & 7] || 20) : v;
+    if (w > (out.get(q) || 0)) out.set(q, w);
   }
-  return unstoppable(pos, m) ? K.push : 0;
+  return out;
+}
+const total = (l) => { let s = 0; for (const v of l.values()) s += v; return s; };
+const edge = (q) => Math.max(Math.abs((q >> 4) - 3.5), Math.abs((q & 7) - 3.5));
+
+// How many temperatures of head start each move gets, read from the board alone. `back` is the square the opponent just
+// captured on, or -1.
+function reasons(pos, K, back, winning) {
+  const b = pos.board, me = pos.side, them = (me ^ 1) << 3, up = me ? -16 : 16, home = me ? 7 : 0, mine = total(loose(pos, me)), theirs = loose(pos, me ^ 1);
+  return (m) => {
+    const from = moveFrom(m), to = moveTo(m), pc = b[from] & 7, quiet = !b[to] && !movePromo(m);
+    let s = 0;
+    if (!quiet) {
+      const g = gain(pos, m);
+      s = g >= 3 ? K.piece : g > 0 ? K.pawn : g < 0 ? K.bad : K.even;
+      if (to === back && g >= 0) s += K.take;
+      if (winning && g === 0 && VALUE[pc] >= 3) s += K.trade;
+    } else if (m & FLAG_CASTLE) s = K.castle;
+    else if (pc === PAWN) {
+      let passed = true;
+      for (let q = from + up; !(q & 0x88); q += up) for (const x of [q - 1, q, q + 1]) if (!(x & 0x88) && b[x] === (them | PAWN)) passed = false;
+      s = unstoppable(pos, m) ? K.push : passed ? K.passer : (from & 7) % 7 === 0 ? K.edge : 0;
+    } else if (pc !== ROOK) {
+      if (pc !== KING || !pos.count[them | QUEEN]) s = K.centre * (edge(from) - edge(to)) / 3; // a king only once the queen is off
+      if (pc !== KING && to >> 4 === home && from >> 4 !== home) s += K.home;
+    }
+    pos.make(m);
+    if (pos.inCheck()) s += K.check;
+    const left = loose(pos, me), now = loose(pos, me ^ 1);
+    pos.unmake();
+    if (quiet && left.has(to)) return s + (pc === PAWN ? K.lostPawn : K.lost);
+    for (const [q, v] of now) if (v > (theirs.get(q) || 0)) { s += K.attack; break; }
+    return quiet && total(left) < mine ? s + K.save : s;
+  };
 }
 
 // Pick by score and head start (x.lead).
@@ -274,7 +320,9 @@ export class Engine {
   // A level's move (§4): Stockfish's best `top` moves, then a softmax pick among those near the best. With
   // probability `blunder`, tunnel vision instead: the pick is made from a 1-ply static look that misses recaptures.
   async play(pos, fen, moves, L, style) {
-    const all = pos.legalMoves(), K = L.temp ? { ...EYE, ...L.eye } : { cap: 1500, mate: 0 }; // Neutro has no head starts
+    // Well ahead, a person stops looking at one move and finishes the game: no tunnel vision (it stalemates, and never sees a mate).
+    if (L.blunder && staticEval(pos) >= 500) L = { ...L, blunder: 0, ...L.won };
+    const all = pos.legalMoves(), K = L.temp ? { ...EYE, ...L.eye } : { cap: 1500, mate: 0 }; // Neutro needs no reasons
     // Promote to a queen (REVIEW rank 8), unless a lesser piece mates and a queen doesn't, or a queen is stalemate.
     // ponytail: a knight that wins by a fork is missed too; compare scores if a strong level ever needs it.
     const end = (m) => { pos.make(m); const r = pos.hasLegalMove() ? '' : pos.inCheck() ? 'mate' : 'stale'; pos.unmake(); return r; };
@@ -289,16 +337,18 @@ export class Engine {
     const variety = temp < 12 && pos.full <= 5; // opening variety for the strongest levels
     if (variety) temp = 12;
     if (L.blunder && rng() < L.blunder) {
+      const why = reasons(pos, K, back);
       const scored = roots.map((m) => {
         pos.make(m);
         let s = -staticEval(pos);
         // recapture: it sees its piece taken back on the square it moved to, not what the move leaves behind (§39)
         if (L.recapture) for (const r of pos.legalMoves()) if (moveTo(r) === moveTo(m)) { pos.make(r); s = Math.min(s, staticEval(pos)); pos.unmake(); }
         pos.unmake();
-        return { m, s, lead: seen(pos, m, back, K) };
+        return { m, s, lead: K.why * why(m) };
       });
       const pick = softmaxPick(scored, Math.max(temp, 60), K);
-      return { move: pos.uci(pick.m), score: pick.s, blunder: true, quick: moveTo(pick.m) === back };
+      const [a, b] = scored.map((x) => x.s + x.lead * temp).sort((x, y) => y - x);
+      return { move: pos.uci(pick.m), score: pick.s, blunder: true, quick: moveTo(pick.m) === back, close: b > a - 25 };
     }
     const l = await this.go(fen, moves, { multipv: Math.min(roots.length, variety ? Math.max(3, L.top) : L.top), depth: L.depth, nodes: L.nodes, maxMs: L.maxMs, searchmoves: roots.length < all.length ? roots.map((m) => pos.uci(m)) : undefined });
     const margin = L.margin ?? (temp >= 25 ? Infinity : temp * 4);
@@ -306,7 +356,7 @@ export class Engine {
     const winning = l[0].s >= 500;
     // Won, with a pawn nobody can stop: pushing it is always among the choices, even below the level's few lines.
     if (L.temp && winning) for (const m of roots) if (unstoppable(pos, m) && end(m) !== 'stale' && !pool.some((x) => x.m === m)) pool.push({ move: pos.uci(m), m, s: pool.at(-1).s });
-    if (L.temp) for (const x of pool) x.lead = seen(pos, x.m, back, K, winning);
+    if (L.temp) { const why = reasons(pos, K, back, winning); for (const x of pool) x.lead = K.why * why(x.m); }
     const lean = style && style.aggression !== 1 ? (style.aggression - 1) * 40 : 0;
     if (lean) for (const x of pool) if (Math.abs(x.s) < MATE_BOUND) x.s += lean * pressure(pos, x.m);
     const pick = temp > 0 ? softmaxPick(pool, temp, K) : { move: l.best }; // no weakening: Stockfish's own choice

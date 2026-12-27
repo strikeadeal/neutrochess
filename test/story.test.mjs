@@ -27,25 +27,25 @@ test('the ladder: the eleven in order of strength, the captain and the champion 
   for (let i = 1; i < ratings.length; i++) assert.ok(ratings[i] > ratings[i - 1], `${RUNGS[i].id} is rated above ${RUNGS[i - 1].id}`);
 });
 
-test('normal play\'s levels are exactly as calibrated (§33, §39, 21 December review rank 1, 24 December review ranks 1 and 2)', () => {
+test('normal play\'s levels are exactly as calibrated (§33, §39, 21 December review rank 1, 24 December review ranks 1 and 2, 21 December review rank 2)', () => {
   assert.deepEqual(LEVELS, [
-    { depth: 1, top: 99, temp: 450, blunder: 0.4, eye: { take: 2.5, cap: 1500 } },
-    { depth: 1, top: 8, temp: 370, blunder: 0.28, eye: { take: 2.5, cap: 1500 } },
-    { depth: 2, top: 7, temp: 305, blunder: 0.18 },
-    { depth: 2, top: 5, temp: 185, blunder: 0.13 },
-    { depth: 2, top: 5, temp: 120, blunder: 0.1, recapture: true },
-    { depth: 4, top: 3, temp: 80, margin: 150, blunder: 0 },
-    { nodes: 3500, top: 3, temp: 37, margin: 150, blunder: 0 },
+    { depth: 1, top: 99, temp: 1500, blunder: 0.4, eye: { cap: 1500, why: 0.2, take: 10 }, won: { temp: 650 } },
+    { depth: 1, top: 10, temp: 1500, blunder: 1, eye: { cap: 1500, why: 2.3, piece: -0.3, pawn: 3, even: 0.4, bad: -1.4, take: 3, castle: 1.2, check: 0.8, attack: 0.4, save: -0.2, centre: 2, lost: -2.4 }, won: { temp: 370, eye: { cap: 2000, why: 0.8 } } },
+    { depth: 2, top: 7, temp: 305, blunder: 1, eye: { why: 0.7, castle: 6, save: 0.5 } },
+    { depth: 2, top: 5, temp: 185, blunder: 0.48 },
+    { depth: 2, top: 5, temp: 120, blunder: 0.29, recapture: true },
+    { depth: 4, top: 3, temp: 80, margin: 150, blunder: 0, eye: { why: 1.2 } },
+    { nodes: 3500, top: 3, temp: 44, margin: 150, blunder: 0 },
     { nodes: 600000, top: 1, temp: 0, blunder: 0, maxMs: 6000 },
   ]);
   assert.deepEqual(MID_LEVELS, {
-    '5a': { depth: 3, top: 4, temp: 90, blunder: 0.09, recapture: true },
-    '5b': { depth: 3, top: 4, temp: 85, margin: 150, blunder: 0.05, recapture: true },
-    '5c': { depth: 3, top: 4, temp: 85, margin: 150, blunder: 0 },
+    '5a': { depth: 3, top: 4, temp: 90, blunder: 0.2, recapture: true },
+    '5b': { depth: 3, top: 4, temp: 85, margin: 150, blunder: 0.13, recapture: true },
+    '5c': { depth: 3, top: 4, temp: 85, margin: 150, blunder: 0.025, recapture: true },
   });
   assert.deepEqual(OPPONENTS.map((o) => o.level), [1, 2, 3, 4, 5, '5a', '5b', '5c', 6, 7, 8]);
   assert.deepEqual(STORY_LEVELS, {
-    captain: { nodes: 2500, top: 3, temp: 42, margin: 150, blunder: 0 },
+    captain: { nodes: 2500, top: 3, temp: 50, margin: 150, blunder: 0 },
     champion: { nodes: 8000, top: 3, temp: 26, margin: 150, blunder: 0 },
   });
 });
@@ -83,12 +83,13 @@ test('the boss is Neutro at full strength: the same level as in normal play, and
   assert.equal(neutro.level, 8);
   assert.equal(levelOf(neutro.level), LEVELS[7]);
   assert.deepEqual(levelOf(neutro.level), { nodes: 600000, top: 1, temp: 0, blunder: 0, maxMs: 6000 });
-  // Every rung's setting is at least as strong as the one below on every knob, and the boss is strictly the strongest.
+  // From Rosa up, every rung's setting is at least as strong as the one below on every knob, and the boss is strictly the strongest.
+  // Pip and Rosa are weak in different ways, so only matches order them (DECISIONS.md#reasons): he wanders, she plays on what she sees.
   // A search limited by depth is the smaller kind: every depth-limited rung sits below every node-limited one.
   const search = (d) => (d.nodes ? [1, d.nodes] : [0, d.depth]);
   const atLeast = ([k1, v1], [k0, v0]) => k1 > k0 || (k1 === k0 && v1 >= v0);
   const defs = RUNGS.map((r) => levelOf(opponentById(r.id).level));
-  for (let i = 1; i < defs.length; i++) {
+  for (let i = 2; i < defs.length; i++) {
     const [a, b] = [defs[i - 1], defs[i]];
     assert.ok(atLeast(search(b), search(a)) && b.temp <= a.temp && b.top <= a.top && b.blunder <= a.blunder, `${RUNGS[i].id} is stronger than ${RUNGS[i - 1].id}`);
   }

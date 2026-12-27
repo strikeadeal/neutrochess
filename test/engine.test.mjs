@@ -253,3 +253,19 @@ test('a won game is not thrown away by pushing into stalemate (rank 3)', async (
   const n = await tries('aiko', '8/5P1k/5K2/8/8/8/8/8 w - - 0 1'); // f8=Q is stalemate, f8=R wins
   assert.ok(!n.f7f8q, `f8=Q ${n.f7f8q}`);
 });
+
+// ---------- A quiet move has a reason (21 December review, ranks 2 and 10; DECISIONS.md#reasons) ----------
+// On main with these seeds: Bxc4 71 and O-O 50.
+test('Tomasz takes the pawn on offer, and Priya castles when she can (ranks 2 and 10)', async () => {
+  const c4 = await tries('tomasz', 'r1bq1rk1/pp1nbppp/2p1pn2/8/2pP4/P1N1PN2/1PQ2PPP/R1B1KB1R w KQ - 0 9'); // the review's game 27: he played Ne5
+  assert.ok(c4.f1c4 >= 150, `Bxc4 ${c4.f1c4}`);
+  const castle = await tries('priya', 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 1 5');
+  assert.ok(castle.e1g1 >= 80, `O-O ${castle.e1g1}`);
+});
+test('nobody has tunnel vision when well ahead, however often it comes otherwise (rank 2)', async () => {
+  for (const [fen, some] of [['4k3/8/8/8/8/8/3QK3/8 w - - 0 1', false], ['4k3/3p4/8/8/8/8/3P4/4K3 w - - 0 1', true]]) {
+    let n = 0;
+    for (let i = 0; i < 40; i++) n += !!(await e.request({ game: 'ahead' + i, fen, moves: [], opts: { level: 3 } })).blunder;
+    assert.equal(n > 0, some, fen);
+  }
+});
