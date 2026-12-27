@@ -2,6 +2,14 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## A test that needs Stockfish's reply asks an opponent who always searches, 27 December 2026 ([#115](https://github.com/strikeadeal/neutrochess/pull/115))
+
+A test only. Nothing in `src/` changed, so there are no captures and nothing to check on the phone.
+
+`only the replacement position receives a reply when a stale search finishes` in `revisions.spec.js` holds Margit's first Stockfish reply, then expects a second search. A reply from tunnel vision never asks Stockfish. [#114](https://github.com/strikeadeal/neutrochess/pull/114) raised hers from 5% of moves to 13%, so the test failed more often. It stopped the first deploy of #114, on both tries in WebKit.
+
+**Automated checks.** In Chromium, 40 runs each: main 18b571b fails 11 with Margit, the branch fails none with Aiko, who has no tunnel vision. What the test checks is unchanged. No threshold or retry changed. CI runs WebKit.
+
 ## Quiet moves with a reason, and castling, 27 December 2026 (21 December review ranks 2 and 10, [#114](https://github.com/strikeadeal/neutrochess/pull/114))
 
 **Measurements.** On this build, with new games, beside main 2f11dd6 in the same positions. [All figures](review/2026-12-opponents/fixes/2/FIXES.txt), [measured by one script](review/2026-12-opponents/fixes/measure.sh).
