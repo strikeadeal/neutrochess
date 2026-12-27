@@ -1,0 +1,322 @@
+The 21 December review's rank 7, measured on 27 December 2026 against main at 18b571b (rank 2 merged).
+From the repository root, with 7/results.tar.xz unpacked into <dir>:
+  SUMMARY=1 ONLY="rosa marco tomasz femi margit joon aiko ofori" sh review/2026-12-opponents/fixes/measure.sh <dir> 18b571b      prints from "Against main's own" on
+  node tools/opponent-review.mjs tell <dir>/bots/<one>.jsonl <dir>/bots/<other>.jsonl      prints the table "Telling them apart", from 80 games each
+Measured with SEED=95, Marco against main's own 96, Rosa 97 and her games against 2f11dd6 98: she was retuned after the first run and measured again, whole.
+Pip, Priya, Ines and Emil have rank 2's settings, so their own figures are in 2/FIXES.txt. Priya's rating here is from new games on rank 2's build.
+
+## Telling them apart
+### rosa and marco
+moves at the king (checks and squares beside it) above chance: 0.076 against 0.117, d' 0.47, about 30 games
+share of even trades taken: 0.879 against 0.434, d' 1.38, about 4 games
+share of even trades taken when a pawn or more ahead: 0.840 against 0.322, d' 1.41, about 4 games
+pawn moves on the wing where the other king stands: 0.089 against 0.276, d' 1.01, about 7 games
+quiet moves that threaten something new: 0.198 against 0.239, d' 0.42, about 37 games
+castled by move 15: 0.467 against 0.420, d' 0.09, about 733 games
+captures: 0.269 against 0.268, d' 0.01, about 33182 games
+pawn moves: 0.227 against 0.294, d' 0.78, about 11 games
+### femi and margit
+moves at the king (checks and squares beside it) above chance: 0.086 against 0.030, d' 0.79, about 11 games
+share of even trades taken: 0.374 against 0.332, d' 0.14, about 358 games
+share of even trades taken when a pawn or more ahead: 0.412 against 0.367, d' 0.10, about 599 games
+pawn moves on the wing where the other king stands: 0.140 against 0.081, d' 0.66, about 16 games
+quiet moves that threaten something new: 0.296 against 0.305, d' 0.09, about 906 games
+castled by move 15: 0.675 against 0.753, d' 0.17, about 219 games
+captures: 0.245 against 0.233, d' 0.22, about 140 games
+pawn moves: 0.264 against 0.259, d' 0.07, about 1492 games
+### femi and tomasz
+moves at the king (checks and squares beside it) above chance: 0.086 against 0.040, d' 0.63, about 17 games
+share of even trades taken: 0.374 against 0.162, d' 0.73, about 13 games
+share of even trades taken when a pawn or more ahead: 0.412 against 0.199, d' 0.53, about 23 games
+pawn moves on the wing where the other king stands: 0.140 against 0.096, d' 0.39, about 43 games
+quiet moves that threaten something new: 0.296 against 0.318, d' 0.19, about 178 games
+castled by move 15: 0.675 against 0.656, d' 0.04, about 4174 games
+captures: 0.245 against 0.217, d' 0.44, about 34 games
+pawn moves: 0.264 against 0.260, d' 0.05, about 3235 games
+### aiko and joon
+moves at the king (checks and squares beside it) above chance: 0.072 against 0.030, d' 0.60, about 19 games
+share of even trades taken: 0.382 against 0.315, d' 0.25, about 102 games
+share of even trades taken when a pawn or more ahead: 0.420 against 0.389, d' 0.08, about 1054 games
+pawn moves on the wing where the other king stands: 0.090 against 0.090, d' 0.01, about 115640 games
+quiet moves that threaten something new: 0.317 against 0.307, d' 0.10, about 677 games
+castled by move 15: 0.750 against 0.750, d' 0.00, about Infinity games
+captures: 0.229 against 0.237, d' 0.19, about 180 games
+pawn moves: 0.244 against 0.253, d' 0.15, about 302 games
+### ofori and ines
+moves at the king (checks and squares beside it) above chance: 0.033 against 0.040, d' 0.11, about 576 games
+share of even trades taken: 0.458 against 0.370, d' 0.30, about 75 games
+share of even trades taken when a pawn or more ahead: 0.804 against 0.316, d' 1.31, about 4 games
+pawn moves on the wing where the other king stands: 0.090 against 0.102, d' 0.13, about 368 games
+quiet moves that threaten something new: 0.292 against 0.309, d' 0.16, about 262 games
+castled by move 15: 0.806 against 0.750, d' 0.14, about 359 games
+captures: 0.228 against 0.233, d' 0.11, about 528 games
+pawn moves: 0.255 against 0.265, d' 0.15, about 285 games
+### tomasz and priya
+moves at the king (checks and squares beside it) above chance: 0.040 against 0.068, d' 0.39, about 44 games
+share of even trades taken: 0.162 against 0.427, d' 0.92, about 8 games
+share of even trades taken when a pawn or more ahead: 0.199 against 0.424, d' 0.61, about 18 games
+pawn moves on the wing where the other king stands: 0.096 against 0.090, d' 0.06, about 1815 games
+quiet moves that threaten something new: 0.318 against 0.307, d' 0.09, about 739 games
+castled by move 15: 0.656 against 0.550, d' 0.22, about 139 games
+captures: 0.217 against 0.257, d' 0.63, about 17 games
+pawn moves: 0.260 against 0.259, d' 0.01, about 40488 games
+### margit and tomasz
+moves at the king (checks and squares beside it) above chance: 0.030 against 0.040, d' 0.15, about 301 games
+share of even trades taken: 0.332 against 0.162, d' 0.64, about 17 games
+share of even trades taken when a pawn or more ahead: 0.367 against 0.199, d' 0.44, about 34 games
+pawn moves on the wing where the other king stands: 0.081 against 0.096, d' 0.16, about 264 games
+quiet moves that threaten something new: 0.305 against 0.318, d' 0.11, about 549 games
+castled by move 15: 0.753 against 0.656, d' 0.21, about 145 games
+captures: 0.233 against 0.217, d' 0.27, about 94 games
+pawn moves: 0.259 against 0.260, d' 0.02, about 16171 games
+
+## Against main's own (18b571b), then people-like players
+marco v marco@18b571b: 400 games +194 =7 -199  49.4% ±4.9, -4 points (-38 to 29), 40 moves a game
+ofori v ofori@18b571b: 400 games +143 =108 -149  49.3% ±4.2, -5 points (-34 to 24), 78 moves a game
+rosa v rosa@18b571b: 400 games +152 =80 -168  48.0% ±4.4, -14 points (-45 to 17), 60 moves a game
+marco v person:1000: 400 games +81 =42 -277  25.5% ±4.0, -186 points (-225 to -152), 39 moves a game
+rosa v person:1000: 400 games +43 =22 -335  13.5% ±3.1, -323 points (-375 to -280), 38 moves a game
+aiko v maia1: 400 games +375 =19 -6  96.1% ±1.6, 558 points (496 to 650), 43 moves a game
+aiko v maia5: 400 games +356 =20 -24  91.5% ±2.5, 413 points (363 to 478), 49 moves a game
+aiko v maia9: 400 games +345 =31 -24  90.1% ±2.6, 384 points (339 to 442), 52 moves a game
+femi v maia1: 400 games +204 =64 -132  59.0% ±4.4, 63 points (32 to 95), 40 moves a game
+femi v maia5: 400 games +141 =57 -202  42.4% ±4.5, -53 points (-86 to -22), 44 moves a game
+femi v maia9: 400 games +104 =63 -233  33.9% ±4.2, -116 points (-150 to -84), 45 moves a game
+joon v maia1: 400 games +354 =25 -21  91.6% ±2.4, 416 points (367 to 479), 44 moves a game
+joon v maia5: 400 games +296 =56 -48  81.0% ±3.4, 252 points (216 to 293), 50 moves a game
+joon v maia9: 400 games +290 =54 -56  79.3% ±3.5, 233 points (197 to 273), 56 moves a game
+marco v maia1: 400 games +5 =33 -362  5.4% ±1.7, -498 points (-568 to -447), 26 moves a game
+margit v maia1: 400 games +267 =49 -84  72.9% ±4.0, 172 points (138 to 209), 42 moves a game
+margit v maia5: 400 games +215 =66 -119  62.0% ±4.3, 85 points (54 to 118), 49 moves a game
+margit v maia9: 400 games +189 =64 -147  55.3% ±4.5, 37 points (5 to 68), 50 moves a game
+priya v maia1: 400 games +45 =46 -309  17.0% ±3.3, -275 points (-319 to -238), 34 moves a game
+priya v maia5: 400 games +23 =35 -342  10.1% ±2.6, -379 points (-435 to -335), 35 moves a game
+priya v maia9: 400 games +13 =33 -354  7.4% ±2.1, -440 points (-503 to -391), 35 moves a game
+rosa v maia1: 400 games +3 =23 -374  3.6% ±1.4, -570 points (-658 to -510), 24 moves a game
+tomasz v maia1: 400 games +123 =48 -229  36.8% ±4.4, -94 points (-128 to -62), 39 moves a game
+tomasz v maia5: 400 games +73 =43 -284  23.6% ±3.8, -204 points (-243 to -169), 40 moves a game
+tomasz v maia9: 400 games +47 =48 -305  17.8% ±3.3, -266 points (-309 to -229), 40 moves a game
+
+## Ratings from every game against maia1, maia5 and maia9 (Lichess rapid)
+priya: 1245 (1221 to 1267)
+tomasz: 1424 (1404 to 1443)
+femi: 1579 (1563 to 1597)
+margit: 1716 (1698 to 1734)
+joon: 1916 (1895 to 1940)
+aiko: 2070 (2040 to 2106)
+
+## The steps
+rosa v pip: 200 games +148 =48 -4  86.0% ±3.4, 315 points (270 to 371), 51 moves a game
+marco v rosa: 200 games +140 =13 -47  73.3% ±5.9, 175 points (126 to 231), 43 moves a game
+priya v marco: 200 games +186 =1 -13  93.3% ±3.4, 456 points (378 to 586), 32 moves a game
+tomasz v priya: 400 games +287 =7 -106  72.6% ±4.3, 169 points (133 to 209), 45 moves a game
+femi v tomasz: 400 games +272 =7 -121  68.9% ±4.5, 138 points (103 to 176), 45 moves a game
+margit v femi: 400 games +263 =14 -123  67.5% ±4.5, 127 points (92 to 164), 54 moves a game
+joon v margit: 400 games +298 =27 -75  77.9% ±3.9, 219 points (182 to 260), 62 moves a game
+aiko v joon: 400 games +263 =47 -90  71.6% ±4.1, 161 points (127 to 198), 67 moves a game
+ines v aiko: 200 games +104 =33 -63  60.3% ±6.2, 72 points (28 to 118), 68 moves a game
+ofori v ines: 200 games +114 =44 -42  68.0% ±5.6, 131 points (88 to 178), 70 moves a game
+emil v ofori: 200 games +161 =24 -15  86.5% ±4.1, 323 points (268 to 393), 64 moves a game
+
+## Out of nowhere, by Maia-2, in people's positions
+aiko in 1400-1599: Maia's own choice 44.1% of 4411 | ignores the obvious 61/495 = 12.3% | out of nowhere 213/4411 = 4.8%
+aiko in 1400-1599: the people: Maia's own choice 51.8% of 4411 | ignores the obvious 27/495 = 5.5% | out of nowhere 68/4411 = 1.5%
+femi in 1200-1399: Maia's own choice 41.5% of 2981 | ignores the obvious 47/355 = 13.2% | out of nowhere 248/2981 = 8.3%
+femi in 1200-1399: the people: Maia's own choice 52.8% of 2981 | ignores the obvious 22/355 = 6.2% | out of nowhere 65/2981 = 2.2%
+joon in 1400-1599: Maia's own choice 43.0% of 4411 | ignores the obvious 83/495 = 16.8% | out of nowhere 249/4411 = 5.6%
+joon in 1400-1599: the people: Maia's own choice 51.8% of 4411 | ignores the obvious 27/495 = 5.5% | out of nowhere 68/4411 = 1.5%
+marco in 600-799: Maia's own choice 32.7% of 2404 | ignores the obvious 44/200 = 22.0% | out of nowhere 388/2404 = 16.1%
+marco in 600-799: the people: Maia's own choice 45.5% of 2404 | ignores the obvious 18/200 = 9.0% | out of nowhere 84/2404 = 3.5%
+margit in 1200-1399: Maia's own choice 41.2% of 2981 | ignores the obvious 44/355 = 12.4% | out of nowhere 214/2981 = 7.2%
+margit in 1200-1399: the people: Maia's own choice 52.8% of 2981 | ignores the obvious 22/355 = 6.2% | out of nowhere 65/2981 = 2.2%
+ofori in 1900-2099: Maia's own choice 45.9% of 5072 | ignores the obvious 84/662 = 12.7% | out of nowhere 226/5072 = 4.5%
+ofori in 1900-2099: the people: Maia's own choice 54.7% of 5072 | ignores the obvious 32/662 = 4.8% | out of nowhere 73/5072 = 1.4%
+rosa in 400-599: Maia's own choice 33.4% of 3009 | ignores the obvious 58/205 = 28.3% | out of nowhere 326/3009 = 10.8%
+rosa in 400-599: the people: Maia's own choice 37.4% of 3009 | ignores the obvious 24/205 = 11.7% | out of nowhere 219/3009 = 7.3%
+tomasz in 1000-1199: Maia's own choice 40.9% of 3138 | ignores the obvious 43/322 = 13.4% | out of nowhere 235/3138 = 7.5%
+tomasz in 1000-1199: the people: Maia's own choice 52.7% of 3138 | ignores the obvious 12/322 = 3.7% | out of nowhere 63/3138 = 2.0%
+
+## What the board shows, in the same positions, the opponent and then the people
+### rosa in 400-599: 80 games, 27 moves each
+takes back 82.2% (74–88) of 101 | the queen's taker 78.3% (58–90) of 23 | takes a free piece 40.1% (36–44) of 579
+mate in one 19.6% (13–28) of 102 | pushes the runner 45.8% (28–65) of 24 | takes an even trade 69.3% (63–75) of 238 | underpromotes 0.0% (0–28) of 10
+pieces lost per 40 live moves 3.16: put 0.08 (to a pawn 0.00), took 0.02, left 2.74, uncovered 0.32; share put 2.7% (1–7) of 150
+### rosa in 400-599: the people: 80 games, 27 moves each
+takes back 75.2% (66–83) of 101 | the queen's taker 87.0% (68–95) of 23 | takes a free piece 56.6% (53–61) of 576
+mate in one 29.4% (21–39) of 102 | pushes the runner 66.7% (47–82) of 24 | takes an even trade 19.7% (15–25) of 238 | underpromotes 0.0% (0–18) of 18
+pieces lost per 40 live moves 3.80: put 1.31 (to a pawn 0.32), took 0.44, left 1.60, uncovered 0.44; share put 34.4% (28–42) of 180
+### marco in 600-799: 80 games, 23 moves each
+takes back 91.7% (84–96) of 96 | the queen's taker 92.9% (69–99) of 14 | takes a free piece 76.6% (72–81) of 334
+mate in one 64.9% (52–76) of 57 | pushes the runner 36.8% (23–53) of 38 | takes an even trade 34.9% (29–41) of 269 | underpromotes 8.3% (1–35) of 12
+pieces lost per 40 live moves 3.89: put 0.21 (to a pawn 0.07), took 0.47, left 2.68, uncovered 0.52; share put 5.5% (3–10) of 164
+### marco in 600-799: the people: 80 games, 23 moves each
+takes back 89.5% (82–94) of 95 | the queen's taker 92.9% (69–99) of 14 | takes a free piece 74.2% (69–79) of 333
+mate in one 47.4% (35–60) of 57 | pushes the runner 50.0% (35–65) of 38 | takes an even trade 23.3% (19–29) of 270 | underpromotes 16.7% (5–45) of 12
+pieces lost per 40 live moves 2.07: put 0.69 (to a pawn 0.12), took 0.09, left 1.12, uncovered 0.17; share put 33.3% (24–44) of 87
+### tomasz in 1000-1199: 80 games, 27 moves each
+takes back 92.7% (88–96) of 165 | the queen's taker 100.0% (89–100) of 30 | takes a free piece 88.6% (85–91) of 376
+mate in one 87.0% (74–94) of 46 | pushes the runner 48.7% (34–64) of 39 | takes an even trade 15.0% (12–19) of 380 | underpromotes 0.0% (0–20) of 15
+pieces lost per 40 live moves 1.17: put 0.07 (to a pawn 0.00), took 0.02, left 0.87, uncovered 0.21; share put 6.1% (2–15) of 66
+### tomasz in 1000-1199: the people: 80 games, 27 moves each
+takes back 93.3% (88–96) of 165 | the queen's taker 93.3% (79–98) of 30 | takes a free piece 81.9% (78–85) of 376
+mate in one 67.4% (53–79) of 46 | pushes the runner 59.0% (43–73) of 39 | takes an even trade 32.4% (28–37) of 380 | underpromotes 0.0% (0–22) of 14
+pieces lost per 40 live moves 1.56: put 0.51 (to a pawn 0.04), took 0.09, left 0.71, uncovered 0.25; share put 33.0% (24–43) of 88
+### femi in 1200-1399: 80 games, 27 moves each
+takes back 92.1% (87–95) of 165 | the queen's taker 80.0% (63–90) of 30 | takes a free piece 84.8% (80–88) of 322
+mate in one 90.3% (75–97) of 31 | pushes the runner 100.0% (44–100) of 3 | takes an even trade 39.0% (34–44) of 323 | underpromotes 0.0% (0–39) of 6
+pieces lost per 40 live moves 1.33: put 0.05 (to a pawn 0.00), took 0.07, left 0.93, uncovered 0.28; share put 3.9% (1–11) of 76
+### femi in 1200-1399: the people: 80 games, 27 moves each
+takes back 91.0% (86–94) of 166 | the queen's taker 83.3% (66–93) of 30 | takes a free piece 79.9% (75–84) of 323
+mate in one 80.6% (64–91) of 31 | pushes the runner 100.0% (44–100) of 3 | takes an even trade 37.8% (33–43) of 323 | underpromotes 0.0% (0–35) of 7
+pieces lost per 40 live moves 1.34: put 0.28 (to a pawn 0.03), took 0.05, left 0.75, uncovered 0.26; share put 20.8% (13–31) of 77
+### margit in 1200-1399: 80 games, 27 moves each
+takes back 91.5% (86–95) of 165 | the queen's taker 83.3% (66–93) of 30 | takes a free piece 83.5% (79–87) of 322
+mate in one 90.3% (75–97) of 31 | pushes the runner 100.0% (44–100) of 3 | takes an even trade 31.9% (27–37) of 323 | underpromotes 0.0% (0–32) of 8
+pieces lost per 40 live moves 1.21: put 0.12 (to a pawn 0.00), took 0.03, left 0.82, uncovered 0.23; share put 10.1% (5–19) of 69
+### margit in 1200-1399: the people: 80 games, 27 moves each
+takes back 91.0% (86–94) of 166 | the queen's taker 83.3% (66–93) of 30 | takes a free piece 79.9% (75–84) of 323
+mate in one 80.6% (64–91) of 31 | pushes the runner 100.0% (44–100) of 3 | takes an even trade 37.8% (33–43) of 323 | underpromotes 0.0% (0–35) of 7
+pieces lost per 40 live moves 1.34: put 0.28 (to a pawn 0.03), took 0.05, left 0.75, uncovered 0.26; share put 20.8% (13–31) of 77
+### joon in 1400-1599: 80 games, 36 moves each
+takes back 90.0% (86–93) of 249 | the queen's taker 88.6% (74–95) of 35 | takes a free piece 83.7% (80–87) of 416
+mate in one 73.5% (57–85) of 34 | pushes the runner 42.2% (31–54) of 64 | takes an even trade 28.9% (25–33) of 544 | underpromotes 0.0% (0–18) of 17
+pieces lost per 40 live moves 0.87: put 0.04 (to a pawn 0.00), took 0.08, left 0.60, uncovered 0.15; share put 4.1% (1–11) of 74
+### joon in 1400-1599: the people: 80 games, 36 moves each
+takes back 95.6% (92–98) of 249 | the queen's taker 94.3% (81–98) of 35 | takes a free piece 84.7% (81–88) of 417
+mate in one 76.5% (60–88) of 34 | pushes the runner 37.5% (27–50) of 64 | takes an even trade 32.5% (29–37) of 544 | underpromotes 0.0% (0–23) of 13
+pieces lost per 40 live moves 0.86: put 0.25 (to a pawn 0.02), took 0.07, left 0.44, uncovered 0.11; share put 28.8% (20–40) of 73
+### aiko in 1400-1599: 80 games, 36 moves each
+takes back 88.0% (83–91) of 249 | the queen's taker 88.6% (74–95) of 35 | takes a free piece 81.3% (77–85) of 417
+mate in one 82.4% (66–92) of 34 | pushes the runner 46.9% (35–59) of 64 | takes an even trade 35.7% (32–40) of 544 | underpromotes 0.0% (0–22) of 14
+pieces lost per 40 live moves 0.75: put 0.07 (to a pawn 0.01), took 0.15, left 0.47, uncovered 0.06; share put 9.4% (4–19) of 64
+### aiko in 1400-1599: the people: 80 games, 36 moves each
+takes back 95.6% (92–98) of 249 | the queen's taker 94.3% (81–98) of 35 | takes a free piece 84.7% (81–88) of 417
+mate in one 76.5% (60–88) of 34 | pushes the runner 37.5% (27–50) of 64 | takes an even trade 32.5% (29–37) of 544 | underpromotes 0.0% (0–23) of 13
+pieces lost per 40 live moves 0.86: put 0.25 (to a pawn 0.02), took 0.07, left 0.44, uncovered 0.11; share put 28.8% (20–40) of 73
+### ofori in 1900-2099: 80 games, 40 moves each
+takes back 93.8% (90–96) of 292 | the queen's taker 95.7% (86–99) of 47 | takes a free piece 84.2% (80–87) of 436
+mate in one 90.0% (70–97) of 20 | pushes the runner 77.8% (59–89) of 27 | takes an even trade 47.4% (44–51) of 709 | underpromotes 0.0% (0–14) of 23
+pieces lost per 40 live moves 0.72: put 0.03 (to a pawn 0.00), took 0.09, left 0.49, uncovered 0.10; share put 3.9% (1–11) of 76
+### ofori in 1900-2099: the people: 80 games, 40 moves each
+takes back 92.2% (88–95) of 293 | the queen's taker 95.7% (86–99) of 47 | takes a free piece 82.0% (78–85) of 439
+mate in one 70.0% (48–85) of 20 | pushes the runner 66.7% (48–81) of 27 | takes an even trade 31.2% (28–35) of 709 | underpromotes 5.0% (1–24) of 20
+pieces lost per 40 live moves 0.76: put 0.10 (to a pawn 0.01), took 0.09, left 0.40, uncovered 0.17; share put 13.6% (8–23) of 81
+
+## Mistakes and average loss, the opponent and then the people, 60 games
+### rosa in 400-599: 60 games, positions with more than 15% winning chance, from move 9
+average loss 10.1 points | mistakes 19.6% (18–22) of 1588 | tunnel vision 28.4% (26–31) of 1065 | search 1.7% (1–3) of 523
+### rosa in 400-599: the people: 60 games, positions with more than 15% winning chance, from move 9
+average loss 9.0 points | mistakes 17.7% (16–20) of 1588
+rosa in 400-599: 60 games, 1588 moves | lose 15+ 19.6 (15.9–22.8), people 17.7 (14.7–20.6) | lose 30+ 12.3 (9.7–14.9), people 8.8 (6.5–11.0) | average loss 10.1 (8.6–11.5), people 9.0 (7.6–10.3)
+### marco in 600-799: 60 games, positions with more than 15% winning chance, from move 9
+average loss 10.2 points | mistakes 22.0% (20–24) of 1252 | tunnel vision 30.1% (27–33) of 911 | search 0.6% (0–2) of 341
+### marco in 600-799: the people: 60 games, positions with more than 15% winning chance, from move 9
+average loss 7.8 points | mistakes 15.1% (13–17) of 1252
+marco in 600-799: 60 games, 1252 moves | lose 15+ 22.0 (18.3–26.1), people 15.1 (11.7–18.4) | lose 30+ 11.5 (9.3–14.0), people 7.7 (5.3–10.1) | average loss 10.2 (8.7–11.7), people 7.8 (6.4–9.3)
+### tomasz in 1000-1199: 60 games, positions with more than 15% winning chance, from move 9
+average loss 5.0 points | mistakes 8.7% (7–10) of 1836 | search 4.4% (3–6) of 1432 | tunnel vision 23.8% (20–28) of 404
+### tomasz in 1000-1199: the people: 60 games, positions with more than 15% winning chance, from move 9
+average loss 6.2 points | mistakes 11.5% (10–13) of 1836
+tomasz in 1000-1199: 60 games, 1836 moves | lose 15+ 8.7 (7.6–9.9), people 11.5 (9.2–14.0) | lose 30+ 3.4 (2.6–4.4), people 5.4 (3.6–7.3) | average loss 5.0 (4.6–5.5), people 6.2 (5.3–7.1)
+### femi in 1200-1399: 60 games, positions with more than 15% winning chance, from move 9
+average loss 4.1 points | mistakes 5.6% (5–7) of 1907 | search 3.0% (2–4) of 1553 | tunnel vision 16.9% (13–21) of 354
+### femi in 1200-1399: the people: 60 games, positions with more than 15% winning chance, from move 9
+average loss 5.1 points | mistakes 9.5% (8–11) of 1907
+femi in 1200-1399: 60 games, 1907 moves | lose 15+ 5.6 (4.3–7.0), people 9.5 (7.2–12.1) | lose 30+ 1.8 (1.2–2.5), people 3.1 (2.2–4.1) | average loss 4.1 (3.6–4.6), people 5.1 (4.3–5.8)
+### margit in 1200-1399: 60 games, positions with more than 15% winning chance, from move 9
+average loss 3.5 points | mistakes 3.7% (3–5) of 1907 | search 2.2% (2–3) of 1699 | tunnel vision 15.9% (12–21) of 208
+### margit in 1200-1399: the people: 60 games, positions with more than 15% winning chance, from move 9
+average loss 5.1 points | mistakes 9.5% (8–11) of 1907
+margit in 1200-1399: 60 games, 1907 moves | lose 15+ 3.7 (2.6–4.9), people 9.5 (7.2–12.1) | lose 30+ 1.0 (0.5–1.7), people 3.1 (2.2–4.1) | average loss 3.5 (3.2–3.9), people 5.1 (4.3–5.8)
+### joon in 1400-1599: 60 games, positions with more than 15% winning chance, from move 9
+average loss 3.4 points | mistakes 4.2% (3–5) of 2759 | search 3.9% (3–5) of 2715 | tunnel vision 20.5% (11–35) of 44
+### joon in 1400-1599: the people: 60 games, positions with more than 15% winning chance, from move 9
+average loss 5.1 points | mistakes 9.6% (9–11) of 2759
+joon in 1400-1599: 60 games, 2759 moves | lose 15+ 4.2 (3.3–5.1), people 9.6 (7.9–11.5) | lose 30+ 1.2 (0.8–1.7), people 3.2 (2.3–4.1) | average loss 3.4 (3.0–3.7), people 5.1 (4.4–5.8)
+### aiko in 1400-1599: 60 games, positions with more than 15% winning chance, from move 9
+average loss 2.9 points | mistakes 3.2% (3–4) of 2759 | search 3.2% (3–4) of 2759
+### aiko in 1400-1599: the people: 60 games, positions with more than 15% winning chance, from move 9
+average loss 5.1 points | mistakes 9.6% (9–11) of 2759
+aiko in 1400-1599: 60 games, 2759 moves | lose 15+ 3.2 (2.5–3.8), people 9.6 (7.9–11.5) | lose 30+ 0.7 (0.3–1.1), people 3.2 (2.3–4.1) | average loss 2.9 (2.7–3.2), people 5.1 (4.4–5.8)
+### ofori in 1900-2099: 60 games, positions with more than 15% winning chance, from move 9
+average loss 3.0 points | mistakes 3.1% (3–4) of 3328 | search 3.1% (3–4) of 3328
+### ofori in 1900-2099: the people: 60 games, positions with more than 15% winning chance, from move 9
+average loss 4.3 points | mistakes 6.9% (6–8) of 3328
+ofori in 1900-2099: 60 games, 3328 moves | lose 15+ 3.1 (2.2–4.3), people 6.9 (5.6–8.2) | lose 30+ 1.0 (0.5–1.7), people 1.9 (1.2–2.9) | average loss 3.0 (2.7–3.4), people 4.3 (3.9–4.8)
+
+## Against themselves, 100 games
+### rosa: 100 games, 64 moves each
+moves back 9.9% (9–11) of 8491 | castled by 10 28.4% (22–35) of 194 by 15 46.4% (40–53) of 194 ever 53.1% (46–60) of 194
+pieces lost per 40 live moves 3.84: put 0.11 (to a pawn 0.01), took 0.03, left 3.49, uncovered 0.22; share put 2.8% (2–4) of 852
+### marco: 100 games, 37 moves each
+moves back 6.7% (6–8) of 4030 | castled by 10 31.6% (26–38) of 196 by 15 43.4% (37–50) of 196 ever 49.0% (42–56) of 196
+pieces lost per 40 live moves 1.85: put 0.18 (to a pawn 0.06), took 0.23, left 1.31, uncovered 0.13; share put 9.6% (6–14) of 228
+### tomasz: 100 games, 50 moves each
+moves back 7.3% (7–8) of 6269 | castled by 10 46.0% (39–53) of 200 by 15 67.0% (60–73) of 200 ever 77.5% (71–83) of 200
+pieces lost per 40 live moves 1.25: put 0.06 (to a pawn 0.00), took 0.05, left 0.91, uncovered 0.24; share put 4.6% (3–8) of 217
+### femi: 100 games, 55 moves each
+moves back 8.8% (8–9) of 7044 | castled by 10 52.0% (45–59) of 200 by 15 66.0% (59–72) of 200 ever 72.5% (66–78) of 200
+pieces lost per 40 live moves 0.83: put 0.06 (to a pawn 0.01), took 0.03, left 0.57, uncovered 0.17; share put 7.1% (4–12) of 169
+### margit: 100 games, 60 moves each
+moves back 7.6% (7–8) of 7889 | castled by 10 51.0% (44–58) of 198 by 15 74.2% (68–80) of 198 ever 82.3% (76–87) of 198
+pieces lost per 40 live moves 0.78: put 0.05 (to a pawn 0.00), took 0.05, left 0.54, uncovered 0.14; share put 6.1% (3–11) of 180
+### joon: 100 games, 73 moves each
+moves back 7.9% (7–8) of 9957 | castled by 10 57.0% (50–64) of 200 by 15 75.5% (69–81) of 200 ever 84.0% (78–88) of 200
+pieces lost per 40 live moves 0.61: put 0.04 (to a pawn 0.00), took 0.05, left 0.40, uncovered 0.12; share put 7.3% (4–12) of 179
+### aiko: 100 games, 74 moves each
+moves back 12.9% (12–14) of 10179 | castled by 10 58.5% (52–65) of 200 by 15 73.0% (66–79) of 200 ever 82.0% (76–87) of 200
+pieces lost per 40 live moves 0.59: put 0.09 (to a pawn 0.01), took 0.05, left 0.38, uncovered 0.07; share put 15.9% (11–22) of 170
+### ofori: 100 games, 75 moves each
+moves back 9.6% (9–10) of 10290 | castled by 10 70.0% (63–76) of 200 by 15 83.0% (77–88) of 200 ever 88.5% (83–92) of 200
+pieces lost per 40 live moves 0.50: put 0.08 (to a pawn 0.00), took 0.03, left 0.29, uncovered 0.10; share put 15.9% (11–22) of 157
+aiko: threefold 8, checkmate 84, fifty 2, insufficient 6 | five pawns up to mate, median 18.5 moves of 75
+emil: threefold 12, checkmate 73, insufficient 10, stalemate 1, fifty 4 | five pawns up to mate, median 10.5 moves of 69
+femi: checkmate 96, insufficient 3, fifty 1 | five pawns up to mate, median 14.5 moves of 80
+ines: checkmate 79, insufficient 6, threefold 11, fifty 3, stalemate 1 | five pawns up to mate, median 16.5 moves of 70
+joon: checkmate 86, threefold 4, fifty 4, insufficient 6 | five pawns up to mate, median 15.5 moves of 77
+marco: checkmate 96, fifty 2, insufficient 2 | five pawns up to mate, median 15.5 moves of 92
+margit: checkmate 96, fifty 1, insufficient 2, length 1 | five pawns up to mate, median 14.5 moves of 86
+ofori: checkmate 78, threefold 10, fifty 2, insufficient 10 | five pawns up to mate, median 12.5 moves of 74
+pip: insufficient 16, checkmate 50, stalemate 14, length 9, fifty 9, threefold 2 | five pawns up to mate, median 37.5 moves of 44
+priya: checkmate 95, threefold 1, insufficient 3, fifty 1 | five pawns up to mate, median 15.5 moves of 88
+rosa: checkmate 76, stalemate 8, fifty 5, insufficient 8, threefold 3 | five pawns up to mate, median 26.5 moves of 65
+tomasz: checkmate 99, threefold 1 | five pawns up to mate, median 18.5 moves of 89
+
+## Against 2f11dd6, the build before rank 2
+marco v marco@2f11dd6: 400 games +202 =19 -179  52.9% ±4.8, 20 points (-13 to 54), 48 moves a game
+ofori v ofori@2f11dd6: 400 games +159 =83 -158  50.1% ±4.4, 1 points (-30 to 31), 73 moves a game
+rosa v rosa@2f11dd6: 400 games +196 =64 -140  57.0% ±4.4, 49 points (18 to 81), 62 moves a game
+
+## The same clues and pieces lost on main's build, from 80 games each against themselves
+rosa now and on main: moves at the king (checks and squares beside it) above chance: 0.076 against 0.094, d' 0.20, about 171 games
+rosa now and on main: share of even trades taken: 0.879 against 0.280, d' 2.14, about 2 games
+rosa now and on main: share of even trades taken when a pawn or more ahead: 0.840 against 0.236, d' 1.77, about 3 games
+rosa now and on main: pawn moves on the wing where the other king stands: 0.089 against 0.092, d' 0.02, about 10782 games
+marco now and on main: moves at the king (checks and squares beside it) above chance: 0.117 against 0.084, d' 0.37, about 48 games
+marco now and on main: share of even trades taken: 0.434 against 0.428, d' 0.02, about 26690 games
+marco now and on main: share of even trades taken when a pawn or more ahead: 0.322 against 0.392, d' 0.18, about 213 games
+marco now and on main: pawn moves on the wing where the other king stands: 0.276 against 0.095, d' 0.97, about 7 games
+tomasz now and on main: moves at the king (checks and squares beside it) above chance: 0.040 against 0.045, d' 0.08, about 1058 games
+tomasz now and on main: share of even trades taken: 0.162 against 0.320, d' 0.56, about 21 games
+tomasz now and on main: share of even trades taken when a pawn or more ahead: 0.199 against 0.348, d' 0.40, about 41 games
+tomasz now and on main: pawn moves on the wing where the other king stands: 0.096 against 0.088, d' 0.07, about 1313 games
+femi now and on main: moves at the king (checks and squares beside it) above chance: 0.086 against 0.056, d' 0.39, about 44 games
+femi now and on main: share of even trades taken: 0.374 against 0.361, d' 0.04, about 4094 games
+femi now and on main: share of even trades taken when a pawn or more ahead: 0.412 against 0.383, d' 0.07, about 1451 games
+femi now and on main: pawn moves on the wing where the other king stands: 0.140 against 0.085, d' 0.59, about 19 games
+margit now and on main: moves at the king (checks and squares beside it) above chance: 0.030 against 0.047, d' 0.24, about 117 games
+margit now and on main: share of even trades taken: 0.332 against 0.362, d' 0.10, about 622 games
+margit now and on main: share of even trades taken when a pawn or more ahead: 0.367 against 0.343, d' 0.06, about 1872 games
+margit now and on main: pawn moves on the wing where the other king stands: 0.081 against 0.084, d' 0.05, about 2897 games
+joon now and on main: moves at the king (checks and squares beside it) above chance: 0.030 against 0.043, d' 0.21, about 149 games
+joon now and on main: share of even trades taken: 0.315 against 0.355, d' 0.15, about 298 games
+joon now and on main: share of even trades taken when a pawn or more ahead: 0.389 against 0.357, d' 0.08, about 942 games
+joon now and on main: pawn moves on the wing where the other king stands: 0.090 against 0.093, d' 0.03, about 7282 games
+aiko now and on main: moves at the king (checks and squares beside it) above chance: 0.072 against 0.038, d' 0.47, about 30 games
+aiko now and on main: share of even trades taken: 0.382 against 0.364, d' 0.06, about 1600 games
+aiko now and on main: share of even trades taken when a pawn or more ahead: 0.420 against 0.435, d' 0.04, about 4647 games
+aiko now and on main: pawn moves on the wing where the other king stands: 0.090 against 0.093, d' 0.03, about 7049 games
+ofori now and on main: moves at the king (checks and squares beside it) above chance: 0.033 against 0.034, d' 0.02, about 20602 games
+ofori now and on main: share of even trades taken: 0.458 against 0.380, d' 0.27, about 91 games
+ofori now and on main: share of even trades taken when a pawn or more ahead: 0.804 against 0.492, d' 0.83, about 10 games
+ofori now and on main: pawn moves on the wing where the other king stands: 0.090 against 0.086, d' 0.05, about 3161 games

@@ -30,18 +30,18 @@ test('the ladder: the eleven in order of strength, the captain and the champion 
 test('normal play\'s levels are exactly as calibrated (§33, §39, 21 December review rank 1, 24 December review ranks 1 and 2, 21 December review rank 2)', () => {
   assert.deepEqual(LEVELS, [
     { depth: 1, top: 99, temp: 1500, blunder: 0.4, eye: { cap: 1500, why: 0.2, take: 10 }, won: { temp: 650 } },
-    { depth: 1, top: 10, temp: 1500, blunder: 1, eye: { cap: 1500, why: 2.3, piece: -0.3, pawn: 3, even: 0.4, bad: -1.4, take: 3, castle: 1.2, check: 0.8, attack: 0.4, save: -0.2, centre: 2, lost: -2.4 }, won: { temp: 370, eye: { cap: 2000, why: 0.8 } } },
-    { depth: 2, top: 7, temp: 305, blunder: 1, eye: { why: 0.7, castle: 6, save: 0.5 } },
+    { depth: 1, top: 10, temp: 1500, blunder: 1, eye: { cap: 1500, why: 2.3, piece: -0.3, pawn: 3, even: 0.4, bad: -1.4, take: 3, castle: 1.2, check: 0.8, attack: 0.3, save: -0.4, centre: 2, lost: -2.4 }, won: { temp: 370, eye: { cap: 2000, why: 0.8 } } },
+    { depth: 2, top: 7, temp: 305, blunder: 1, eye: { why: 0.7, castle: 6, save: 1 } },
     { depth: 2, top: 5, temp: 185, blunder: 0.48 },
-    { depth: 2, top: 5, temp: 120, blunder: 0.29, recapture: true },
+    { depth: 2, top: 5, temp: 120, blunder: 0.26, recapture: true },
     { depth: 4, top: 3, temp: 80, margin: 150, blunder: 0, eye: { why: 1.2 } },
-    { nodes: 3500, top: 3, temp: 44, margin: 150, blunder: 0 },
+    { nodes: 3500, top: 3, temp: 32, margin: 150, blunder: 0 },
     { nodes: 600000, top: 1, temp: 0, blunder: 0, maxMs: 6000 },
   ]);
   assert.deepEqual(MID_LEVELS, {
     '5a': { depth: 3, top: 4, temp: 90, blunder: 0.2, recapture: true },
-    '5b': { depth: 3, top: 4, temp: 85, margin: 150, blunder: 0.13, recapture: true },
-    '5c': { depth: 3, top: 4, temp: 85, margin: 150, blunder: 0.025, recapture: true },
+    '5b': { depth: 3, top: 4, temp: 85, margin: 150, blunder: 0.12, recapture: true },
+    '5c': { depth: 3, top: 4, temp: 85, margin: 150, blunder: 0.02, recapture: true },
   });
   assert.deepEqual(OPPONENTS.map((o) => o.level), [1, 2, 3, 4, 5, '5a', '5b', '5c', 6, 7, 8]);
   assert.deepEqual(STORY_LEVELS, {
@@ -50,14 +50,15 @@ test('normal play\'s levels are exactly as calibrated (§33, §39, 21 December r
   });
 });
 
-test('the first ten characters: ids, names, levels and styles as they have always been, ratings on Chess.com rapid (24 December review rank 3)', () => {
+test('the first ten characters: ids, names and levels as they have always been, habits, ratings on Chess.com rapid (24 December review rank 3)', () => {
   const was = { pip: ['Pip', 1, 200], rosa: ['Rosa', 2, 400], marco: ['Marco', 3, 550], priya: ['Priya', 4, 850], tomasz: ['Tomasz', 5, 1050], aiko: ['Aiko', 6, 1900],
     ofori: ['Dr. Ofori', 7, 2200], neutro: ['Neutro', 8, 2700], ines: ['Ines', 'captain', 2050], emil: ['Emil', 'champion', 2450] };
   for (const [id, [name, level, rating]] of Object.entries(was)) {
     const o = opponentById(id);
     assert.deepEqual([o.id, o.name, o.level, o.rating], [id, name, level, rating]);
   }
-  assert.deepEqual(Object.fromEntries([...OPPONENTS, ...STORY_CAST].filter((o) => was[o.id] && o.style).map((o) => [o.id, o.style.aggression])), { marco: 1.7, tomasz: 0.8, aiko: 1.3 });
+  assert.deepEqual(Object.fromEntries([...OPPONENTS, ...STORY_CAST].filter((o) => o.style).map((o) => [o.id, o.style])), { // habits since rank 7 of the 21 December review
+    rosa: { even: 2.8 }, marco: { king: 1.5, storm: 3 }, tomasz: { king: -0.7, even: -1 }, femi: { king: 2.5, storm: 1.5 }, margit: { king: -1.5 }, joon: { king: -1.5 }, aiko: { king: 4 }, ofori: { trade: 5, ahead: 80 } });
   assert.equal(opponentById('nobody').id, 'pip', 'an unknown id still falls back to Pip, as before');
 });
 

@@ -47,7 +47,7 @@ The app code, pieces, portraits and icons are MIT. The named opening lines and p
 
 **Two books with different jobs.** In casual computer play and Story, `repertoire.js` samples a weighted opening reply up to a preparation limit derived from the game id (Pip 1–2 full moves, Neutro 12–16). After leaving the repertoire or reaching that limit, Stockfish takes over. Most forks use archive counts with smoothing. The first reply to 1.e4 has character-specific weights including the French and Caro-Kann. The course coverage measurements used this repertoire as shipped (§36). Separately, the review's CC0 Lichess book identifies named opening positions, including transpositions, by position key through ply 16. UCI kept replay faster than SAN and the book is built in slices to protect taps (§19, §33).
 
-**The level is the app's own choice.** For weakened levels, take Stockfish's top MultiPV moves from the last complete iteration, then pick by softmax temperature. Style leans by up to 40 cp among eligible moves, and [a move with a reason](#reasons) gets a head start. The mate-score clamp lets Pip and Rosa miss mates; from Marco up a quicker mate counts for more. Top-K was kept because unrestricted softmax made steps too steep (§4). Up to Joon, one-ply tunnel vision can replace the search for a move, except when five pawns or more ahead. From Tomasz up it also checks replies to the destination of the moved piece. From Aiko up it's off. From Margit up the 150 cp margin applies before style. Neutro plays Stockfish's `bestmove` at 600,000 nodes, with a 6 s cap. The ratings are measured on [Lichess rapid](#labels). Neutro has none, so the app says Full strength.
+**The level is the app's own choice.** For weakened levels, take Stockfish's top MultiPV moves from the last complete iteration, then pick by softmax temperature. [A habit](#style-habits) and [a move with a reason](#reasons) gets a head start. The mate-score clamp lets Pip and Rosa miss mates; from Marco up a quicker mate counts for more. Top-K was kept because unrestricted softmax made steps too steep (§4). Up to Joon, one-ply tunnel vision can replace the search for a move, except when five pawns or more ahead. From Tomasz up it also checks replies to the destination of the moved piece. From Aiko up it's off. From Margit up the 150 cp margin applies before style. Neutro plays Stockfish's `bestmove` at 600,000 nodes, with a 6 s cap. The ratings are measured on [Lichess rapid](#labels). Neutro has none, so the app says Full strength.
 
 | Opponent | Limit | Top | Temp (cp) | Tunnel vision |
 |---|---:|---:|---:|---:|
@@ -203,6 +203,39 @@ The moves out of nowhere, in the review's games (people's in brackets), and what
 - A tunnel vision move now says when its two best were close, so replies keep #108's times.
 
 Rejected: a penalty for undoing the last move (people undo as often once the other reasons are counted, so it's worth nothing), a wider choice of moves or more temperature (both let in moves without a reason), less depth (it changes every move, not only the aimless ones; not measured on the final build), a Rosa who chooses among all her moves or takes most even trades (a third or more of her games ended in stalemate), and leaving Marco's castling at what the fit says (33% of games). No saved data changes.
+
+<a id="style-habits"></a>
+
+**A habit you can see, plan (21 December review, rank 7).** The opponents can't be told apart by their moves. Style is one number that leans by at most 28 centipawns for Marco, and Rosa, Priya, Joon, Dr. Ofori, Ines and Emil have none. Rosa's nameplate says "Trades whenever possible", and on main she takes fewer even trades than people do. The review's clearest clue, moves at the king, needs about 300 games to separate Femi from Margit. Turn style into habits that replace some of the [reasons](#reasons), one or two for each opponent whose nameplate claims a way of playing. Rosa trades, Marco throws pawns at a castled king, and Dr. Ofori swaps when ahead. Reword every nameplate no measured habit backs. Bea keeps an opponent's setting without the habit.
+
+Targets, set before the final build was measured. The best clue in `opponent-review.mjs tell` separates Femi from Margit, Femi from Tomasz, Aiko from Joon and Rosa from Marco in under 25 games. No habit makes an opponent lose pieces more often. Strength, steps, moves out of nowhere and castling stay inside [rank 2's targets](#reasons).
+
+**A habit you can see, decision (rank 7, [#116](https://github.com/strikeadeal/neutrochess/pull/116)).** `style` in `opponents.js` holds a few of `WHY`'s sizes, and the engine puts them over the level's own. Two reasons exist only for habits: `king`, for a check or a move to within two squares of the other king, and `storm`, for a pawn move on the wing where that king stands.
+
+| | Habit | Measured in 80 games against itself | Now | Main | People |
+|---|---|---|---:|---:|---:|
+| Rosa | Takes even trades | Even trades taken | 88% | 28% | 30% |
+| Marco | Throws pawns at your king | Pawn moves on the wing where it stands | 28% | 10% | 11% |
+| Tomasz | Keeps the pieces on | Even trades taken | 16% | 32% | 41% |
+| Femi | Goes for your king | Moves at the king, above chance | 0.086 | 0.056 | 0.064 |
+| Margit | Leaves the attacking to you | The same | 0.030 | 0.047 | 0.064 |
+| Joon | In no hurry to attack | The same | 0.030 | 0.043 | 0.058 |
+| Aiko | Keeps your king busy | The same | 0.072 | 0.038 | 0.058 |
+| Dr. Ofori | Swaps when ahead | Even trades taken a pawn or more ahead | 80% | 49% | 47% |
+
+The best clue now separates Rosa from Marco in 4 games, Femi from Margit in 11, Femi from Tomasz in 13, Aiko from Joon in 19 and Dr. Ofori from Ines in 4. Nobody with a habit loses pieces more often than on main in the same positions, or than people of its rating, except Marco, who lost more than people before and still does.
+
+
+- **The nameplate says the habit.** Marco "Throws pawns at your king. Forgets to defend.", Tomasz "Patient. Keeps the pieces on the board.", Femi "Always attacking. Goes straight for your king.", Margit "Solid as a wall. Leaves the attacking to you.", Joon "Knows his openings. In no hurry to attack.", Aiko "Sharp tactician. Keeps your king busy.", Dr. Ofori "Endgame specialist. Swaps pieces when ahead."
+- **Femi no longer claims gambits.** His openings come from games people played, and in 80 of his own at most 14 had offered a pawn by the time they ended. His greeting and two Story lines changed with it.
+- **Ines and Emil claim nothing about play,** and have no habit. Pip leaves pieces hanging and Priya takes loose pieces more often than people of their ratings, so their words stay.
+- **Dr. Ofori weighs every even swap from 80 centipawns ahead,** not only those among the search's three moves. The exceptions are when one move stands out or something can be won: an earlier version swapped queens where a knight could take the queen for nothing.
+- **Pip to Joon drop the habit five pawns ahead,** when they finish the game.
+- **Strength.** Marco counts saving a piece in full again, Tomasz's tunnel vision goes from 29% to 26%, Margit's from 13% to 12% and Joon's from 2.5% to 2%, and Dr. Ofori's temperature from 44 to 32. Rosa overlooks a threat a little more often and looks for attacks less. The six opponents from Priya to Aiko then measure within 20 points of their figures. Rosa, Marco and Dr. Ofori score 48.0%, 49.4% and 49.3% against main's. Against the build before [rank 2](#reasons), Rosa scores 57.0%, over the 55% a single change is allowed: two changes each inside it added up. Against the simulated 1000-rated player she scores 13.5%, where that earlier build scored 16.8%, so she isn't stronger against people-like play and stays as she is.
+
+Rosa could not take most even trades in rank 2, because she then couldn't finish a won game. Now the habit stops five pawns ahead: she mates in 76 games of 100 against herself, 80 on main, and 8 end in stalemate.
+
+Rejected: castling early as Joon's habit (Aiko and Dr. Ofori castle as early without one), more threats as Aiko's (her share of threatening moves hardly moved), fewer trades for Margit too (she and Tomasz would then share a habit), a gambit book for Femi (the book holds what people play, and [the courses](#courses) are built on it), and a habit for every opponent (Priya, Ines and Emil read well without one). No saved data changes.
 
 <a id="strength"></a>
 

@@ -262,6 +262,18 @@ test('Tomasz takes the pawn on offer, and Priya castles when she can (ranks 2 an
   const castle = await tries('priya', 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 1 5');
   assert.ok(castle.e1g1 >= 80, `O-O ${castle.e1g1}`);
 });
+// ---------- A habit you can see (21 December review, rank 7; DECISIONS.md#style-habits) ----------
+// Before the habits, with these seeds: Bxc6 39, a pawn at the castled king 13, Rxd8 111.
+test('Rosa swaps, Marco throws pawns at a castled king, and Dr. Ofori swaps when ahead (rank 7)', async () => {
+  const rosa = await tries('rosa', 'r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4');
+  assert.ok(rosa.b5c6 >= 150, `Bxc6 ${rosa.b5c6}`);
+  const marco = await tries('marco', 'r2q1rk1/pp2bppp/2n1bn2/2pp4/3P1B2/2PBPN2/PP1NQPPP/2KR3R w - - 0 11');
+  const pawns = (marco.g2g3 || 0) + (marco.g2g4 || 0) + (marco.h2h3 || 0) + (marco.h2h4 || 0);
+  assert.ok(pawns >= 50, `g- and h-pawns ${pawns}`);
+  const ofori = await tries('ofori', '3r1rk1/pp3pp1/2n1b2p/2p5/4P3/2N1BN2/PPP2PPP/3R1RK1 w - - 0 16');
+  assert.ok(ofori.d1d8 >= 170, `Rxd8 ${ofori.d1d8}`);
+  assert.equal((await tries('ofori', 'r4rk1/pp1q1ppp/2n5/8/3Q4/2P2N2/PP3PPP/R3R1K1 b - - 0 18')).c6d4, 200, 'not when a queen is there to win: Nxd4, never Qxd4');
+});
 test('nobody has tunnel vision when well ahead, however often it comes otherwise (rank 2)', async () => {
   for (const [fen, some] of [['4k3/8/8/8/8/8/3QK3/8 w - - 0 1', false], ['4k3/3p4/8/8/8/8/3P4/4K3 w - - 0 1', true]]) {
     let n = 0;
