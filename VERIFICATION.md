@@ -2,7 +2,7 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
-## Quiet moves with a reason, and castling, 27 December 2026 (21 December review ranks 2 and 10, [#PR](https://github.com/strikeadeal/neutrochess/pull/PR))
+## Quiet moves with a reason, and castling, 27 December 2026 (21 December review ranks 2 and 10, [#114](https://github.com/strikeadeal/neutrochess/pull/114))
 
 **Measurements.** On this build, with new games, beside main 2f11dd6 in the same positions. [All figures](review/2026-12-opponents/fixes/2/FIXES.txt), [measured by one script](review/2026-12-opponents/fixes/measure.sh).
 
@@ -52,7 +52,7 @@ These tests fail on main and pass here: `Tomasz takes the pawn on offer, and Pri
 
 **Expectations changed on purpose.** `normal play's levels` and the Story levels in `test/story.test.mjs` pin the new settings. The check that each rung is at least as strong as the one below on every setting now starts from Rosa: she and Pip are weak in different ways, and only their games order them (Rosa scores 88% against her).
 
-**Automated checks.** Unit tests: 214 pass. Browser suites: @E2E@
+**Automated checks.** Unit tests: 214 pass. The full Chromium suite passes 391 of 392 here. The one failure, `her panel fits 852x393`, fails the same way on main 2f11dd6 on this machine. No test, threshold or retry was loosened. WebKit runs in CI only.
 
 **On the installed iPhone 14 Pro.**
 

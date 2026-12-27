@@ -271,12 +271,12 @@ Why Lichess: the report uses it, and it can be measured again after each change.
 
 | Rank there | Flaw | Now |
 |---:|---|---|
-| 2 | [Plays moves out of nowhere](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#2-plays-moves-out-of-nowhere) | Fixed by [#PR](https://github.com/strikeadeal/neutrochess/pull/PR) |
+| 2 | [Plays moves out of nowhere](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#2-plays-moves-out-of-nowhere) | Fixed by [#114](https://github.com/strikeadeal/neutrochess/pull/114) |
 | 5 | [Never resigns](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#5-never-resigns) | Open |
 | 6 | [Too few mistakes for the label](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#6-too-few-mistakes-for-the-label) | Taken over by ranks 1 and 2 here. Its reading of 1650–1849 for Tomasz was right |
 | 7 | [Can't be told apart by their moves](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#7-cant-be-told-apart-by-their-moves) | Open |
 | 9 | [Puts pieces in front of pawns](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#9-puts-pieces-in-front-of-pawns) | Open |
-| 10 | [Hardly ever castles](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#10-hardly-ever-castles) | Fixed by [#PR](https://github.com/strikeadeal/neutrochess/pull/PR) |
+| 10 | [Hardly ever castles](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#10-hardly-ever-castles) | Fixed by [#114](https://github.com/strikeadeal/neutrochess/pull/114) |
 | 11 | [The report can't show the opponent's rating](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#11-the-report-cant-show-the-opponents-rating) | Open. Brief 2 here removes the clash for Priya to Joon, not for Pip, Rosa or the strongest |
 
 **From 18 December:** Home's row still says "Daily puzzle" where Puzzles says "Puzzle of the day" (read in `src/app.js` after [#111](https://github.com/strikeadeal/neutrochess/pull/111)), and clocks (rank 9 there) stay deferred in [#103](https://github.com/strikeadeal/neutrochess/pull/103).
@@ -302,5 +302,5 @@ Add a row for each rank as it's fixed. The tables above are the build reviewed, 
 | 2 | Fixed | [#113](https://github.com/strikeadeal/neutrochess/pull/113) | Tomasz scores 79.5% against Priya, down from 95.8%. Steps from Priya to Aiko score 69–80%. No saved data changes |
 | 3 | Fixed | [#113](https://github.com/strikeadeal/neutrochess/pull/113) | Labels are on Chess.com rapid, converted from the measured Lichess rapid, and say so. The brief asked for Lichess; the owner chose Chess.com. Neutro shows Full strength. No saved data changes |
 | 4 | Fixed | [#113](https://github.com/strikeadeal/neutrochess/pull/113) | The check in `tools/strength.mjs` was used on ranks 1 and 2. DECISIONS asks for it on every later change. No saved data changes |
-| 21 December, rank 2 | Fixed | [#PR](https://github.com/strikeadeal/neutrochess/pull/PR) | Reasons in the move choice, paid for mostly with tunnel vision. Out of nowhere: Rosa 21% to 12%, Priya 14% to 7%, Aiko 8% to 5%, and lower at every level except Neutro's. Rosa and Marco slip a little more often than on main. No saved data changes |
-| 21 December, rank 10 | Fixed | [#PR](https://github.com/strikeadeal/neutrochess/pull/PR) | Rosa castles in 59% of her games and Marco in 52%, up from 22% and 33%. Pip still seldom does. No saved data changes |
+| 21 December, rank 2 | Fixed | [#114](https://github.com/strikeadeal/neutrochess/pull/114) | Reasons in the move choice, paid for mostly with tunnel vision. Out of nowhere: Rosa 21% to 12%, Priya 14% to 7%, Aiko 8% to 5%, and lower at every level except Neutro's. Rosa and Marco slip a little more often than on main. No saved data changes |
+| 21 December, rank 10 | Fixed | [#114](https://github.com/strikeadeal/neutrochess/pull/114) | Rosa castles in 59% of her games and Marco in 52%, up from 22% and 33%. Pip still seldom does. No saved data changes |
