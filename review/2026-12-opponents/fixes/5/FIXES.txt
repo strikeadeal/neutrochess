@@ -1,0 +1,59 @@
+The 21 December review's rank 5, measured on 27 December 2026 on the final build (rank 7's settings, SEED=105).
+From the repository root:
+  AT=1 SEED=105 node tools/strength.mjs match tomasz tomasz 400 > <dir>/tomasz~tomasz.jsonl        and the same for each pair below (the networks: ../../../2026-12-strength/METHOD.md)
+  node tools/opponent-review.mjs resign <dir>/*.jsonl       with 5/results.tar.xz unpacked into <dir>, prints the table
+Nobody resigned in these games: they were played to the end, and the rule is asked afterwards, turn by turn, with the scores the opponent saw.
+"resignable" counts games in which the rule would have fired, whatever the game's id. "resigns in" counts those the id allows.
+
+## When each would have resigned, and how the game ended
+priya, against opponents: 800 games, lost 391 | resignable 231, saved if played on 1.3% (0–4) of 231 (stalemate 1, fifty 2) | held on 3 moves, 13 left | resigns in 35.3% (31–40) of 391 of lost games
+tomasz, against opponents: 800 games, lost 393 | resignable 218, saved if played on 0.9% (0–3) of 218 (won 1, fifty 1) | held on 4 moves, 14 left | resigns in 39.4% (35–44) of 393 of lost games
+femi, against opponents: 800 games, lost 371 | resignable 166, saved if played on 0.6% (0–3) of 166 (won 1) | held on 4 moves, 13 left | resigns in 24.5% (20–29) of 371 of lost games
+margit, against opponents: 800 games, lost 381 | resignable 185, saved if played on 0.0% (0–2) of 185 () | held on 4 moves, 13 left | resigns in 41.2% (36–46) of 381 of lost games
+joon, against opponents: 800 games, lost 348 | resignable 201, saved if played on 0.0% (0–2) of 201 () | held on 4 moves, 15 left | resigns in 48.9% (44–54) of 348 of lost games
+aiko, against opponents: 800 games, lost 315 | resignable 193, saved if played on 0.0% (0–2) of 193 () | held on 4 moves, 18 left | resigns in 52.7% (47–58) of 315 of lost games
+ines, against opponents: 800 games, lost 339 | resignable 201, saved if played on 1.0% (0–4) of 201 (fifty 2) | held on 4 moves, 11 left | resigns in 55.2% (50–60) of 339 of lost games
+ofori, against opponents: 800 games, lost 315 | resignable 188, saved if played on 0.5% (0–3) of 188 (won 1) | held on 4 moves, 11 left | resigns in 56.5% (51–62) of 315 of lost games
+emil, against opponents: 800 games, lost 300 | resignable 155, saved if played on 0.0% (0–2) of 155 () | held on 4 moves, 8 left | resigns in 50.3% (45–56) of 300 of lost games
+priya, against the networks: 400 games, lost 299 | resignable 196, saved if played on 14.8% (11–20) of 196 (stalemate 9, threefold 17, won 3) | held on 3 moves, 11 left | resigns in 38.5% (33–44) of 299 of lost games
+tomasz, against the networks: 400 games, lost 292 | resignable 188, saved if played on 8.0% (5–13) of 188 (stalemate 10, threefold 4, won 1) | held on 4 moves, 10 left | resigns in 48.3% (43–54) of 292 of lost games
+femi, against the networks: 400 games, lost 188 | resignable 126, saved if played on 15.1% (10–22) of 126 (won 2, stalemate 11, threefold 4, insufficient 2) | held on 3 moves, 11 left | resigns in 37.8% (31–45) of 188 of lost games
+margit, against the networks: 400 games, lost 125 | resignable 74, saved if played on 16.2% (10–26) of 74 (threefold 6, stalemate 6) | held on 4 moves, 10 left | resigns in 46.4% (38–55) of 125 of lost games
+joon, against the networks: 400 games, lost 57 | resignable 50, saved if played on 24.0% (14–37) of 50 (stalemate 5, threefold 7) | held on 4 moves, 11 left | resigns in 80.7% (69–89) of 57 of lost games
+aiko, against the networks: 400 games, lost 25 | resignable 25, saved if played on 8.0% (2–25) of 25 (threefold 1, stalemate 1) | held on 4 moves, 11 left | resigns in 84.0% (65–94) of 25 of lost games
+ines, against the networks: 400 games, lost 19 | resignable 17, saved if played on 23.5% (10–47) of 17 (stalemate 3, threefold 1) | held on 4 moves, 13 left | resigns in 89.5% (69–97) of 19 of lost games
+ofori, against the networks: 400 games, lost 11 | resignable 8, saved if played on 12.5% (2–47) of 8 (stalemate 1) | held on 4 moves, 8 left | resigns in 72.7% (43–90) of 11 of lost games
+emil, against the networks: 400 games, lost 0 | resignable 0, saved if played on – () | held on undefined moves, undefined left | resigns in – of lost games
+
+## Stricter rules: how many of the positions were saved (review/2026-12-opponents/fixes/resign-checks.mjs)
+against its equal, 11 down and a piece left: 0 of 747 saved, 0.0%
+against its equal, 11 pawns down: 0 of 1658 saved, 0.0%
+against its equal, 12 moves to choose from: 3 of 903 saved, 0.3%
+against its equal, 13 pawns down: 0 of 1398 saved, 0.0%
+against its equal, 8 moves to choose from: 6 of 1183 saved, 0.5%
+against its equal, a piece left: 3 of 1168 saved, 0.3%
+against its equal, as built, four turns: 11 of 2092 saved, 0.5%
+against its equal, by move 40: 2 of 809 saved, 0.2%
+against its equal, its score at -1000: 6 of 1964 saved, 0.3%
+against its equal, two pieces left: 2 of 605 saved, 0.3%
+against its equal, you have two pawns: 4 of 1581 saved, 0.3%
+against the networks, 11 down and a piece left: 50 of 450 saved, 11.1%
+against the networks, 11 pawns down: 82 of 728 saved, 11.3%
+against the networks, 12 moves to choose from: 55 of 454 saved, 12.1%
+against the networks, 13 pawns down: 65 of 655 saved, 9.9%
+against the networks, 8 moves to choose from: 66 of 546 saved, 12.1%
+against the networks, a piece left: 68 of 531 saved, 12.8%
+against the networks, as built, four turns: 101 of 796 saved, 12.7%
+against the networks, by move 40: 73 of 566 saved, 12.9%
+against the networks, its score at -1000: 83 of 745 saved, 11.1%
+against the networks, two pieces left: 49 of 363 saved, 13.5%
+against the networks, you have two pawns: 87 of 738 saved, 11.8%
+
+## People as far behind for four turns, and what they saved
+people 800-999: 120 games, 40 times as far behind, saved 11 (drew, stalemate 5; won, checkmate 1; drew, threefold 3; drew, time 1; won, time 1)
+people 1000-1199: 120 games, 28 times as far behind, saved 4 (drew, stalemate 3; drew, time 1)
+people 1200-1399: 120 games, 15 times as far behind, saved 1 (drew, stalemate 1)
+people 1400-1599: 120 games, 26 times as far behind, saved 2 (won, resign 1; won, time 1)
+people 1650-1849: 120 games, 15 times as far behind, saved 3 (drew, time 2; won, checkmate 1)
+people 1900-2099: 120 games, 10 times as far behind, saved 1 (drew, threefold 1)
+people 2150-2349: 120 games, 15 times as far behind, saved 3 (drew, threefold 1; drew, time 2)

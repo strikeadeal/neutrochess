@@ -2,6 +2,46 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Opponents give up lost games, 27 December 2026 (21 December review rank 5, [#117](https://github.com/strikeadeal/neutrochess/pull/117))
+
+**Measurements.** 7,200 games played to the end on this build, with the rule asked afterwards at every turn: 400 for each opponent against itself, 400 against a network that plays like people. [All figures and commands](review/2026-12-opponents/fixes/5/FIXES.txt), and a table in [DECISIONS](DECISIONS.md#resigns).
+
+| | Lost games resigned | Saved, had it played on against its equal | Target |
+|---|---:|---:|---:|
+| Priya | 35% (31–40) | 1.3% (0–4) of 231 | 2% or less |
+| Tomasz | 39% (35–44) | 0.9% (0–3) of 218 | 2% or less |
+| Femi | 25% (20–29) | 0.6% (0–3) of 166 | 2% or less |
+| Margit | 41% (36–46) | 0.0% (0–2) of 185 | 2% or less |
+| Joon | 49% (44–54) | 0.0% (0–2) of 201 | 2% or less |
+| Aiko | 53% (47–58) | 0.0% (0–2) of 193 | 2% or less |
+| Ines | 55% (50–60) | 1.0% (0–4) of 201 | 2% or less |
+| Dr. Ofori | 57% (51–62) | 0.5% (0–3) of 188 | 2% or less |
+| Emil | 50% (45–56) | 0.0% (0–2) of 155 | 2% or less |
+
+- **Holding on.** A median of 3 or 4 moves after falling that far behind. 8 to 18 moves were still to play.
+- **Pip, Rosa, Marco, Bea and Neutro** never resign.
+- **Time to decide,** on two CPUs in Bun, whose JavaScript engine is WebKit's: a median of 0.9 ms and 3.8 ms at the 95th percentile, longest 7.3 ms, and only on a turn when an opponent may resign. It comes out of the pause before the reply, so nothing waits for it. A proxy, not WebKit in a page, A16 or ProMotion.
+
+**What missed.** Against the networks, which play like people without looking ahead, 14% of the resigned positions (94 of 684) would have been saved, 86 of them by stalemate or repetition. People so far behind saved 25 of 149. Ten stricter rules left the networks between 10% and 14%. A player who often stalemates will be given some wins they might not have finished.
+
+**Browser checks.** Playwright Chromium at 393×852, scale 2, safe areas 59 and 34. Tomasz is a queen, a rook and a bishop down. Main plays on. Here he resigns: [before](review/2026-12-opponents/fixes/5/before/), [the moment and the result card after](review/2026-12-opponents/fixes/5/after/), each at default and 28 px text. The first capture showed "+15" cut in half beside "Tomasz resigned", so your captured pieces now leave that row. The captures are Chromium, not WebKit, which isn't installed here.
+
+`test/e2e/resign.spec.js` plays the whole of it: a resignation in Computer (the status, VoiceOver's words, the card, his losing line, the review, Records, the reopened game after a relaunch, its PGN, a rematch), after Undo, in Story (the ladder moves up), with Home open, your own resignation, and a set position. `test/e2e/resign-old.spec.js` builds the release before and opens a game won by resignation: it shows "You won" on the board, in Records and on the card. Three tests in `test/opponents.test.mjs` cover who, when and how often. Five of the six tests in `resign.spec.js` and the three unit tests fail on main. The sixth, the set position, passes on both and guards that nobody resigns there.
+
+**Automated checks.** Unit tests: 218 pass, three of them new. The full Chromium suite passed 399 of 400 here. The one failure, `her panel fits 852x393`, fails the same way on main on this machine. No test, threshold or retry was loosened. WebKit runs in CI only.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Beat Tomasz or Aiko by a queen or more and keep playing. In about half such games they should resign after a few moves. The board stays still for a moment, then the card says who resigned.
+- [ ] In other games you should still get to deliver mate. Count over ten wins.
+- [ ] After a resignation tap See the board, then Undo. The game goes on, and Records no longer counts the win.
+- [ ] Win a Story game by resignation. The ladder moves up as after a mate.
+- [ ] With VoiceOver on, the resignation is spoken: "Tomasz resigned. You won."
+- [ ] Go Home while an opponent you're beating is thinking. If they resign, Home shows "Last game" and your win.
+- [ ] Resign a game yourself. The card says "You resigned against …".
+
+**Not tested.** Whether the timing feels right, and VoiceOver itself. The tests read its live text.
+
 ## A habit for each opponent, 27 December 2026 (21 December review rank 7, [#116](https://github.com/strikeadeal/neutrochess/pull/116))
 
 **Measurements.** On this build, with new games, beside main 18b571b (rank 2 merged). [All figures](review/2026-12-opponents/fixes/7/FIXES.txt), [measured by one script](review/2026-12-opponents/fixes/measure.sh).

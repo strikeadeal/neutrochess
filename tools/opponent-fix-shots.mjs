@@ -9,6 +9,8 @@
 //     24 December review, rank 3: where a rating shows, for a player with an old win over Tomasz, at both text sizes.
 //   BASE_URL=... node tools/opponent-fix-shots.mjs plates <out dir>
 //     Rank 7: two nameplates in Computer whose words changed.
+//   BASE_URL=... node tools/opponent-fix-shots.mjs resign <out dir>
+//     Rank 5: Tomasz a rook and a queen down, the moment he answers and 1.5 s later.
 // Chromium by default; BROWSER=webkit.
 import { webkit, chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -19,10 +21,10 @@ import { nodeEngine } from './sf-node.mjs';
 const [mode, ...args] = process.argv.slice(2), base = process.env.BASE_URL || 'http://localhost:4275/neutrochess/';
 const browser = await (process.env.BROWSER === 'webkit' ? webkit : chromium).launch();
 const KEY = 'neutrochess:v1:game';
-async function open(opp, color, fen, large, moves = []) {
+async function open(opp, color, fen, large, moves = [], id = `s-${opp}-${Math.random()}`) {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const page = await ctx.newPage(), env = (data, schema = 1) => JSON.stringify({ schema, rev: 1, tab: 'seed', at: 0, data });
-  const game = { id: `s-${opp}-${Math.random()}`, opp, color, chose: color, fen, moves, result: null, hints: 0, undos: 0, startedAt: 1, endedAt: null, feedback: false, evalBar: false };
+  const game = { id, opp, color, chose: color, fen, moves, result: null, hints: 0, undos: 0, startedAt: 1, endedAt: null, feedback: false, evalBar: false };
   await page.addInitScript(([k, g, s]) => { if (!sessionStorage.s) { sessionStorage.s = 1; localStorage.setItem(k, g); localStorage.setItem('neutrochess:v1:settings', s); } },
     [KEY, env(game, ['femi', 'margit', 'joon'].includes(opp) ? 4 : 1), env({ sound: false, oppAdded: 'femi' })]);
   if (large) await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html{font-size:28px!important}'; document.head.append(s); }));
@@ -71,6 +73,13 @@ else if (mode === 'plates') for (const large of [false, true]) {
     await page.click(`.opp-card[data-opp="${who}"]`); await page.locator('#opp-plate').scrollIntoViewIfNeeded(); await page.waitForTimeout(700);
     await page.screenshot({ path: `${args[0]}/393-${large ? 'large-' : ''}0${k + 4}-${who}.jpg`, type: 'jpeg', quality: 80 });
   }
+}
+else if (mode === 'resign') for (const large of [false, true]) {
+  mkdirSync(args[0], { recursive: true });
+  const lost = 'e2e4 c7c6 g1f3 d7d5 b1c3 c8g4 h2h3 g4f3 d1f3 e7e6 f1e2 h7h6 g2g4 d8f6 f3e3 f6h4 e4d5 c6d5 c3d5 b8c6 d5c7 e8d8 c7a8 g8f6 e3g3 g7g6 g3h4 g6g5 h4g3 f6d5 c2c4'.split(' ');
+  const page = await open('tomasz', 'w', START_FEN, large, lost, 'r7'), shot = (name) => page.screenshot({ path: `${args[0]}/393-${large ? 'large-' : ''}${name}.jpg`, type: 'jpeg', quality: 80 });
+  await yours(page); await page.waitForTimeout(350); await shot('01-moment');
+  await page.waitForTimeout(1500); await shot('02-after');
 }
 else if (mode === 'labels') for (const large of [false, true]) {
   mkdirSync(args[0], { recursive: true });

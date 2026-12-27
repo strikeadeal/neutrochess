@@ -1,3 +1,5 @@
+import { Position, VALUE, WHITE } from './chess.js';
+
 // The eleven computer opponents: original characters drawn for this app, in order of strength.
 // `level` indexes engine LEVELS (or names a MID_LEVELS setting); `rating` is the strength on Chess.com rapid, converted
 // from the measured Lichess rapid, to the nearest 50 (DECISIONS.md#labels). Neutro's was never measured: his only sorts him last, and the app says "Full strength".
@@ -19,39 +21,39 @@ export const OPPONENTS = [
     lines: { hi: 'Charge!', win: 'Attack always works!', lose: 'Too much attacking, not enough defending…', draw: 'Hmm. A draw.' },
   },
   {
-    id: 'priya', name: 'Priya', level: 4, rating: 850, blurb: 'Club newcomer. Punishes loose pieces.',
+    id: 'priya', name: 'Priya', level: 4, rating: 850, blurb: 'Club newcomer. Punishes loose pieces.', resigns: 0.6,
     look: { skin: '#a86f4c', shirt: '#2d3a6b', hair: 'long', hairColor: '#1d1512', glasses: true },
     lines: { hi: 'Watch your pieces.', win: 'Every piece counts. Good game.', lose: 'Well played. I missed that.', draw: 'Fair result.' },
   },
   {
-    id: 'tomasz', name: 'Tomasz', level: 5, rating: 1050, blurb: 'Patient. Keeps the pieces on the board.', style: { king: -0.7, even: -1 },
+    id: 'tomasz', name: 'Tomasz', level: 5, rating: 1050, blurb: 'Patient. Keeps the pieces on the board.', style: { king: -0.7, even: -1 }, resigns: 0.75,
     look: { skin: '#efc3a0', shirt: '#7a4b8c', hair: 'short', hairColor: '#8a5a2b', beard: '#7a4e25' },
     lines: { hi: 'No rush. Let’s build.', win: 'No hurry. Same time tomorrow?', lose: 'Impressive. You earned that.', draw: 'A balanced game.' },
   },
   // Added later (DECISIONS.md#added), between Tomasz and Aiko. Saved games against them carry a newer envelope (store.js), so the release
   // before them, which doesn't know their ids, refuses those games instead of playing them as Pip.
   {
-    id: 'femi', name: 'Femi', level: '5a', rating: 1250, blurb: 'Always attacking. Goes straight for your king.', style: { king: 2.5, storm: 1.5 },
+    id: 'femi', name: 'Femi', level: '5a', rating: 1250, blurb: 'Always attacking. Goes straight for your king.', style: { king: 2.5, storm: 1.5 }, resigns: 0.6,
     look: { skin: '#6b4430', shirt: '#3949ab', hair: 'twists', hairColor: '#1a1210' },
     lines: { hi: 'I hope your king is comfortable.', win: 'Fortune favours the bold!', lose: 'Fine. Next time I gamble twice as hard.', draw: 'Huh. Nobody got mated.' },
   },
   {
-    id: 'margit', name: 'Margit', level: '5b', rating: 1450, blurb: 'Solid as a wall. Leaves the attacking to you.', style: { king: -1.5 },
+    id: 'margit', name: 'Margit', level: '5b', rating: 1450, blurb: 'Solid as a wall. Leaves the attacking to you.', style: { king: -1.5 }, resigns: 0.85,
     look: { skin: '#efd2bd', shirt: '#5b7d6a', hair: 'crop', hairColor: '#dcd8d2', earrings: '#f4efe4' },
     lines: { hi: 'Take your time. I have all evening.', win: 'The wall holds. Another game?', lose: 'You found the way in. Well done.', draw: 'Nobody broke through. Fair.' },
   },
   {
-    id: 'joon', name: 'Joon', level: '5c', rating: 1700, blurb: 'Knows his openings. In no hurry to attack.', style: { king: -1.5 },
+    id: 'joon', name: 'Joon', level: '5c', rating: 1700, blurb: 'Knows his openings. In no hurry to attack.', style: { king: -1.5 }, resigns: 0.9,
     look: { skin: '#eccaa6', shirt: '#c94c3f', hair: 'swoop', hairColor: '#15131a' },
     lines: { hi: 'I prepared for this.', win: 'Preparation pays. Good game.', lose: 'That wasn’t in my notes. Good game.', draw: 'Balanced, as theory predicts.' },
   },
   {
-    id: 'aiko', name: 'Aiko', level: 6, rating: 1900, blurb: 'Sharp tactician. Keeps your king busy.', style: { king: 4 },
+    id: 'aiko', name: 'Aiko', level: 6, rating: 1900, blurb: 'Sharp tactician. Keeps your king busy.', style: { king: 4 }, resigns: 0.9,
     look: { skin: '#f1cfb0', shirt: '#24252b', hair: 'bob', hairColor: '#17161a' },
     lines: { hi: 'Mind the forks.', win: 'Tactics decide games.', lose: 'Ooh, sharp play. Respect.', draw: 'Neither of us blinked.' },
   },
   {
-    id: 'ofori', name: 'Dr. Ofori', level: 7, rating: 2200, blurb: 'Endgame specialist. Swaps pieces when ahead.', style: { trade: 5, ahead: 80 },
+    id: 'ofori', name: 'Dr. Ofori', level: 7, rating: 2200, blurb: 'Endgame specialist. Swaps pieces when ahead.', style: { trade: 5, ahead: 80 }, resigns: 0.95,
     look: { skin: '#6e4632', shirt: '#e9e2d0', hair: 'grey', hairColor: '#d8d6d0', glasses: true, beard: '#cfcdc6' },
     lines: { hi: 'Every pawn matters.', win: 'I’ll take the point. Another game?', lose: 'You earned that. Congratulations.', draw: 'A draw. I’ll accept that.' },
   },
@@ -66,12 +68,12 @@ export const OPPONENTS = [
 // club champion, between Dr. Ofori and Neutro. `level` names their engine setting (STORY_LEVELS in engine.js).
 export const STORY_CAST = [
   {
-    id: 'ines', name: 'Ines', level: 'captain', rating: 2050, blurb: 'The club captain. Keeps the ladder honest.',
+    id: 'ines', name: 'Ines', level: 'captain', rating: 2050, blurb: 'The club captain. Keeps the ladder honest.', resigns: 0.95,
     look: { skin: '#d9a57c', shirt: '#9e3b3b', hair: 'pony', hairColor: '#2a1c17' },
     lines: { hi: 'Captain’s table. Good luck.', win: 'Defend first, then strike.', lose: 'Well played. You’ve earned it.', draw: 'Honours even.' },
   },
   {
-    id: 'emil', name: 'Emil', level: 'champion', rating: 2450, blurb: 'Club champion, eleven years running.',
+    id: 'emil', name: 'Emil', level: 'champion', rating: 2450, blurb: 'Club champion, eleven years running.', resigns: 0.95,
     look: { skin: '#f0c9a8', shirt: '#26292f', hair: 'swept', hairColor: '#3b2d24', temples: '#bdb6ac' },
     lines: { hi: 'So you’re the one climbing.', win: 'Not this year.', lose: 'It’s been a long time since I lost.', draw: 'Even. For now.' },
   },
@@ -85,6 +87,42 @@ export const COACH = {
   lines: { win: 'You made me work for it. Let’s see what to take from it.', lose: 'Well played. You earned that.', draw: 'Honours even. Let’s see what to take from it.' },
 };
 export const coachAs = (id) => { const o = opponentById(id); return { ...COACH, level: o.level, rating: o.rating, plays: o.name }; };
+
+// Whether a character gives up a lost game (DECISIONS.md#resigns), asked with the move it was about to play (`r`, from the
+// engine). `resigns` is the share of games in which it would. That choice, and how long it holds on, come from the game's
+// id, and everything else from the moves, so a killed app and a reload change nothing and nothing more is saved.
+const HOPE = -700; // its own search agrees, in centipawns
+export function givesUp(o, game, r) {
+  if (!o.resigns || game.from || r.score > HOPE) return false;
+  let h = 0;
+  for (const c of `${game.id}resigns`) h = Math.imul(h ^ c.charCodeAt(0), 0x5bd1e995) ^ (h >>> 13);
+  h = (h ^ (h >>> 15)) >>> 0;
+  if ((h % 1000) / 1000 >= o.resigns) return false;
+  // Down this many pawns' worth of pieces for `hold` of its own turns in a row. A takeback asks for three more turns.
+  const down = o.rating < 1700 ? 9 : 7; // a queen for the club players, a rook and two pawns from Joon up
+  const pos = new Position(game.fen), hold = 3 + ((h >>> 10) % 4) + 3 * (game.undos || 0);
+  let run = 0;
+  const me = pos.side ^ (game.moves.length & 1), count = () => {
+    let v = 0;
+    for (let t = 1; t <= 5; t++) v += VALUE[t] * (pos.count[t] - pos.count[8 | t]);
+    run = (me === WHITE ? -v : v) >= down ? run + 1 : 0;
+  };
+  for (const u of game.moves) { if (pos.side === me) count(); pos.make(pos.moveFromUci(u)); }
+  count();
+  if (run < hold) return false;
+  pos.make(pos.moveFromUci(r.move));
+  return !mates(pos, 2); // never with your mate in sight: you get to play it
+}
+// The side to move can force mate within n moves.
+function mates(pos, n) {
+  for (const m of pos.legalMoves()) {
+    pos.make(m);
+    const yes = (n > 1 || pos.inCheck()) && (pos.hasLegalMove() ? n > 1 && pos.legalMoves().every((x) => { pos.make(x); const y = mates(pos, n - 1); pos.unmake(); return y; }) : pos.inCheck());
+    pos.unmake();
+    if (yes) return true;
+  }
+  return false;
+}
 
 // How long a character takes to answer, from what the engine says about its move (REVIEW rank 4): half as long for a book
 // move, the only move or taking back, longer when the best moves scored close. The spread within a game is a person's,
