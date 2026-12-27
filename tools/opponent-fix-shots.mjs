@@ -1,6 +1,6 @@
 // Dev-only (not shipped, not run in CI): the 21 December review's fixes in the app, before and after (VERIFICATION).
 //   BASE_URL=http://localhost:4275/neutrochess/ node tools/opponent-fix-shots.mjs shots <out dir>
-//     Ranks 1, 3 and 8: the review's positions with the opponent to move, 12 replies each. Prints the count of each reply
+//     Ranks 1, 2, 3 and 8 (all, or RANK=2): the review's positions with the opponent to move, 12 replies each. Prints the count of each reply
 //     and captures the commonest, 393x852 at scale 2 with the iPhone's insets, at the default and 28 px text.
 //   BASE_URL=... node tools/opponent-fix-shots.mjs times [plies] [opponent...]
 //     Rank 4: a game in the app against each, the other side played by an engine at the same level, every reply timed
@@ -32,10 +32,11 @@ const yours = (page) => page.waitForFunction(() => ['player', 'over'].includes(d
 
 const SHOTS = [
   ['1', '01-priya-takes-back', 'priya', 'w', '8/1b4pk/2nB2np/P5R1/8/8/PP1R1PPP/6K1 w - - 0 28', 'g5g6'], // the capture itself, so she knows it was one
+  ['2', '01-priya-castles', 'priya', 'b', 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 1 5'],
   ['3', '01-marco-pushes', 'marco', 'w', '5k2/8/8/3p1p1p/2nP1P1P/p4K1P/8/8 b - - 0 58'],
   ['8', '01-femi-promotes', 'femi', 'b', '2k2r2/pp1nP2p/8/2p4p/6p1/6P1/PP4K1/8 w - - 0 39'],
 ];
-if (mode === 'shots') for (const [rank, name, opp, color, fen, last] of SHOTS) {
+if (mode === 'shots') for (const [rank, name, opp, color, fen, last] of SHOTS.filter((s) => !process.env.RANK || s[0] === process.env.RANK)) {
   const at = new Position(fen), dir = args[0].replace('RANK', rank), n = {};
   mkdirSync(dir, { recursive: true });
   if (last) at.make(at.moveFromUci(last));

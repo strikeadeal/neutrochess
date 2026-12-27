@@ -47,21 +47,21 @@ The app code, pieces, portraits and icons are MIT. The named opening lines and p
 
 **Two books with different jobs.** In casual computer play and Story, `repertoire.js` samples a weighted opening reply up to a preparation limit derived from the game id (Pip 1–2 full moves, Neutro 12–16). After leaving the repertoire or reaching that limit, Stockfish takes over. Most forks use archive counts with smoothing. The first reply to 1.e4 has character-specific weights including the French and Caro-Kann. The course coverage measurements used this repertoire as shipped (§36). Separately, the review's CC0 Lichess book identifies named opening positions, including transpositions, by position key through ply 16. UCI kept replay faster than SAN and the book is built in slices to protect taps (§19, §33).
 
-**The level is the app's own choice.** For weakened levels, take Stockfish's top MultiPV moves from the last complete iteration, then pick by softmax temperature. Style leans by up to 40 cp among eligible moves, and [what a person sees first](#seen-first) gets a head start. The mate-score clamp lets Pip and Rosa miss mates; from Marco up a quicker mate counts for more. Top-K was kept because unrestricted softmax made steps too steep (§4). Up to Margit, one-ply tunnel vision can replace the search for a move. Tomasz, Femi and Margit then also check replies to the destination of the moved piece. From Joon up it's off. From Margit up the 150 cp margin applies before style. Neutro plays Stockfish's `bestmove` at 600,000 nodes, with a 6 s cap. The ratings are measured on [Lichess rapid](#labels). Neutro has none, so the app says Full strength.
+**The level is the app's own choice.** For weakened levels, take Stockfish's top MultiPV moves from the last complete iteration, then pick by softmax temperature. Style leans by up to 40 cp among eligible moves, and [a move with a reason](#reasons) gets a head start. The mate-score clamp lets Pip and Rosa miss mates; from Marco up a quicker mate counts for more. Top-K was kept because unrestricted softmax made steps too steep (§4). Up to Joon, one-ply tunnel vision can replace the search for a move, except when five pawns or more ahead. From Tomasz up it also checks replies to the destination of the moved piece. From Aiko up it's off. From Margit up the 150 cp margin applies before style. Neutro plays Stockfish's `bestmove` at 600,000 nodes, with a 6 s cap. The ratings are measured on [Lichess rapid](#labels). Neutro has none, so the app says Full strength.
 
 | Opponent | Limit | Top | Temp (cp) | Tunnel vision |
 |---|---:|---:|---:|---:|
-| Pip | Depth 1 | 99 | 450 | 40% |
-| Rosa | Depth 1 | 8 | 370 | 28% |
-| Marco | Depth 2 | 7 | 305 | 18% |
-| Priya | Depth 2 | 5 | 185 | 13% |
-| Tomasz | Depth 2 | 5 | 120 | 10%, sees recapture |
-| Femi | Depth 3 | 4 | 90 | 9%, sees recapture |
-| Margit | Depth 3 | 4 | 85 | 5%, sees recapture |
-| Joon | Depth 3 | 4 | 85 | 0% |
+| Pip | Depth 1 | 99 | 1,500, or 650 when five pawns ahead | 40% |
+| Rosa | Depth 1 | 10 | 1,500, or 370 when five pawns ahead | 100% |
+| Marco | Depth 2 | 7 | 305 | 100% |
+| Priya | Depth 2 | 5 | 185 | 48% |
+| Tomasz | Depth 2 | 5 | 120 | 29%, sees recapture |
+| Femi | Depth 3 | 4 | 90 | 20%, sees recapture |
+| Margit | Depth 3 | 4 | 85 | 13%, sees recapture |
+| Joon | Depth 3 | 4 | 85 | 2.5%, sees recapture |
 | Aiko | Depth 4 | 3 | 80 | 0% |
-| Ines | 2,500 nodes | 3 | 42 | 0% |
-| Dr. Ofori | 3,500 nodes | 3 | 37 | 0% |
+| Ines | 2,500 nodes | 3 | 50 | 0% |
+| Dr. Ofori | 3,500 nodes | 3 | 44 | 0% |
 | Emil | 8,000 nodes | 3 | 26 | 0% |
 | Neutro | 600,000 nodes | 1 | 0 | 0% |
 
@@ -158,7 +158,7 @@ All three drop material less often than humans of their rating, and the queen fo
 | Dr. Ofori | 46.8% ±4.6 | 86% | 94% | 93% | 77% | 84% | 84% |
 | Emil | 53.6% ±4.4 | 88% | 93% | 93% | 75% | 83% | 81% |
 
-Main's and people's rates are the review's, over up to 400 games; the new ones are from 60 to 150 of the same games. Scores are over 400 games with 95% intervals, and all fall between 45% and 55%. The steps between opponents weren't played again, so the ladder tables above describe main's settings. Priya's mistakes in people's positions are 12.6% of moves, against 13.3% before (the target was 12–17%). Human moves by Maia-2's measure changed little: moves out of nowhere stay at about 36% for Pip, 21% for Rosa, 18% for Marco and 14% for Priya, so rank 2 is still open.
+Main's and people's rates are the review's, over up to 400 games; the new ones are from 60 to 150 of the same games. Scores are over 400 games with 95% intervals, and all fall between 45% and 55%. The steps between opponents weren't played again, so the ladder tables above describe main's settings. Priya's mistakes in people's positions are 12.6% of moves, against 13.3% before (the target was 12–17%). Human moves by Maia-2's measure changed little: moves out of nowhere stay at about 36% for Pip, 21% for Rosa, 18% for Marco and 14% for Priya, so rank 2 stayed open until [a quiet move had a reason](#reasons).
 
 Rejected: a fixed 300 cp (small beside Pip's temperature and overwhelming beside Emil's), skipping tunnel vision after a capture (the head start reaches the target without another rule), and paying with more tunnel vision (Priya at 19% scored 42% against main's, and it added moves out of nowhere). No saved data changes.
 
@@ -169,6 +169,40 @@ Rejected: a fixed 300 cp (small beside Pip's temperature and overwhelming beside
 **Finish a won game, plan (rank 3).** In [Marco's ending](review/2026-12-opponents/marco-wont-push.jpg) nobody can stop the a-pawn and he shuffles his king. Every score above 15 pawns counted the same, mates included, and near-equal winning moves were picked at random. Rank mates by length, with a limit that lets Pip and Rosa still wander. Favour pushing a pawn nobody can stop and trading pieces when ahead. Leave positions that aren't won alone.
 
 **Finish a won game, decision (rank 3).** From Marco up a lead counts until 50 pawns, and a mate in one stands 140 cp above that, a mate in two 70, a mate in three 47. Pip and Rosa keep the old limit of 15 pawns. Style and head starts no longer touch a mate's score: Aiko's lean of a few centipawns had put slower mates level with a mate in one. When the level's own search says it's five pawns ahead, an even trade of a knight or more gets a head start of 1, and pushing a passed pawn that beats the king to the end, with only pawns left against it, is always one of the choices, even below the level's few lines, unless it's stalemate. That push gets a head start of 2. Priya now pushes in people's positions 47% of the time (16% on main, people 41%) and Marco 43% (13% on main, people 53%). Against themselves, over 40 games each, the median from five pawns up to mate falls from 45.5 moves to 27.5 for Priya, 44.5 to 29.5 for Marco and 36.5 to 29.5 for Tomasz. **Two results fall short:** Priya misses the target of 25, and Aiko's median is unchanged (27.5 before, 28.5 now), though she plays 70% of mates in one against herself, up from 60%. In people's positions, opponents from Marco up now find mate in one more often than people of their rating do (Priya 72% against 52%, Aiko 85% against 71%). Rejected: a push of 3 (Aiko then pushed 77–88% of the time against herself, where people at her level push 57%), a push of 1 (Marco pushed 43 times in 200 in the review's position), a deeper search or a lower temperature once winning (stronger, not more purposeful), and the old limit for everyone (Priya then found 43% of mates in one against herself). No saved data changes.
+
+<a id="reasons"></a>
+
+**A quiet move has a reason, plan (21 December review, ranks 2 and 10).** Marco, a knight up with a pawn running, shuffles his king and knight ([game 12](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#2-plays-moves-out-of-nowhere)). Tomasz plays 9.Ne5 where 9.Bxc4 takes a pawn. By Maia-2, 21% of Rosa's moves and 14% of Priya's come out of nowhere, where people's do 7% and 2%, and Rosa and Marco hardly ever castle. Two causes were measured on main: moves the search scored within the temperature get an equal chance whether or not they have a point, and a tunnel vision move comes out of nowhere about 40% of the time. Extend the [head start](#seen-first) for obvious moves into one table of reasons read from the board, used by the search's choice and by tunnel vision. Take the sizes from what Maia-2 says people play, not from taste. The opponents will get stronger. Pay with tunnel vision, whose moves will now have a visible point and still miss the reply. Keep Pip clumsy, Neutro untouched, the depth and nodes of every search, and every label.
+
+Targets, set before the final build was measured. Out of nowhere by `maia.py` on the review's games: under 12% for Rosa, 7% for Priya, 5% for Aiko, and lower than main for all the rest. Rosa and Marco castle in over 40% of their games. Mistakes beside people's stay inside main's intervals. Priya to Aiko stay within 40 Lichess points of 1251, 1421, 1587, 1732, 1896 and 2053, with steps of 65–82%. The others score 45–55% against main. Pieces put in front of pawns get no more common. A move costs at most 5 ms more on two-CPU WebKit.
+
+**A quiet move has a reason, decision (ranks 2 and 10, [#114](https://github.com/strikeadeal/neutrochess/pull/114)).** `WHY` in `engine.js` lists the reasons and what each is worth, in units of the level's temperature: winning a piece 4, a pawn 3.5, an even capture 1, taking back 2.5 more, a passed pawn nobody can stop 3, castling 2.3, a check 2.2, saving something 2, a passed pawn 2, attacking something 1.7, towards the centre 1.3. Against a move: a losing capture −3, an edge pawn −1, a piece back to the first rank −1.4, moving to where it's lost −5 (a pawn −2.5). The sizes were fitted to Maia-2's chances in the review's games, and came out much the same in every rating band. The search's choice and tunnel vision both use them. Pip counts them at a fifth and Marco at 0.7. Aiko counts them at 1.2, which took her under her target without changing her average loss.
+
+The moves out of nowhere, in the review's games (people's in brackets), and what pays for the strength the reasons add:
+
+| Opponent | Main | Now | Target | Paid with |
+|---|---:|---:|---:|---|
+| Pip (7%) | 35.3% | 33.0% | Lower | Temperature |
+| Rosa (7%) | 20.6% | 11.6% | Under 12% | Tunnel vision and a list of her own |
+| Marco (3.5%) | 18.0% | 16.3% | Lower | Tunnel vision, and saving a piece counts for less |
+| Priya (1.9%) | 13.6% | 6.8% | Under 7% | Tunnel vision, 13% to 48% |
+| Tomasz (2.0%) | 12.9% | 7.0% | Lower | Tunnel vision, 10% to 29% |
+| Femi (2.2%) | 12.6% | 8.0% | Lower | Tunnel vision, 9% to 20% |
+| Margit (2.2%) | 11.1% | 7.3% | Lower | Tunnel vision, 5% to 13% |
+| Joon (1.5%) | 10.1% | 5.5% | Lower | Tunnel vision, none to 2.5% |
+| Aiko (1.5%) | 8.1% | 4.9% | Under 5% | Nothing: she gained 25 points |
+| Ines (1.2%) | 6.9% | 3.7% | Lower | Temperature, 42 to 50 |
+| Dr. Ofori (1.4%) | 7.7% | 4.5% | Lower | Temperature, 37 to 44 |
+| Emil (1.4%) | 6.5% | 4.2% | Lower | Nothing: he scores 52% against main's in 800 games |
+
+- **Tunnel vision pays for Marco to Joon**, whose temperatures stay at main's. It used to add moves out of nowhere. Its moves now have a point and miss the reply, as people's do.
+- **Rosa has her own list.** At the same average loss, a Rosa with reasons beat main's in about two games of three, so her mistakes had to be of another kind: she overlooks a free piece and a threat against her. She takes a free piece 41% of the time, where main took 50% and people take 57%.
+- **No tunnel vision five pawns or more ahead.** It gave stalemate and never saw a mate. Rosa and Marco, who have it on every move until then, would seldom have finished a game. Pip and Rosa also choose at a lower temperature from there (`won`), or their won games would drag on.
+- **Marco and Rosa castle** in 52% and 59% of their games, up from 33% and 22%. Marco seldom has the choice, so castling counts for more with him than the fit gave.
+- **Marco pays the most.** He loses 15 points or more of winning chance on 21% of his moves, where main did on 16% and people do on 15%. A Marco whose moves have a point beats main's unless he slips more often, and scoring level with main was the constraint.
+- A tunnel vision move now says when its two best were close, so replies keep #108's times.
+
+Rejected: a penalty for undoing the last move (people undo as often once the other reasons are counted, so it's worth nothing), a wider choice of moves or more temperature (both let in moves without a reason), less depth (it changes every move, not only the aimless ones; not measured on the final build), a Rosa who chooses among all her moves or takes most even trades (a third or more of her games ended in stalemate), and leaving Marco's castling at what the fit says (33% of games). No saved data changes.
 
 <a id="strength"></a>
 
