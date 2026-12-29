@@ -257,3 +257,4 @@ Add a row for each rank as it's fixed. The tables above are the build reviewed, 
 
 | Rank | Status | PR | Note |
 |---|---|---|---|
+| 1 · Live praise is wrong | Fixed | [#119](https://github.com/strikeadeal/neutrochess/pull/119) | A live label uses the same facts as a reopened game's. A plain recapture is Best move, and a sacrifice that works is Brilliant as it's played. No saved data changes. |

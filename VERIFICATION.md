@@ -2,6 +2,26 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## The same label during play and afterwards, 29 December 2026 (29 December review rank 1, [#119](https://github.com/strikeadeal/neutrochess/pull/119))
+
+**Browser checks.** Main reproduced [the review's captures](review/2026-12-29-competitors/captures/393-16-bea-great-recapture.jpg): 7.bxc3, a plain recapture, is Great move with Move feedback and with Bea, who adds "You found the one that works." Here it is Best move in both, and she adds nothing. A sound queen sacrifice (1.e4 e5 2.Nf3 d6 3.Bc4 Bg4 4.Nc3 h6 5.Nxe5) is Great on main and Brilliant here. [Before](review/2026-12-29-competitors/fixes/1/before/), [after](review/2026-12-29-competitors/fixes/1/after/), at default and 28 px text, in Playwright Chromium at 393×852, scale 2, with safe areas 59 and 34. Playwright's WebKit isn't installed here.
+
+Three tests fail on main. Here each passed four times in a row, in Chromium. In `design-review.spec.js`: `a plain recapture isn’t a Great move, and every label is the same when the game is opened again` and `a sacrifice that works is Brilliant as you play it, and a move taken back leaves nothing behind`. In `coach.spec.js`: `she doesn’t praise a plain recapture as the only move that works`.
+
+**Near the cut-off.** After 4…g6 instead of 4…h6 the same sacrifice came out as Best move in one run: the engine's scores before and after it differed by 0.047 of winning chance, and Brilliant allows 0.04. Searching the positions in another order gave Brilliant. That limit is as before.
+
+**Speed.** Working out the facts for one move takes 0.007 ms at the median and 0.02 ms at the 95th percentile, in Node on two CPUs. A proxy, not A16 or ProMotion. The same work was done before, a move later. No search was added.
+
+**Automated checks.** All 218 unit tests pass. The full Chromium suite passed 401 of 403. `her panel fits 852x393` failed, and alone it fails 3 of 3 here and 3 of 3 on main 999bb44. `every handover` missed its frame budget once (33.4 ms against 17.5), and alone it passes 3 of 3 here and on main. No test, threshold or retry was loosened. WebKit runs in CI only.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Play a game with Bea. When you simply take back a piece, she says Best move or less, never Great move.
+- [ ] Turn on Move feedback, play a game against anyone and note any Great or Brilliant. Close the app, open the game from Records: the same moves carry the same labels.
+- [ ] Take a move back and play another. The new move gets its own label.
+
+**Not tested.** How often Great move now comes up in this player's own games. In the review's 570 games, 71% to 85% of the live ones were false.
+
 ## What the app still lacks against its competitors, 29 December 2026 ([#118](https://github.com/strikeadeal/neutrochess/pull/118))
 
 A review. Nothing in `src/`, `test/` or `tools/` changed, so no test fails on main. The findings are in [REVIEW.md](REVIEW.md), with the [method](review/2026-12-29-competitors/METHOD.md), the [evidence](review/2026-12-29-competitors/EVIDENCE.md) and [the scripts' output](review/2026-12-29-competitors/RESULTS.txt).

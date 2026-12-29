@@ -336,13 +336,16 @@ function analyse() {
   const jump = barGame() && !game.result && i < n && !a.ahead?.has(n);
   const target = jump ? n : i;
   const p = new Position(game.fen);
-  for (let j = 0; j < i; j++) p.make(p.moveFromUci(game.moves[j]));
+  for (let j = 0; j < i; j++) {
+    const m = p.moveFromUci(game.moves[j]);
+    if (j === i - 1) a.info[j] = moveInfo(p, m); // the move this score will label: the next one may not be played yet
+    p.make(m);
+  }
   const got = (r) => {
     const m = r.move && p.moveFromUci(r.move);
     a.evals.push(r.score); a.best.push(r.move); a.second.push(r.second ?? null); a.book.push(!!r.book);
     a.lines[i] = { pv: r.pv || [], alt: r.alt || null };
     a.better.push(m ? { san: p.san(m), from: moveFrom(m), to: moveTo(m) } : null);
-    if (i < game.moves.length) a.info[i] = moveInfo(p, p.moveFromUci(game.moves[i]));
     if (!i) { renderEvaluation(); if (sheetOpen === 'sheet-report') fillReport(); }
     if (i) { coachSays(i); showMark(i); reply?.(); }
     analyse();
@@ -4132,7 +4135,7 @@ function exposeForTests() {
     // Story (§24): the game on screen, progress, the card showing; and ending the Story game on screen with a given result.
     story: () => ({ game: story() ? { id: game.id, opp: game.opp, color: game.color, feedback: game.feedback, moves: game.moves.length, result: game.result, fen: pos.fen() } : null, progress: storyData(), beat: scene ? scene.beats[scene.at] : null, mode: game && game.mode || null }),
     pgn: () => (game ? pgn() : null),
-    coach: () => (coached() ? JSON.parse(JSON.stringify({ ...game, s: undefined, stopped: stopped(), demo: demo && { sans: demo.sans, fen: demo.pos.fen() } })) : null),
+    coach: () => (coached() ? JSON.parse(JSON.stringify({ ...game, s: undefined, scored: analysisOf()?.evals.length, stopped: stopped(), demo: demo && { sans: demo.sans, fen: demo.pos.fen() } })) : null),
     // Courses (§32): the line on screen, progress, and every note the box can show, measured in the box at this size.
     course: () => (coursed() ? { ...game.cs, moves: [...game.moves], fen: pos.fen(), hint, flipped: flipped(), note: $('course-note').textContent } : null),
     courses: () => courseData(),

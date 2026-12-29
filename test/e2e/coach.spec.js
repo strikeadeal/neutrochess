@@ -162,6 +162,15 @@ test('the verdict comes before her reply, and a quiet good move stays quiet', as
   expect(order.filter(([n, said]) => n === 2 && !said.includes(1))).toEqual([]);
 });
 
+test('she doesn’t praise a plain recapture as the only move that works (29 December rank 1)', async ({ page }) => {
+  // 6…Bxc3+: the king is in check and 7.bxc3 takes the bishop back
+  await load(page, { color: 'w', chose: 'w', moves: ['d2d4', 'd7d5', 'c2c4', 'e7e6', 'b1c3', 'g8f6', 'g1f3', 'd5c4', 'e2e4', 'f8b4', 'c1g5', 'b4c3'] });
+  await page.waitForFunction(() => window.__nc.coach().scored === 13, null, { timeout: 60000 }); // checked before you move, as when you think
+  await move(page, 'b2', 'c3');
+  await expect(page.locator('#coach-head')).toHaveText('bxc3 Best move', { timeout: 30000 }); // main: Great move
+  expect(await text(page)).not.toContain('You found the one that works');
+});
+
 test('if your move can’t be checked, she says so and plays on', async ({ page }) => {
   await page.addInitScript(() => { // the analyst's searches never start; her own do
     const post = Worker.prototype.postMessage;
