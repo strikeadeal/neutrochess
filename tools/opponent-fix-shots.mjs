@@ -11,6 +11,9 @@
 //     Rank 7: two nameplates in Computer whose words changed.
 //   BASE_URL=... node tools/opponent-fix-shots.mjs resign <out dir>
 //     Rank 5: Tomasz a rook and a queen down, the moment he answers and 1.5 s later.
+//   BASE_URL=... node tools/opponent-fix-shots.mjs praise <out dir>
+//     29 December review, rank 1: a plain recapture with Move feedback and with Bea, and a sacrifice that works, each
+//     played once the position before it is checked.
 // Chromium by default; BROWSER=webkit.
 import { webkit, chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -21,12 +24,12 @@ import { nodeEngine } from './sf-node.mjs';
 const [mode, ...args] = process.argv.slice(2), base = process.env.BASE_URL || 'http://localhost:4275/neutrochess/';
 const browser = await (process.env.BROWSER === 'webkit' ? webkit : chromium).launch();
 const KEY = 'neutrochess:v1:game';
-async function open(opp, color, fen, large, moves = [], id = `s-${opp}-${Math.random()}`) {
+async function open(opp, color, fen, large, moves = [], id = `s-${opp}-${Math.random()}`, extra = {}) {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const page = await ctx.newPage(), env = (data, schema = 1) => JSON.stringify({ schema, rev: 1, tab: 'seed', at: 0, data });
-  const game = { id, opp, color, chose: color, fen, moves, result: null, hints: 0, undos: 0, startedAt: 1, endedAt: null, feedback: false, evalBar: false };
+  const game = { id, opp, color, chose: color, fen, moves, result: null, hints: 0, undos: 0, startedAt: 1, endedAt: null, feedback: false, evalBar: false, ...extra }, coach = extra.mode === 'coach';
   await page.addInitScript(([k, g, s]) => { if (!sessionStorage.s) { sessionStorage.s = 1; localStorage.setItem(k, g); localStorage.setItem('neutrochess:v1:settings', s); } },
-    [KEY, env(game, ['femi', 'margit', 'joon'].includes(opp) ? 4 : 1), env({ sound: false, oppAdded: 'femi' })]);
+    [coach ? 'neutrochess:v1:coach-game' : KEY, env(game, coach ? 8 : ['femi', 'margit', 'joon'].includes(opp) ? 4 : 1), env({ sound: false, oppAdded: 'femi', ...(coach && { mode: 'coach', withCoach: true }) })]);
   if (large) await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html{font-size:28px!important}'; document.head.append(s); }));
   await page.goto(`${base}?debugsafe=59,34`);
   return page;
@@ -98,6 +101,26 @@ else if (mode === 'labels') for (const large of [false, true]) {
   await page.click('.opp-card[data-opp="neutro"]'); await shot('04-neutro');
   await page.click('#tab-story'); await shot('05-story');
   await page.click('#tab-home'); await page.click('#go-records'); await shot('06-records');
+}
+else if (mode === 'praise') {
+  const RECAPTURE = ['d2d4', 'd7d5', 'c2c4', 'e7e6', 'b1c3', 'g8f6', 'g1f3', 'd5c4', 'e2e4', 'f8b4', 'c1g5', 'b4c3'];
+  const LEGAL = ['e2e4', 'e7e5', 'g1f3', 'd7d6', 'f1c4', 'c8g4', 'b1c3', 'h7h6'], fb = { feedback: true };
+  mkdirSync(args[0], { recursive: true });
+  for (const [name, opp, moves, from, to, extra] of [
+    ['01-feedback-recapture', 'priya', RECAPTURE, 'b2', 'c3', fb],
+    ['02-bea-recapture', 'bea', RECAPTURE, 'b2', 'c3', { ...fb, mode: 'coach', plays: 'priya', hi: 'Hello.', said: {}, slips: [], stop: null }],
+    ['03-sacrifice', 'priya', LEGAL, 'f3', 'e5', fb],
+  ]) for (const large of [false, true]) {
+    const page = await open(opp, 'w', START_FEN, large, moves, 'praise', extra), at = (q) => page.locator(`#squares .sq[aria-label="${q}"], #squares .sq[aria-label^="${q},"]`).click();
+    await page.waitForTimeout(8000); // everything before the move is checked, as when you think
+    await at(from); await at(to);
+    const line = page.locator(extra.mode ? '#coach-head' : '#feedback > span').first();
+    await line.filter({ hasText: /(move|Brilliant)$/ }).filter({ hasText: to }).waitFor({ timeout: 30000 });
+    await yours(page); await page.waitForTimeout(800);
+    await page.screenshot({ path: `${args[0]}/393${large ? '-large' : ''}-${name}.jpg`, type: 'jpeg', quality: 90 });
+    console.log(name, large ? 'large' : 'default', await line.textContent());
+    await page.context().close();
+  }
 }
 else {
   const [plies = 80, ...who] = args;

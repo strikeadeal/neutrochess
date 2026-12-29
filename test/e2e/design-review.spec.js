@@ -1355,3 +1355,43 @@ test('24 December rank 3: with no older games, Records names the scale and nothi
   await page.click('#go-records');
   await expect(page.locator('#rec-solo ~ .rec-scale')).toHaveText('Ratings are on Chess.com rapid’s scale.');
 });
+
+// 29 December rank 1: move 7.bxc3 only takes back, with the king in check. Every check is finished before the move, as when you think.
+const RECAPTURE = ['d2d4', 'd7d5', 'c2c4', 'e7e6', 'b1c3', 'g8f6', 'g1f3', 'd5c4', 'e2e4', 'f8b4', 'c1g5', 'b4c3'];
+const LEGAL = ['e2e4', 'e7e5', 'g1f3', 'd7d6', 'f1c4', 'c8g4', 'b1c3', 'h7h6']; // …h6, not …g6: there the engine's two scores sit on Brilliant's cut-off
+const sanAt = (page, ply) => page.locator(`#moves .san[data-ply="${ply}"]`);
+// Your last move has its label and the evaluation bar has the position on the board, so nothing is left to check.
+const allChecked = async (page, ply) => {
+  await expect(sanAt(page, ply)).toHaveAttribute('aria-label', /, (book move|best move|excellent|good|inaccuracy|mistake|missed|blunder|brilliant|great move)/, { timeout: 60000 });
+  await expect(page.locator('#evaluation')).toHaveAttribute('data-label', /\d/, { timeout: 60000 });
+};
+const checking = (moves) => savedGame({ id: 'g-live', opp: 'priya', moves, feedback: true, evalBar: true });
+
+test('29 December rank 1: a plain recapture isn’t a Great move, and every label is the same when the game is opened again', async ({ page }) => {
+  await seed(page, checking(RECAPTURE), SET({ opp: 'priya', feedback: true, evalBar: true }));
+  await page.goto('./');
+  await allChecked(page, 11);
+  await move(page, 'b2', 'c3');
+  await expect(sanAt(page, 13)).toHaveAttribute('aria-label', /pawn takes c3, best move\.$/, { timeout: 60000 }); // main: great move
+  await waitState(page, 'player');
+  await page.click('#btn-resign');
+  await page.click('#resign-confirm');
+  await expect.poll(() => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('neutrochess:v1:history') || '{"data":{}}').data.games || {})[0]?.s?.evals.length ?? 0), { timeout: 90000 }).toBeGreaterThan(14);
+  const labels = () => page.locator('#moves .san').evaluateAll((l) => l.map((e) => e.getAttribute('aria-label')));
+  const live = await labels();
+  await page.reload();
+  await expect.poll(labels, { timeout: 60000 }).toEqual(live);
+});
+
+test('29 December rank 1: a sacrifice that works is Brilliant as you play it, and a move taken back leaves nothing behind', async ({ page }) => {
+  await seed(page, checking(LEGAL), SET({ opp: 'priya', feedback: true, evalBar: true }));
+  await page.goto('./');
+  await allChecked(page, 7);
+  await move(page, 'f3', 'e5'); // Légal's: the queen on d1 is left to the bishop
+  await expect(sanAt(page, 9)).toHaveAttribute('aria-label', /knight takes e5, brilliant/, { timeout: 60000 }); // main: great move
+  await waitState(page, 'player');
+  await page.click('#btn-undo');
+  await expect(sanAt(page, 9)).toHaveCount(0);
+  await move(page, 'd2', 'd3');
+  await expect(sanAt(page, 9)).toHaveAttribute('aria-label', /pawn to d3, (missed chance|mistake|blunder)/, { timeout: 60000 });
+});
