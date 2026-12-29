@@ -2,6 +2,34 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Why a move was wrong, and its line, 29 December 2026 (29 December review rank 2, [#120](https://github.com/strikeadeal/neutrochess/pull/120))
+
+**Browser checks.** Main reproduced [the](review/2026-12-29-competitors/captures/393-06-review-key.jpg) [review's](review/2026-12-29-competitors/captures/393-08-missed-mate.jpg) [captures](review/2026-12-29-competitors/captures/393-09-try-mate-solved.jpg) in the same game: 3.Bc4 is "Blunder. e5 was better.", 14.Bxf6 never shows its mate, and Try again answers 14.Qa3+ with "Qxc7 is no longer possible." Here 3.Bc4 adds "Black’s pawn can take the bishop on c4 for nothing.", Show line plays 14.Qa3+ to 16.Rd8#, and Try again says "That's it: mate in 3." with Show mate. [Before](review/2026-12-29-competitors/fixes/2/before/), [after](review/2026-12-29-competitors/fixes/2/after/), at default and 28 px text, in Playwright Chromium at 393×852, scale 2, with safe areas 59 and 34. Playwright's WebKit isn't installed here.
+
+The nine tests in `design-review.spec.js` named `29 December rank 2` pass in Chromium. The first seven were run before the code and failed for want of the reason. They cover the reason, its line and the way back, offline and after a relaunch; stepping away; Try again, with Bea too; two players; the same reason the first time and after a relaunch; and the room for it at 393×852, 375×667 and 852×393 with 28 px text. In `test/explain.test.mjs`, every reason in the 300 measured moves is turned into the review's voice: no "I" or "you" is left, and the squares are the same.
+
+**A difference from the brief.** It expected no reason for 13.Rad1. The app gives one, "White could have taken Black’s rook on a8 with Nxa8 for nothing", and 13.Nxa8 is the engine's move. 7.dxc4 is the test's unclear move instead.
+
+**The same reason every time.** For 204 flagged moves from people's games, the search gave the same reason twice in all 204. Using the lines left from the check would have given a different one for 20.
+
+**Also fixed.** At 28 px text the move list could rest with its rows cut in half when only one fitted, and "You" was cut to "Y." beside Show reply. Both are right at 393×852. At 375×667 with 28 px text the name is still cut beside Show mate.
+
+**Speed.** In Chromium on two CPUs, a tap on a flagged move takes 10.0 ms to the next frame at the median against 8.6 on main, and 15.4 against 10.4 at the 95th percentile (36 taps each). An unflagged move takes 9.3 against 7.9. The reason follows about 0.42 s after the tap. A proxy, not A16 or ProMotion, and not WebKit.
+
+**Automated checks.** All 219 unit tests pass. The full Chromium suite, in three parts at once, passed 405 of 412. `her panel fits 852x393` failed, and it fails 3 of 3 on main ecd5e1a. The other six are update tests in `offline.spec.js` that change `dist/`, and that run served a copy of it. Served as usual, 9 of its 10 tests passed beside the unit tests, and the tenth, `an update never interrupts a game`, passes 2 of 2 alone here and on main. No test, threshold or retry was loosened. WebKit runs in CI only.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Finish a game and open the review. ⚡ to a blunder: a reason appears under the board within about a second, or nothing is added.
+- [ ] Tap Show line, then Back to the move. The board returns to the same move and nothing jumps.
+- [ ] Step quickly through ten moves. Every tap answers at once.
+- [ ] Miss a mate, or find one missed in an older game, then Try again. After the right move, Show mate plays it out.
+- [ ] VoiceOver reads the reason after the move and its category, and Show line reads the moves.
+- [ ] At your largest text size, a long reason scrolls and the arrows stay in reach.
+- [ ] In flight mode, close and reopen the app, and open an older game from Records: reasons still appear.
+
+**Not tested.** Whether the reasons help: that is check 1 in [REVIEW.md](REVIEW.md#checks-for-the-iphone-14-pro). How long the search takes on the phone.
+
 ## The same label during play and afterwards, 29 December 2026 (29 December review rank 1, [#119](https://github.com/strikeadeal/neutrochess/pull/119))
 
 **Browser checks.** Main reproduced [the review's captures](review/2026-12-29-competitors/captures/393-16-bea-great-recapture.jpg): 7.bxc3, a plain recapture, is Great move with Move feedback and with Bea, who adds "You found the one that works." Here it is Best move in both, and she adds nothing. A sound queen sacrifice (1.e4 e5 2.Nf3 d6 3.Bc4 Bg4 4.Nc3 h6 5.Nxe5) is Great on main and Brilliant here. [Before](review/2026-12-29-competitors/fixes/1/before/), [after](review/2026-12-29-competitors/fixes/1/after/), at default and 28 px text, in Playwright Chromium at 393×852, scale 2, with safe areas 59 and 34. Playwright's WebKit isn't installed here.

@@ -19,7 +19,7 @@ import {
 } from './course.js';
 import { plans, principles, mixed } from './principles.js';
 import { startSession, unlocked, exercise, stageName, miss, choose, tryMove as tryPlanMove, advance, passed, recordSession } from './plan-session.js';
-import { explain, HABITS } from './explain.js';
+import { explain, neutral, HABITS } from './explain.js';
 import { BAD, THEME, stepOf as coachStep, playsLike, settle as settleStep, greeting, stops, takeaway } from './coach.js';
 import { GROUPS, WINDOW, RECENT, NEED, read, habits, opening, brief, groupOf, answers } from './habits.js';
 import { sound, unlockAudio, resumeAudio, setSoundEnabled } from './sound.js';
@@ -275,6 +275,7 @@ function requestHint() {
 // leaving the game pauses it.
 // Per position i: evals (score for the side to move), best (the engine's move, UCI), better ({ san, from, to } of
 // it), second (the next move's score), book; per move: info (moveInfo). With the game's moves, that's what classify() reads.
+// lines: the engine's lines by position, for the coach; why: a review's reasons by move (seekWhy).
 const analyst = new EngineClient();
 let analysis = null, ratePly = 0; // ratePly: your move played this session, whose rating VoiceOver hears
 let trying = null; // Try again (§28): { k, pos, best, played, bestSan, playedSan, sb, move, san, ok }, in memory only
@@ -285,6 +286,7 @@ function stopAnalysis() {
   if (analysis) {
     if (analysis.early) engine.cancel();
     analysis.early = analysis.busy = false;
+    analysis.seek = null;
     analysis.epoch++;
   }
   analyst.cancel();
@@ -292,7 +294,7 @@ function stopAnalysis() {
 function trimAnalysis() { // after undo: the scores for positions that no longer exist
   const a = analysisOf(), n = game.moves.length;
   stopAnalysis();
-  if (a) { a.checked = {}; a.ahead?.clear(); a.kept = false; } // Try again's checks: the game goes on, and may end differently
+  if (a) { a.checked = {}; a.why = {}; a.ahead?.clear(); a.kept = false; } // Try again's checks: the game goes on, and may end differently
   if (!a) return;
   keepUpTo(a, coached() && !a.lines[n] ? n : n + 1); // the coach needs the engine's line for the move to come
 }
@@ -304,12 +306,12 @@ function keepUpTo(a, k) { // scores for the first k positions
 const barGame = () => game?.evalBar === true && !story() && !duo() && !lesson();
 function renderEvaluation() {
   const el = $('evaluation'), show = barGame() && !trying;
-  const reviewing = !!game?.result && !lesson() && !trying;
+  const reviewing = !!game?.result && !lesson() && !trying && !demo;
   const ply = reviewing ? shownPly() : viewPly ?? game?.moves.length;
   const a = show || reviewing ? analysisOf() : null;
-  const score = a?.evals[ply] ?? a?.ahead?.get(ply)?.score;
+  const score = demo ? null : a?.evals[ply] ?? a?.ahead?.get(ply)?.score; // a line's positions have no score
   const e = score == null ? null : evaluation(score, moverAt(ply));
-  const name = 'Evaluation: ' + (e?.description ?? (a?.fails > 2 ? 'unavailable' : 'checking'));
+  const name = 'Evaluation: ' + (e?.description ?? (demo || a?.fails > 2 ? 'unavailable' : 'checking'));
   // In review the board already describes the position. Expose the score there only.
   const description = reviewing && e ? name : '';
   if ($('review-score').textContent !== description) $('review-score').textContent = description;
@@ -318,7 +320,7 @@ function renderEvaluation() {
   document.documentElement.classList.toggle('with-eval', show);
   if (!show) return;
   el.dataset.ply = ply;
-  el.dataset.label = e?.label ?? (a?.fails > 2 ? '—' : '…');
+  el.dataset.label = e?.label ?? (demo || a?.fails > 2 ? '—' : '…');
   if (e) el.style.setProperty('--fill', e.fill * 100 + '%');
   else el.style.removeProperty('--fill');
   el.setAttribute('aria-label', name);
@@ -327,11 +329,11 @@ function renderEvaluation() {
 
 function analyse() {
   if (engineHold || readOnly || document.hidden || homeOpen || !game || lesson() || !(game.result || ((game.feedback || barGame()) && !story()))) return;
-  const a = analysisOf() || (analysis = { gid: game.id, evals: [], best: [], better: [], second: [], book: [], info: [], lines: {}, busy: false, epoch: 0, fails: 0, checked: {} });
+  const a = analysisOf() || (analysis = { gid: game.id, evals: [], best: [], better: [], second: [], book: [], info: [], lines: {}, why: {}, busy: false, epoch: 0, fails: 0, checked: {} });
   const i = a.evals.length, n = game.moves.length;
   if (a.busy || a.fails > 2) return; // running, or given up
   if (game.result) verify(a);
-  if (i > n) return; // up to date
+  if (i > n) { seekWhy(); return; } // up to date
   // On resume or fast play, check the board first, then consume that answer in order.
   const jump = barGame() && !game.result && i < n && !a.ahead?.has(n);
   const target = jump ? n : i;
@@ -419,7 +421,7 @@ function keepScores(a) {
   store.updateRecords((h) => { if (h[id] && sameMoves(h[id].g.moves, moves)) { h[id].s = s; if (coached()) h[id].g = keepable(game); } }, key, HISTORY);
 }
 function scored(s) {
-  const a = { gid: game.id, evals: s.evals, best: s.best, second: s.second, book: s.book, better: [], info: [], lines: s.lines || {}, busy: false, epoch: 0, fails: 0, checked: s.checked || {}, kept: true };
+  const a = { gid: game.id, evals: s.evals, best: s.best, second: s.second, book: s.book, better: [], info: [], lines: s.lines || {}, why: {}, busy: false, epoch: 0, fails: 0, checked: s.checked || {}, kept: true };
   const p = new Position(game.fen);
   s.best.forEach((b, i) => {
     const m = b && p.moveFromUci(b);
@@ -502,6 +504,37 @@ function showMark(ply) {
   if (ply === ratePly && !game.result && !coached() && markAt(ply)) { ratePly = 0; announce(plyText(ply), true); } // the reply can land at the same moment
   if (sheetOpen === 'sheet-over') { fillMarks(); fillTakeaway(); }
   if (sheetOpen === 'sheet-report') fillReport();
+}
+// Why a flagged move was wrong (DECISIONS.md#review-why): Bea's proven reasons, for the move on screen in any finished
+// game she didn't coach. { ply, uci, san, how, why, line }, or null while nothing is proven.
+const whyPly = () => (trying ? trying.k : shownPly());
+const whyAt = (k) => reviewOf()?.why[k] || null;
+// Its two lines are always searched for on a cleared memory, even when the check has just had some: the same search gives
+// the same reason the first time and whenever the game is opened again. A line counts only if it starts with the move on record.
+let whySearch = 0;
+function seekWhy() {
+  const a = reviewOf(), k = whyPly();
+  if (!a) return;
+  if (a.seek && a.seek.k !== k) { a.seek = null; analyst.cancel(); } // stepped away
+  if (a.seek || a.busy || !reviewDone(a) || engineHold || readOnly || document.hidden || homeOpen || coached() || k in a.why) return;
+  const kind = markAt(k)?.kind;
+  if (!BAD.includes(kind)) return;
+  const seek = a.seek = { k }, live = () => analysis === a && a.seek === seek;
+  const line = async (i) => {
+    const b = a.best[i];
+    if (!b || !live()) return [];
+    const r = await analyst.search({ game: `${a.gid}:why${++whySearch}`, fen: game.fen, moves: game.moves.slice(0, i), opts: { analyse: true } }, 10000)
+      .catch((e) => { if (e === 'cancelled') throw e; return null; });
+    return r?.pv?.[0] === b ? r.pv : [b];
+  };
+  (async () => {
+    const best = await line(k - 1), reply = await line(k);
+    if (!live()) return;
+    const p = gamePosition(k - 1), uci = game.moves[k - 1], n = explain(p, { move: uci, kind, before: a.evals[k - 1], now: a.evals[k], best, reply });
+    a.why[k] = n?.sort === 'reason' ? { ply: k, uci, san: sans[k - 1], how: n.how, why: neutral(n.why, p.side), line: n.line } : null;
+    renderStatus();
+    if (a.why[k] && !trying && !demo) announce(saySans(a.why[k].why), true);
+  })().catch(() => {}).finally(() => { if (a.seek === seek) a.seek = null; }); // cancelled: asked again when it's next on screen
 }
 const accuracies = () => accuracy(reviewOf().evals, startSide() === WHITE); // [white, black]
 const pct = (x) => (x == null ? '–' : `${x.toFixed(1)}%`);
@@ -621,6 +654,8 @@ function tryLine(t, say = (x) => x) {
   if (!t.move) { const n = mateAfter(t.sb); return n && n <= MATE_IN ? `Find mate in ${n}.` : `Find a better move than ${say(t.playedSan)}.`; }
   if (t.ok === undefined) return `Checking ${say(t.san)}…`;
   if (t.ok) {
+    const n = mateAfter(t.sb);
+    if (n && t.move === t.best) return `That's it: ${n === 1 ? 'checkmate' : `mate in ${n}`}.`;
     const why = t.why ? ` ${t.why.text(say)}` : '';
     return t.move === t.best ? `${why ? "That's it." : `${say(t.san)}: that's it.`}${why}` : `${say(t.san)} works too${why ? '.' : `, as good as ${say(t.bestSan)}.`}${why}`; // with a reason, the shorter form keeps the bubble in its panel
   }
@@ -650,13 +685,15 @@ function whyNot(t, m) {
   }
   return { text: (say) => `${say(bare)} is no longer possible.` };
 }
+// The mate, once you've found its first move: what Show mate plays then.
+const foundMate = () => { const n = trying?.ok && (coached() ? game.said[trying.k] : whyAt(trying.k)); return n && n.how === 'missed-mate' && n.line.moves.length > 1 ? n : null; };
 function startTry() { // during a try, it starts that one over (and the key keeps its focus)
   const k = trying ? trying.k : viewPly;
   if (!trying && !retryAt(k)) return;
   setView(k - 1); // ends a try in progress
   const v = retryAt(k);
   trying = { k, pos: displayPosition(), best: v.best, played: game.moves[k - 1], bestSan: reviewOf().better[k - 1].san, playedSan: sans[k - 1], sb: v.sb, move: null, pun: punishment(k) };
-  computeLegal(); renderArrow(); renderStatus(); renderButtons();
+  computeLegal(); renderArrow(); renderStatus(); renderButtons(); seekWhy();
   if (mine) renderMoves(); // the set keeps the game's continuation out of sight until you leave the try
   announce(`${mine ? `Practice, unrated, ${mine.at + 1} of ${mine.list.length}.` : 'Try again.'} ${COLOUR[trying.pos.side]} to move. ${tryLine(trying, spoken)}`);
 }
@@ -724,7 +761,7 @@ function attempt(m, dropped) {
   const verdict = (ok) => {
     if (trying !== t || t.move !== uci) return; // left, or stale
     t.ok = ok; ptint = { sq: to, ok };
-    t.why = ok ? whyNot(t, m) : null;
+    t.why = ok && !mateAfter(t.sb) ? whyNot(t, m) : null; // a mate is its own reason
     renderBoard(); renderStatus(); renderButtons();
     const wait = Math.max(0, land - (performance.now() - t0));
     later(wait, () => { if (trying !== t) return; if (!ok) sound.error(true); });
@@ -791,7 +828,7 @@ function renderCoach() {
   const k = yourPly(), n = shownNote(), hold = stopped() && viewPly === null, again = !hold && !trying && retrying(), a = analysisOf();
   const verdict = (san, kind) => `<span class="k-${kind}">${san} ${kicon(kind)}<b>${KIND[kind][0]}</b></span>`;
   let head = '', text = [], dim = false;
-  if (trying) { head = esc(tryLabel(trying)); text = [tryLine(trying)]; }
+  if (trying && !demo) { head = esc(tryLabel(trying)); text = [tryLine(trying)]; }
   else if (demo) { head = `${demo.n.line.after ? 'After' : 'Instead of'} ${demo.n.san}: ${demo.sans.join(' ')}`; text = wordsOf(demo.n); }
   else if (again) { head = 'Have another look'; text = [again.hint]; }
   else if (viewPly !== null && viewPly > 0 && !ownMove(viewPly)) { const mk = markAt(viewPly); head = mk ? verdict(sans[viewPly - 1], mk.kind) : `Bea played ${sans[viewPly - 1]}`; text = mk ? [caption(mk)] : []; }
@@ -803,7 +840,7 @@ function renderCoach() {
   else if (viewPly === null && k && !game.result && !(a && a.fails > 2)) { head = `${sans[k - 1]} · Looking…`; dim = true; }
   else if (viewPly === null && !game.result) text = k ? ['I couldn’t check that one, so I’ll play on.'] : helloOf(game);
   const line = !!(demo || (!trying && !again && n?.why && n.line?.moves.length));
-  const keys = { back: hold, show: line, go: hold || !!demo, games: !k && viewPly === null && !game.result && !!(game.focus || game.eased), more: !!n?.why && (BAD.includes(n.kind) || line) && !(hold && !n.open) && !trying && !again };
+  const keys = { back: hold, show: line, go: hold || (!!demo && !trying), games: !k && viewPly === null && !game.result && !!(game.focus || game.eased), more: !!n?.why && (BAD.includes(n.kind) || line) && !(hold && !n.open) && !trying && !again };
   const key = JSON.stringify([head, text, dim, keys]);
   if (key === coachShown) return;
   coachShown = key;
@@ -849,14 +886,15 @@ function keepSlip() { // the move about to be taken back, if it was a slip: what
 }
 // Show me: the moves that show the reason, on the board, from the position they start in. The game is untouched.
 function showLine() {
-  const n = demo ? demo.n : shownNote();
-  if (!n?.line?.moves.length || trying) return;
+  const n = demo ? demo.n : trying ? foundMate() : coached() ? shownNote() : whyAt(whyPly());
+  if (!n?.line?.moves.length) return;
   openUp();
   endDemo(false);
   const d = demo = { n, pos: gamePosition(n.line.after ? n.ply : n.ply - 1), sans: [], last: n.line.after ? n.uci : null, timer: 0 };
   selected = -1; hint = null;
   const draw = (opts) => { computeLegal(); const land = renderBoard(opts); renderCaptures(); renderStatus(); renderButtons(); return land; };
   draw({ animate: true });
+  if (trying || !coached()) $('return-live').focus({ preventScroll: true }); // the key that was tapped has gone
   const step = () => {
     if (demo !== d) return;
     const uci = n.line.moves[d.sans.length], m = d.pos.moveFromUci(uci), san = d.pos.san(m);
@@ -2461,14 +2499,29 @@ function renderStatus() {
   const theirTurn = pos.side !== (duo() ? bottomSide() : playerSide());
   $('opp-panel').classList.toggle('to-move', live && theirTurn);
   $('me-panel').classList.toggle('to-move', live && !theirTurn);
-  $('return-live').hidden = viewPly === null;
-  $('return-live').textContent = trying ? `Back to ${plyRef(trying.k - 1, trying.playedSan)}` : 'Back to game';
+  // A line on the board, outside Bea's own panel: the way back is to the move it belongs to.
+  const lined = demo && (trying || !coached()), w = demo || trying || !game.result ? null : whyAt(shownPly());
+  renderWhy(w);
+  $('return-live').hidden = viewPly === null && !lined;
+  $('return-live').textContent = lined ? `Back to ${trying ? plyRef(trying.k - 1, trying.san) : plyRef(demo.n.ply - 1, demo.n.san)}` : trying ? `Back to ${plyRef(trying.k - 1, trying.playedSan)}` : 'Back to game';
   const why = $('show-why'), P = trying?.pun;
-  why.hidden = !P || trying.shown;
-  if (P) why.textContent = mateAfter(P.score) ? 'Show mate' : 'Show reply';
-  $('show-result').hidden = !game.result || viewPly !== null || lesson(); // §27: the result card, a tap away from the final board
+  why.hidden = !!demo || !(trying ? foundMate() || (P && !trying.shown) : w?.line.moves.length);
+  why.textContent = !trying ? 'Show line' : foundMate() || (P && mateAfter(P.score)) ? 'Show mate' : 'Show reply';
+  $('show-result').hidden = !game.result || viewPly !== null || lesson() || !!lined; // §27: the result card, a tap away from the final board
   st.hidden = viewPly !== null;
   document.body.dataset.state = !game ? 'none' : game.result ? 'over' : thinking ? 'thinking' : isPlayerTurn() ? 'player' : 'waiting';
+}
+
+// The reason under the board or, while its line plays, the moves so far and then the reason if there's room for both.
+function renderWhy(w) {
+  const el = $('why');
+  el.hidden = !game.result || lesson() || coached();
+  if (el.hidden) return;
+  const head = demo && `<b>${demo.n.line.after ? 'After' : 'Instead of'} ${esc(plyRef(demo.n.ply - 1, demo.n.san))}: ${esc(demo.sans.join(' '))}</b>`;
+  const html = demo ? `${head} ${esc(demo.n.why)}` : esc(w?.why || '');
+  if (el.dataset.html === html) return;
+  el.innerHTML = el.dataset.html = html;
+  if (demo && el.scrollHeight > el.clientHeight + 1) el.innerHTML = head;
 }
 
 function renderButtons() {
@@ -2884,8 +2937,9 @@ function setView(ply) {
   document.body.classList.toggle('reviewing', viewPly !== null);
   computeLegal();
   renderBoard({ animate: true }); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
-  if (viewPly !== null) announce(viewPly ? plyText(viewPly) : 'Start position');
+  if (viewPly !== null) announce(viewPly ? [plyText(viewPly), saySans(whyAt(viewPly)?.why || '')].filter(Boolean).join(' ') : 'Start position');
   else announce('Back to the game.');
+  seekWhy();
 }
 
 // ---------------------------------------------------------------- sheets & screens
@@ -3948,8 +4002,10 @@ function wire() {
   }, { passive: true });
   $('prev-move').addEventListener('click', () => setView((viewPly === null ? game.moves.length : viewPly) - 1));
   $('next-move').addEventListener('click', () => { if (viewPly !== null) setView(viewPly + 1); });
-  $('return-live').addEventListener('click', () => setView(trying ? trying.k : Infinity));
-  $('show-why').addEventListener('click', showPunishment);
+  $('return-live').addEventListener('click', () => {
+    if (demo && (trying || !coached())) { endDemo(); $('show-why').focus({ preventScroll: true }); } else setView(trying ? trying.k : Infinity);
+  });
+  $('show-why').addEventListener('click', () => (trying && !foundMate() ? showPunishment() : showLine()));
   $('btn-try').addEventListener('click', startTry);
   $('next-mark').addEventListener('click', nextKeyMoment);
 

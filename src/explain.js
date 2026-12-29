@@ -216,6 +216,14 @@ function body(c, mine) {
   }
 }
 
+// Her words for a review, where nobody is "I" or "you" (DECISIONS.md#review-why): the side that moved is named where it acts
+// and has "the" pieces, and the other side is always named. side: whose move it was.
+export function neutral(text, side) {
+  const [you, I] = side === WHITE ? ['White', 'Black'] : ['Black', 'White'], VERB = { take: 'takes', have: 'has', come: 'comes', get: 'gets', give: 'gives', win: 'wins', '’m': 'is', '’ve': 'has', '’d': 'had' };
+  return text.replace(/\b(I|[Yy]ou)(?: (take|have|come|get|give|win)\b|(’(?:m|ve|d))\b)/g, (_, who, verb, short) => `${who === 'I' ? I : you} ${VERB[verb || short]}`)
+    .replace(/\b(?:I|me)\b/g, I).replace(/\b[Yy]ou\b/g, you).replace(/\b[Mm]y\b/g, `${I}’s`).replace(/\bYour\b/g, 'The').replace(/\byour\b/g, 'the');
+}
+
 // The habit to practise for each kind of reason. Advice, not a claim about the position.
 export const HABITS = {
   loose: 'Before you let go of a piece, ask what could take it on its new square.',

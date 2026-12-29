@@ -1395,3 +1395,179 @@ test('29 December rank 1: a sacrifice that works is Brilliant as you play it, an
   await move(page, 'd2', 'd3');
   await expect(sanAt(page, 9)).toHaveAttribute('aria-label', /pawn to d3, (missed chance|mistake|blunder)/, { timeout: 60000 });
 });
+
+// 29 December rank 2: the review's Priya game, already checked, as it opens after a relaunch. The scores are kept with a
+// game and the engine's lines aren't, so each line here is searched for when its move is opened.
+const PRIYA = JSON.parse(readFileSync(new URL('../fixtures/priya-review.json', import.meta.url), 'utf8'));
+const priya = (cut = PRIYA.moves.length) => {
+  const g = savedGame({ id: 'g-priya', opp: 'priya', moves: PRIYA.moves.slice(0, cut), result: { result: '1-0', reason: 'checkmate' }, endedAt: 1 });
+  return [g, { ...SET({ opp: 'priya' }), 'neutrochess:v1:history': env({ games: { 'g-priya': { at: 1, g, s: PRIYA.s } } }) }];
+};
+const why = (page) => page.locator('#why');
+const openReview = async (page) => { await page.goto('./'); if (await page.locator('#home.open').count()) await page.click('#continue-game'); await expect(sanAt(page, 5)).toHaveAttribute('aria-label', /blunder/); };
+const analyseAsks = (page) => page.evaluate(() => (window.__asks || []).filter((a) => a.opts.analyse).length);
+const pieces = (page) => page.locator('#squares .sq').evaluateAll((l) => l.map((e) => e.getAttribute('aria-label')).join());
+
+test('29 December rank 2: a review says why a move was wrong, plays the line and comes back to the move', async ({ page, context }) => {
+  await seed(page, ...priya());
+  await openReview(page);
+  const before = await page.evaluate(() => JSON.stringify(localStorage));
+  await sanAt(page, 5).click();
+  await expect(page.locator('#opp-say')).toHaveText('Blunder. e5 was better.'); // as before
+  await expect(why(page)).toHaveText('Black’s pawn can take the bishop on c4 for nothing.', { timeout: 20000 });
+  await expect(page.locator('#announcer')).toContainText('Black’s pawn can take the bishop on c4 for nothing.');
+  const size = (await page.locator('#board').boundingBox()).width, at = await pieces(page);
+
+  await page.click('#show-why');
+  await expect(why(page)).toContainText('After 3.Bc4: dxc4');
+  await expect(sq(page, 'c4')).toHaveAttribute('aria-label', 'c4, black pawn');
+  await expect(page.locator('#return-live')).toHaveText('Back to 3.Bc4');
+  await expect(page.locator('#return-live')).toBeFocused(); // the key that was tapped has gone
+  await page.click('#return-live');
+  await expect(sanAt(page, 5)).toHaveAttribute('aria-current', 'true');
+  expect(await pieces(page)).toBe(at);
+  await expect(page.locator('#show-why')).toBeFocused();
+
+  // The missed mate, offline: the whole line, to mate.
+  await context.setOffline(true);
+  await sanAt(page, 27).click();
+  await expect(why(page)).toHaveText('White had a forced mate in 3, starting with Qa3+.', { timeout: 20000 });
+  await expect(page.locator('#show-why')).toHaveText('Show line');
+  await page.click('#show-why');
+  await expect(why(page)).toContainText(/Instead of 14\.Bxf6: Qa3\+ Q(b4|c5) Qx\1\+ Be7 Rd8#/, { timeout: 15000 });
+  await expect(sq(page, 'd8')).toHaveAttribute('aria-label', 'd8, white rook');
+  await page.click('#prev-move'); // a step leaves the line
+  await expect(sanAt(page, 26)).toHaveAttribute('aria-current', 'true');
+  await expect(why(page)).not.toContainText('Instead of');
+
+  // No proven reason: the words of before, and no line.
+  await sanAt(page, 13).click();
+  await expect(page.locator('#opp-say')).toHaveText('Inaccuracy. Nb5 was better.');
+  await page.waitForTimeout(3000);
+  await expect(why(page)).toHaveText('');
+  await expect(page.locator('#show-why')).toBeHidden();
+
+  // The opponent's own slips too, in the same voice.
+  for (const ply of [16, 20, 22, 26]) {
+    await sanAt(page, ply).click();
+    await page.waitForTimeout(1500);
+    expect(await why(page).textContent()).not.toMatch(/\b(I|me|my|you|your)\b/i);
+  }
+  expect((await page.locator('#board').boundingBox()).width).toBe(size);
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).toBe(before); // nothing is saved
+});
+
+test('29 December rank 2: stepping away stops the search, and coming back asks again', async ({ page }) => {
+  await seed(page, ...priya());
+  await page.addInitScript(() => { window.__slowReview = 700; });
+  await openReview(page);
+  await sanAt(page, 5).click();
+  await expect.poll(() => analyseAsks(page)).toBe(1);
+  await sanAt(page, 7).click(); // not flagged
+  await page.waitForTimeout(2000);
+  expect(await analyseAsks(page)).toBe(1); // its second search never came
+  await expect(why(page)).toHaveText('');
+  await page.evaluate(() => { window.__slowReview = 0; });
+  await sanAt(page, 5).click();
+  await expect(why(page)).toHaveText(/^Black’s pawn can take/, { timeout: 20000 });
+  const asked = await analyseAsks(page);
+  await sanAt(page, 7).click();
+  await sanAt(page, 5).click();
+  await expect(why(page)).toHaveText(/^Black’s pawn can take/);
+  expect(await analyseAsks(page)).toBe(asked); // found once, kept while the game is open
+});
+
+test('29 December rank 2: Try again shows the mate you found, and never a reason about a recapture', async ({ page }) => {
+  await seed(page, ...priya());
+  await openReview(page);
+  await sanAt(page, 27).click();
+  await page.click('#btn-try');
+  await expect(page.locator('#opp-say')).toHaveText('Find mate in 3.');
+  await page.waitForTimeout(2500);
+  await expect(why(page)).toHaveText(''); // no answer before it's asked for
+  await expect(page.locator('#show-why')).toHaveText('Show reply');
+  await move(page, 'f3', 'a3');
+  await expect(page.locator('#opp-say')).toHaveText("That's it: mate in 3."); // main: Qxc7 is no longer possible
+  await expect(page.locator('#show-why')).toHaveText('Show mate');
+  await page.click('#show-why');
+  await expect(why(page)).toContainText(/Qa3\+ Q(b4|c5) Qx\1\+ Be7 Rd8#/, { timeout: 15000 });
+  await page.click('#return-live');
+  await expect(page.locator('#opp-say')).toHaveText("That's it: mate in 3.");
+  await expect(page.locator('#return-live')).toHaveText('Back to 14.Bxf6');
+});
+
+test('29 December rank 2: two players, checked for the first time: the side that slipped is named', async ({ page }) => {
+  await seed(page, duoGame({ moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6', 'h5f7'], result: { result: '1-0', reason: 'checkmate' }, endedAt: 1, players: { w: 'Sam', b: 'Jo' } }), SET());
+  await page.goto('./');
+  if (await page.locator('#home.open').count()) await page.click('#continue-game');
+  await expect(sanAt(page, 6)).toHaveAttribute('aria-label', /blunder/, { timeout: 60000 });
+  await sanAt(page, 6).click();
+  await expect(why(page)).toHaveText('That allows Qxf7, checkmate.');
+  await page.click('#show-why');
+  await expect(why(page)).toContainText('After 3…Nf6: Qxf7#');
+});
+
+for (const [w, h] of [[393, 852], [375, 667], [852, 393]]) test(`29 December rank 2: at ${w}x${h} and 28 px text the reason, the line and the moves all have room`, async ({ page }) => {
+  await page.setViewportSize({ width: w, height: h });
+  await big(page);
+  await seed(page, ...priya());
+  await openReview(page);
+  const list = () => page.locator('.movebar').boundingBox(), board = () => page.locator('#board').boundingBox();
+  await sanAt(page, 7).click();
+  const l0 = await list(), b0 = await board();
+  await sanAt(page, 5).click();
+  await expect(why(page)).toHaveText(/^Black’s pawn/, { timeout: 20000 });
+  expect(await board()).toEqual(b0);
+  expect(await list()).toEqual(l0); // the moves don't jump when a reason arrives
+  expect(await why(page).evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
+  for (const id of ['show-why', 'return-live']) expect(await page.evaluate((i) => { // drawn 34 px high, 44 to touch
+    const r = document.getElementById(i).getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    return [-21, 0, 21].map((d) => document.elementFromPoint(x, y + d)?.id);
+  }, id)).toEqual([id, id, id]);
+  await noClipping(page, '#me-panel');
+  await page.waitForTimeout(300); // at rest: no row of moves is cut
+  expect(await page.evaluate(() => { const b = document.getElementById('moves').getBoundingClientRect(); return [...document.querySelectorAll('#moves .san')].filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > b.top + 1 && r.top < b.bottom - 1 && (r.top < b.top - 1 || r.bottom > b.bottom + 1); }).map((e) => e.textContent); })).toEqual([]);
+  await sanAt(page, 27).click();
+  await expect(why(page)).toHaveText(/^White had a forced mate/, { timeout: 20000 });
+  await page.click('#show-why');
+  await expect(why(page)).toContainText('Rd8#', { timeout: 15000 });
+  await noClipping(page, '#me-panel');
+  await page.click('#btn-try');
+  await move(page, 'f3', 'a3');
+  await expect(page.locator('#show-why')).toHaveText('Show mate');
+  if (w !== 375) expect(await page.locator('#me-name').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0); // main: "Y." at 393
+});
+
+test('29 December rank 2: in a game with Bea the mate you find in Try again is shown too, and her own words stay', async ({ page }) => {
+  const said = { 27: { ply: 27, uci: 'e5f6', san: 'Bxf6', kind: 'miss', sort: 'reason', how: 'missed-mate', why: 'You had a forced mate in 3, starting with Qa3+.', hint: 'You had a forced mate in 3.', better: '', habit: 'mate', line: { after: false, moves: ['f3a3', 'c4b4', 'a3b4', 'f6e7', 'd1d8'] }, arrows: [['f3', 'a3']] } };
+  const g = savedGame({ id: 'g-bea', mode: 'coach', opp: 'bea', plays: 'priya', feedback: true, hi: 'Hello.', said, slips: [], stop: null, moves: PRIYA.moves, result: { result: '1-0', reason: 'checkmate' }, endedAt: 1 });
+  await seed(page, null, { ...SET({ mode: 'coach', withCoach: true }), 'neutrochess:v1:coach-game': env(g, 8), 'neutrochess:v1:coach-history': env({ games: { 'g-bea': { at: 1, g, s: PRIYA.s } } }, 8) });
+  await page.goto('./');
+  if (await page.locator('#home.open').count()) await page.click('#continue-coach');
+  await sanAt(page, 27).click();
+  await expect(page.locator('#coach-text')).toContainText('You had a forced mate in 3');
+  await expect(why(page)).toBeHidden();
+  await page.click('#btn-try');
+  await move(page, 'f3', 'a3');
+  await expect(page.locator('#coach-text')).toHaveText("That's it: mate in 3.");
+  await page.click('#show-why');
+  await expect(page.locator('#coach-head')).toHaveText('Instead of Bxf6: Qa3+ Qb4 Qxb4+ Be7 Rd8#', { timeout: 15000 });
+  await page.click('#return-live');
+  await expect(page.locator('#coach-text')).toHaveText("That's it: mate in 3.");
+});
+
+test('29 December rank 2: opened for the first time and again after a relaunch, a move has the same reason', async ({ page }) => {
+  const moves = PRIYA.moves.slice(0, 8), g = savedGame({ id: 'g-short', opp: 'priya', moves, result: { result: '0-1', reason: 'resign' }, endedAt: 1 });
+  await seed(page, g, { ...SET({ opp: 'priya' }), 'neutrochess:v1:history': env({ games: { 'g-short': { at: 1, g } } }) });
+  const reason = async () => {
+    await page.goto('./');
+    if (await page.locator('#home.open').count()) await page.click('#continue-game');
+    await expect(sanAt(page, 5)).toHaveAttribute('aria-label', /blunder|mistake/, { timeout: 60000 });
+    await sanAt(page, 5).click();
+    await expect(why(page)).toHaveText(/./, { timeout: 60000 });
+    return why(page).textContent();
+  };
+  const first = await reason();
+  await expect.poll(() => page.evaluate(() => !!JSON.parse(localStorage.getItem('neutrochess:v1:history')).data.games['g-short'].s), { timeout: 60000 }).toBe(true);
+  expect(await reason()).toBe(first);
+});
