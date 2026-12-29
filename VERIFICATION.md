@@ -2,6 +2,20 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## What the app still lacks against its competitors, 29 December 2026 ([#118](https://github.com/strikeadeal/neutrochess/pull/118))
+
+A review. Nothing in `src/`, `test/` or `tools/` changed, so no test fails on main. The findings are in [REVIEW.md](REVIEW.md), with the [method](review/2026-12-29-competitors/METHOD.md), the [evidence](review/2026-12-29-competitors/EVIDENCE.md) and [the scripts' output](review/2026-12-29-competitors/RESULTS.txt).
+
+**Browser checks.** Every main flow of build 8626fbd was played at 393×852, scale 2, with simulated safe areas, at default and 28 px text: a computer game, a game with Bea, two players, Story, puzzles, an opening course, Middlegame Principles, review with Try again, import and an offline relaunch. [Captures](review/2026-12-29-competitors/captures/). The browser was WebKitGTK 2.52.6, because Playwright's WebKit isn't installed here. Four bugs were found, with [steps](review/2026-12-29-competitors/EVIDENCE.md#bugs). None is fixed here.
+
+**Automated checks.** All 218 unit tests passed, and the docs history check passed. The browser suites run in the pull request, since no app code changed.
+
+**On the installed iPhone 14 Pro.** The ten checks that could change the ranking are in [REVIEW.md](REVIEW.md#checks-for-the-iphone-14-pro), in order. They pick from the boxes below and don't replace them.
+
+- [ ] Do check 1 first: finish five games, open each review, and count how often you wanted to know why and how often you wanted to try a move.
+
+**Not tested.** Anything on the phone, in Safari or with VoiceOver. No iOS app was run, and no coach that needs an account was played. The opponents' strength wasn't measured again.
+
 ## Opponents give up lost games, 27 December 2026 (21 December review rank 5, [#117](https://github.com/strikeadeal/neutrochess/pull/117))
 
 **Measurements.** 7,200 games played to the end on this build, with the rule asked afterwards at every turn: 400 for each opponent against itself, 400 against a network that plays like people. [All figures and commands](review/2026-12-opponents/fixes/5/FIXES.txt), and a table in [DECISIONS](DECISIONS.md#resigns).
@@ -229,7 +243,7 @@ No threshold or retry policy changed. WebKit isn't installed here. On the first 
 
 ## Whether the opponents play at their labels, 24 December 2026 ([#112](https://github.com/strikeadeal/neutrochess/pull/112))
 
-A review. Nothing in `src/` changed, so there are no captures and no test that fails on main. The findings are in [REVIEW.md](REVIEW.md), with the [method](review/2026-12-strength/METHOD.md), the [results](review/2026-12-strength/RESULTS.txt) and [the commands](review/2026-12-strength/reproduce.sh).
+A review. Nothing in `src/` changed, so there are no captures and no test that fails on main. The findings are in [REVIEW.md](https://github.com/strikeadeal/neutrochess/blob/8626fbd/REVIEW.md), with the [method](review/2026-12-strength/METHOD.md), the [results](review/2026-12-strength/RESULTS.txt) and [the commands](review/2026-12-strength/reproduce.sh).
 
 **Measurements.** Tomasz plays at about 1650 on Lichess rapid against a label of 1100: 1643 (1631–1654) from 3,000 games against networks with ratings earned from people, 1649 (1624–1677) from his mistakes in people's positions. Before #108 it was 1631 and 1657.
 
@@ -243,7 +257,7 @@ A review. Nothing in `src/` changed, so there are no captures and no test that f
 
 **Automated checks.** All 212 unit tests passed. Local Chromium passed 387 of 390. `her panel fits 852x393` (default text), `engine search never blocks taps… move feedback on` and `every handover` failed. Repeated three times alone, the first and last failed 3 of 3 here and 3 of 3 on main 9558ad1. The second passed 3 of 3 here and failed 1 of 3 on main. No threshold, retry or skip changed. WebKit isn't installed here, so it runs in the pull request only.
 
-**On the installed iPhone 14 Pro.** The score to expect for your own rating is in [REVIEW.md](REVIEW.md#check-it-on-the-iphone-14-pro).
+**On the installed iPhone 14 Pro.** The score to expect for your own rating is in [REVIEW.md](https://github.com/strikeadeal/neutrochess/blob/8626fbd/REVIEW.md#check-it-on-the-iphone-14-pro).
 
 - [ ] Play 20 games against Tomasz with Move feedback, the evaluation bar and Takebacks off, colours alternating. A Chess.com rapid 1300 should score about 8 to 10. 12 or less says he is stronger than 1100, 15 or more contradicts the review.
 - [ ] Play 10 games against Priya the same way. Someone who scores 6 or 7 should take only 1 or 2 from ten games against Tomasz.

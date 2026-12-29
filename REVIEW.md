@@ -1,296 +1,255 @@
-# Do the computer opponents play at their labelled ratings? · 24 December 2026
+# What NeutroChess still lacks against its competitors · 29 December 2026
 
-[Reviewed build 9558ad1](https://github.com/strikeadeal/neutrochess/tree/9558ad1) · [21 December review](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md) · [Method](review/2026-12-strength/METHOD.md) · [Results](review/2026-12-strength/RESULTS.txt) · [Commands](review/2026-12-strength/reproduce.sh)
+[Reviewed build 8626fbd](https://github.com/strikeadeal/neutrochess/tree/8626fbd) · [24 December review](https://github.com/strikeadeal/neutrochess/blob/8626fbd/REVIEW.md) · [Method](review/2026-12-29-competitors/METHOD.md) · [Evidence and scores](review/2026-12-29-competitors/EVIDENCE.md) · [Script output](review/2026-12-29-competitors/RESULTS.txt)
 
-**No. Tomasz is labelled 1100 and plays at about 1650 on Lichess rapid, which is roughly 1300 to 1400 on Chess.com rapid. He is too strong on both scales. The recent change ([#108](https://github.com/strikeadeal/neutrochess/pull/108)) isn't the cause.** It moved him by about 17 points (3 to 34), too little to feel and well under the 50 set in advance as the test. The label was wrong from the start: the original Tomasz already played at about 1540. A change on 11 December (§39) added about 80 of the points since.
+**It wins on what it gives away with no connection, no account and no limits: opponents with measured strength, a coach who proves her reasons, a full report and openings that come back for review.** It loses after the game: the review names the better move but not why, won't let a different move be tried, and nothing in the app teaches an ending. **Fix the praise first: "Great move" is wrong about four times in five during play, which undermines the coach, the app's best feature.**
 
-The biggest jump in the line-up sits right below him. Priya to Tomasz is about 400 points, where the labels say 300. A player who breaks even with Priya scores about 9% against Tomasz.
+"The player" is the one person who uses the app. Every flow was played in WebKit at 393×852, not on the phone. The [method](review/2026-12-29-competitors/METHOD.md) was committed before anything was scored.
 
-**What to do:** weaken Tomasz, Femi, Margit and Joon so the steps are even ([brief 1](#1--even-steps-from-priya-to-aiko)), then relabel everyone on a named scale ([brief 2](#2--labels-that-name-their-scale)).
+## Against the field
 
-"Plays at 1100" means scoring 50% against people rated 1100. That definition, the scale (Lichess rapid) and the test for "too strong" were [written down before any result was read](review/2026-12-strength/METHOD.md#written-before-any-result-was-read). Ranges are 95% intervals unless marked. No games of the player's own were supplied, and no person played for this review.
+Labels say how each claim is known. **Played** and **source code** are first hand. Links and dates are in the [evidence](review/2026-12-29-competitors/EVIDENCE.md#competitors).
 
-## Every opponent
+| Job | NeutroChess (played) | Best of the others | Who is ahead |
+|---|---|---|---|
+| Play offline, no account | Everything works, and a relaunch returns to the same move | Lichess Mobile: computer games, practice and saved puzzles (source code). Chess.com: computer games (official page). Noctie and Chessiverse need a connection (official pages) | **NeutroChess**, level with Lichess Mobile |
+| Human-like opponents | Eleven, on Chess.com rapid's scale, with habits, and some resign | Noctie: 25 levels (official page). Chessiverse: over 1,000 bots (played one). Lichess Mobile: Maia 1500 built in, others to download (source code) | Level on quality as far as this could tell. Behind on choice, which isn't a problem here |
+| Be coached while playing | Bea stops at a mistake with a proven reason and a hint, and lets you take it back. False praise, and silent in a won ending | Dr. Wolf and Chess.com's coach: every move, both sides, aloud (official pages). Lichess Mobile: verdict and best move, no reason (source code) | **NeutroChess** on tactics and price. Behind on praise and endings |
+| Learn from a finished game | Free full report, graph, key moves and Try again. "e5 was better", and no more | Chessiverse: the reason in words, the mating line, and side lines on the board, as a guest (played). Lichess Mobile: an analysis board (source code) | **Behind** |
+| Openings | Learn, drill, spaced review, traps, free offline | Chessable: over 1,000 courses, offline only with PRO (official page) | **NeutroChess** for its seven openings. Chessable on range |
+| Middlegame and endings | Middlegame Principles. No endings | Lichess Mobile: 99 mates and 80 pawn and rook endings played against the engine, offline (source code). Chessiverse: endings against a bot (played) | **Behind** on endings |
+| Puzzles | 3,067 offline, with themes, a rating and your own mistakes | Lichess Mobile and Chess.com: far more, and an analysis board afterwards (source code, 18 December review) | Level for daily use. Behind once a puzzle is solved |
+| See improvement | A puzzle rating and lists | Shredder: an Elo after each game (official page). Chessiverse: accuracy by month (official page) | **Behind** |
+| Two on one phone | Turns the board, keeps names, saves and reviews the game. No clock | Chess.com and Lichess offer it with a clock (18 December review) | Level without a clock |
 
-| Opponent | Label | Lichess rapid (range) | Chess.com rapid | Confidence | Change since before #108 |
-|---|---:|---|---|---|---|
-| Pip | 200 | about 730 (300–830) | 100–340\* | Low | −31 (−101 to 29) |
-| Rosa | 400 | about 900 (730–980) | 320–520\* | Low | +21 (−37 to 71) |
-| Marco | 600 | about 1030 (870–1110) | 480–660\* | Low | −40 (−81 to 5) |
-| Priya | 800 | about 1250 (1130–1320) | 770–890\* | High | +12 (−7 to 34) |
-| **Tomasz** | **1100** | **about 1650 (1570–1730)** | **1310–1400** | High | **+17 (3 to 34)** |
-| Femi | 1200 | about 1790 (1670–1850) | 1490–1590 | High | +44 (21 to 64) |
-| Margit | 1300 | about 1890 (1770–1970) | 1640–1740 | Medium | +11 (−19 to 50) |
-| Joon | 1400 | about 1970 (1820–2050) | 1750–1840 | Medium | +17 (−16 to 51) |
-| Aiko | 1500 | about 2050 (1900–2130) | 1850–1940 | Medium | +34 (−3 to 73) |
-| Ines | 1750 | about 2200 (1960–2290) | 2030–2120\* | Medium | +31 (−37 to 92) |
-| Dr. Ofori | 2000 | about 2300 (2030–2410) | 2160–2250\* | Low | +26 (−41 to 113) |
-| Emil | 2250 | about 2530 (2180–2700) | 2400–2530\* | Low | −42 (−203 to 121) |
-| Neutro | 2700 | not measured | | None | his moves didn't change |
+## The ranked list, in fix order
 
-- **The Lichess figure** is a fit of every game against maia1, maia5 and maia9 and against simulated people. **Its range** covers the 95% intervals of that fit and of method B below, plus 50 points either way for the uncertainty in those accounts' own ratings.
-- **The Chess.com figure** is converted from two published tables that disagree, so it's an estimate of an estimate. An asterisk means it runs off the end of a table.
-- **Below 800 the evidence is thin.** Pip, Rosa and Marco were measured mostly against simulated players, and the simulation treats everyone under 1100 alike.
-- **Emil's figure is loosely held.** He lost only 2 of 1,200 games to the three networks. **Neutro wasn't measured:** nothing with a human rating comes near it.
+| Rank | Deficiency | Type | Who does it better | Impact | Effort | Risk | Confidence |
+|---:|---|---|---|---|---|---|---|
+| 1 | [Live praise is wrong: obvious captures are "Great", and Brilliant can't be earned](#1-live-praise-is-wrong) | Bug | Noctie | High (9.0) | Small | Low | High |
+| 2 | [The review says what was better, not why, and never shows the line](#2-the-review-doesnt-say-why) | Weaker | Chessiverse, Chess.com | High (12.0) | Medium | Medium | High |
+| 3 | [No way to try your own move in a review or after a puzzle](#3-no-way-to-try-a-move-in-a-review) | Missing | Lichess Mobile, Chessiverse | High (9.0) | Medium | Medium | High |
+| 4 | [Endings aren't taught, practised or coached](#4-endings-arent-taught) | Missing | Lichess Mobile | High (8.0) | Large | Low | High |
+| 5 | [Everything is on one phone, with no backup](#5-no-backup) | Missing | Lichess, Chess.com (accounts) | Low (2.8), but permanent | Medium | High | Medium |
+| 6 | [No view of improvement](#6-no-view-of-improvement) | Missing | Chessiverse, Shredder | Low (2.8) | Medium | Low | Medium |
+| 7 | [A finished game from elsewhere can't be reviewed](#7-a-finished-game-from-elsewhere-cant-be-reviewed) | Missing | Chessiverse, Lichess Mobile | Low (2.8) | Medium | Low | Medium |
+| 8 | [Two rating scales, and a range too wide to use](#8-two-rating-scales) | Weaker | Shredder | Low (3.0) | Medium | Medium | High |
+| 9 | [Opponents put pieces in front of pawns](#9-opponents-put-pieces-in-front-of-pawns) | Weaker | Not compared | Low (2.8) | Medium | High | Medium |
 
-**Two methods for Tomasz, and one cross-check:**
+Order is severity over effort and risk. Rank 1 goes ahead of rank 2 because it is a few lines, and because rank 2 would repeat the wrong labels in more places. Rank 3 follows rank 2 because both put a line on the review's board. Rank 5 is the one item moved by the permanent-loss rule: its score alone puts it joint last. The first four stay on top when every guess is taken as certain.
 
-| How | Tomasz now | Before #108 |
-|---|---:|---:|
-| **A.** 3,000 games against the networks behind the Lichess accounts maia1, maia5 and maia9, whose ratings come from games with people | 1643 (1631–1654) | 1631 (1619–1644) |
-| **B.** Where people lose as much per move as he does, in the same positions. Raw reading | 1750 (1709–1795) | 1763 (1714–1818) |
-| **B**, set by the three networks' own readings | 1649 (1624–1677) | 1657 (1627–1690) |
-| **C.** Games against simulated people | 1736 (1707–1764) | 1693 (1667–1713) |
+### 1. Live praise is wrong
 
-B's raw reading was tested on the three networks, whose ratings are known. It gave 1513 for maia1 (1510), 1729 for maia5 (1620) and 1841 for maia9 (1715), so it reads up to 125 points high at the top. The raw reading uses no game results. The adjusted one borrows the same three ratings as A. Every version puts Tomasz more than 500 points above his label. The simulated people read highest, and weigh least in the fit.
+**Evidence.** Bea called 7.bxc3, a plain recapture, ["Great move. You found the one that works."](review/2026-12-29-competitors/captures/393-16-bea-great-recapture.jpg) All four Great moves in that game were captures. With Move feedback on, a recapture counts as [Great in the report](review/2026-12-29-competitors/captures/393-27-report-before-relaunch.jpg) and as [Best after a relaunch](review/2026-12-29-competitors/captures/393-28-report-after-relaunch.jpg). On 570 people's games, 71% to 85% of live Great moves are false: 1.0 to 1.4 per player per game below 1200. Players who move before the check finishes see fewer.
 
-The test set in advance was two methods more than 150 points above the label, and the whole range above it. **Everyone from Priya to Dr. Ofori is too strong by it** on Lichess rapid. Pip, Rosa and Marco pass on B's adjusted reading but not on its raw one, so for them it isn't settled. Emil's range reaches below his label.
+The app means to leave these out. [DECISIONS](DECISIONS.md#review) and the code both say so. In a live game the check never learns that the move was a capture or an escape from check, or that it gave up a piece.
 
-**On the scale his label came from,** Stockfish's `UCI_Elo`, Tomasz scores 72% (±4) against 1320, 54% (±5) against 1500 and 44% (±5) against 1700. So he is about 1500 to 1650 there too.
+**Why it matters.** It touches every game with Bea, and any game with Move feedback or the Evaluation bar on. Praise is how a player learns what to repeat, and her result card carries it into "Done well". Noctie keeps Great for "a strong and non-obvious move" (official page).
 
-## The steps
+**Direction.** Give the live check the same facts the reopened game has. No new rule or wording. [Brief 1](#1--praise-that-means-it).
 
-Each step was replayed on this build, 1,000 games each.
+### 2. The review doesn't say why
 
-| Step | Label step | Measured step | Upper one's score against the lower |
-|---|---:|---:|---:|
-| Pip to Rosa | 200 | 170 | 89.8% ±1.4 |
-| Rosa to Marco | 200 | 130 | 86.9% ±1.9 |
-| Marco to Priya | 200 | 220 | 84.0% ±2.2 |
-| **Priya to Tomasz** | **300** | **405** | **95.8% ±1.2** |
-| Tomasz to Femi | 100 | 135 | 66.4% ±2.9 |
-| Femi to Margit | 100 | 105 | 66.3% ±2.8 |
-| Margit to Joon | 100 | 80 | 62.2% ±2.9 |
-| Joon to Aiko | 100 | 80 | 66.6% ±2.7 |
-| Aiko to Ines | 250 | 140 | 68.8% ±2.6 |
-| Ines to Dr. Ofori | 250 | 105 | 66.0% ±2.8 |
-| Dr. Ofori to Emil | 250 | 225 | 87.3% ±1.8 |
+**Evidence.** Hanging a bishop on move 3 gets ["Blunder. e5 was better."](review/2026-12-29-competitors/captures/393-06-review-key.jpg) Missing a mate gets ["Missed mate in 3. Qa3+ was better."](review/2026-12-29-competitors/captures/393-08-missed-mate.jpg) and the mate is never shown. In Try again the right answer gets ["Qxc7 is no longer possible"](review/2026-12-29-competitors/captures/393-09-try-mate-solved.jpg), about a recapture. That is where [#93](https://github.com/strikeadeal/neutrochess/pull/93), the fix for 18 December's rank 1, falls short.
 
-"Measured step" is the difference between the Lichess figures. Games between two opponents overstate what a person feels: 95.8% would be 540 points, against 405 measured against people-like players. The order is right everywhere.
+Given the same game and move, Chessiverse named the forced mate, spelled out both replies and played it on the board (played, as a guest).
 
-## Findings
+**Why it matters.** Every finished game ends here. The player learns that they went wrong and has to work out why alone. The reasons already exist: run on this game, Bea's code says ["My pawn can take your bishop on c4 for nothing"](review/2026-12-29-competitors/RESULTS.txt). It is used only in her own games.
 
-Worst first.
+**Direction.** Use her proven reasons and the engine's line in every review, in a neutral voice, and stay quiet where nothing is proven. [Brief 2](#2--say-why-and-show-the-line).
 
-| Rank | Finding | Who | Headline figure | Effort | Risk |
-|---:|---|---|---|---|---|
-| 1 | [Far stronger than the label](#1-far-stronger-than-the-label) | Tomasz to Dr. Ofori | Tomasz about 1650, label 1100 | Medium | High |
-| 2 | [A cliff between Priya and Tomasz](#2-a-cliff-between-priya-and-tomasz) | Priya, Tomasz | One player: 65% against Priya, 12% against Tomasz | Medium | High |
-| 3 | [The labels name no scale, and the first one rested on ten games](#3-the-labels-name-no-scale) | All | 1–9 then, 45% (38–52) over 200 games now | Low | Low |
-| 4 | [Small gains add up unseen](#4-small-gains-add-up-unseen) | Tomasz | +112 points (88 to 141) over three changes | Low | Low |
+### 3. No way to try a move in a review
 
-### 1. Far stronger than the label
+**Evidence.** [Tapping a piece in a review does nothing](review/2026-12-29-competitors/captures/393-07-review-tap-piece.jpg). Try again takes one move, only at a confirmed mistake. [Play here](review/2026-12-29-competitors/captures/393-10-play-here.jpg) starts a new saved game against the opponent, and getting back to the same spot took 12 taps. A [solved puzzle](review/2026-12-29-competitors/captures/393-38-puzzle-solved.jpg) is the same: no other move can be tried.
 
-**Evidence.** The table above. In the positions of people rated 1000–1199, Tomasz loses 15 points or more of winning chance on 5.6% (4.9–6.4) of moves, and those people on 11.2% (9.6–13.0). Against simulated players of about 1350 he scores 88% (±3).
+Lichess Mobile opens an analysis board after an offline game or a puzzle (source code). Chessiverse steps through side lines in the review (played).
 
-From Tomasz to Dr. Ofori, every opponent is too strong on both scales. Priya and those below are above their labels on Lichess, but close to them on Chess.com. So part of the gap is a scale nobody named (rank 3), and part is real strength.
+**Why it matters.** "But what if I'd taken with the knight?" is the natural question after "e5 was better", and the app has the engine to answer it.
 
-**What he doesn't do.** Mistakes per 100 moves in those people's positions:
+**Direction.** Move pieces from any reviewed position, ask for a verdict, and one tap back to the game. Nothing saved. [Brief 3](#3--try-a-line-in-a-review).
 
-| | Tomasz | People 1000–1199 |
-|---|---:|---:|
-| Misses the reply, further ahead than a simple capture | 2.5 (2.0–3.2) | 5.3 (4.5–6.2) |
-| Misses a win further ahead | 1.8 (1.4–2.2) | 3.0 (2.4–3.6) |
-| Leaves a free piece | 0.3 (0.1–0.4) | 1.3 (0.8–1.8) |
-| Puts a piece where it's lost | 0.1 (0.0–0.2) | 0.7 (0.4–1.0) |
-| Forgets a piece under attack | 0.9 (0.6–1.2) | 0.9 (0.6–1.3) |
+### 4. Endings aren't taught
 
-Against people rated 1650–1849 the same list nearly matches. He isn't an odd 1100. He is close to a normal 1650.
+**Evidence.** There are no endgame lessons. 83% of the endgame puzzles are tactics or mates with few pieces, and none has a bare king to mate. With queen and rook against [her bare king](review/2026-12-29-competitors/captures/393-22-bea-bare-king.jpg), Bea called 39 aimless moves Excellent and one Best, gave no plan and no warning of the fifty-move rule, and [the win became a draw](review/2026-12-29-competitors/captures/393-25-bea-result.jpg). The moves were aimless on purpose. A player who knows this mate wouldn't meet it.
 
-**Cause, confirmed by trying it.** He looks three half-moves ahead with Stockfish's judgement and picks from its best four. Cutting his depth to two costs him about 75 points, and raising tunnel vision from 6% to 20% about 200. Raising the temperature from 90 to 170 costs only about 110, probably because #108's head start for the obvious move grows with it.
+Lichess Mobile has basic mates, opposition, key squares and rook endings, each played to the end against the engine, offline (source code).
 
-**Impact:** high. It is the complaint that started this review, and it holds for every opponent above him. **Effort:** medium. **Risk:** high, because Story, Bea's steps and Records lean on strength. **Direction:** [brief 1](#1--even-steps-from-priya-to-aiko).
+**Why it matters.** In people's games from 400 to 1199, 10% to 19% reach an ending. Those are timed games. Untimed games against opponents who mostly don't resign should reach more, which is an inference. A won game that slips to a draw is the dearest mistake there is, and nothing here teaches the cure.
 
-### 2. A cliff between Priya and Tomasz
+**Direction.** Two parts. First, let Bea speak when a win isn't getting closer, and warn as fifty moves approach. Then a short Endings course on the Principles frame: king and queen, king and rook, king and pawn, and one rook ending, each played out against the engine rather than one move at a time. Start with five to eight positions.
 
-**Evidence.** The same simulated player meets both:
+### 5. No backup
 
-| Simulated player, measured strength | Against Priya | Against Tomasz |
-|---|---:|---:|
-| About 1170 | 39% ±5 | 4% ±2 |
-| About 1350 | 65% ±4 | 12% ±3 |
-| About 1380 | 67% ±4 | 14% ±3 |
+**Evidence.** Games, courses, puzzle rating and Story live in the installed app's storage. The only way out is one game's PGN. The app does already ask Safari to keep its storage, and WebKit exempts Home Screen apps from its seven-day limit (official page), so quiet clearing is unlikely. What's left is a lost, replaced or reset phone, or a deleted icon.
 
-So a person does meet the cliff, though it's smaller than the 95.8% between the two suggests. A player between about 1300 and 1550 has nobody to play.
+**Why it matters.** It gets worse the longer the app is used, and it can't be undone. No loss was seen. It sits above ranks 6 to 8, which were seen, only because the loss would be permanent. Whether an iPhone backup already carries this data isn't known: phone check 4 could drop this rank.
 
-**Impact:** high. In Story, Tomasz has to be beaten to go on. **Effort:** medium, in the same change as rank 1. **Risk:** high, as rank 1. **Direction:** [brief 1](#1--even-steps-from-priya-to-aiko).
+**Direction.** One file holding every save, through the share sheet, and a restore that merges by id as two tabs already do. Refuse a file from a newer version. No server.
 
-### 3. The labels name no scale
+### 6. No view of improvement
 
-**Evidence.** The app says "Rated 1100" and doesn't say on what. After the game its report gives a Lichess rapid range. Pip to Priya sit close to Chess.com rapid. Tomasz up fit no scale tested here.
+**Evidence.** [Records](review/2026-12-29-competitors/captures/393-52-records-after.jpg) has totals and today's puzzle rating. Nothing says whether either is better than last month, and the game list doesn't show accuracy.
 
-The 1100 goes back to [§12](DECISIONS-HISTORY.md): Tomasz lost 9 of 10 games to Stockfish set to 1320, which read as 940, and the label split that and the ladder. The same Tomasz (101ea79) now scores 45.0% (±6.6) over 200 games against that setting. Ten games were too few, and later opponents were labelled from his.
+**Why it matters.** Daily practice with no sign of progress is easy to drop. How much that weighs for this player is a guess.
 
-**Impact:** medium. A correct number still misleads a player who thinks in the other scale. **Effort:** low. **Risk:** low. **Direction:** [brief 2](#2--labels-that-name-their-scale).
+**Direction.** The puzzle rating over time can be worked out from saves the app already has, because each first try is dated. Start there, and add accuracy to the game rows. Only the last 50 games are kept, so accuracy over months would need a small new save. DECISIONS rejected a trend for habits because the counts are too small. That reason doesn't cover a rating built from hundreds of tries.
 
-### 4. Small gains add up unseen
+### 7. A finished game from elsewhere can't be reviewed
 
-**Evidence.** Tomasz on each build, by the fit used in the main table:
+**Evidence.** Pasting a game that ended in mate gives ["It's already over there: checkmate."](review/2026-12-29-competitors/captures/393-48-import-finished.jpg) One that ended by resignation can only be [played on](review/2026-12-29-competitors/captures/393-49-import-resigned.jpg) from its last move. Chessiverse opened the same kind of file complete (played).
 
-| Build | Lichess rapid | Change |
-|---|---:|---:|
-| The original engine (101ea79) | 1543 (1519–1566) | |
-| Stockfish, [§33](DECISIONS-HISTORY.md) (c0c7023) | 1558 (1540–1576) | +15 |
-| He sees a recapture, [§39](DECISIONS-HISTORY.md) (babd7f6) | 1638 (1628–1649) | **+80** |
-| Head starts, #108 (now) | 1656 (1646–1665) | +17 |
+**Why it matters.** Only if the player also plays elsewhere, which isn't known. If they do, this app's free, unlimited report beats Chess.com's daily limit (third party). Phone check 5 settles it.
 
-Each change was checked against the build before and passed: 30–70% was allowed until §39, 45–55% in #108. Nothing compared the result with the start, or with people. §39 gained the most and was made for a good reason, since he gave away his queen too often.
+**Direction.** "Review this game" beside "Play from here", opening the normal report. It shouldn't count in Records.
 
-**Impact:** medium. The next retune can drift the same way. **Effort:** low: the tool now exists. **Risk:** low. **Direction:** [DECISIONS](DECISIONS.md#strength) asks for the check against rated networks from now on. No separate brief.
+### 8. Two rating scales
 
-## Leads
+**Evidence.** Tomasz is "About 1050 · Chess.com rapid" on his card and ["950 to 1850"](review/2026-12-29-competitors/captures/393-51-report-tomasz.jpg) under "Lichess rapid estimate" in the report. About explains the two scales. The report doesn't. This takes in 21 December's [rank 11](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#11-the-report-cant-show-the-opponents-rating), still open: the ranges can't fit the weakest or strongest opponents.
 
-| Lead | Outcome |
-|---|---|
-| 1 · #108 is the only recent change to how opponents choose moves | **Confirmed.** Between 395b21a and 9558ad1, `engine.js` changed only what `analyse` returns, the line kept by the parser, and two helpers moved to `chess.js`. Styles, levels and repertoire are the same. |
-| 2 · #108's own check can't answer the complaint | **Confirmed.** 48.5% ±4.8 against his old self allows a shift of up to about 45 points and says nothing about people. Extended here to Tomasz, Femi and Aiko. |
-| 3 · Tomasz's mistakes, 5.5% before and 5.9% now | **The rates are reproduced, the rise isn't.** The same 60 games gave 5.4% before and 5.4% now (−0.7 to +0.6). 120 games gave 5.8% and 5.6% (−0.6 to +0.4). People 11.2%. Resampled by game, the interval on 60 games is about twice as wide as the quick check's. See the table below for the others. |
-| 4 · The mismatch is older than #108 | **Confirmed.** The original Tomasz already played at about 1543. |
-| 5 · The labels were never measured against people, and errors could add up | **Confirmed**, ranks 3 and 4. |
-| 6 · Priya to Tomasz is bigger than the label step | **Confirmed**, rank 2. A person meets a smaller cliff than the bots do, but still a cliff. |
-| 7 · The scale matters | **Confirmed for Pip to Priya, overruled for Tomasz up.** No scale tested makes 1100 right for Tomasz. The clock is **unresolved**: the app has none, and people probably play better without one. |
-| 8 · A stronger setting than the label says | **Overruled.** 77 checks in Computer, Story and Bea, new and reopened, all had the right name, rating and setting ([labels.mjs](review/2026-12-strength/labels.mjs)). Bea does move up after a win: from Tomasz's setting she goes to Femi's, and the badge says so. Playing without his style makes no difference (1654, against 1656). |
+**Why it matters.** The one number meant to describe the player's own strength can't be compared with the opponent they just beat. It confuses, but costs no lesson.
 
-**What #108 did to mistakes,** in the same 120 games, two seeds each (Tomasz four):
+**Direction.** Give the opponent's known label in place of an estimate, and put the player's range on Chess.com rapid with the tables the labels use. Say it is converted.
 
-| Opponent, positions of | Before | Now | Difference | People |
-|---|---:|---:|---|---:|
-| Priya, 800–999 | 12.3% | 13.3% | **+1.1 (0.0 to 2.1)** | 15.7% |
-| Tomasz, 1000–1199 | 5.8% | 5.6% | −0.1 (−0.6 to 0.4) | 11.2% |
-| Femi, 1200–1399 | 5.0% | 4.8% | −0.1 (−0.7 to 0.5) | 10.2% |
-| Aiko, 1400–1599 | 3.6% | 3.7% | +0.1 (−0.2 to 0.5) | 9.8% |
+### 9. Opponents put pieces in front of pawns
 
-So #108 made Priya slip slightly more and left the rest where they were. In games all four came out a little stronger, by 12 to 44 points, and only for Tomasz and Femi is that more than chance.
+**Evidence.** Carried forward unchanged from 21 December's [rank 9](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#9-puts-pieces-in-front-of-pawns). Not measured again after #114, #116 and #117, and not compared with a competitor.
 
-## How far the referee flatters the opponents
+**Why it matters.** It makes openings look slightly unlike a person's. Every game runs through this code, so it goes last.
 
-The opponents and the referee are both Stockfish. The same moves were judged again by Ethereal, an engine from another family:
+**Direction.** As in that review. Measure it again on today's build first.
 
-| Average loss of winning chance per move, 60 games each | Stockfish says | Ethereal says |
-|---|---:|---:|
-| Tomasz, positions of 1000–1199 | 3.8, people 6.2 | 4.9, people 7.2 |
-| Tomasz, positions of 1400–1599 | 4.8, people 5.1 | 5.9, people 6.1 |
-| Tomasz, positions of 1650–1849 | 4.5, people 4.5 | 5.8, people 5.7 |
-| **He loses as much as people of** | **1699 (1614–1846)** | **1655 (1574–1774)** |
-| The network maia1 loses as much as people of | 1526 (1433–1623) | 1571 (1481–1676) |
+## Quick wins
 
-So Stockfish flatters Tomasz by about 45 points, and by about 90 next to a player from outside the family. The intervals overlap, so this is an estimate. It is small beside a gap of 550.
+Small, safe and separate. Any of them can go with the next change to its screen.
 
-Method A has no referee at all and lands in the same place.
+- **One name for the daily puzzle.** Home says "Daily puzzle", Puzzles says "Puzzle of the day".
+- **Drop stale advice.** Bea's "Keep in mind: … anything of mine you can take" shouldn't show when [she has only a king](review/2026-12-29-competitors/captures/393-22-bea-bare-king.jpg).
+- **Say the scales differ** in one line of the report, until rank 8 is done.
+- **"You" is cut to ["Y."](review/2026-12-29-competitors/captures/393-large-09-try-mate-solved.jpg)** in Try again at 28 px text.
+- **Middlegame Principles, last board.** It asks for checks until mate and ends after one move. Change the words.
+
+## Gaps to accept
+
+- **Clocks: [the deferral](DECISIONS.md#clocks) stands.** Lichess Mobile did add one for offline computer games on 11 September 2026 (source code). It pauses when the app is left, saves the time, starts untimed and turns off while coaching. That answers how to build it, not whether this player wants it. **Reopen it** if the player wants a clock in three of the next ten games (check 7).
+- **Learning the rules.** The player picks opponents by Chess.com rating, so almost certainly knows them. A guest learning on this phone would change that.
+- **A coach who speaks.** Dr. Wolf and Chess.com do it. Nothing here suggests the player wants sound, and Bea's text is short.
+- **Maia, or hundreds of bots.** Eleven measured opponents cover 200 to 2200 and beyond. A Maia network means a large download and a second engine.
+- **Coaching every move on both sides.** Bea speaks when there is something to prove. One Dr. Wolf user complained of being told only that the moves were great (third party).
+- **Chat with the coach, online play, accounts and sync.** They need a server.
+- **Thousands of courses, timed puzzle runs, a board editor.** Nice to have. Nobody was stopped by their absence here.
 
 ## What to protect
 
-- **#108's recaptures.** From Priya up, the opponents now take back about as often as people do. Any weaker setting has to keep that.
-- **Priya and below.** Their strength suits Chess.com's labels, the steps between them are even enough, and their mistakes are close to people's. Don't retune them.
-- **Tomasz's look at the recapture.** It made him stronger, but it stopped him giving away his queen (§39). Weaken him elsewhere.
-- **The same strength on every phone.** Depth and nodes, never time.
+- Offline relaunch into the same game, on the same move.
+- The whole report, free, with no account and no daily limit. Chessiverse asked a guest to sign up at exactly that point (played).
+- Bea's rule: say only what the board proves, and admit when there's no clear reason.
+- Bea's stop: a hint first, the answer only when asked.
+- Learn, drill, then spaced review for openings.
+- Opponents whose strength was measured, on a named scale.
+- Asking before a game in progress is replaced.
+- Two players on one phone, which showed no fault.
 
-## What not to build
+## Checks for the iPhone 14 Pro
 
-- **Undoing #108.** It isn't the cause, and it would bring back opponents who ignore a free recapture.
-- **`UCI_Elo` or `Skill Level`.** Still rejected. The floor of 1320 is no use to Priya, and both pick by score alone.
-- **Relabelling only.** It would make the numbers honest and leave a 400-point hole that nobody fills.
-- **Weakening only Tomasz.** It moves the cliff up to Femi.
-- **More temperature alone.** Nearly doubling it costs Tomasz only about 110 points, and the 21 December review found that wide choice is what lets in moves with no reason.
-- **Maia in the app.** Still a second engine and download. It is a yardstick, not an opponent.
-- **An opponent that adapts to the player.** The label would mean nothing, and Records couldn't be compared.
+VERIFICATION.md had 206 open boxes and none ticked. These are the ones that could change this ranking, most first.
 
-## Check it on the iPhone 14 Pro
-
-- [ ] Play **20 games against Tomasz**, colours alternating, in Computer with Move feedback, the evaluation bar and Takebacks off. Count a win as 1 and a draw as ½, and compare with the row for your own rapid rating:
-
-| Your rating | If he plays as measured | If he played at 1100 | He is stronger than 1100 if you score |
-|---|---:|---:|---:|
-| Chess.com 1200 | 6 to 8 | 13 | 10 or less |
-| Chess.com 1300 | 8 to 10 | 15 | 12 or less |
-| Chess.com 1400 | 10 to 12 | 17 | 14 or less |
-| Lichess 1300 | 2 | 15 | 8 or less |
-| Lichess 1500 | 6 | 18 | 12 or less |
-
-One result this size can still mislead: luck moves a 20-game score by about 2 points either way. Without a clock you may score a little more than the row says.
-
-A score at or above the 1100 column would contradict this review. Between the last two columns, play ten more.
-
-- [ ] Then play **10 against Priya**. A player who scores 6 or 7 against her should take only 1 or 2 from ten against Tomasz. If the two come out alike, the cliff isn't there for you.
-
-A PGN of those games, with your rating and its site, would be the first evidence here from a real person without a clock.
+1. Finish five games as usual and open each review. Count how often you wanted to know why, and how often you wanted to try another move. This settles ranks 2 and 3, and which goes first.
+2. Play three games with Bea at your normal speed. Count the "Great move" labels on plain recaptures. None would push rank 1 down.
+3. Start from a won king and rook ending and finish it against Dr. Ofori. If mate comes easily, rank 4 drops.
+4. Look at whether an iPhone backup carries the app's data. **Don't delete the icon to find out: that may erase everything.** The safe test is the next time you change or restore a phone.
+5. Think of the last ten games you played on any app. If any were elsewhere and you wanted them checked, rank 7 moves above rank 6.
+6. After a month, ask whether you looked for your rating or accuracy over time. If not, rank 6 drops.
+7. Over ten games, note each time you wanted a clock. Three or more reopens the deferral.
+8. Play 20 games against Tomasz and 10 against Priya, colours alternating, aids off. Someone about his level should score near half against Tomasz. Far from that, the labels come back above rank 8.
+9. Time Bea's verdict from your move. Over about two seconds, speed joins the list.
+10. At your largest text size, play ten moves with Bea and review one game. Any cut or covered words join the list.
 
 ## Build briefs
 
-Two, in this order. Neither needs a new saved field.
+One change per PR. Follow [AGENTS.md](AGENTS.md). Read the named DECISIONS sections first.
 
-### 1 · Even steps from Priya to Aiko
+### 1 · Praise that means it
 
-Weaken Tomasz, Femi, Margit and Joon in `LEVELS` and `MID_LEVELS` ([src/engine.js](src/engine.js)). Leave Pip to Priya, and Aiko up, alone.
+**Goal.** A move gets the same label during play as when the game is opened again.
 
-| Opponent | Now | Target | Tested here | Settings tested |
-|---|---:|---:|---|---|
-| Priya | 1250 | same | | |
-| Tomasz | 1650 | 1400–1450 | 1428 (1408–1446) | depth 2, top 5, temperature 120, tunnel vision 10%, still sees the recapture |
-| Femi | 1790 | 1550–1600 | 1592 (1574–1611) | tunnel vision 9% |
-| Margit | 1895 | 1725–1775 | 1742 (1723–1763) | tunnel vision 5%, sees the recapture, margin kept |
-| Joon | 1970 | 1875–1925 | 1909 (1883–1935) | top 4 |
-| Aiko | 2050 | same | | |
+**Cause.** `analyse()` in `src/app.js` fills `a.info[i]` only if move `i` has been played when position `i`'s score arrives. In a live game it hasn't, and `classify()` in `src/review.js` falls back to `{}`. `scored()` and `src/habits.js` work it out from the moves and are right.
 
-That makes every step 140 to 180 points, where now they run from 80 to 405. It also puts Tomasz at about 1000 to 1090 on Chess.com, close to the label he already has. The settings are a starting point, tried with `TUNE` only.
-
-**The new Tomasz slips like the people he'd be matched with.** In positions from games rated 1200–1399 he loses 15 points or more on 9.4% (7.9–11.0) of moves, people 10.2% (8.6–11.9). He misses the reply further ahead as often as people rated 1400–1599 do (6.0 and 5.1 per 100 moves, intervals overlapping). He takes back 91% (87–94) of the time, people 92% (88–94), so #108's gain survives. One habit goes the wrong way: he forgets a piece under attack more than those people do (1.3 against 0.5), as he already does today (0.9). By method B he reads 1379 (1345–1407).
-
-If they need moving: raising tunnel vision to 11% and temperature to 130 gave Tomasz 1376 (1349–1404), and tunnel vision at 3% gave Margit 1796 (1775–1816).
+**Do.** Fill the missing `info` from the game's moves, in one place that every live label goes through. Clear it for a move taken back. Leave `classify()`'s rules, thresholds and wording alone.
 
 **Proof.**
 
-- `node tools/strength.mjs match tomasz maia1 1000`, then maia5 and maia9, then `rate`: each opponent inside its target, with the whole interval inside 40 points of it. The same for the other three.
-- `match` between neighbours, 1,000 games: 65–82% for every step from Priya to Aiko. In 400 games each the settings above gave 80%, 80%, 70%, 69% and 78%.
-- `same`, then `opponent-review.mjs features`: Tomasz to Joon take back at least 88% of the time (people 92–94%).
-- `same`, `score`, then `kinds`: more missed replies than now, and no more pieces put where they are lost than people do.
-- `calibrate.mjs blunders`: a queen for a minor piece no more often than people of the target rating (§39's rule). Margit gets tunnel vision back, so check her most.
-- Read Tomasz's opening moves by hand. His blurb says "patient and positional".
+- 1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.Nf3 dxc4 5.e4 Bb4 6.Bg5 Bxc3+ 7.bxc3, Move feedback on, waiting for the check before each move: no Great. Fails on main.
+- The same with Bea: her line on 7.bxc3 isn't "You found the one that works".
+- For one full game, live labels equal the labels after a relaunch, move by move.
+- A sound sacrifice is Brilliant during play. Légal's mate, 5.Nxe5, is already in `test/review.test.mjs`.
+- Take a move back and play another: the new move's label is its own.
 
-**Tests that pin today's settings.** With these settings in a scratch copy, 67 of 68 tests in the engine, story, coach, opponents and repertoire files pass, §39's queen for a minor piece among them. The one that fails is meant to: "normal play's eight levels are exactly as calibrated" in `test/story.test.mjs` pins Tomasz's numbers. Change it on purpose and say so in VERIFICATION. Femi, Margit and Joon have no such pin, so add one. `test/opponents.test.mjs` doesn't pin strength, but its reply times assume "a game's mix, as measured from Tomasz to Joon": measure that mix again.
+**Effects.** No saved data changes. Accuracy doesn't move. What Bea already said in finished games stays as saved. Fewer moves will be called great, which is the point.
 
-**Effects.** Story keeps its order and rungs. Tomasz to Joon get easier, and Joon to Aiko gets harder: 140 points, up from 80. A ladder in progress and a finished one stay as they are. Bea plays the same levels and moves one opponent at a time, so a win at Priya's setting leads to a climb a player can make. Records keep their counts, and an old win over Tomasz was worth more than a new one. Say so in the release note, and don't reset or split Records. An older release opens the same saves at its own strength.
+**Read.** DECISIONS: Categories and accuracy, The coach.
 
-### 2 · Labels that name their scale
+### 2 · Say why, and show the line
 
-After brief 1, measure again and set `rating` in [src/opponents.js](src/opponents.js) from the results, rounded to 50, on **Lichess rapid**. With the settings above that is about: Pip 750, Rosa 900, Marco 1050, Priya 1250, Tomasz 1450, Femi 1600, Margit 1750, Joon 1900, Aiko 2050, Ines 2200, Dr. Ofori 2300, Emil 2500. Neutro has no measured rating, so show "Full strength" and keep a number above Emil's for sorting only.
+**Goal.** Every flagged move in a review can say why it was wrong and play the line that proves it, in any game against the computer or between two players.
 
-Name the scale once where it helps: on the nameplate ("About 1450 · Lichess rapid") and in Records. The game report already does. Add a line in Help that Chess.com rapid runs lower, by about 450 points at Priya and 150 at Dr. Ofori.
+**Use what exists.** `explain()` in `src/explain.js` returns the reason, the better move's point, the line and the arrows. `coachSays()` shows how to call it. A single search at the shown position supplies the line when a game is reopened, so nothing new needs saving.
 
-Why Lichess: the report uses it, and it can be measured again after each change. Chess.com would suit players who think in it, but could only ever be a conversion.
+**Do.**
 
-**Proof.** Each label is inside its measured range. Labels climb from Pip to Neutro. The report's range and the badge name the same scale. `labels.mjs` still matches in every mode. Captures at default and 28 px text, because the longer nameplate has to fit.
+- On a flagged move, show the short reason after the label. Where there's none, keep today's words.
+- **Show line** steps the board through it and returns to the same move.
+- Neutral voice. Bea says "my pawn": the review must name the side or the opponent, and read correctly for Black, two players and imported positions.
+- In Try again, when the answer is a forced mate, show the mate. Never give a reason about a recapture there.
 
-**Tests that pin today's labels.** `test/story.test.mjs`: "the existing ten characters are unchanged" pins ten ratings, and "every opponent resolves" holds the added three between 1000 and 2000. In `test/e2e`, `home`, `story`, `added`, `coach`, `nav` and `design-review` check "Rated 1100" and similar text. `coach-old` checks a badge too, across a move from an older release. Change only what this build shows, never what the older release did.
+**Keep.** Bea's own wording in her games. The hint-first order of Try again: no answer before it's asked for. The board's size at 28 px text.
 
-**Effects.** No change to play. Saves store the opponent, not the rating, except the copied text of a PGN already exported. Records and Story show the new numbers next to old results. Tell the player once that the numbers moved because the scale changed, not the opponents.
+**Proof.** The Priya game in the [evidence](review/2026-12-29-competitors/EVIDENCE.md#1-computer-game). 3.Bc4 says the pawn takes the bishop for nothing. 14.Bxf6 plays Qa3+ Qb4 Qxb4+ Be7 Rd8#. 13.Rad1, which has no clear reason, claims none. Every reason names only pieces and squares on the board: extend `test/explain.test.mjs`. The line still works offline after a relaunch. Stepping away stops the search.
+
+**Effects.** No saved data changes. One short search per opened move, so measure the tap with two CPUs against main.
+
+**Read.** DECISIONS: Review and its Try again entries, The coach. It rejected adding explanations to Move feedback during play. That stands.
+
+### 3 · Try a line in a review
+
+**Goal.** From any position in a review or a finished puzzle, play moves for both sides, see what the engine thinks, and return with one tap.
+
+**Do.**
+
+- Tapping a piece in a review picks it up. The first move starts a side line and the panel says so, with **Back to game** always in view.
+- Undo takes back one side-line move. After the last, the review is where it was.
+- The engine's score and best move come only on request.
+- After a solved or failed puzzle, the same thing.
+- **Play here** stays, and works from the side line.
+
+**Keep.** The game, its result, Records, practice and the report never see a side line. It isn't saved: closing the app drops it. Try again and courses behave as now. One line at a time, no branches or notes.
+
+**Proof.** After 3…dxc4 in the Priya game, play three moves, go back, and compare the stored game byte for byte. Resign, checkmate, promotion and a set position each allow a side line. The engine's late answer for a dropped line is ignored. VoiceOver hears "Side line" and "Back to game". Bars and board keep their places at 28 px.
+
+**Effects.** No saved data changes. `computeLegal()` and `shownPly()` are shared by every mode, so run the full suites and play each mode once.
+
+**Depends on** brief 2 for showing a line on the review's board. It can go first if check 1 says so, at more cost.
 
 ## Carried forward
 
-**From 21 December,** still open. Text and evidence are in [that review](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md).
+| From | Item | Now |
+|---|---|---|
+| 24 December, ranks 1 to 4 | Even steps and labels | Fixed by [#113](https://github.com/strikeadeal/neutrochess/pull/113) |
+| 21 December, rank 9 | Pieces in front of pawns | Open, rank 9 here |
+| 21 December, rank 11 | The report can't show the opponent's rating | Open, part of rank 8 here |
+| 18 December | "Daily puzzle" and "Puzzle of the day" | Open, a quick win here |
+| 18 December, rank 9 | Clocks | Deferred again, see [Gaps to accept](#gaps-to-accept) |
+| 18, 21 and 24 December | Phone checks | Still open. 24 December's is check 8 here. The rest are in the [21 December](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#checks-for-the-installed-iphone-14-pro) and [24 December](https://github.com/strikeadeal/neutrochess/blob/8626fbd/REVIEW.md#carried-forward) reviews |
 
-| Rank there | Flaw | Now |
-|---:|---|---|
-| 2 | [Plays moves out of nowhere](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#2-plays-moves-out-of-nowhere) | Fixed by [#114](https://github.com/strikeadeal/neutrochess/pull/114) |
-| 5 | [Never resigns](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#5-never-resigns) | Fixed by [#117](https://github.com/strikeadeal/neutrochess/pull/117) |
-| 6 | [Too few mistakes for the label](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#6-too-few-mistakes-for-the-label) | Taken over by ranks 1 and 2 here. Its reading of 1650–1849 for Tomasz was right |
-| 7 | [Can't be told apart by their moves](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#7-cant-be-told-apart-by-their-moves) | Fixed by [#116](https://github.com/strikeadeal/neutrochess/pull/116) |
-| 9 | [Puts pieces in front of pawns](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#9-puts-pieces-in-front-of-pawns) | Open |
-| 10 | [Hardly ever castles](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#10-hardly-ever-castles) | Fixed by [#114](https://github.com/strikeadeal/neutrochess/pull/114) |
-| 11 | [The report can't show the opponent's rating](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#11-the-report-cant-show-the-opponents-rating) | Open. Brief 2 here removes the clash for Priya to Joon, not for Pip, Rosa or the strongest |
+## What couldn't be verified
 
-**From 18 December:** Home's row still says "Daily puzzle" where Puzzles says "Puzzle of the day" (read in `src/app.js` after [#111](https://github.com/strikeadeal/neutrochess/pull/111)), and clocks (rank 9 there) stay deferred in [#103](https://github.com/strikeadeal/neutrochess/pull/103).
-
-**Phone checks still open.** From 21 December, all five: trade queens with Priya, Dr. Ofori's reply times, a queen up on Aiko, Pip's report, and telling Rosa from Marco. #108 changed how the first two play, so expect Priya to take back nine times in ten and replies that vary. From 18 December, [the five listed there](https://github.com/strikeadeal/neutrochess/blob/9558ad1/REVIEW.md#checks-for-the-installed-iphone-14-pro).
-
-## What couldn't be checked
-
-- **People at the board.** Every rating here comes through a model of people or their recorded games. The networks' ratings are real, but the networks aren't people.
-- **Playing without a clock.** Not measured. It should make the opponents feel a little weaker than the table.
-- **Chess.com.** Converted, never measured.
-- **Pip, Rosa, Marco, Emil and Neutro** as marked under the table.
-- **Whether the tested settings are fun.** They were measured in bulk, not played by hand.
-- **The phone and Safari.** Nothing here ran on them. The engine and its limits are the same file.
+- **The phone.** Nothing ran on an iPhone, in Safari or with VoiceOver. The browser was WebKitGTK, not the WebKit build the tests use.
+- **Any iOS app.** None was run. Lichess Mobile was read as source. Dr. Wolf, Noctie, Chessable, Shredder and HIARCS were read from their own pages.
+- **Chess.com and Lichess today.** Both blocked this machine, so what was played there dates from 18 December, signed out. Chess.com's help pages were seen only as search results quote them.
+- **Coaching side by side.** Dr. Wolf, Play Coach and Chessiverse's Guided Play need an account or a purchase. Bea is compared with what their makers and users say, not with a game.
+- **HIARCS and Shredder now.** Their pages describe old versions.
+- **What this player does.** How often they reach endings, play elsewhere, want a clock or look for progress is inferred. The app keeps no usage data.
+- **Data loss.** Not seen, and what an iPhone backup keeps isn't known.
+- **Opponents' strength.** Not measured again.
 
 ## Implementation status
 
@@ -298,11 +257,3 @@ Add a row for each rank as it's fixed. The tables above are the build reviewed, 
 
 | Rank | Status | PR | Note |
 |---|---|---|---|
-| 1 | Fixed | [#113](https://github.com/strikeadeal/neutrochess/pull/113) | Tomasz about 1420 and Femi, Margit and Joon weaker, then every label set from the measurement. No saved data changes |
-| 2 | Fixed | [#113](https://github.com/strikeadeal/neutrochess/pull/113) | Tomasz scores 79.5% against Priya, down from 95.8%. Steps from Priya to Aiko score 69–80%. No saved data changes |
-| 3 | Fixed | [#113](https://github.com/strikeadeal/neutrochess/pull/113) | Labels are on Chess.com rapid, converted from the measured Lichess rapid, and say so. The brief asked for Lichess; the owner chose Chess.com. Neutro shows Full strength. No saved data changes |
-| 4 | Fixed | [#113](https://github.com/strikeadeal/neutrochess/pull/113) | The check in `tools/strength.mjs` was used on ranks 1 and 2. DECISIONS asks for it on every later change. No saved data changes |
-| 21 December, rank 2 | Fixed | [#114](https://github.com/strikeadeal/neutrochess/pull/114) | Reasons in the move choice, paid for mostly with tunnel vision. Out of nowhere: Rosa 21% to 12%, Priya 14% to 7%, Aiko 8% to 5%, and lower at every level except Neutro's. Rosa and Marco slip a little more often than on main. No saved data changes |
-| 21 December, rank 10 | Fixed | [#114](https://github.com/strikeadeal/neutrochess/pull/114) | Rosa castles in 59% of her games and Marco in 52%, up from 22% and 33%. Pip still seldom does. No saved data changes |
-| 21 December, rank 7 | Fixed | [#116](https://github.com/strikeadeal/neutrochess/pull/116) | A habit each for eight opponents, and nameplates that say it. By the board alone, Rosa and Marco take 4 games to tell apart, Femi and Margit 11, Femi and Tomasz 13, Aiko and Joon 19. The review's figure for Femi and Margit was about 300. No saved data changes |
-| 21 December, rank 5 | Fixed | [#117](https://github.com/strikeadeal/neutrochess/pull/117) | Priya and up give up some lost games: 25% of them for Femi to 57% for Dr. Ofori. Against an equal, 0 to 1.3% of those would have been saved, but against networks that finish badly, 14%. No saved data changes |
