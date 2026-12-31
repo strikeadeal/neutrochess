@@ -1,5 +1,6 @@
 // Endings (DECISIONS.md#endings): seven endings played out against the engine, and Bea in a win that stands still.
 import { test, expect } from '@playwright/test';
+import { spawn } from 'node:child_process';
 import { seed, savedGame, move, tap, reachable, noClipping } from './helpers.js';
 import { endings, method } from '../../src/endings.js';
 import { Position } from '../../src/chess.js';
@@ -208,15 +209,20 @@ for (const px of [16, 28]) test(`every ending's words can be read at ${px} px, w
   expect(await page.evaluate(() => Math.max(...[...document.querySelectorAll('#feedback span, #feedback b')].map((e) => (getComputedStyle(e).display === 'inline' ? 0 : e.scrollWidth - e.clientWidth)))), 'the verdict isn’t cut').toBeLessThanOrEqual(1);
 });
 
-test('an ending works offline', async ({ page, context, browserName }) => {
-  await load(page, 'queen');
-  await page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 30000 });
-  if (browserName !== 'webkit') await context.setOffline(true);
-  await page.reload();
-  if (browserName === 'webkit') await context.setOffline(true); // its reload fails under Playwright's emulation, not in the app
-  await hinted(page);
-  expect((await course(page)).moves.length).toBe(2);
-  await context.setOffline(false);
+// Its own server, killed: Playwright's offline emulation stops WebKit reloading and starting the engine; a dead server doesn't.
+test('an ending reopens and plays on with the server gone', async ({ page }) => {
+  const app = 'http://localhost:4196/neutrochess/', server = spawn(process.execPath, ['tools/serve.mjs', '4196'], { stdio: 'ignore' });
+  try {
+    await expect.poll(() => fetch(app).then((r) => r.ok, () => false)).toBe(true);
+    await seed(page, null, { ...settings(), [`${K}course`]: env(session('queen'), 9) });
+    await page.goto(app);
+    await page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 30000 });
+    server.kill();
+    await expect.poll(() => fetch(app).then(() => true, () => false)).toBe(false);
+    await page.reload();
+    await hinted(page); // Hint's move, checked and answered
+    expect((await course(page)).moves.length).toBe(2);
+  } finally { server.kill(); }
 });
 
 // ---- Bea
