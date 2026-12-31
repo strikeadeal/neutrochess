@@ -16,7 +16,7 @@ Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 p
 
 **Speed.** In Chromium on two CPUs, opening Courses takes 19.9 ms to the next frame at the median against 19.6 on main (32 taps each), and a move against Bea 13.6 against 15.0 (8 each). A move in an ending takes 14.5 ms, and the reply is on the board 0.55 s after the tap, 0.32 s of that a pause on purpose. A proxy, not A16 or ProMotion, and not WebKit.
 
-**Automated checks.** All 244 unit tests pass. The full Chromium suite, three tests at a time, passed 428 of 429. `her panel fits 852x393` failed, and it fails on main 16d28bc too. After that run a tap on an ending in progress was made to resume it instead of starting again; that check failed first, and the affected tests were run again. No threshold or retry was changed. WebKit runs in CI only.
+**Automated checks.** All 244 unit tests pass. The full Chromium suite, three tests at a time, passed 428 of 429. `her panel fits 852x393` failed, and it fails on main 16d28bc too. After that run a tap on an ending in progress was made to resume it instead of starting again; that check failed first, and the affected tests were run again. No threshold or retry was changed. WebKit runs in CI only. Its first run passed 425 and failed `an ending works offline`, because Playwright's WebKit can't reload with offline emulation on. That test now goes offline just after the reload in WebKit, as the course tests do, so there it checks the ending offline but not the relaunch.
 
 **On the installed iPhone 14 Pro.**
 

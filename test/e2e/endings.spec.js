@@ -208,11 +208,12 @@ for (const px of [16, 28]) test(`every ending's words can be read at ${px} px, w
   expect(await page.evaluate(() => Math.max(...[...document.querySelectorAll('#feedback span, #feedback b')].map((e) => (getComputedStyle(e).display === 'inline' ? 0 : e.scrollWidth - e.clientWidth)))), 'the verdict isn’t cut').toBeLessThanOrEqual(1);
 });
 
-test('an ending works offline', async ({ page, context }) => {
+test('an ending works offline', async ({ page, context, browserName }) => {
   await load(page, 'queen');
   await page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 30000 });
-  await context.setOffline(true);
+  if (browserName !== 'webkit') await context.setOffline(true);
   await page.reload();
+  if (browserName === 'webkit') await context.setOffline(true); // its reload fails under Playwright's emulation, not in the app
   await hinted(page);
   expect((await course(page)).moves.length).toBe(2);
   await context.setOffline(false);
