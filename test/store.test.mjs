@@ -371,3 +371,28 @@ test('a schema-8 save that is not a coached game is treated as newer and never o
   assert.ok(s.loadGame('coach-game').newer);
   assert.equal(s.saveGame({ mode: 'coach', moves: [] }, 'coach-game').reason, 'newer-schema');
 });
+
+import { createStore as createV8Store } from './fixtures/store-v8.js'; // store.js as it was before endings
+
+test('an ending sits in the course slot at schema 9; the release before refuses it, and every other course save keeps its shape', () => {
+  const ls = fakeLS(), current = createStore(ls, 'current'), old = createV8Store(ls, 'old'), schema = () => JSON.parse(ls.getItem(current.key('course'))).schema;
+  const g = { id: 'e1', mode: 'course', color: 'w', moves: [], result: null, cs: { course: 'endings', line: 'rook', kind: 'learn', ending: 'mate', queue: [], help: 0, missed: false, done: false, fb: null } };
+  assert.ok(current.saveGame(g, 'course').ok);
+  assert.equal(schema(), 9);
+  assert.deepEqual(createStore(ls, 'B').loadGame('course').game, g);
+  assert.equal(old.loadGame('course').newer, true);
+  assert.equal(old.saveGame({ mode: 'course', cs: { uci: [] } }, 'course').reason, 'newer-schema');
+  assert.deepEqual(current.loadGame('course').game, g, 'untouched');
+  for (const [cs, want] of [[{ uci: ['e2e4'] }, 1], [{ plan: { order: [0] } }, 6]]) {
+    assert.ok(current.saveGame({ mode: 'course', moves: [], cs }, 'course').ok);
+    assert.equal(schema(), want);
+    assert.ok(!createV8Store(ls, 'old2').loadGame('course').newer);
+  }
+});
+
+test('a schema-9 save that is not a course is treated as newer and never overwritten', () => {
+  const ls = fakeLS(), s = createStore(ls, 'A');
+  ls.setItem(s.key('course'), JSON.stringify({ schema: 9, rev: 2, tab: 'X', data: { id: 'z', mode: 'duo', moves: [] } }));
+  assert.ok(s.loadGame('course').newer);
+  assert.equal(s.saveGame({ mode: 'course', moves: [], cs: {} }, 'course').reason, 'newer-schema');
+});

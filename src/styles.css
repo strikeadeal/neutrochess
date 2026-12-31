@@ -304,7 +304,7 @@ svg { display: block; }
 :root.course:not(.principle) #read-note { display: block; flex: none; min-height: 44px; padding: 0 10px; color: var(--accent); font-size: clamp(16px, .94rem, 20px); font-weight: 700; }
 #read-note:disabled { visibility: hidden; }
 /* A middlegame lesson has no moves to list, so its choices take the whole pane and scroll when text is large. */
-:root.principle .captures, :root.principle .movebar { display: none; }
+:is(:root.principle, :root.ending) .captures, :root.principle .movebar { display: none; } /* a set-up position: nothing was taken */
 /* What it says and the three plans fit without scrolling at the usual text size. */
 :root.principle .pane { padding-bottom: 0; }
 :root.principle.fb .feedback { height: auto; min-height: 30px; flex-wrap: wrap; gap: 0 10px; white-space: normal; }
@@ -407,7 +407,7 @@ svg { display: block; }
 #info-body > .rec-head:first-child { margin-top: 2px; }
 #info-body p, #info-body li { margin: 0 0 8px; text-wrap: pretty; }
 #info-body :is(ol, ul) { margin: 0; padding-left: min(1.6em, 30px); }
-#info-body .nw { white-space: nowrap; } /* "3…Nf6" and "c-pawns" stay on one line */
+:is(#info-body, .course-note) .nw { white-space: nowrap; } /* "3…Nf6" and "c-pawns" stay on one line */
 #info-body li::marker { color: var(--accent); font-weight: 700; }
 #coach-body p, #habits-body p { margin: 0 0 10px; }
 #coach-title .kdot { margin: 0 6px 0 4px; }

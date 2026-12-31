@@ -16,6 +16,9 @@
 //     played once the position before it is checked.
 //   BASE_URL=... node tools/opponent-fix-shots.mjs why <out dir>
 //     29 December review, rank 2: a hung bishop, a missed mate, its line and Try again, in the review of its Priya game.
+//   BASE_URL=... node tools/opponent-fix-shots.mjs endings <out dir>
+//     29 December review, rank 4: Bea against a bare king (the plan, then a win that stands still), the Courses tab and an
+//     ending: its first screen, a move that lets the win go, and the end. A build without endings gets the first three.
 // Chromium by default; BROWSER=webkit.
 import { webkit, chromium } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -68,6 +71,35 @@ if (mode === 'shots') for (const [rank, name, opp, color, fen, last] of SHOTS.fi
     if (hit) break;
   }
   console.log(`${opp}, 12 replies: ${Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')}`);
+}
+else if (mode === 'endings') for (const large of [false, true]) {
+  mkdirSync(args[0], { recursive: true });
+  const shot = async (page, name) => { await page.waitForTimeout(700); await page.screenshot({ path: `${args[0]}/393-${large ? 'large-' : ''}${name}.jpg`, type: 'jpeg', quality: 80 }); };
+  const tap = async (page, ...names) => { for (const n of names) await page.locator(`#squares .sq[aria-label^="${n}"]`).click(); };
+  const bea = { mode: 'coach', plays: 'marco', feedback: true, hi: 'Hello.', slips: [], stop: null }, slip = { ply: 0, uci: 'e1e2', san: 'Ke2', kind: 'mistake', sort: 'reason', habit: 'chance', why: '', hint: '', back: true, before: 900, now: 0, fen: '' };
+  for (const [name, half] of [['01-bare-king', 4], ['02-standing-still', 18]]) {
+    const page = await open('bea', 'w', `8/8/8/4k3/8/8/8/R3K2Q w - - ${half} 60`, large, [], undefined, { ...bea, said: {}, slips: [slip] });
+    await yours(page); await tap(page, 'e1', 'f2');
+    await page.waitForFunction(() => window.__nc.coach().moves.length > 1 && document.body.dataset.state === 'player', null, { timeout: 30000 });
+    await shot(page, name); await page.context().close();
+  }
+  const page = await open('pip', 'w', START_FEN, large);
+  await page.click('#btn-options'); await page.click('#opt-home'); await page.click('#tab-courses');
+  await shot(page, '03-courses');
+  if (await page.locator('#ending-list button').count()) {
+    const mine = () => page.waitForFunction(() => { const c = window.__nc.course(); return c.done || (!c.back && document.body.dataset.state === 'player'); }, null, { timeout: 30000 });
+    await page.locator('#ending-list button').click(); await shot(page, '04-list');
+    await page.locator('[data-line="lead"]').click(); await mine(); await shot(page, '05-learn');
+    await tap(page, 'e2', 'e4'); await page.waitForFunction(() => window.__nc.course().back); await shot(page, '06-slip');
+    for (await mine(); !await page.evaluate(() => window.__nc.course().done); await mine()) {
+      await page.click('#btn-hint'); await page.waitForFunction(() => window.__nc.course().play);
+      const u = await page.evaluate(() => window.__nc.course().play); await tap(page, u.slice(0, 2), u.slice(2, 4));
+      if (u[4]) await page.locator('#promo-pieces button').first().click();
+      await page.waitForTimeout(120);
+    }
+    await shot(page, '07-done');
+  }
+  await page.context().close();
 }
 else if (mode === 'why') for (const large of [false, true]) {
   mkdirSync(args[0], { recursive: true });

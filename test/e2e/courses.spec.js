@@ -35,7 +35,7 @@ test('open a course, learn a line, drill it, get corrected, finish, and see the 
   await expect(page.locator('#home')).toHaveClass(/open/);
   await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true'); // launch opens Home (§37)
   await page.click('#tab-courses'); // Courses is its own module (§34, §37)
-  await expect(page.locator('#course-status')).toHaveText('8 courses. Learn openings or practise planning.');
+  await expect(page.locator('#course-status')).toHaveText('9 courses. Learn openings, plans and endings.');
   await expect(page.locator('#course-list .rung-name')).toHaveText(['Italian Game', 'London System', 'Scotch Gambit', 'Caro-Kann Defence', 'Nimzo-Indian Defence', 'King’s Indian Defence', 'Sicilian Defence']);
   await page.click('[data-course="italian"]');
   await expect(page.locator('#courses')).toHaveClass(/open/);

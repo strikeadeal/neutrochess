@@ -18,6 +18,7 @@ import {
   dueText, findCourse, legacyPlans,
 } from './course.js';
 import { plans, principles, mixed } from './principles.js';
+import { endings, tipOf, kept, finished, attack, method, alone, standing, mirrored } from './endings.js';
 import { startSession, unlocked, exercise, stageName, miss, choose, tryMove as tryPlanMove, advance, passed, recordSession } from './plan-session.js';
 import { explain, neutral, HABITS } from './explain.js';
 import { BAD, THEME, stepOf as coachStep, playsLike, settle as settleStep, greeting, stops, takeaway } from './coach.js';
@@ -109,6 +110,7 @@ const story = () => !!game && game.mode === 'story';
 // A course's line (§32) plays the same way as a puzzle, in its own key: no engine, no undo, the opponent's moves from the line.
 const coursed = () => !!game && game.mode === 'course';
 const inPrinciple = () => coursed() && !!game.cs.plan;
+const inEnding = () => coursed() && !!game.cs.ending;
 const lesson = () => puzzled() || coursed();
 // A game with the coach (DECISIONS.md#coach): normal rules, in its own key, with what she says about your moves.
 const coached = () => !!game && game.mode === 'coach';
@@ -794,11 +796,16 @@ function coachSays(k) { // position k has just been scored, so the move that rea
   const p = gamePosition(k - 1), fen = p.fen(), move = game.moves[k - 1], before = a.evals[k - 1], now = a.evals[k];
   const n = { ply: k, fen, uci: move, san: sans[k - 1], kind: mk.kind, before, now,
     ...explain(p, { move, kind: mk.kind, before, now, best: a.lines[k - 1]?.pv, reply: a.lines[k]?.pv, alt: a.lines[k - 1]?.alt }) };
-  const slip = slipAt(fen), live = !game.result && game.moves.length === k;
+  const slip = slipAt(fen), live = !game.result && game.moves.length === k, after = gamePosition(k);
   if (game.focus && answers(n, game.focus.group)) n.why += ' That’s what we’re working on.';
   if (slip && !BAD.includes(n.kind) && n.now < slip.now) n.why = `Better than ${slip.san}.${n.why ? ` ${n.why}` : ''}`;
   game.said[k] = n;
   if (live && stops(n, !!slip, workingOn(n))) { game.stop = k; cancelEngine(); }
+  else if (live) { // a win that stands still (DECISIONS.md#endings), each level once since the last capture or pawn move
+    const told = Object.values(game.said).filter((x) => x.still && x.ply > k - after.half).map((x) => x.still.level);
+    const still = standing(after, playerSide(), -now, Math.max(0, ...told));
+    if (still) n.still = still;
+  }
   if (!persist()) return;
   const words = `${KIND[n.kind][0]}. ${stopped() ? `${hintsOf(n)[0]} Bea is waiting. Take back, show me, or play on.` : saySans(wordsOf(n)[0] || '')}`.trim();
   if (live && !stopped()) coachWords = words; else announce(words, true);
@@ -806,7 +813,7 @@ function coachSays(k) { // position k has just been scored, so the move that rea
 const saySans = (t) => t.replace(/(?<![\w-])(?:O-O(?:-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?)[+#]?(?![\w-])/g, (m) => (/^[a-h][1-8]$/.test(m) ? m : spoken(m)));
 // The words for the panel, longest first; it shows the first that fits.
 const sentences = (t) => t.split(/(?<=\.) (?=[A-Z])/).map((_, i, all) => all.slice(0, all.length - i).join(' ')); // the whole, then without its last sentence, and so on
-const wordsOf = (n) => (n.why ? [n.better && `${n.why} ${n.better}`, ...sentences(n.why), n.hint] : []).filter(Boolean); // whole sentences only
+const wordsOf = (n) => (n.still ? [n.why && `${n.still.text} ${n.why}`, ...sentences(n.still.text)] : n.why ? [n.better && `${n.why} ${n.better}`, ...sentences(n.why), n.hint] : []).filter(Boolean); // whole sentences only
 const workingOn = (n) => !!game.focus && groupOf(n) === game.focus.group; // the habit this game is for (DECISIONS.md#habits)
 const hintsOf = (n) => [workingOn(n) && `This is what we’re working on. ${n.hint}`, n.hint].filter(Boolean);
 function helloOf(g) { // what the games show is never cut to half of it: 'not once' stays with what it was
@@ -819,6 +826,8 @@ const slipAt = (fen, uci) => game.slips.findLast((s) => s.fen === fen && (!uci |
 const retrying = () => (!game.result && viewPly === null && game.slips.length && isPlayerTurn() && slipAt(pos.fen())) || null;
 // The last thing she told you to practise in this game, or else what you're working on, for a move that needs no words.
 function inMind(k) {
+  const me = playerSide();
+  if (alone(pos, me)) return method(pos, me); // she has only a king: how to finish, not what else to take
   for (let i = k; i > 0; i--) { const n = game.said[i]; if (n && BAD.includes(n.kind) && n.sort !== 'none') return HABITS[n.habit]; }
   return HABITS[game.slips.at(-1)?.habit] || HABITS[game.focus?.habit] || '';
 }
@@ -839,7 +848,7 @@ function renderCoach() {
   else if (viewPly === null && k && !game.result && !(a && a.fails > 2)) { head = `${sans[k - 1]} · Looking…`; dim = true; }
   else if (viewPly === null && !game.result) text = k ? ['I couldn’t check that one, so I’ll play on.'] : helloOf(game);
   const line = !!(demo || (!trying && !again && n?.why && n.line?.moves.length));
-  const keys = { back: hold, show: line, go: hold || (!!demo && !trying), games: !k && viewPly === null && !game.result && !!(game.focus || game.eased), more: !!n?.why && (BAD.includes(n.kind) || line) && !(hold && !n.open) && !trying && !again };
+  const keys = { back: hold, show: line, go: hold || (!!demo && !trying), games: !k && viewPly === null && !game.result && !!(game.focus || game.eased), more: !!(n?.still || n?.why && (BAD.includes(n.kind) || line)) && !(hold && !n.open) && !trying && !again };
   const key = JSON.stringify([head, text, dim, keys]);
   if (key === coachShown) return;
   coachShown = key;
@@ -917,7 +926,7 @@ function fillCoachSheet() {
   const p = gamePosition(n.line?.after ? n.ply : n.ply - 1), line = [];
   for (const u of n.line?.moves || []) { const m = p.moveFromUci(u); line.push(p.san(m)); p.make(m); }
   $('coach-title').innerHTML = `${n.san} ${kicon(n.kind)}${KIND[n.kind][0]}`;
-  $('coach-body').innerHTML = [n.why, n.better, line.length > 1 && `${n.line.after ? 'After' : 'Instead of'} ${n.san}: ${line.join(' ')}`, HABITS[n.habit] && `To practise: ${HABITS[n.habit]}`,
+  $('coach-body').innerHTML = [n.still?.text, n.why, n.better, line.length > 1 && `${n.line.after ? 'After' : 'Instead of'} ${n.san}: ${line.join(' ')}`, HABITS[n.habit] && `To practise: ${HABITS[n.habit]}`,
     workingOn(n) && `In ${game.focus.in} of the ${game.focus.of} games before this one, ${GROUPS[game.focus.group].did}.`]
     .filter(Boolean).map((t) => `<p>${esc(t)}</p>`).join('');
   $('coach-sheet-show').hidden = !line.length;
@@ -1312,7 +1321,7 @@ function endGame(result, said) {
 // the review has stepped to. A Story game's position becomes a casual game against the same opponent; the Story game and
 // the ladder stay as they are. The finished game keeps its result and its record.
 function canPlayHere() {
-  if (coursed()) return !readOnly && (game.cs.done || game.cs.plan?.phase === 'result') && viewPly === null; // the end of the line (§32)
+  if (coursed()) return !readOnly && !(game.cs.ending && pos.status()) && (game.cs.done || game.cs.plan?.phase === 'result') && viewPly === null; // the end of the line (§32)
   return !!game && !!game.result && !readOnly && !puzzled() && !trying && !demo && !displayPosition().status();
 }
 function playHere() {
@@ -1674,11 +1683,12 @@ function renderPuzzleHome() {
 let cview = null, cmatch = null, coursesFrom = 'Home', coursesGo = null; // the Courses screen: the course open on it, and what its button starts
 const courseData = () => store.load('courses');
 const mineAt = (n) => moverAt(n) === playerSide();
-const wrongOn = () => { const n = game.moves.length; return n > 0 && game.moves[n - 1] !== game.cs.uci[n - 1]; }; // a wrong move, waiting to go back
+const wrongOn = () => { const n = game.moves.length; if (inEnding()) return !!game.cs.back; return n > 0 && game.moves[n - 1] !== game.cs.uci[n - 1]; }; // a wrong move, waiting to go back
 // The course and line of a save, with the line read (moves, SAN, notes). A line this release doesn't have, or has
 // changed since the save, still plays: its saved moves, without notes.
 function lineOf(g = game) {
   if (g.cs.plan) return { c: plans, l: lineById(plans, g.cs.line) };
+  if (g.cs.ending) return { c: endings, l: lineById(endings, g.cs.line) };
   const c = g.cs.course === plans.id ? legacyPlans : courseById(g.cs.course), l = lineById(c, g.cs.line), r = l && readLine(c, l);
   if (r && r.uci.join() === g.cs.uci.join()) return { c, l, r };
   const p = new Position(g.fen), sans = g.cs.uci.map((u) => { const m = p.moveFromUci(u); if (!m) return u; const t = p.san(m); p.make(m); return t; });
@@ -1791,6 +1801,14 @@ function principleRow(l, i, data, now) {
     ${st.state !== 'new' && l !== mixed ? `<button class="relearn" data-learn="${l.id}">Learn again</button>` : ''}</li>`;
 }
 
+function endingRow(l, i, data, now) {
+  const st = lineState(data, lineKey(endings.id, l.id), now), small = st.state === 'new' ? ENDING_WORDS[l.goal][2] : !st.done ? 'Played through · drill it to learn it' : st.state === 'due' ? 'Learnt · due for a drill' : `Learnt · next drill ${dueText(st.due, now)}`;
+  return `<li class="line-item"><button class="rung${st.done ? ' climbed' : ''}" data-line="${l.id}" aria-label="${l.name}. ${small}. ${st.state === 'new' ? 'Learn it' : 'Drill it'}.">`
+    + `<span class="rung-no" aria-hidden="true">${i + 1}</span><span class="rung-text"><span class="rung-name">${l.name}</span><small>${small}</small></span>`
+    + (st.state === 'due' ? '<b class="rung-next" aria-hidden="true">Due</b>' : st.done ? '<i class="rung-won" aria-hidden="true"></i>' : '') + '</button>'
+    + (st.state === 'new' ? '' : `<button class="relearn" data-learn="${l.id}" aria-label="Learn ${l.name} again">Learn again</button>`) + '</li>';
+}
+
 // REVIEW.md 18 December rank 5: in Learn a move off the line is a different line, not a mistake. Where the course
 // branches there, the move starts another of its lines, named from the course itself.
 function branchOf(c, l, moves) { // the course's other lines (same start, same side) that play `moves`: { name, note }
@@ -1801,9 +1819,130 @@ function branchOf(c, l, moves) { // the course's other lines (same start, same s
   return { name: other.map((x) => x.name).join(' or '), note: other.length === 1 ? readLine(c, other[0]).notes[moves.length - 1] || '' : '' };
 }
 const offLine = (wrong, b) => (b ? `${wrong} leads to ${b.name}, also in this course${b.note ? `: ${b.note}` : '.'}` : `${wrong} is a different line.`);
+// ---- an ending (DECISIONS.md#endings): played out against the engine, from a position, until it's won, held or lost.
+// game.cs: { course, line, kind, ending (its goal), queue, help (0; 1: the method; 2: the move, in play), play, missed, done,
+// lost (fifty moves went by), fb (your last move: { san, ok, why }), back (moves waiting to go back) }. Learn says the
+// method all along; a drill only when you ask. One search judges your move and finds the reply.
+const ENDING_WORDS = { mate: ['Still winning', 'Only a draw', 'Give checkmate'], queen: ['Still winning', 'Only a draw', 'Queen the pawn'], hold: ['Holds', 'Loses', 'Hold the draw'] };
+function endingNote() {
+  const C = game.cs, { l } = lineOf(), f = C.fb;
+  if (C.lost) return '<b>A draw.</b> Fifty moves went by with nothing taken and no pawn moved. Tap Retry to start again.';
+  if (C.done) return `<b>Remember</b> ${l.end}`;
+  const p = isPlayerTurn() || !game.moves.length ? pos : gamePosition(game.moves.length - 1), tip = tipOf(l, p, playerSide());
+  if (f?.ok === false) return `${esc(f.why).replace(/…\S+/, '<span class="nw">$&</span>')}${C.back || C.kind === 'drill' && !C.help ? ' Try again.' : ` ${tip}`}`;
+  const play = C.play && isPlayerTurn() && pos.moveFromUci(C.play);
+  if (play) return `Play <b>${pos.san(play)}</b>. ${tip}`;
+  if (C.kind === 'drill' && !C.help) return `<b>${l.ask}</b> Every move is checked. Hint gives you the method, then the move.`;
+  return `${game.moves.length > 1 ? '' : `<b>${l.ask}</b> `}${tip}`;
+}
+function renderEnding() {
+  const C = game.cs, f = C.fb, words = ENDING_WORDS[C.ending], left = (100 - pos.half) >> 1;
+  const mark = f && (f.ok ? 'good' : f.ok === false ? 'mistake' : 'book');
+  const head = (f ? `<span class="k-${mark}">${f.san}${f.ok === undefined ? '' : ` ${kicon(mark)}<b>${words[f.ok ? 0 : 1]}</b>`}</span>` : `<span>${words[2]}</span>`)
+    + (C.lost ? '<span class="k-inaccuracy"><b>Drawn</b></span>' : C.done ? (C.missed ? '<span class="k-inaccuracy"><b>Missed</b></span>' : `<span class="k-best"><b>${C.kind === 'learn' ? 'Done' : 'Clean'}</b></span>`)
+      : left <= 20 ? `<span class="pz-goal">${plural(left, 'move')} left</span>` : '');
+  if (head !== fbShown) $('feedback').innerHTML = fbShown = head;
+  const note = endingNote();
+  if (note !== noteShown) { $('course-note').innerHTML = noteShown = note; $('course-note').scrollTop = 0; $('read-note').disabled = false; }
+}
+const endingSpeech = () => sayNote($('course-note').textContent);
+function endingMove(m, dropped) {
+  const C = game.cs, me = playerSide(), { san } = appendMove(m), end = finished(C.ending, pos, me);
+  selected = -1; hint = null; ptint = null;
+  C.help = 0; C.play = null;
+  C.fb = { san, ok: undefined };
+  if (end) { C.fb.ok = true; finishLine(); } else if (end === false) endingLost(1);
+  endingShow(m, san, { dropped, mine: true });
+}
+// The move, on the board and out loud, then whatever comes next.
+function endingShow(m, san, { dropped = false, mine = false } = {}) {
+  const C = game.cs, gid = game.id;
+  if (mine && C.fb.ok !== undefined) ptint = { sq: moveTo(m), ok: C.fb.ok };
+  hint = courseHint();
+  if (!persist()) return;
+  computeLegal();
+  const land = viewPly === null ? renderBoard({ animate: !dropped, move: m, dropped }) : 0;
+  renderMoves(); renderCaptures(); renderStatus(); renderButtons();
+  later(land, () => { if (!coursed() || game.id !== gid) return; sound.move(san); if (C.back) sound.error(true); else if (C.done && !C.lost) sound.end(true); });
+  announce(C.done || C.back ? `${mine ? '' : `${COLOUR[pos.side ^ 1]} played `}${spoken(san)}. ${endingSpeech()}` : mine ? spoken(san) : `${COLOUR[pos.side ^ 1]} played ${spoken(san)}. Your move.`);
+  courseStep(land);
+}
+// The draw came on the board: your move, or yours and the reply, go back. After fifty moves there's nothing to go back to.
+function endingLost(back) {
+  const C = game.cs, why = pos.status().reason, f = C.fb;
+  f.ok = false;
+  if (C.kind === 'drill') missLine();
+  if (why === 'fifty') { C.lost = true; finishLine(); return; }
+  f.why = why === 'stalemate' ? `${f.san} is stalemate: they aren’t in check and have no move, so it’s a draw.`
+    : why === 'threefold' ? `${f.san} brings the same position back a third time, so it’s a draw.` : `${f.san} leaves too little to win with.`;
+  C.back = back;
+}
+let endingSeen = 0; // failed searches for this move
+function endingJudge() { // your move is on the board: did it keep the result? And the reply
+  const C = game.cs, gid = game.id, n = game.moves.length, me = playerSide(), token = ++engineToken, t0 = performance.now();
+  const on = () => token === engineToken && inEnding() && game.id === gid && game.moves.length === n && !homeOpen;
+  const f = pos.fen().split(' '); f[4] = '0'; // the position by itself: the count and repeats are the board's to call
+  engine.search({ game: `${gid}-judge`, fen: f.join(' '), moves: [], opts: { analyse: true } }, 10000).then((res) => setTimeout(() => {
+    if (!on()) return;
+    endingSeen = 0;
+    const m = pos.moveFromUci(res.move), last = moveTo(gamePosition(n - 1).moveFromUci(game.moves[n - 1]));
+    if (!kept(C.ending, res.score)) {
+      const mover = pos.side ? '…' : '';
+      C.fb.ok = false; C.back = 1;
+      C.fb.why = C.ending === 'hold' ? `${C.fb.san} loses: after ${mover}${pos.san(m)} the pawn gets through.` : `${C.fb.san} lets the win go: after ${mover}${pos.san(m)} it’s a draw.`;
+      if (C.kind === 'drill') missLine();
+      ptint = { sq: last, ok: false };
+      if (!persist()) return;
+      renderBoard(); renderStatus(); renderButtons();
+      sound.error(true);
+      announce(endingSpeech());
+      courseStep();
+      return;
+    }
+    C.fb.ok = true;
+    const reply = C.ending === 'hold' ? attack(pos, seenBoards()) : m, { san } = appendMove(reply), end = finished(C.ending, pos, me);
+    if (end) finishLine(); else if (end === false) endingLost(2);
+    selected = -1; ptint = null;
+    endingShow(reply, san);
+  }, Math.max(0, PZ.reply - (performance.now() - t0)))).catch((err) => {
+    if (!on() || err === 'cancelled') return;
+    if (++endingSeen < 3) { endingJudge(); return; }
+    endingSeen = 0; // no answer: your move goes back, and it isn't a miss
+    C.fb = { san: C.fb.san, ok: false, why: 'The engine didn’t answer, so that move couldn’t be checked.' }; C.back = 1;
+    if (!persist()) return;
+    renderStatus(); announce(endingSpeech()); courseStep();
+  });
+}
+function seenBoards() { const p = new Position(game.fen), out = [p.fen().split(' ')[0]]; for (const u of game.moves) { p.make(p.moveFromUci(u)); out.push(p.fen().split(' ')[0]); } return out; }
+function endingBack() {
+  for (let i = game.cs.back; i > 0; i--) rewindMove();
+  game.cs.back = 0;
+  ptint = null; selected = -1; hint = null;
+  if (!persist()) return;
+  computeLegal();
+  renderBoard({ animate: true }); renderMoves(); renderCaptures(); renderStatus(); renderButtons();
+  announce(endingSpeech());
+}
+// Hint: the method first in a drill (Learn says it already), then a move, searched with the game so far so that it
+// doesn't repeat its way to a draw. Either one is a miss in a drill.
+function endingHelp() {
+  const C = game.cs, say = () => { hint = courseHint(); renderBoard(); renderStatus(); renderButtons(); announce(`Hint: ${endingSpeech()}`); };
+  if (hintBusy) return;
+  C.fb = null;
+  if (C.kind === 'drill') missLine();
+  if (C.play || C.kind === 'drill' && !C.help) { if (!C.play) game.hints++; C.help ||= 1; if (persist()) say(); return; }
+  const token = ++engineToken, gid = game.id, n = game.moves.length;
+  hintBusy = true; renderButtons();
+  engine.search({ game: gid, fen: game.fen, moves: game.moves, opts: { analyse: true } }, 10000).then((res) => {
+    if (token !== engineToken || !inEnding() || game.id !== gid || game.moves.length !== n) return;
+    hintBusy = false; C.help = 2; C.play = res.move; game.hints++;
+    if (persist()) say();
+  }).catch(() => { if (token === engineToken) { hintBusy = false; renderStatus(); renderButtons(); } });
+}
 let noteShown = '';
 function renderCourseLine() {
   if (inPrinciple()) return renderPrinciple();
+  if (inEnding()) return renderEnding();
   const C = game.cs, { c, l, r } = lineOf(), wrong = wrongOn(), n = game.moves.length - (wrong ? 1 : 0), [k, all] = courseCount(game, n), f = C.fb;
   const off = f && !f.ok && C.kind === 'learn', mark = f && (f.ok ? 'good' : off ? 'book' : 'mistake');
   const left = f ? `<span class="k-${mark}">${f.san} ${kicon(mark)}<b>${f.ok ? 'Right' : off ? 'Different line' : 'Not the line'}</b></span>`
@@ -1824,6 +1963,7 @@ function readLesson() {
   clearTimeout(ptimer); ptimer = 0;
   const C = game.cs, { r } = lineOf(), body = $('lesson-body');
   const paragraph = (html, speech) => `<p><span aria-hidden="true">${html}</span><span class="sr-only">${esc(speech)}</span></p>`;
+  if (inEnding()) { body.innerHTML = paragraph(noteShown, endingSpeech()); body.scrollTop = 0; openSheet('sheet-lesson'); lastFocus = $('read-note'); return; }
   const wrong = wrongOn(), n = game.moves.length - (wrong ? 1 : 0);
   const offset = r.fen.split(' ')[1] === 'b' ? 1 : 0;
   const annotated = i => {
@@ -1853,7 +1993,8 @@ function readLesson() {
 function courseStatus() {
   const C = game.cs;
   if (C.plan) return [{ choose: 'Choose a plan', move: 'Your move', result: C.done ? 'Finished' : 'Tap Next' }[C.plan.phase], false];
-  if (C.done) return [C.kind === 'learn' ? 'Next: drill it' : C.queue.length ? `${C.queue.length} more to drill` : 'Line complete', false];
+  if (C.lost) return ['Try again', true];
+  if (C.done) return [C.kind === 'learn' ? 'Next: drill it' : C.queue.length ? `${C.queue.length} more to drill` : C.ending ? 'Finished' : 'Line complete', false];
   if (wrongOn()) return ['Try again', true];
   return [isPlayerTurn() ? 'Your move' : `${COLOUR[pos.side]} to move`, false];
 }
@@ -1861,6 +2002,7 @@ function courseStatus() {
 function courseHint() {
   if (!coursed() || !isPlayerTurn()) return null;
   if (inPrinciple()) return principleHint(game.cs);
+  if (inEnding()) { const m = game.cs.play && pos.moveFromUci(game.cs.play); return m ? { from: moveFrom(m), to: moveTo(m), spoken: spoken(pos.san(m)) } : null; }
   const C = game.cs, level = C.kind === 'learn' ? 2 : C.help, m = level ? pos.moveFromUci(C.uci[game.moves.length]) : 0;
   return m ? { from: moveFrom(m), to: level > 1 ? moveTo(m) : -1, spoken: spoken(pos.san(m)) } : null;
 }
@@ -1879,6 +2021,7 @@ function lineEndText() {
 function courseIntro() {
   if (inPrinciple()) return `${stageName(game.cs)}. You play ${game.color === 'w' ? 'White' : 'Black'}. ${spokenPrinciple()}`;
   const C = game.cs, { c, l } = lineOf();
+  if (C.ending) return `${C.kind === 'learn' ? 'Learn' : 'Drill'}: ${c.name}, ${l.name}. You play ${colourName(game.color)}. ${endingSpeech()}`;
   return `${C.kind === 'learn' ? 'Learn' : 'Drill'}: ${c.name}, ${sayNote(l.name)}. You play ${game.color === 'w' ? 'white' : 'black'}.${C.done ? ' ' + lineEndText() : isPlayerTurn() ? ' ' + helpText() : ''}`;
 }
 
@@ -1887,13 +2030,14 @@ function startLine(courseId, lineId, kind, queue = [], session = null) {
   const c = courseById(courseId), l = lineById(c, lineId);
   if (!l || (l === mixed && !unlocked(courseData()))) return;
   const plan = c === plans ? session || startSession(lineId, kind, courseData()) : null;
-  const r = plan ? exercise({ plan, line: lineId }) : readLine(c, l);
+  const ending = c === endings && l.goal; // Learn's position, then the drill's, either way round
+  const r = plan ? exercise({ plan, line: lineId }) : ending ? { fen: kind === 'learn' ? l.fens[0] : Math.random() < 0.5 ? l.fens[1] : mirrored(l.fens[1]) } : readLine(c, l);
   cancelEngine();
   pflip = false;
   const g = {
-    id: 'cs-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), mode: 'course', color: plan ? r.fen.split(' ')[1] : lineSide(c, l),
+    id: 'cs-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), mode: 'course', color: plan || ending ? r.fen.split(' ')[1] : lineSide(c, l),
     fen: r.fen, moves: [], result: null, hints: 0, undos: 0, startedAt: Date.now(), endedAt: null,
-    cs: { course: c.id, line: l.id, kind, ...(plan ? { plan } : { uci: r.uci.slice() }), queue, help: 0, missed: false, done: false, fb: null },
+    cs: { course: c.id, line: l.id, kind, ...(plan ? { plan } : ending ? { ending } : { uci: r.uci.slice() }), queue, help: 0, missed: false, done: false, fb: null },
   };
   settings.mode = 'course'; settings.course = c.id; persistSettings();
   store.adoptGame('course'); // re-sync revision: starting a line deliberately replaces the one stored
@@ -1909,6 +2053,7 @@ function startLine(courseId, lineId, kind, queue = [], session = null) {
 function settleCourse() {
   if (inPrinciple()) return;
   const C = game.cs;
+  if (C.ending) { if (C.back) { game.moves = game.moves.slice(0, -C.back); C.back = 0; } return; }
   let k = 0;
   while (k < game.moves.length && game.moves[k] === C.uci[k]) k++;
   game.moves = game.moves.slice(0, k);
@@ -1919,6 +2064,11 @@ function courseStep(delay = 0) {
   if (!coursed() || inPrinciple() || homeOpen || readOnly || sheetOpen === 'sheet-lesson') return;
   const C = game.cs, n = game.moves.length, gid = game.id;
   const go = (ms, fn) => { ptimer = setTimeout(() => { ptimer = 0; if (coursed() && game.id === gid && game.moves.length === n && !homeOpen) fn(); }, ms); };
+  if (C.ending) {
+    if (C.back) go(delay + PZ.takeback * 2, endingBack); // twice as long: there's a reason to read
+    else if (!C.done && !isPlayerTurn()) go(delay, endingJudge);
+    return;
+  }
   if (wrongOn()) { go(delay + PZ.takeback, courseBack); return; }
   if (C.done || n >= C.uci.length || mineAt(n)) return;
   go(delay + (n ? PZ.reply : PZ.firstMove), () => courseReply(pos.moveFromUci(C.uci[n])));
@@ -1942,6 +2092,7 @@ function courseReply(m) { // the opponent's move
 // Your move: the line's, or it's taken back. In Learn that's all; in a drill it's a miss, and the help goes up a step.
 function courseMove(m, { dropped = false } = {}) {
   if (inPrinciple()) return principleMove(m);
+  if (inEnding()) return endingMove(m, dropped);
   const C = game.cs, i = game.moves.length, gid = game.id, to = moveTo(m), { r } = lineOf();
   const { san, uci } = appendMove(m);
   const ok = uci === C.uci[i], end = ok && i + 1 === C.uci.length;
@@ -1980,6 +2131,7 @@ function missLine() { // recorded at once, so leaving the line can't undo it
 function finishLine() {
   const C = game.cs, key = lineKey(C.course, C.line), at = Date.now();
   C.done = true; game.result = { result: '*', reason: 'course' }; game.endedAt = at;
+  if (C.lost) return; // a drill's miss is recorded already
   if (C.kind === 'learn') store.update('courses', (d) => markLearnt(d, key, at));
   else if (!C.missed) store.update('courses', (d) => markClean(d, key, at));
   else if (!C.queue.includes(C.line)) C.queue.push(C.line); // missed: once more, at the end of this drill
@@ -1999,6 +2151,7 @@ function courseHelp() {
     }
     return;
   }
+  if (C.ending) { endingHelp(); return; }
   if (C.kind === 'drill' && C.help < 2) { C.help++; game.hints++; missLine(); if (!persist()) return; }
   hint = courseHint();
   renderBoard(); renderStatus(); renderButtons();
@@ -2014,13 +2167,14 @@ function nextLine() {
     if (C.queue.length) return startLine(C.course, C.queue[0], 'drill', C.queue.slice(1));
     return openCourses(C.course);
   }
-  if (!C.done) return;
+  if (!C.done || C.lost) return;
   if (C.course === plans.id) return openCourses(C.course);
   if (C.kind === 'learn') startLine(C.course, C.line, 'drill');
   else if (C.queue.length) startLine(C.course, C.queue[0], 'drill', C.queue.slice(1));
   else openCourses(C.course);
 }
-const nextLabel = (C) => C.course === plans.id ? 'Back to the course' : (C.kind === 'learn' ? 'Next: drill this line' : C.queue.length ? 'Next line' : 'Back to the course');
+const unit = (id) => (id === endings.id ? 'ending' : 'line');
+const nextLabel = (C) => C.course === plans.id ? 'Back to the course' : (C.kind === 'learn' ? `Next: drill this ${unit(C.course)}` : C.queue.length ? `Next ${unit(C.course)}` : 'Back to the course');
 // Play here (§26) from the end of the line: a game against Home's opponent, with your colour, not recorded.
 function coursePlayHere() {
   const g = game, go = () => newGame(lastOpp(), g.color, { by: 'course', fen: g.fen, moves: g.moves.slice() });
@@ -2039,6 +2193,7 @@ function openCourses(id = null, line = null) {
 }
 function keyPosition(c) {
   if (c.kind === 'middlegame') return new Position(c.lines[0].boards[0].fen);
+  if (c.kind === 'ending') return new Position(c.lines[2].fens[0]);
   const p = new Position();
   for (const t of c.key.split(' ')) p.make(p.moveFromSan(t));
   return p;
@@ -2052,12 +2207,18 @@ function drillSide(c, ids) {
 function stepOf(c, data, now) { // what the course's button starts: [label, sub, go]
   const cur = (() => { const s = coursed() ? game : store.loadGame('course').game; return s && s.cs && !s.cs.done && s.cs.course === c.id ? s : null; })();
   if (cur?.cs.plan) return ['Continue · ' + lineById(c, cur.cs.line).name, stageName(cur.cs), resumeCourse];
+  if (cur?.cs.ending) return ['Continue · ' + lineById(c, cur.cs.line).name, `${colourName(cur.color)} · ${cur.cs.kind === 'learn' ? 'learning' : 'drilling'}`, resumeCourse];
   if (cur) { const l = lineById(c === plans ? legacyPlans : c, cur.cs.line); return [`Continue · ${l ? l.name : 'your line'}`, `${colourName(cur.color)} · ${c.name} · ${cur.cs.kind === 'learn' ? 'learning' : 'drilling'}`, resumeCourse]; }
   const st = nextStep(data, c, now), first = st.lines[0], n = st.lines.length;
   if (c === plans) {
     const l = lineById(c, first);
     return [l === mixed ? 'Mixed challenge' : (st.kind === 'learn' ? 'Learn · ' : 'Review · ') + l.name,
       l === mixed ? 'Solve five of six without help' : st.kind === 'learn' ? 'Lesson ' + (c.lines.indexOf(l) + 1) + ' of 6' : plural(n, 'review'),
+      () => startLine(c.id, first, st.kind, st.lines.slice(1))];
+  }
+  if (c === endings) {
+    const l = lineById(c, first);
+    return [st.kind === 'learn' || n === 1 ? `${st.kind === 'learn' ? 'Learn' : 'Drill'} · ${l.name}` : `Drill ${n} endings`, st.kind === 'learn' ? `${ENDING_WORDS[l.goal][2]} · ending ${c.lines.indexOf(l) + 1} of ${c.lines.length}` : st.due ? 'Most overdue first' : 'Nothing due',
       () => startLine(c.id, first, st.kind, st.lines.slice(1))];
   }
   if (st.kind === 'learn') { const l = lineById(c, first); return [`Learn · ${l.name}`, `${sideName(c, l)} · ${c.name} · line ${c.lines.indexOf(l) + 1} of ${c.lines.length}`, () => startLine(c.id, first, 'learn')]; }
@@ -2076,14 +2237,14 @@ function courseFoot() { const [label, sub, go] = stepOf(courseTarget(), courseDa
 function renderCourseHome() {
   const data = courseData(), now = Date.now(), ps = COURSES.map((c) => courseProgress(data, c, now)), sum = (k) => ps.reduce((a, p) => a + p[k], 0);
   const next = courseTarget(data, now).id; // the course the pinned button starts (rank 9)
-  $('course-status').textContent = sum('due') ? `${plural(sum('due'), ps[COURSES.indexOf(plans)].due ? 'review' : 'line')} due across all courses.` : sum('learnt') ? `${sum('learnt')} of ${sum('lines')} completed. Nothing due today.` : `${COURSES.length} courses. Learn openings or practise planning.`;
+  $('course-status').textContent = sum('due') ? `${plural(sum('due'), [plans, endings].some((x) => ps[COURSES.indexOf(x)].due) ? 'review' : 'line')} due across all courses.` : sum('learnt') ? `${sum('learnt')} of ${sum('lines')} completed. Nothing due today.` : `${COURSES.length} courses. Learn openings, plans and endings.`;
   const rowsFor = (kind) => COURSES.filter((x) => x.kind === kind).map((x) => {
     const p = ps[COURSES.indexOf(x)], moves = courseDescription(x);
     // The right edge is what's due, on every row with work due; a course finished before (§36) says so in its detail
     // and keeps its check and brass edge only while nothing is due.
     const due = p.due ? ` · ${p.due} due` : '', won = (p.complete || p.earlier) && !p.due;
     // Learnt, not "Complete": what's due is a separate count, at the right edge (rank 9).
-    const prog = x === plans ? `${p.learnt} of 7 completed` : p.complete ? `All ${p.lines} lines learnt` : p.earlier ? `Original lines learnt · ${p.lines - p.learnt} new` : p.started ? `${p.learnt} of ${p.lines} lines learnt` : `${p.lines} lines · not started`;
+    const prog = x === plans ? `${p.learnt} of 7 completed` : x === endings ? (p.started ? `${p.learnt} of ${p.lines} endings learnt` : `${p.lines} endings · not started`) : p.complete ? `All ${p.lines} lines learnt` : p.earlier ? `Original lines learnt · ${p.lines - p.learnt} new` : p.started ? `${p.learnt} of ${p.lines} lines learnt` : `${p.lines} lines · not started`;
     return `<li><button class="rung course-row${won ? ' climbed' : ''}" data-course="${x.id}" aria-label="${x.id === next ? 'Up next. ' : ''}${x.name}, for both colours: ${moves}. ${prog}${due}.">`
       + `<span class="thumb" aria-hidden="true">${thumb(keyPosition(x).board, x.side === 'b')}</span>`
       + `<span class="rung-text">${x.id === next ? '<span class="cr-mark" aria-hidden="true">Up next</span>' : ''}<span class="rung-name">${x.name}</span><small>Both colours · ${moves}</small><small class="cr-prog">${prog}</small></span>`
@@ -2091,6 +2252,7 @@ function renderCourseHome() {
   }).join('');
   $('course-list').innerHTML = rowsFor('opening');
   $('middlegame-list').innerHTML = rowsFor('middlegame');
+  $('ending-list').innerHTML = rowsFor('ending');
 }
 function renderCourses() {
   const data = courseData(), now = Date.now(), c = courseById(cview) || courseTarget(data, now), back = $('courses').querySelector('[data-back]');
@@ -2101,11 +2263,12 @@ function renderCourses() {
   $('course-info').setAttribute('aria-label', `About the ${c.name}`);
   const p = courseProgress(data, c, now), moves = courseDescription(c);
   const due = p.due ? ` ${plural(p.due, 'line')} due for a drill.` : '';
-  const status = c === plans ? `${p.learnt} of 7 completed · ${plural(p.due, 'review')} due` : p.complete ? `Complete: all ${p.lines} lines learnt.${due}`
+  const status = c === plans ? `${p.learnt} of 7 completed · ${plural(p.due, 'review')} due` : c === endings ? (p.started ? `${p.learnt} of ${p.lines} endings learnt · ${p.due} due for a drill` : `${p.lines} endings. Learn one, then drill it from a new position.`) : p.complete ? `Complete: all ${p.lines} lines learnt.${due}`
     : p.earlier ? `${p.learnt} of ${p.lines} lines learnt.${p.fresh ? ` ${plural(p.fresh, 'new line')} to learn.` : ''}${due}`
     : p.started ? `${p.learnt} of ${p.lines} lines learnt.${due}` : `${p.lines} lines. Learn one, then drill it from memory.`;
   const rows = c.lines.map((l, i) => {
     if (c === plans) return principleRow(l, i, data, now);
+    if (c === endings) return endingRow(l, i, data, now);
     const st = lineState(data, lineKey(c.id, l.id), now), r = readLine(c, l), mine = courseCount({ fen: r.fen, color: lineSide(c, l), cs: { uci: r.uci } }, 0)[1];
     const small = st.state === 'new' ? `New · ${plural(mine, 'move')} to learn` : !st.done ? 'Played through · drill it to learn it'
       : st.state === 'due' ? 'Learnt · due for a drill' : `Learnt · next drill ${dueText(st.due, now)}`;
@@ -2115,11 +2278,11 @@ function renderCourses() {
       + (st.state === 'new' ? '' : `<button class="relearn" data-learn="${l.id}" aria-label="Learn ${l.name} again as ${sideName(c, l)}">Learn again</button>`) + '</li>';
   });
   const section = (id, title, items) => `<section aria-labelledby="${id}"><h3 class="rec-head" id="${id}">${title}</h3><ul class="rungs lines-list">${items.join('')}</ul></section>`;
-  const groups = c === plans ? section('cs-lines', 'Lessons', rows) : [c.side, c.side === 'w' ? 'b' : 'w'].map(side =>
+  const groups = c === plans || c === endings ? section('cs-lines', c === plans ? 'Lessons' : 'Endings', rows) : [c.side, c.side === 'w' ? 'b' : 'w'].map(side =>
     section('cs-' + side, 'Play as ' + colourName(side), rows.filter((_, i) => lineSide(c, c.lines[i]) === side))).join('');
   $('courses-body').innerHTML = `<div class="course-head"><span class="thumb" aria-hidden="true">${thumb(keyPosition(c).board, c.side === 'b')}</span>`
     + `<div><p class="course-side">Play both colours</p><p class="course-moves">${moves}</p></div></div>`
-    + `<p class="course-about">${c === plans ? '' : '<b>As ' + sideName(c) + '</b> · '}${c.about}</p><p class="ladder-status">${status}</p>`
+    + `<p class="course-about">${c.kind !== 'opening' ? '' : '<b>As ' + sideName(c) + '</b> · '}${c.about}</p><p class="ladder-status">${status}</p>`
     + groups;
   const [label, sub, go] = stepOf(c, data, now);
   coursesGo = go;
@@ -2430,7 +2593,7 @@ function renderOpponent() {
     const { c, l } = lineOf(), kind = inPrinciple() ? (game.color === 'w' ? 'White' : 'Black') : game.cs.kind === 'learn' ? 'Learn' : 'Drill';
     $('opp-avatar').innerHTML = `<span class="seat-king p-${game.color === 'w' ? 'b' : 'w'}k"></span>`;
     // Keep the named choice visible when move feedback replaces the line title.
-    $('opp-name').textContent = l.side ? l.name : c.name;
+    $('opp-name').textContent = l.side || c === endings ? l.name : c.name;
     chip.textContent = kind; chip.hidden = false;
     $('me-name').textContent = 'You · ' + colourName(game.color);
     $('opp-panel').setAttribute('aria-label', `${c.name}, ${l.side ? l.name + ', ' : ''}${kind.toLowerCase()}`);
@@ -2457,6 +2620,7 @@ function renderSeats() {
   root.classList.toggle('pz', puzzled());
   root.classList.toggle('course', coursed());
   root.classList.toggle('principle', inPrinciple());
+  root.classList.toggle('ending', inEnding());
   $('btn-plan').querySelector('span').textContent = inPrinciple() ? 'Draw' : 'Plan';
   root.classList.toggle('story', story());
   root.classList.toggle('no-takebacks', takebacksOff());
@@ -2541,7 +2705,7 @@ function renderButtons() {
   else retry.removeAttribute('aria-label');
   $('btn-resign').disabled = !live || !!game.result;
   $('btn-solution').disabled = !live || !pz || viewPly !== null;
-  const plan = C?.plan, ready = plan ? plan.phase === 'result' : C?.done;
+  const plan = C?.plan, ready = plan ? plan.phase === 'result' : C?.done && !C.lost;
   if (C?.course === plans.id && !plan) $('btn-retry').hidden = true;
   if (plan) {
     $('btn-retry').hidden = !C.done;
@@ -2552,10 +2716,10 @@ function renderButtons() {
   $('btn-next').disabled = (cz && (!live || !ready)) || !!judging;
   $('btn-next').classList.toggle('ready', (!!P && !!P.done) || (cz && ready));
   if (plan) $('btn-next').setAttribute('aria-label', C.done && !C.queue.length ? 'Back to the course' : 'Next position');
-  else if (cz) $('btn-next').setAttribute('aria-label', C.done ? nextLabel(C) : 'Next, after this line');
+  else if (cz) $('btn-next').setAttribute('aria-label', C.done ? nextLabel(C) : `Next, after this ${unit(C.course)}`);
   else if (mine && past()) $('btn-next').setAttribute('aria-label', mine.at + 1 < mine.list.length ? `Next position, ${mine.at + 2} of ${mine.list.length}` : 'Back to Puzzles');
   else $('btn-next').removeAttribute('aria-label');
-  $('btn-hint').disabled = !live || !isPlayerTurn() || viewPly !== null || !!judging || (plan && (C.help >= 3 || stageName(C) === 'Discover'));
+  $('btn-hint').disabled = !live || !isPlayerTurn() || viewPly !== null || !!judging || !!C?.play || (plan && (C.help >= 3 || stageName(C) === 'Discover'));
   $('btn-hint').classList.toggle('busy', hintBusy);
   $('btn-undo').disabled = !canUndo();
   $('btn-plan').disabled = !game;
@@ -3303,9 +3467,9 @@ function renderResume() {
   const cl = coursed() ? game : (() => { const s = store.loadGame('course').game; return s && s.cs && !s.cs.done ? s : null; })();
   if (cl) {
     const C = cl.cs, { c, l } = lineOf(cl);
-    const [k, all] = C.plan ? [C.plan.index, C.plan.order.length] : courseCount(cl, Math.min(cl.moves.length, C.uci.length));
+    const [k, all] = C.plan ? [C.plan.index, C.plan.order.length] : C.ending ? [cl.moves.length >> 1] : courseCount(cl, Math.min(cl.moves.length, C.uci.length));
     const kind = C.kind === 'learn' ? 'Learn' : C.plan ? 'Review' : 'Drill';
-    const meta = C.done ? 'Finished' : C.plan ? `${stageName(C)} · ${k + 1}/${all}` : k ? `Move ${Math.min(k + 1, all)} of ${all}` : 'Not started';
+    const meta = C.done ? 'Finished' : C.plan ? `${stageName(C)} · ${k + 1}/${all}` : k ? C.ending ? `Move ${k + 1}` : `Move ${Math.min(k + 1, all)} of ${all}` : 'Not started';
     fillResume(cc, cl, resumePosition(cl), 'Course', c.name, `${C.done ? 'Back to' : 'Continue'} ${c.name}, ${kind.toLowerCase()}: ${l.name}. ${C.plan ? '' : colourName(cl.color) + '. '}${meta}`);
   } else cc.hidden = true;
   // What's on screen comes first, then the rest in the tabs' order. Moved only when the order changes: moving a focused
@@ -3401,8 +3565,8 @@ function renderHub() {
     if (th.dataset.k !== c.id + side) { th.innerHTML = thumb(keyPosition(c).board, side === 'b'); th.dataset.k = c.id + side; }
     const learn = step.kind === 'learn';
     const action = learn ? 'Learn' : c === plans ? 'Review' : 'Drill';
-    const detail = (c === plans ? '' : drillSide(c, step.lines) + ' · ') +
-      (learn ? first.name : `${plural(step.lines.length, c === plans ? 'review' : 'line')} due`);
+    const detail = (c.kind === 'opening' ? drillSide(c, step.lines) + ' · ' : '') +
+      (learn ? first.name : `${plural(step.lines.length, c === plans ? 'review' : unit(c.id))} due`);
     fillNext(nc, 'Course', learn ? c.name : `${detail.split(' · ').pop()}`, c === plans ? `Course. ${action} ${c.name}. ${detail}. ${sub}` : `Course. ${action} ${c.name}. ${detail}`);
   }
   $('up-next').hidden = ns.hidden && np.hidden && nc.hidden;
@@ -3939,9 +4103,9 @@ function wire() {
     if (!b) return;
     const c = courseById(cview), id = b.dataset.learn || b.dataset.line;
     if (!c || !id) return;
-    if (c === plans && !b.dataset.learn) {
+    if (c.kind !== 'opening' && !b.dataset.learn) {
       const saved = store.loadGame('course').game?.cs;
-      if (saved?.plan && saved.line === id && !saved.done) {
+      if (saved?.course === c.id && saved.line === id && !saved.uci && !saved.done) {
         closeSub(false);
         return resumeCourse();
       }

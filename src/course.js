@@ -6,6 +6,7 @@
 // `key` is the course's defining moves, shown on the Courses screen.
 import { Position, START_FEN } from './chess.js';
 import { plans } from './principles.js';
+import { endings } from './endings.js';
 
 export const COURSES = [
   {
@@ -553,6 +554,7 @@ Ne7 {The knight heads for the kingside.} 9.Ne1 {White’s knight is on its way t
     ],
   },
   plans,
+  endings,
 ];
 
 // Only used to finish saves from the former three-line course. The original
