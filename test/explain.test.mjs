@@ -225,3 +225,13 @@ test('in a review nobody is "I" or "you"', async () => {
   }
   assert.ok(n > 60, `${n} reasons`);
 });
+
+test('a mate whose line stops short of it: a short one isn’t called long, and the line is the start of that mate', () => {
+  const at = 'r1b2knr/ppN2ppp/5b2/4B3/2q1P3/5Q2/PPP2PPP/3R1RK1 w - - 0 14', M = (n) => MATE - 2 * n + 1; // mate in n for the side to move
+  const short = say(at, 'Bxf6', { kind: 'miss', before: M(3), now: 775, best: 'Qa3+', reply: 'gxf6' });
+  assert.deepEqual([short.why, short.line.after, short.line.moves], ['You had a forced mate in 3, starting with Qa3+.', false, ['f3a3']]);
+  const long = say(at, 'Bxf6', { kind: 'miss', before: M(7), now: 775, best: 'Qa3+ Qb4 Qxb4+', reply: 'gxf6' });
+  assert.deepEqual([long.why, long.line.moves], ['You had a forced mate, though a long one, starting with Qa3+.', ['f3a3', 'c4b4', 'a3b4']]);
+  const let7 = say('r1b2knr/ppN1bppp/8/4B3/2q1P3/5Q2/PPP2PPP/3R1RK1 b - - 0 13', 'Bf6', { before: 0, now: M(7), best: 'Bg5', reply: 'Qa3+ Qb4 Qxb4+' });
+  assert.deepEqual([let7.why, let7.line.after, let7.line.moves, let7.arrows], ['That gives me a forced mate, though a long one, starting with Qa3+.', true, ['f3a3', 'c4b4', 'a3b4'], [[0x20 + 5, 0x20]]]);
+});

@@ -6,22 +6,32 @@ Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 p
 
 **Browser checks.** Main reproduced [the](review/2026-12-29-competitors/captures/393-06-review-key.jpg) [review's](review/2026-12-29-competitors/captures/393-08-missed-mate.jpg) [captures](review/2026-12-29-competitors/captures/393-09-try-mate-solved.jpg) in the same game: 3.Bc4 is "Blunder. e5 was better.", 14.Bxf6 never shows its mate, and Try again answers 14.Qa3+ with "Qxc7 is no longer possible." Here 3.Bc4 adds "Black’s pawn can take the bishop on c4 for nothing.", Show line plays 14.Qa3+ to 16.Rd8#, and Try again says "That's it: mate in 3." with Show mate. [Before](review/2026-12-29-competitors/fixes/2/before/), [after](review/2026-12-29-competitors/fixes/2/after/), at default and 28 px text, in Playwright Chromium at 393×852, scale 2, with safe areas 59 and 34. Playwright's WebKit isn't installed here.
 
-The nine tests in `design-review.spec.js` named `29 December rank 2` pass in Chromium. The first seven were run before the code and failed for want of the reason. They cover the reason, its line and the way back, offline and after a relaunch; stepping away; Try again, with Bea too; two players; the same reason the first time and after a relaunch; and the room for it at 393×852, 375×667 and 852×393 with 28 px text. In `test/explain.test.mjs`, every reason in the 300 measured moves is turned into the review's voice: no "I" or "you" is left, and the squares are the same.
+The 14 tests in `design-review.spec.js` named `29 December rank 2` pass in Chromium. Seven were run before the code and failed for want of the reason, and the five added by the review below failed without their fixes. They cover the reason, its line and the way back, offline and after a relaunch; stepping away; Try again, with Bea too; two players; the same reason the first time and after a relaunch; and the room for it at 393×852, 375×667 and 852×393 with 28 px text. In `test/explain.test.mjs`, every reason in the 300 measured moves is turned into the review's voice: no "I" or "you" is left, and the squares are the same.
 
 **A difference from the brief.** It expected no reason for 13.Rad1. The app gives one, "White could have taken Black’s rook on a8 with Nxa8 for nothing", and 13.Nxa8 is the engine's move. 7.dxc4 is the test's unclear move instead.
 
 **The same reason every time.** For 204 flagged moves from people's games, the search gave the same reason twice in all 204. Using the lines left from the check would have given a different one for 20.
 
-**Also fixed.** At 28 px text the move list could rest with its rows cut in half when only one fitted, and "You" was cut to "Y." beside Show reply. Both are right at 393×852. At 375×667 with 28 px text the name is still cut beside Show mate.
+**A review of the PR, 31 December.** CI failed on the first commit in both browsers: at 28 px text "You" was cut at 393 and 375 px wide, 50 px of name in 47 and 29. The fonts here are narrower and hid it, so that test now uses DejaVu Sans, which gives CI's numbers. The keys beside the name are now at most 17 px, closer together. The review also found, each with a test that failed first:
+
+- Play here, with a line on the board, started from another position than the one shown.
+- A mate in 3 could be called "a long one" when the second search didn't play it out, and Show line could play moves that had nothing to do with a long mate (`test/explain.test.mjs`).
+- A search that timed out was kept as no reason, or a weaker one.
+- Finding another mate in Try again offered Show mate, which played the engine's.
+- At 375×667 with the evaluation bar and 28 px text, the moves ran 12.5 px under the bottom keys.
+- On the last position at 28 px text, Result could leave the screen.
+
+**Also fixed.** At 28 px text the move list could rest with its rows cut in half when only one fitted, and "You" was cut to "Y." beside Show reply. Both are right at 393×852. At 375×667 it's whole beside Show mate too, except in DejaVu Sans, the widest font tried, where it's cut by 12 px.
 
 **Speed.** In Chromium on two CPUs, a tap on a flagged move takes 10.0 ms to the next frame at the median against 8.6 on main, and 15.4 against 10.4 at the 95th percentile (36 taps each). An unflagged move takes 9.3 against 7.9. The reason follows about 0.42 s after the tap. A proxy, not A16 or ProMotion, and not WebKit.
 
-**Automated checks.** All 219 unit tests pass. The full Chromium suite, in three parts at once, passed 405 of 412. `her panel fits 852x393` failed, and it fails 3 of 3 on main ecd5e1a. The other six are update tests in `offline.spec.js` that change `dist/`, and that run served a copy of it. Served as usual, 9 of its 10 tests passed beside the unit tests, and the tenth, `an update never interrupts a game`, passes 2 of 2 alone here and on main. No test, threshold or retry was loosened. WebKit runs in CI only.
+**Automated checks.** All 220 unit tests pass. The full Chromium suite, three tests at a time, passed 415 of 417. `her panel fits 852x393` failed, and it fails 3 of 3 on main ecd5e1a. `an open Home following another tab's Story game` stopped in the test itself: none of its eight set moves was legal after the opponent's replies in that game. It passes 3 of 3 alone, and nothing here touches Story. No test, threshold or retry was loosened. WebKit runs in CI only.
 
 **On the installed iPhone 14 Pro.**
 
 - [ ] Finish a game and open the review. ⚡ to a blunder: a reason appears under the board within about a second, or nothing is added.
 - [ ] Tap Show line, then Back to the move. The board returns to the same move and nothing jumps.
+- [ ] While a line is on the board, Play here is dimmed. After Back it starts from the move.
 - [ ] Step quickly through ten moves. Every tap answers at once.
 - [ ] Miss a mate, or find one missed in an older game, then Try again. After the right move, Show mate plays it out.
 - [ ] VoiceOver reads the reason after the move and its category, and Show line reads the moves.

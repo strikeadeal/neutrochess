@@ -1512,6 +1512,7 @@ for (const [w, h] of [[393, 852], [375, 667], [852, 393]]) test(`29 December ran
   await big(page);
   await seed(page, ...priya());
   await openReview(page);
+  await page.addStyleTag({ content: '* { font-family: "DejaVu Sans" !important; }' }); // the widest of the test machines' fonts, on all of them
   const list = () => page.locator('.movebar').boundingBox(), board = () => page.locator('#board').boundingBox();
   await sanAt(page, 7).click();
   const l0 = await list(), b0 = await board();
@@ -1570,4 +1571,76 @@ test('29 December rank 2: opened for the first time and again after a relaunch, 
   const first = await reason();
   await expect.poll(() => page.evaluate(() => !!JSON.parse(localStorage.getItem('neutrochess:v1:history')).data.games['g-short'].s), { timeout: 60000 }).toBe(true);
   expect(await reason()).toBe(first);
+});
+
+test('29 December rank 2: Play here waits until the line has left the board', async ({ page }) => {
+  await seed(page, ...priya());
+  await openReview(page);
+  await sanAt(page, 5).click();
+  await expect(page.locator('#btn-here')).toBeEnabled();
+  await page.locator('#show-why').click({ timeout: 20000 });
+  await expect(page.locator('#btn-here')).toBeDisabled(); // it would start from the move, not from the board shown
+  await page.click('#return-live');
+  await expect(page.locator('#btn-here')).toBeEnabled();
+});
+
+test('29 December rank 2: a search that gets no answer is asked again, not kept as no reason', async ({ page }) => {
+  await seed(page, ...priya());
+  await page.addInitScript(() => { window.__slowReview = 60000; });
+  await openReview(page);
+  await sanAt(page, 27).click();
+  await expect.poll(() => analyseAsks(page)).toBe(1);
+  await page.evaluate(() => { window.__slowReview = 0; }); // only the first search, the one that shows the mate, is lost
+  await page.waitForTimeout(11000); // its own limit is 10 s
+  await sanAt(page, 25).click();
+  const asked = await analyseAsks(page);
+  await sanAt(page, 27).click();
+  await expect.poll(() => analyseAsks(page)).toBeGreaterThan(asked);
+  await expect(why(page)).toHaveText(/^White had a forced mate in 3/, { timeout: 20000 });
+});
+
+test('29 December rank 2: Show mate plays only the mate you found', async ({ page }) => {
+  // Two rooks, two mates in 2: 1.Ra7 and 1.Rb7. The engine names the second, as the record does, and says 1.Kf1 let it go.
+  const g = savedGame({ id: 'g-two', opp: 'priya', fen: '6k1/8/8/8/8/8/R7/1R4K1 w - - 0 1', moves: ['g1f1', 'g8f8'], result: { result: '0-1', reason: 'resign' }, endedAt: 1 });
+  const s = { evals: [30997, 100, -100], best: ['b1b7', 'g8f8', 'b1b7'], second: [30997, 100, -100], book: [false, false, false], checked: { 1: { best: 'b1b7', sb: 30997 } } };
+  await seed(page, g, { ...SET({ opp: 'priya' }), 'neutrochess:v1:history': env({ games: { 'g-two': { at: 1, g, s } } }) });
+  await page.goto('./');
+  if (await page.locator('#home.open').count()) await page.click('#continue-game');
+  await sanAt(page, 1).click();
+  await page.click('#btn-try');
+  await page.waitForTimeout(1500);
+  await move(page, 'a2', 'a7');
+  await expect(page.locator('#opp-say')).toHaveText('Ra7 works too, as good as Rb7.', { timeout: 10000 });
+  await expect(page.locator('#show-why')).not.toHaveText('Show mate');
+  await page.click('#btn-try');
+  await move(page, 'b1', 'b7');
+  await expect(page.locator('#opp-say')).toHaveText("That's it: mate in 2.");
+  await expect(page.locator('#show-why')).toHaveText('Show mate');
+});
+
+test('29 December rank 2: on the last position, at 28 px text, the names, Show line and Result all fit', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await big(page);
+  await seed(page, duoGame({ moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6'], result: { result: '1-0', reason: 'resign' }, endedAt: 1, players: { w: 'Christopher', b: 'Jo' } }), SET());
+  await page.goto('./');
+  if (await page.locator('#home.open').count()) await page.click('#continue-game');
+  await expect(page.locator('#show-why')).toBeVisible({ timeout: 60000 });
+  await expect(page.locator('#show-result')).toBeVisible();
+  const fits = () => page.locator('#me-panel').evaluate((e) => [...e.querySelectorAll('button:not([hidden])')].every((b) => b.getBoundingClientRect().right <= innerWidth) && e.querySelector('.name').getBoundingClientRect().width > 20);
+  expect(await fits()).toBe(true);
+  await page.click('#show-why');
+  expect(await fits()).toBe(true);
+});
+
+test('29 December rank 2: at 375x667 with the evaluation bar and 28 px text, the moves stay above the keys', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await big(page);
+  const [g, extra] = priya();
+  g.evalBar = true;
+  await seed(page, g, extra);
+  await openReview(page);
+  await sanAt(page, 5).click();
+  await expect(why(page)).toHaveText(/^Black’s pawn/, { timeout: 20000 });
+  const bottom = await page.locator('.movebar').evaluate((e) => e.getBoundingClientRect().bottom);
+  expect(bottom).toBeLessThanOrEqual(await page.locator('.actions').evaluate((e) => e.getBoundingClientRect().top + 0.5));
 });

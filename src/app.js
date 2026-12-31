@@ -523,9 +523,8 @@ function seekWhy() {
   const line = async (i) => {
     const b = a.best[i];
     if (!b || !live()) return [];
-    const r = await analyst.search({ game: `${a.gid}:why${++whySearch}`, fen: game.fen, moves: game.moves.slice(0, i), opts: { analyse: true } }, 10000)
-      .catch((e) => { if (e === 'cancelled') throw e; return null; });
-    return r?.pv?.[0] === b ? r.pv : [b];
+    const r = await analyst.search({ game: `${a.gid}:why${++whySearch}`, fen: game.fen, moves: game.moves.slice(0, i), opts: { analyse: true } }, 10000);
+    return r.pv?.[0] === b ? r.pv : [b];
   };
   (async () => {
     const best = await line(k - 1), reply = await line(k);
@@ -534,7 +533,7 @@ function seekWhy() {
     a.why[k] = n?.sort === 'reason' ? { ply: k, uci, san: sans[k - 1], how: n.how, why: neutral(n.why, p.side), line: n.line } : null;
     renderStatus();
     if (a.why[k] && !trying && !demo) announce(saySans(a.why[k].why), true);
-  })().catch(() => {}).finally(() => { if (a.seek === seek) a.seek = null; }); // cancelled: asked again when it's next on screen
+  })().catch(() => {}).finally(() => { if (a.seek === seek) a.seek = null; }); // cancelled, or no answer: asked again when it's next on screen
 }
 const accuracies = () => accuracy(reviewOf().evals, startSide() === WHITE); // [white, black]
 const pct = (x) => (x == null ? '–' : `${x.toFixed(1)}%`);
@@ -686,7 +685,7 @@ function whyNot(t, m) {
   return { text: (say) => `${say(bare)} is no longer possible.` };
 }
 // The mate, once you've found its first move: what Show mate plays then.
-const foundMate = () => { const n = trying?.ok && (coached() ? game.said[trying.k] : whyAt(trying.k)); return n && n.how === 'missed-mate' && n.line.moves.length > 1 ? n : null; };
+const foundMate = () => { const n = trying?.ok && trying.move === trying.best && (coached() ? game.said[trying.k] : whyAt(trying.k)); return n && n.how === 'missed-mate' && n.line.moves.length > 1 ? n : null; };
 function startTry() { // during a try, it starts that one over (and the key keeps its focus)
   const k = trying ? trying.k : viewPly;
   if (!trying && !retryAt(k)) return;
@@ -1314,7 +1313,7 @@ function endGame(result, said) {
 // the ladder stay as they are. The finished game keeps its result and its record.
 function canPlayHere() {
   if (coursed()) return !readOnly && (game.cs.done || game.cs.plan?.phase === 'result') && viewPly === null; // the end of the line (§32)
-  return !!game && !!game.result && !readOnly && !puzzled() && !trying && !displayPosition().status();
+  return !!game && !!game.result && !readOnly && !puzzled() && !trying && !demo && !displayPosition().status();
 }
 function playHere() {
   if (!canPlayHere()) return;
@@ -2505,10 +2504,10 @@ function renderStatus() {
   $('return-live').hidden = viewPly === null && !lined;
   $('return-live').textContent = lined ? `Back to ${trying ? plyRef(trying.k - 1, trying.san) : plyRef(demo.n.ply - 1, demo.n.san)}` : trying ? `Back to ${plyRef(trying.k - 1, trying.playedSan)}` : 'Back to game';
   const why = $('show-why'), P = trying?.pun;
-  why.hidden = !!demo || !(trying ? foundMate() || (P && !trying.shown) : w?.line.moves.length);
+  why.hidden = !!demo || !(trying ? foundMate() || (P && !trying.shown) : w?.line?.moves.length);
   why.textContent = !trying ? 'Show line' : foundMate() || (P && mateAfter(P.score)) ? 'Show mate' : 'Show reply';
   $('show-result').hidden = !game.result || viewPly !== null || lesson() || !!lined; // §27: the result card, a tap away from the final board
-  st.hidden = viewPly !== null;
+  st.hidden = viewPly !== null || !!lined || !!w?.line?.moves.length; // the result makes way for the keys: Result still has it
   document.body.dataset.state = !game ? 'none' : game.result ? 'over' : thinking ? 'thinking' : isPlayerTurn() ? 'player' : 'waiting';
 }
 

@@ -3,7 +3,7 @@
 // clear-cut". No DOM, no engine, no search: the lines come with the scores the review already asks for.
 // The coach plays the other side, so "my" is the coach's and "your" is the player's.
 import { PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, WHITE, FLAG_EP, FLAG_CASTLE, N_OFF, K_OFF, B_DIR, R_DIR, VALUE, moveFrom, moveTo, movePromo, sqName, gain } from './chess.js';
-import { MATE_BOUND, mateIn } from './review.js';
+import { MATE_BOUND, MATE_IN, mateIn } from './review.js';
 
 const NAME = ['', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
 const REACH = 9; // plies of a line that are trusted: Stockfish's lines grow doubtful towards their end
@@ -306,9 +306,17 @@ function fault(x) {
     return { sort: 'reason', how: 'missed-mate', why: n === 1 ? `You had checkmate with ${r.san}.`.replace('#', '') : `You had a forced mate in ${n}, starting with ${r.san}.`,
       hint: n === 1 ? 'You had checkmate in one move.' : `You had a forced mate in ${n}.`, better: '', habit: 'mate', line: inPlace(x, 2 * n - 1), arrows: [[r.from, r.to]] };
   }
-  // A longer one, on the engine's word: a mate score is exact.
-  if (now > MATE_BOUND && before > -MATE_BOUND) return { ...factOf(x, cost), sort: 'reason', how: 'mated-long', why: `That gives me a forced mate, though a long one${played[1] ? `, starting with ${played[1].san}` : ''}.`, hint: 'I have a forced mate, though a long one.', better: betterText(x), habit: 'mated' };
-  if (before > MATE_BOUND && now > -MATE_BOUND) return { ...factOf(x, cost), sort: 'reason', how: 'missed-mate-long', why: `You had a forced mate, though a long one, starting with ${wanted[0].san}.`, hint: 'You had a forced mate, though a long one.', better: '', habit: 'mate' };
+  // One the line doesn't play out, on the engine's word: a mate score is exact. A short one is counted, as its label is, and
+  // the line shows how the mate starts.
+  const far = (n) => (n <= MATE_IN ? ` in ${n}` : ', though a long one');
+  if (now > MATE_BOUND && before > -MATE_BOUND) {
+    const n = far(mateIn(now)), r = played[1];
+    return { sort: 'reason', how: 'mated-long', why: `That gives me a forced mate${n}${r ? `, starting with ${r.san}` : ''}.`, hint: `I have a forced mate${n}.`, better: betterText(x), habit: 'mated', line: onward(x, 3), arrows: r ? [[r.from, r.to]] : [] };
+  }
+  if (before > MATE_BOUND && now > -MATE_BOUND) {
+    const n = far(mateIn(before)), r = wanted[0];
+    return { sort: 'reason', how: 'missed-mate-long', why: `You had a forced mate${n}, starting with ${r.san}.`, hint: `You had a forced mate${n}.`, better: '', habit: 'mate', line: inPlace(x, 3), arrows: [[r.from, r.to]] };
+  }
   // A won game let go as a draw.
   if (now === 0 && before >= 150) { const d = drawOf(x); if (d) return { ...d, better: betterText(x) }; }
   // Material: both lines played out until nothing more can be taken. The bigger swing is the reason, unless it takes a long

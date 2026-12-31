@@ -138,7 +138,9 @@ svg { display: block; }
 .pill::after { content: ""; position: absolute; inset: -5px; } /* 44px touch target */
 .pill.quiet-pill { background: var(--raised2); color: var(--text); }
 #show-why:not([hidden]) + #return-live { margin-left: 0; }
-#show-why:not([hidden]), #show-why:not([hidden]) + #return-live { padding: 0 10px; } /* two keys: at large text your name keeps its room */
+.player.me:has(#show-why:not([hidden])) { gap: 8px; }
+#show-why:not([hidden]), #show-why:not([hidden]) ~ .pill { padding: 0 8px; } /* two keys: at large text your name keeps its room */
+#show-why, #show-why ~ .pill { font-size: clamp(14px, .82rem, 17px); }
 #show-result { margin-left: 0; } /* beside the result, which keeps its place on the right */
 
 /* The pane: what a mode has to say, then the moves, written on like a page of notation. */
@@ -156,8 +158,8 @@ svg { display: block; }
 @media (max-width: 410px) { :root.fb .feedback .fb-n { display: none; } } /* the move list just below has the move number */
 .feedback .fb-wait, .feedback .pz-goal { color: var(--text-dim); font-weight: 600; }
 
-/* A review's reason (DECISIONS.md#review-why): three lines kept for it in every finished game, so the moves don't jump. */
-.why { --why-fs: clamp(16px, .94rem, 20px); flex: none; height: calc(3 * 1.2 * var(--why-fs) + 1px); margin: 0; padding: 0 16px; overflow-y: auto; font-size: var(--why-fs); line-height: 1.2; }
+/* A review's reason (DECISIONS.md#review-why): three lines kept for it in every finished game, so the moves don't jump. It gives way, and scrolls, where the evaluation bar leaves less. */
+.why { --why-fs: clamp(16px, .94rem, 20px); flex: 0 1 calc(3 * 1.2 * var(--why-fs) + 1px); min-height: 0; margin: 0; padding: 0 16px; overflow-y: auto; font-size: var(--why-fs); line-height: 1.2; }
 .why b { font-weight: 700; }
 
 /* The moves: one line that scrolls sideways, or, on a phone with the height for it, several, resting on whole lines with
