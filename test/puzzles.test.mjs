@@ -14,7 +14,7 @@ import {
   firstLook, judgeAlternative, mateAfter, confirmed, asGood, goalOf, goalSpoken, nudgeOf, aboutOf, solverColour, START, expected,
 } from '../src/puzzle.js';
 import { build, extend, readLines, candidate } from '../tools/make-puzzles.mjs';
-import { createStore } from '../src/store.js';
+import { createStore, SCHEMA } from '../src/store.js';
 import { createStore as createOldStore } from './fixtures/store-v1.js';
 import { MATE } from '../src/review.js';
 
@@ -341,7 +341,7 @@ test('progress merges across tabs: two tabs\' attempts are both kept', () => {
   assert.deepEqual(d.daily, { '2026-12-01': 0 });
   assert.equal(progress(d).played, 3);
   assert.equal(JSON.parse(ls.getItem('neutrochess:v1:puzzles')).schema, 1);
-  ls.setItem('neutrochess:v1:puzzles', JSON.stringify({ schema: 9, rev: 1, data: { att: { future: 1 } } }));
+  ls.setItem('neutrochess:v1:puzzles', JSON.stringify({ schema: SCHEMA + 1, rev: 1, data: { att: { future: 1 } } }));
   assert.deepEqual(a.load('puzzles'), {}, 'a newer schema is not read');
   assert.equal(a.update('puzzles', (x) => record(x, 'x4', 1, 1, 4)), false, 'or overwritten');
 });

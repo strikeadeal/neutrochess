@@ -2,6 +2,35 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Endings, and Bea when a win stands still, 31 December 2026 (29 December review rank 4, [#121](https://github.com/strikeadeal/neutrochess/pull/121))
+
+**Browser checks.** Main reproduced [the review's capture](review/2026-12-29-competitors/captures/393-22-bea-bare-king.jpg): against a bare king, Bea says "Keep in mind: start each turn by looking for anything of mine you can take", and nothing when ten moves have changed nothing. Here she says how to finish, and "You’re winning, but that’s 10 moves with nothing taken and no pawn moved." Courses has seven endings where main has none. [Before](review/2026-12-29-competitors/fixes/4/before/), [after](review/2026-12-29-competitors/fixes/4/after/), at default and 28 px text, in Playwright Chromium at 393×852, scale 2, with safe areas 59 and 34. Playwright's WebKit isn't installed here.
+
+`endings.spec.js` has 11 tests, which pass in Chromium. The three that a build without endings can start (the course, Bea's method, Bea's warnings) were run on main 16d28bc and fail there. The layout tests use DejaVu Sans, CI's wider font. At the default text size every ending's words fit without scrolling. At 28 px the longer ones scroll, and Read has them whole.
+
+**The lessons are sound.** `test/endings.test.mjs` plays all 14 positions to their goal with Hint's moves against the engine. In 150 king and pawn positions the check on your move agrees with brute force, and in 100 won ones Hint's move keeps the win. Its first run found two faults, both fixed: Hint repeated its way to a draw in the four king and pawn wins, and in Hold the draw the attacker could leave its pawn to be taken.
+
+**Older release.** `endings-old.spec.js` builds main 16d28bc. It plays the normal game beside an ending in progress, leaves the ending and its progress byte for byte, and this release then goes on from the same move. `test/store.test.mjs` checks the same with that release's `store.js`.
+
+**Changed on purpose.** Two tests counted courses and lines (8 courses, 61 lines); there are now 9 and 68. One test used schema 9 as a future one, which is now taken; it uses the next one up.
+
+**Speed.** In Chromium on two CPUs, opening Courses takes 19.9 ms to the next frame at the median against 19.6 on main (32 taps each), and a move against Bea 13.6 against 15.0 (8 each). A move in an ending takes 14.5 ms, and the reply is on the board 0.55 s after the tap, 0.32 s of that a pause on purpose. A proxy, not A16 or ProMotion, and not WebKit.
+
+**Automated checks.** All 244 unit tests pass. The full Chromium suite, three tests at a time, passed 428 of 429. `her panel fits 852x393` failed, and it fails on main 16d28bc too. After that run a tap on an ending in progress was made to resume it instead of starting again; that check failed first, and the affected tests were run again. No threshold or retry was changed. WebKit runs in CI only. Its first two runs passed 425 and failed only this change's offline test. Playwright's offline emulation stops WebKit reloading, and then stops it starting the engine. In WebKitGTK 2.52.6 with the server killed, an ending reopened, Hint answered in 0.5 s and a move was checked and answered in 0.5 s, so the fault isn't in the app. The test now kills a server of its own in both browsers instead of using the emulation.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Courses, Endings, King and rook. Learn it to checkmate. The reply follows each move within about a second.
+- [ ] King before pawn: play e4 first. It goes back with the reply that draws, and there is time to read why.
+- [ ] Drill one. Hint gives the method, then the move, and the line at the end says Missed.
+- [ ] Close the app the moment you've moved, then reopen it: the move is checked and answered.
+- [ ] Finish an ending in flight mode, after a relaunch.
+- [ ] Against Bea, win down to her bare king and shuffle: she speaks up, then counts 20, 10 and 5 moves.
+- [ ] VoiceOver reads the task, why a move went back, and the reply.
+- [ ] At your largest text size, the board stays whole and Read shows all the words.
+
+**Not tested.** Whether the lessons help: no person has played them. Check 3 in [REVIEW.md](REVIEW.md#checks-for-the-iphone-14-pro) still says how much this rank mattered. How long the search takes on the phone.
+
 ## Why a move was wrong, and its line, 29 December 2026 (29 December review rank 2, [#120](https://github.com/strikeadeal/neutrochess/pull/120))
 
 **Browser checks.** Main reproduced [the](review/2026-12-29-competitors/captures/393-06-review-key.jpg) [review's](review/2026-12-29-competitors/captures/393-08-missed-mate.jpg) [captures](review/2026-12-29-competitors/captures/393-09-try-mate-solved.jpg) in the same game: 3.Bc4 is "Blunder. e5 was better.", 14.Bxf6 never shows its mate, and Try again answers 14.Qa3+ with "Qxc7 is no longer possible." Here 3.Bc4 adds "Black’s pawn can take the bishop on c4 for nothing.", Show line plays 14.Qa3+ to 16.Rd8#, and Try again says "That's it: mate in 3." with Show mate. [Before](review/2026-12-29-competitors/fixes/2/before/), [after](review/2026-12-29-competitors/fixes/2/after/), at default and 28 px text, in Playwright Chromium at 393×852, scale 2, with safe areas 59 and 34. Playwright's WebKit isn't installed here.
