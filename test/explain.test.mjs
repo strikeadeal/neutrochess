@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Position } from '../src/chess.js';
 import { MATE } from '../src/review.js';
-import { explain, HABITS } from '../src/explain.js';
+import { explain, neutral, HABITS } from '../src/explain.js';
 
 // A move and its lines in plain notation: what the coach says. prev: the move played just before it, from `fen`.
 function say(fen, move, { kind = 'blunder', before = 0, now = 400, best = '', reply = '', alt = null, prev } = {}) {
@@ -200,4 +200,38 @@ test('the measured sets: the committed results are what she says today, and ever
       if (['inaccuracy', 'mistake', 'miss', 'blunder'].includes(r.kind)) assert.ok(s.why && HABITS[s.habit], r.id);
     });
   }
+});
+
+// 29 December rank 2: a review names the sides. The side that moved owns "the" pieces, the other side is always named.
+test('in a review nobody is "I" or "you"', async () => {
+  assert.equal(neutral('My pawn can take your bishop on c4 for nothing.', 0), 'Black’s pawn can take the bishop on c4 for nothing.');
+  assert.equal(neutral('My pawn can take your bishop on c4 for nothing.', 1), 'White’s pawn can take the bishop on c4 for nothing.');
+  assert.equal(neutral('You take a knight, but then my pawn takes your rook.', 1), 'Black takes a knight, but then White’s pawn takes the rook.');
+  assert.equal(neutral('I’d just taken on e5, and you could have taken back with Nxe5.', 0), 'Black had just taken on e5, and White could have taken back with Nxe5.');
+  assert.equal(neutral('That’s stalemate: I’m not in check and I have no legal move, so it’s a draw.', 0), 'That’s stalemate: Black is not in check and Black has no legal move, so it’s a draw.');
+  assert.equal(neutral('Your knight was in the way of my rook. Now it can take your queen on e2, and all you get back is a rook.', 0), 'The knight was in the way of Black’s rook. Now it can take the queen on e2, and all White gets back is a rook.');
+  assert.equal(neutral('That lets me keep checking, starting with Qe1+, and the best you can get is a draw.', 0), 'That lets Black keep checking, starting with Qe1+, and the best White can get is a draw.');
+  // Every reason in the measured sets, for both sides: no "I" or "you" is left, the grammar holds, and the squares are the same.
+  const { comment } = await import('../tools/explain-set.mjs'), { readFileSync } = await import('node:fs');
+  let n = 0;
+  for (const set of ['tuning', 'held-out']) for (const r of JSON.parse(readFileSync(new URL(`../review/coach/${set}.json`, import.meta.url), 'utf8'))) {
+    const s = comment(r);
+    if (s?.sort !== 'reason') continue;
+    const t = neutral(s.why, r.side === 'w' ? 0 : 1), at = (x) => x.match(/[a-h][1-8]/g);
+    n++;
+    assert.ok(!/\b(I|me|my|mine|you|your|yours)\b/i.test(t), t);
+    assert.ok(!/\b(White|Black) (take|have|come|get|give|win|are|am)\b/.test(t), t);
+    assert.deepEqual(at(t), at(s.why), t);
+  }
+  assert.ok(n > 60, `${n} reasons`);
+});
+
+test('a mate whose line stops short of it: a short one isn’t called long, and the line is the start of that mate', () => {
+  const at = 'r1b2knr/ppN2ppp/5b2/4B3/2q1P3/5Q2/PPP2PPP/3R1RK1 w - - 0 14', M = (n) => MATE - 2 * n + 1; // mate in n for the side to move
+  const short = say(at, 'Bxf6', { kind: 'miss', before: M(3), now: 775, best: 'Qa3+', reply: 'gxf6' });
+  assert.deepEqual([short.why, short.line.after, short.line.moves], ['You had a forced mate in 3, starting with Qa3+.', false, ['f3a3']]);
+  const long = say(at, 'Bxf6', { kind: 'miss', before: M(7), now: 775, best: 'Qa3+ Qb4 Qxb4+', reply: 'gxf6' });
+  assert.deepEqual([long.why, long.line.moves], ['You had a forced mate, though a long one, starting with Qa3+.', ['f3a3', 'c4b4', 'a3b4']]);
+  const let7 = say('r1b2knr/ppN1bppp/8/4B3/2q1P3/5Q2/PPP2PPP/3R1RK1 b - - 0 13', 'Bf6', { before: 0, now: M(7), best: 'Bg5', reply: 'Qa3+ Qb4 Qxb4+' });
+  assert.deepEqual([let7.why, let7.line.after, let7.line.moves, let7.arrows], ['That gives me a forced mate, though a long one, starting with Qa3+.', true, ['f3a3', 'c4b4', 'a3b4'], [[0x20 + 5, 0x20]]]);
 });

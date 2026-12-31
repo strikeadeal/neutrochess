@@ -137,7 +137,10 @@ svg { display: block; }
 .pill { margin-left: auto; height: 34px; padding: 0 14px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: clamp(14px, .82rem, 19px); font-weight: 700; position: relative; }
 .pill::after { content: ""; position: absolute; inset: -5px; } /* 44px touch target */
 .pill.quiet-pill { background: var(--raised2); color: var(--text); }
-#show-why:not([hidden]) + #return-live { margin-left: 8px; }
+#show-why:not([hidden]) + #return-live { margin-left: 0; }
+.player.me:has(#show-why:not([hidden])) { gap: 8px; }
+#show-why:not([hidden]), #show-why:not([hidden]) ~ .pill { padding: 0 8px; } /* two keys: at large text your name keeps its room */
+#show-why, #show-why ~ .pill { font-size: clamp(14px, .82rem, 17px); }
 #show-result { margin-left: 0; } /* beside the result, which keeps its place on the right */
 
 /* The pane: what a mode has to say, then the moves, written on like a page of notation. */
@@ -154,6 +157,10 @@ svg { display: block; }
 .feedback .fb-n { font-style: normal; }
 @media (max-width: 410px) { :root.fb .feedback .fb-n { display: none; } } /* the move list just below has the move number */
 .feedback .fb-wait, .feedback .pz-goal { color: var(--text-dim); font-weight: 600; }
+
+/* A review's reason (DECISIONS.md#review-why): three lines kept for it in every finished game, so the moves don't jump. It gives way, and scrolls, where the evaluation bar leaves less. */
+.why { --why-fs: clamp(16px, .94rem, 20px); flex: 0 1 calc(3 * 1.2 * var(--why-fs) + 1px); min-height: 0; margin: 0; padding: 0 16px; overflow-y: auto; font-size: var(--why-fs); line-height: 1.2; }
+.why b { font-weight: 700; }
 
 /* The moves: one line that scrolls sideways, or, on a phone with the height for it, several, resting on whole lines with
    the arrows at the end of the last one. A lesson's words and Bea's take that height, so there it's one line. */
@@ -185,7 +192,7 @@ svg { display: block; }
 @media (min-height: 780px) and (orientation: portrait) {
   :root:not(.coached, .course) {
     .movebar { flex: 1 1 0; min-height: 44px; display: block; position: relative; padding: 0; }
-    .moves { height: round(down, 100%, 44px); padding-right: 10px; flex-wrap: wrap; align-content: flex-start; overflow: hidden auto; scroll-snap-type: y proximity; scroll-padding-bottom: 44px; }
+    .moves { height: round(down, 100%, 44px); padding-right: 10px; flex-wrap: wrap; align-content: flex-start; overflow: hidden auto; scroll-snap-type: y proximity; scroll-padding-bottom: min(44px, 100% - 44px); }
     .moves::after { content: ""; flex: 0 0 142px; height: 44px; margin-left: auto; } /* the last line leaves room for the arrows */
     .moves li { scroll-snap-align: start; }
     .icon-btn { position: absolute; bottom: mod(100%, 44px); right: 4px; }
@@ -291,7 +298,7 @@ svg { display: block; }
 :root.course .player.opp { grid-row: 1; }
 :root.course .course-note { display: block; flex: 1 1 0; min-height: 0; margin: 0; padding: 0 16px 10px; overflow-y: auto; font-size: clamp(17px, 1rem, 26px); line-height: 1.32; text-wrap: pretty; }
 #story-scene .screen-scroll { mask-image: linear-gradient(#000 calc(100% - 8px), transparent); } /* more to read below */
-.course-note { background: linear-gradient(var(--floor), var(--floor)) 0 100% / 100% 24px no-repeat local, linear-gradient(transparent, #000a) 0 100% / 100% 24px no-repeat scroll; } /* a shade at the foot until the end is reached */
+:is(.course-note, .why) { background: linear-gradient(var(--floor), var(--floor)) 0 100% / 100% 24px no-repeat local, linear-gradient(transparent, #000a) 0 100% / 100% 24px no-repeat scroll; } /* a shade at the foot until the end is reached */
 .course-note .them { color: var(--text-dim); }
 .course-note b { font-weight: 750; color: var(--accent); }
 :root.course:not(.principle) #read-note { display: block; flex: none; min-height: 44px; padding: 0 10px; color: var(--accent); font-size: clamp(16px, .94rem, 20px); font-weight: 700; }

@@ -14,9 +14,11 @@
 //   BASE_URL=... node tools/opponent-fix-shots.mjs praise <out dir>
 //     29 December review, rank 1: a plain recapture with Move feedback and with Bea, and a sacrifice that works, each
 //     played once the position before it is checked.
+//   BASE_URL=... node tools/opponent-fix-shots.mjs why <out dir>
+//     29 December review, rank 2: a hung bishop, a missed mate, its line and Try again, in the review of its Priya game.
 // Chromium by default; BROWSER=webkit.
 import { webkit, chromium } from 'playwright';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { Position, START_FEN } from '../src/chess.js';
 import { OPPONENTS } from '../src/opponents.js';
 import { nodeEngine } from './sf-node.mjs';
@@ -24,12 +26,12 @@ import { nodeEngine } from './sf-node.mjs';
 const [mode, ...args] = process.argv.slice(2), base = process.env.BASE_URL || 'http://localhost:4275/neutrochess/';
 const browser = await (process.env.BROWSER === 'webkit' ? webkit : chromium).launch();
 const KEY = 'neutrochess:v1:game';
-async function open(opp, color, fen, large, moves = [], id = `s-${opp}-${Math.random()}`, extra = {}) {
+async function open(opp, color, fen, large, moves = [], id = `s-${opp}-${Math.random()}`, extra = {}, more = {}) {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const page = await ctx.newPage(), env = (data, schema = 1) => JSON.stringify({ schema, rev: 1, tab: 'seed', at: 0, data });
   const game = { id, opp, color, chose: color, fen, moves, result: null, hints: 0, undos: 0, startedAt: 1, endedAt: null, feedback: false, evalBar: false, ...extra }, coach = extra.mode === 'coach';
-  await page.addInitScript(([k, g, s]) => { if (!sessionStorage.s) { sessionStorage.s = 1; localStorage.setItem(k, g); localStorage.setItem('neutrochess:v1:settings', s); } },
-    [coach ? 'neutrochess:v1:coach-game' : KEY, env(game, coach ? 8 : ['femi', 'margit', 'joon'].includes(opp) ? 4 : 1), env({ sound: false, oppAdded: 'femi', ...(coach && { mode: 'coach', withCoach: true }) })]);
+  await page.addInitScript(([k, g, s, m]) => { if (!sessionStorage.s) { sessionStorage.s = 1; localStorage.setItem(k, g); localStorage.setItem('neutrochess:v1:settings', s); for (const [x, v] of m) localStorage.setItem(x, v); } },
+    [coach ? 'neutrochess:v1:coach-game' : KEY, env(game, coach ? 8 : ['femi', 'margit', 'joon'].includes(opp) ? 4 : 1), env({ sound: false, oppAdded: 'femi', ...(coach && { mode: 'coach', withCoach: true }) }), Object.entries(more).map(([x, v]) => [x, env(v)])]);
   if (large) await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html{font-size:28px!important}'; document.head.append(s); }));
   await page.goto(`${base}?debugsafe=59,34`);
   return page;
@@ -66,6 +68,19 @@ if (mode === 'shots') for (const [rank, name, opp, color, fen, last] of SHOTS.fi
     if (hit) break;
   }
   console.log(`${opp}, 12 replies: ${Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')}`);
+}
+else if (mode === 'why') for (const large of [false, true]) {
+  mkdirSync(args[0], { recursive: true });
+  const { moves, s } = JSON.parse(readFileSync(new URL('../test/fixtures/priya-review.json', import.meta.url), 'utf8')), over = { result: { result: '1-0', reason: 'checkmate' }, endedAt: 1 };
+  const page = await open('priya', 'w', START_FEN, large, moves, 'g-priya', over, { 'neutrochess:v1:history': { games: { 'g-priya': { at: 1, g: { id: 'g-priya', opp: 'priya', color: 'w', chose: 'w', fen: START_FEN, moves, hints: 0, undos: 0, startedAt: 1, ...over }, s } } } });
+  const at = (k) => page.click(`#moves .san[data-ply="${k}"]`), shot = async (name) => { await page.waitForTimeout(1500); await page.screenshot({ path: `${args[0]}/393-${large ? 'large-' : ''}${name}.jpg`, type: 'jpeg', quality: 80 }); };
+  if (await page.locator('#home.open').count()) await page.click('#continue-game');
+  await at(5); await shot('01-hung-bishop');
+  await at(27); await shot('02-missed-mate');
+  if (await page.locator('#why').count()) { await page.click('#show-why'); await page.waitForTimeout(6000); await shot('03-line'); await page.click('#return-live'); }
+  await page.waitForSelector('#btn-try:not(:disabled)'); await page.click('#btn-try');
+  await page.click('#squares .sq[aria-label^="f3,"]'); await page.click('#squares .sq[aria-label^="a3"]'); await shot('04-try-solved');
+  await page.context().close();
 }
 else if (mode === 'plates') for (const large of [false, true]) {
   mkdirSync(args[0], { recursive: true });

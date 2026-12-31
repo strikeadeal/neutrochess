@@ -258,3 +258,4 @@ Add a row for each rank as it's fixed. The tables above are the build reviewed, 
 | Rank | Status | PR | Note |
 |---|---|---|---|
 | 1 · Live praise is wrong | Fixed | [#119](https://github.com/strikeadeal/neutrochess/pull/119) | A live label uses the same facts as a reopened game's. A plain recapture is Best move, and a sacrifice that works is Brilliant as it's played. No saved data changes. |
+| 2 · The review doesn't say why | Fixed | [#120](https://github.com/strikeadeal/neutrochess/pull/120) | A flagged move with a proven reason says it, for either side, and Show line plays it. Try again shows the mate you found. 13.Rad1 gets a reason after all: 13.Nxa8 won a rook. No saved data changes. |
