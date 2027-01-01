@@ -1436,6 +1436,7 @@ Medians and the midpoint of the paired 95th percentiles were unchanged. The slow
 | WebKit, Courses screen-change taps | GitHub Actions recorded a 2.3 s main-thread stall despite 2–10 ms responses once taps landed. It passed on retry. CI runs WebKit at normal speed with the existing 1 s limit. Squeezed Linux WebKit also has occasional unrelated stalls. |
 | WebKit, Play here | A retry passed after Undo was still disabled following the computer reply on the first GitHub Actions run. There was also an isolated SE hit-test console error while the Stockfish worker loaded. |
 | Review performance probe | An older stall seen before and after §39: after three failed searches the review could give up, and the tool would time out. Cause unconfirmed. |
+| WebKit, Bea's Take back | On the first CI run of #122 (1 January 2027) “Take back gives you another go” failed twice on a console error, `sw.js due to access control checks`. It then passed on the re-run of the same commit and on #123. None of the 27 earlier green runs checked shows that error. Cause unconfirmed: the test's reload may cut off the service worker's own fetch. |
 | WebKit offline reloads | Three cases are intentionally skipped in Playwright WebKit. Chromium gates these and the installed iPhone check remains open. |
 
 Use the existing Node, Chromium (4× input test throttle) and WebKit suites in CI. The old verification file also records issues tied to the removed 3D renderer and replaced Home layouts.
