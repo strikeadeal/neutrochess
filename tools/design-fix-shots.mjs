@@ -2,7 +2,7 @@
 // (iPhone 14 Pro) with its 59/34 pt insets, default and large text (28 px root), scale 2. Dev-only.
 //   node tools/build.mjs && DIST=dist node tools/serve.mjs 4275 &      (and the build before, on another port)
 //   BASE_URL=http://localhost:4275/neutrochess/ node tools/design-fix-shots.mjs --rank=2 --out=review/2026-12-design/fixes/2/after
-import { webkit } from 'playwright';
+import { webkit, chromium } from 'playwright'; // BROWSER=chromium where WebKit isn't installed
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dateKey, parseSet, inTheme } from '../src/puzzle.js';
 import { RUNGS } from '../src/story.js';
@@ -95,6 +95,23 @@ const INFO = [...COURSES.filter((c) => c.kind === 'opening').flatMap((c, i) => [
   [`${String(3 * i + 3).padStart(2, '0')}-${c.id}-page-end`, { settings: settings() }, infoPage(c.id, true)],
 ]), ['19-plans-course', { settings: settings() }, courseScreen('plans')]];
 const open = async () => {};
+// A course new to the list (#122): the whole list, both ends of its screen, its page, and the first turn of each colour.
+// --only=list on the build before it.
+const firstTurn = (id, line) => async p => {
+  await courseScreen(id)(p);
+  await p.click(`#courses [data-line="${line}"]`);
+  await p.waitForFunction(() => document.body.dataset.state === 'player');
+};
+const newCourse = (id, black, white) => [
+  ['01-list', { settings: settings() }, tab('courses')],
+  ['02-list-end', { settings: settings() }, async p => { await tab('courses')(p); await p.locator('#course-list li').last().evaluate(e => e.scrollIntoView({ block: 'end' })); await wait(p, 300); }],
+  ['03-course', { settings: settings() }, courseScreen(id)],
+  ['04-course-end', { settings: settings() }, async p => { await courseScreen(id)(p); await p.locator('#courses .screen-scroll').evaluate(e => { e.scrollTop = e.scrollHeight; }); }],
+  ['05-info', { settings: settings() }, infoPage(id)],
+  ['06-info-end', { settings: settings() }, infoPage(id, true)],
+  ['07-black', { settings: settings() }, firstTurn(id, black)],
+  ['08-white', { settings: settings() }, firstTurn(id, white)],
+];
 // Rank 3, 16 December. One move left in the mate, so each finish uses the same board.
 const finish = { settings: settings({ mode: 'puzzle' }), puzzle: env({ ...JSON.parse(BUSY.puzzle).data, color: 'w', moves: P.line.slice(0, 5) }) };
 const mate = async p => { for (const square of ['d8', 'e8']) await p.tap(`.sq[aria-label^="${square}"]`); };
@@ -202,6 +219,7 @@ const RANKS = {
     ['02-verdict', FEMI_E5, nf3(async (p) => p.waitForSelector('#feedback .kdot', { timeout: 30000 }))],
     ['03-next', FEMI_E5, nf3(async (p) => { await p.tap('.sq[aria-label^="f1"]'); await p.tap('.sq[aria-label^="c4"]'); await wait(p, 400); }), slowReview(6000)],
   ],
+  scandi: newCourse('scandi', 'qa5', 'vs-qa5'),
   // Use --only=list on the build before the Sicilian.
   sicilian: [
     ['01-list', { settings: settings() }, tab('courses', true)],
@@ -386,7 +404,7 @@ const RANKS = {
   ],
 };
 
-const browser = await webkit.launch();
+const browser = await (process.env.BROWSER === 'chromium' ? chromium : webkit).launch();
 for (const large of [false, true]) {
   for (const [name, seed, action, setup] of RANKS[rank]) {
     if (only && !name.includes(only)) continue;

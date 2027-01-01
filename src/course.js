@@ -553,6 +553,75 @@ Ne7 {The knight heads for the kingside.} 9.Ne1 {White’s knight is on its way t
       },
     ],
   },
+  {
+    id: 'scandi', kind: 'opening', side: 'b', name: 'Scandinavian Defence', key: 'e4 d5',
+    about: 'Meet 1.e4 with 1…d5 and trade a centre pawn at once. White keeps a small edge: after 2…Qxd5 your queen has to move again. In return your light-squared bishop gets out before …e6, and you know the opening from move one. As White, take on d5 and use the extra time.',
+    info: {
+      overview: 'The Scandinavian starts 1.e4 d5. After 2.exd5 you take back with the queen, or play 2…Nf6 and take back with the knight. White keeps a small edge. The queen costs you time, because 3.Nc3 attacks it. With 2…Nf6 White gains space by chasing your knight. What you get is a simple structure and an easy bishop. As White, take on d5, build with d4 and bring out a piece each time Black’s queen moves.',
+      principles: [
+        ['Give your queen a way back.', 'On a5 your queen pins the knight on c3 once White has played d4. Then …c6 opens the diagonal back to d8. Watch for Bd2: if that knight moves, the bishop attacks your queen.'],
+        ['Bishop out, then …e6.', 'Your light-squared bishop goes to f5 in the 3…Qa5 line and g4 after 3.d4. Play …e6 first and the pawn shuts it in.'],
+        ['As White, gain time on the queen.', '3.Nc3 attacks it. After 3…Qa5, 8.Nd5 uncovers your bishop against it. After 3…Qd6, 9.Bf4 hits it again.'],
+      ],
+      purpose: 'You choose the opening on move one, whatever White had planned after 1.e4. White’s e-pawn is gone, so your pawns on c6 and e6 both guard d5. You accept a little less space for that.',
+      themes: [
+        ['Doubled f-pawns.', 'After 9.Nxf6+ you take back with the g-pawn. Your f-pawns are doubled, but they guard e5 and the g-file is open for a rook. Your king goes to the queenside.'],
+        ['A pawn for quick pieces.', 'If White keeps the pawn with 3.c4, offer it with 3…c6. After 4.dxc6 Nxc6 your pieces come out fast, and no white pawn can guard d4.'],
+        ['White’s space.', 'With pawns on d4 and c4 White has more room. As Black aim at d4. As White guard it with Be3 and keep the bishop off g4 with h3.'],
+      ],
+    },
+    lines: [
+      {
+        id: 'qa5', name: '2…Qxd5, 3…Qa5', side: 'b',
+        pgn: `1.e4 d5 {Challenge e4 at once.} 2.exd5 Qxd5 {Take the pawn back. Your queen is out early, so it will have to move again.}
+3.Nc3 {White develops and attacks your queen.} Qa5 {Stay active. Once White plays d4, your queen pins the knight to the king.}
+4.d4 Nf6 {Develop, and watch e4 and d5.} 5.Nf3 c6 {Open a way back for your queen and guard d5.}
+6.Bc4 Bf5 {Bring this bishop out before …e6 shuts it in.} 7.Bd2 {The pin is over. If the knight moves now, this bishop attacks your queen.} e6 {Guard d5 again and open the way for your other bishop.}
+8.Nd5 {The knight uncovers the bishop’s attack on your queen.} Qd8 {Step back. If you take the knight, White takes your queen.}
+9.Nxf6+ gxf6 {Take with the g-pawn. It guards e5 and opens the g-file for a rook.} 10.Bb3 Nd7 {Bring out your last knight. Next, move the queen and castle long.}`,
+        end: 'Queen to a5, then …c6 so it can get back. Bishop to f5 before …e6. When Nd5 uncovers the bishop on d2, step back to d8.',
+      },
+      {
+        id: 'nf6-d4', name: '2…Nf6, 3.d4', side: 'b',
+        pgn: `1.e4 d5 {Hit e4 before White builds a centre.} 2.exd5 Nf6 {Take back with the knight, so your queen can stay at home.}
+3.d4 {White builds instead of holding the pawn.} Nxd5 {Take the pawn back with a knight in the centre.} 4.Nf3 Bg4 {Pin the knight, and get this bishop out before …e6.}
+5.Be2 {White breaks the pin.} e6 {Guard your knight and open the way for your other bishop.} 6.O-O Be7 {Develop and get ready to castle.}
+7.c4 {White gains space and chases your knight.} Nb6 {Step back and attack c4.} 8.Nc3 O-O {Castle. Next …Nc6 puts pressure on d4.}`,
+        end: 'Take back with the knight, then play …Bg4 before …e6. When c4 chases your knight, go to b6, castle and aim at d4.',
+      },
+      {
+        id: 'nf6-c4', name: '2…Nf6, 3.c4', side: 'b',
+        pgn: `1.e4 d5 {Offer a trade in the centre.} 2.exd5 Nf6 {Aim to take back with the knight.} 3.c4 {White holds on to the extra pawn.}
+c6 {Don’t chase the pawn. Offer it for quick development.} 4.dxc6 Nxc6 {You’re a pawn down, but a knight is out and the centre is open.}
+5.Nc3 e5 {Take space and aim at d4. White’s c- and e-pawns can’t guard that square any more.} 6.d3 Bf5 {Develop against the pawn on d3.}
+7.Nf3 Bb4 {Pin the knight on c3. Next you can castle.}`,
+        end: 'When White holds the pawn with c4, offer it with …c6. Then bring your pieces out quickly and press on d3 and d4.',
+      },
+      {
+        id: 'vs-qa5', name: 'Against 3…Qa5', side: 'w',
+        pgn: `1.e4 {Take the centre.} d5 2.exd5 {Take. Black has to spend a move to win the pawn back.} Qxd5 3.Nc3 {Develop and attack the queen.} Qa5
+4.d4 {Take space and open the diagonal for your bishop on c1.} Nf6 5.Nf3 {Develop and guard d4.} c6 6.Bc4 {Develop and watch d5.} Bf5
+7.Bd2 {Break the pin. Your bishop now looks at the queen through the knight.} e6 8.Nd5 {Uncover the bishop’s attack. If Black takes the knight, you take the queen.} Qd8
+9.Nxf6+ {Trade before a pawn takes your knight.} Qxf6 10.Qe2 {Clear d1 so you can castle long.}`,
+        end: 'Develop against the queen. Put a bishop on d2, then move the knight to d5 to uncover it. Trade on f6 and castle long.',
+      },
+      {
+        id: 'vs-qd6', name: 'Against 3…Qd6', side: 'w',
+        pgn: `1.e4 {Take space and free your bishop.} d5 2.exd5 {Take the pawn.} Qxd5 3.Nc3 {Attack the queen with a developing move.} Qd6 {The queen stays in the centre, where a bishop on f4 can hit it.}
+4.d4 {Take the centre and clear the way to f4.} Nf6 5.Nf3 {Develop and guard d4.} c6 6.g3 {Back up f4 and make room for a bishop on g2.} Bg4
+7.Bg2 {Guard the pinned knight, so a trade on f3 can’t double your pawns.} e6 8.O-O {Get your king safe.} Be7 9.Bf4 {Now attack the queen. It has to move a third time.} Qd8
+10.h3 {Ask the bishop: take or retreat.}`,
+        end: 'Against 3…Qd6, play g3 so f4 is ready for your bishop. Castle, hit the queen with Bf4, then ask the other bishop with h3.',
+      },
+      {
+        id: 'vs-nf6', name: 'Against 2…Nf6', side: 'w',
+        pgn: `1.e4 {Claim the centre.} d5 2.exd5 {Take the pawn.} Nf6 {Black wants to take back with the knight.} 3.d4 {Let the pawn go and build your centre.} Nxd5
+4.Nf3 {Develop and guard d4.} g6 {Black’s bishop is heading for g7, aimed at d4.} 5.c4 {Gain space and chase the knight.} Nb6 6.Nc3 {Develop and take control of d5.} Bg7
+7.h3 {Keep Black’s bishop off g4, where it would pin your knight.} O-O 8.Be3 {Guard d4 again.} Nc6 9.Qd2 {Back up your bishop and clear d1 for a rook.}`,
+        end: 'Don’t cling to the pawn. Build with d4 and c4, stop …Bg4 with h3, then guard d4 with your bishop on e3.',
+      },
+    ],
+  },
   plans,
   endings,
 ];

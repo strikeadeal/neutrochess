@@ -2,6 +2,33 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Scandinavian Defence, 1 January 2027 ([#122](https://github.com/strikeadeal/neutrochess/pull/122))
+
+**Browser checks.** Courses has an eighth opening, last in the list, with three lines as Black and three as White. [Before](review/scandinavian/before/), [after](review/scandinavian/after/), at default and 28 px text, in Playwright Chromium at 393×852, scale 2, with safe areas 59 and 34. Playwright's WebKit isn't installed here. The first captures showed the longest names cut off above the board, so the names were shortened and the captures taken again.
+
+`both-colours.spec.js` learns and drills each of the six lines as its own colour, then finishes the whole course from its own button, Black's lines first, to "Complete: all 6 lines learnt" and the tick in the list. `courses.spec.js` seeds a finished course and a drill in progress: both resume as before, and the new course shows "6 lines · not started". Every note fits its box at 393 and 375 px wide. `course-report.spec.js` opens one Scandinavian position from the game report as each colour. Run against main c998dc4, both report tests, the progress test and two tests in `test/courses.test.mjs` fail.
+
+**The lines.** Every move of all six passes the line check as it stands. Each line's final score is in [DECISIONS → Courses](DECISIONS.md#scandinavian): the lowest for the learner is 0.67 of a pawn behind, where 1.e4 d5 itself costs 0.66. Walking the opponents' opening book, every reply to either colour is answered. Of 260 games the computer opponents played through the engine, 96 reached the course (14 as White, 82 as Black). It had prepared 5.1 of White's moves and 4.5 of Black's on average, and no game reached a line's end.
+
+**Changed on purpose.** Tests that counted courses, openings and lines now expect 10, 8 and 74 (9, 7 and 68 on main). `sicilian.spec.js` is now `course-report.spec.js` and covers both courses. The fingerprints of the older courses are unchanged, so no line that was there has changed.
+
+**Speed.** In Chromium on two CPUs, over two runs each, opening Courses takes 35.0 ms to the next frame at the median against 34.7 and 34.8 on main (32 taps each). Taps in the course series of `polish-perf.mjs` take 19.7 and 19.4 ms against 19.0 and 19.0. A proxy, not A16 or ProMotion, and not WebKit.
+
+**Automated checks.** All 245 unit tests pass. The full Chromium suite, three tests at a time, passed 433 of 437. `her panel fits 852x393` failed, and it fails on main c998dc4 too. Two update tests in `offline.spec.js` and the throttled two-player handover in `responsive.spec.js` failed while other test runs shared the machine and the served build; each passed twice when run again without them. The test that finishes the course was added after that run and passes. No threshold or retry was changed. WebKit runs in CI only.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Courses: Scandinavian Defence is last, says "6 lines · not started", and scrolls clear of the gold button.
+- [ ] Courses you'd started or finished read as they did before the update.
+- [ ] Learn 2…Qxd5, 3…Qa5: the board faces Black and the whole name shows above it.
+- [ ] Learn Against 3…Qa5: the board faces White.
+- [ ] Learn and drill a line in flight mode, after a relaunch.
+- [ ] Play 1.e4 d5 as Black against the computer, resign after move 7, and open Game report. It links to the Scandinavian line you played.
+- [ ] VoiceOver reads the "i" button as "About the Scandinavian Defence".
+- [ ] At your largest text size, Read shows every note in full.
+
+**Not tested.** Whether the notes help: no person has learnt from them. How often club players choose each reply, because the Lichess players' database needs a login.
+
 ## Endings, and Bea when a win stands still, 31 December 2026 (29 December review rank 4, [#121](https://github.com/strikeadeal/neutrochess/pull/121))
 
 **Browser checks.** Main reproduced [the review's capture](review/2026-12-29-competitors/captures/393-22-bea-bare-king.jpg): against a bare king, Bea says "Keep in mind: start each turn by looking for anything of mine you can take", and nothing when ten moves have changed nothing. Here she says how to finish, and "You’re winning, but that’s 10 moves with nothing taken and no pawn moved." Courses has seven endings where main has none. [Before](review/2026-12-29-competitors/fixes/4/before/), [after](review/2026-12-29-competitors/fixes/4/after/), at default and 28 px text, in Playwright Chromium at 393×852, scale 2, with safe areas 59 and 34. Playwright's WebKit isn't installed here.

@@ -35,8 +35,8 @@ test('open a course, learn a line, drill it, get corrected, finish, and see the 
   await expect(page.locator('#home')).toHaveClass(/open/);
   await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true'); // launch opens Home (§37)
   await page.click('#tab-courses'); // Courses is its own module (§34, §37)
-  await expect(page.locator('#course-status')).toHaveText('9 courses. Learn openings, plans and endings.');
-  await expect(page.locator('#course-list .rung-name')).toHaveText(['Italian Game', 'London System', 'Scotch Gambit', 'Caro-Kann Defence', 'Nimzo-Indian Defence', 'King’s Indian Defence', 'Sicilian Defence']);
+  await expect(page.locator('#course-status')).toHaveText('10 courses. Learn openings, plans and endings.');
+  await expect(page.locator('#course-list .rung-name')).toHaveText(['Italian Game', 'London System', 'Scotch Gambit', 'Caro-Kann Defence', 'Nimzo-Indian Defence', 'King’s Indian Defence', 'Sicilian Defence', 'Scandinavian Defence']);
   await page.click('[data-course="italian"]');
   await expect(page.locator('#courses')).toHaveClass(/open/);
   await expect(page.locator('#courses-title')).toHaveText('Italian Game');
@@ -173,6 +173,7 @@ test('existing progress is kept: a finished course shows its new lines, and a dr
   await expect(it.locator('.cr-prog')).toHaveText('Original lines learnt · 5 new'); // rank 9: learnt, with the new lines counted
   await expect(page.locator('[data-course="caro"] .cr-prog')).toHaveText('1 of 8 lines learnt');
   await expect(page.locator('[data-course="kid"] .cr-prog')).toHaveText('1 of 8 lines learnt');
+  await expect(page.locator('[data-course="scandi"] .cr-prog')).toHaveText('6 lines · not started'); // a course new since then
   await it.click();
   await expect(page.locator('#courses-body .ladder-status')).toHaveText('3 of 8 lines learnt. 5 new lines to learn.');
   await expect(page.locator('#courses-body .rung-name')).toHaveText(['Giuoco Piano: c3 and d4', 'Black plays …d6 first', 'Two Knights: 4.d3', 'Petrov: 2…Nf6', 'Giuoco Piano: 10…Na5', 'Two Knights: 6…Bb6', 'Giuoco Piano', 'Two Knights']);
@@ -286,7 +287,7 @@ for (const [name, w, h] of [['SE', 375, 667], ['393x852', 393, 852]]) for (const
       const sc = page.locator(`#${id} .screen-scroll`);
       for (const where of [0, 1e5]) { await sc.evaluate((e, y) => { e.scrollTop = y; }, where); await noClipping(page, `#${id}`); await reachable(page, `#${id}`); }
     };
-    await expect(page.locator('#course-list .course-row')).toHaveCount(7);
+    await expect(page.locator('#course-list .course-row')).toHaveCount(8);
     await expect(page.locator('#play-label')).toHaveText('Drill 1 Italian Game line'); // the most overdue course's, named
     await expect(page.locator('#play-sub')).toHaveText('White · most overdue first');
     await check('home');
