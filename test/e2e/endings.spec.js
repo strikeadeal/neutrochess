@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { seed, savedGame, move, tap, reachable, noClipping } from './helpers.js';
-import { endings, method } from '../../src/endings.js';
+import { endings, method, stepsOf } from '../../src/endings.js';
 import { Position } from '../../src/chess.js';
 
 const K = 'neutrochess:v1:';
@@ -19,6 +19,7 @@ const read = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem
 const note = (page) => page.locator('#course-note');
 const heard = (page) => page.evaluate(() => window.__said.join('\n'));
 const mine = (page) => page.waitForFunction(() => { const c = window.__nc.course(); return c && (c.done || (!c.back && document.body.dataset.state === 'player')); }, null, { timeout: 30000 });
+const turn = (page) => page.click('#btn-turn'); // leave the plan and the example for your own go
 const play = (page, uci) => move(page, uci.slice(0, 2), uci.slice(2, 4));
 async function hinted(page) { // Hint until the move is drawn, then play it
   await mine(page);
@@ -50,7 +51,10 @@ test('Endings is on the Courses tab; a move that lets the win go comes back with
   await row.click();
   await expect(page.locator('#courses-body .line-item')).toHaveCount(7);
   await page.locator('[data-line="lead"]').click();
-  await expect(note(page)).toContainText('Queen your pawn and keep the queen. King first.');
+  await expect(page.locator('#feedback')).toContainText('1/15'); // the plan first
+  await turn(page);
+  await expect(note(page)).toContainText('Queen your pawn and keep the queen. This plan takes');
+  await expect(note(page)).toContainText('King first.');
   await play(page, 'e2e4');
   await expect(note(page)).toContainText('e4 lets the win go: after …');
   await expect(note(page)).toContainText('it’s a draw.');
@@ -93,7 +97,7 @@ test('a clean drill counts, played out to the draw; a hint in one is a miss', as
   await page.click('#btn-retry');
   await mine(page);
   await page.click('#btn-hint');
-  await expect(note(page)).toContainText('Stay in front of the pawn.'); // the method first
+  await expect(note(page)).toContainText('Step opposite their king, face to face.'); // the method first
   expect((await course(page)).hint).toBeNull();
   expect((await course(page)).missed).toBe(true);
   await page.click('#btn-hint');
@@ -192,21 +196,189 @@ for (const px of [16, 28]) test(`every ending's words can be read at ${px} px, w
   await reachable(page, '#courses');
   for (const l of endings.lines) {
     await page.locator(`[data-line="${l.id}"]`).click();
+    const measure = () => page.evaluate(() => { const q = (s) => document.querySelector(s), b = q('#board').getBoundingClientRect(), n = q('#course-note'), r = q('#read-note').getBoundingClientRect(), g = q('#feedback'); return { board: b.width, inside: b.right <= innerWidth + 0.5 && b.top >= 0, room: n.clientHeight, over: n.scrollHeight - n.clientHeight, read: Math.min(r.width, r.height), head: Math.max(...[g, ...g.querySelectorAll('span, b')].map((e) => (getComputedStyle(e).display === 'inline' ? 0 : e.scrollWidth - e.clientWidth))), tray: [...document.querySelectorAll('.captures')].some((e) => e.getClientRects().length), name: q('#opp-name').scrollWidth - q('#opp-name').clientWidth, foot: Math.max(...[...document.querySelectorAll('.actions button')].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect().right)) <= innerWidth + 0.5 }; });
+    const check = (m, at) => {
+      expect(m.board, at).toBeGreaterThan(300);
+      expect(m.inside, at).toBe(true);
+      expect(m.foot, `${at}: the buttons`).toBe(true);
+      expect(m.tray, 'nothing was taken in a set-up position').toBe(false);
+      expect(m.read, at).toBeGreaterThanOrEqual(43.5); // Read has it whole when the pane can't
+      expect(m.head, `${at}: the line above the words`).toBeLessThanOrEqual(1);
+      expect(m.name, `${at}: the name`).toBeLessThanOrEqual(1);
+      if (px === 16) expect(m.over, `${at} fits without scrolling`).toBeLessThanOrEqual(1);
+      return m.board;
+    };
+    const wide = new Set(); // the board is one size from the first board of the plan to your own turn
+    for (const [i, s] of stepsOf(l).entries()) {
+      await expect(page.locator('#feedback')).toContainText(`${i + 1}/${stepsOf(l).length}`);
+      wide.add(check(await measure(), `${l.id} ${i + 1}, ${s.t}`));
+      if (!s.end) { await page.click('#btn-next'); if (s.reply) await page.click('#btn-next'); } // the second tap doesn't wait
+    }
+    await turn(page);
     await mine(page);
-    const m = await page.evaluate(() => { const q = (s) => document.querySelector(s), b = q('#board').getBoundingClientRect(), n = q('#course-note'), r = q('#read-note').getBoundingClientRect(), g = q('#feedback'); return { board: b.width, inside: b.right <= innerWidth + 0.5 && b.top >= 0, room: n.clientHeight, over: n.scrollHeight - n.clientHeight, read: Math.min(r.width, r.height), head: Math.max(...[g, ...g.querySelectorAll('span, b')].map((e) => (getComputedStyle(e).display === 'inline' ? 0 : e.scrollWidth - e.clientWidth))), tray: [...document.querySelectorAll('.captures')].some((e) => e.getClientRects().length), name: q('#opp-name').scrollWidth - q('#opp-name').clientWidth }; });
-    expect(m.board, l.id).toBeGreaterThan(300);
-    expect(m.inside, l.id).toBe(true);
-    expect(m.tray, 'nothing was taken in a set-up position').toBe(false);
-    expect(m.read, l.id).toBeGreaterThanOrEqual(43.5); // Read has it whole when the pane can't
-    expect(m.head, `${l.id}: the line above the words`).toBeLessThanOrEqual(1);
-    expect(m.name, `${l.id}: the name`).toBeLessThanOrEqual(1);
-    if (px === 16) expect(m.over, `${l.id} fits without scrolling`).toBeLessThanOrEqual(1);
+    wide.add(check(await measure(), `${l.id}, your turn`));
+    expect(wide.size, l.id).toBe(1);
     await page.click('#btn-options'); await page.click('#opt-home'); await page.click('#tab-courses'); await page.locator('#ending-list button').click();
   }
   await page.locator('[data-line="lead"]').click();
+  await turn(page);
   await play(page, 'e2e4');
   await expect(page.locator('#feedback')).toContainText('Only a draw');
   expect(await page.evaluate(() => Math.max(...[...document.querySelectorAll('#feedback span, #feedback b')].map((e) => (getComputedStyle(e).display === 'inline' ? 0 : e.scrollWidth - e.clientWidth)))), 'the verdict isn’t cut').toBeLessThanOrEqual(1);
+});
+
+// ---- the plan and the example
+const steps = (id) => stepsOf(line(id));
+const shown = (page) => page.evaluate(() => window.__nc.course().show);
+const step = async (page, id, i) => expect(page.locator('#feedback')).toContainText(`${i + 1}/${steps(id).length}`);
+
+for (const id of ['rook', 'queen', 'rooks']) test(`${id}: opened cold, the plan, the example to checkmate, your own turn, then the drill`, async ({ page }) => {
+  test.setTimeout(150000);
+  await seed(page, null, settings('solo'));
+  await page.goto('./');
+  await page.click('#tab-courses');
+  await page.locator('#ending-list button').click();
+  await page.locator(`[data-line="${id}"]`).click();
+  const all = steps(id);
+  for (const [i, s] of all.entries()) {
+    await step(page, id, i);
+    await expect(note(page)).toContainText(s.text);
+    await expect.poll(() => page.evaluate(() => document.querySelectorAll('#arrows .idea').length)).toBe(s.marks.length ? 1 : 0);
+    await expect.poll(() => heard(page)).toContain(s.text.slice(0, 20).replace(/\b[a-h][1-8].*/, '').trim()); // each step is said
+    if (s.marks.length) expect(await heard(page)).toContain('On the board:');
+    if (!s.end) await page.click('#btn-next');
+  }
+  expect(new Position(all.at(-1).fen).status().reason).toBe('checkmate');
+  const under = (await read(page, 'course')).data;
+  expect([under.fen, under.moves]).toEqual([line(id).fens[0], []]); // the game underneath hasn't moved
+  await page.click('#btn-next');
+  await mine(page);
+  const c = await course(page);
+  expect([c.kind, c.moves.length, c.missed]).toEqual(['learn', 0, false]);
+  await expect(page.locator('#feedback')).toContainText('to go');
+  while (!(await course(page)).done) await hinted(page);
+  const p = (await read(page, 'courses')).data.lines[`endings/${id}`];
+  expect([p.learnt > 0, p.misses]).toEqual([true, 0]);
+  await page.click('#btn-next');
+  const d = await course(page);
+  expect([d.kind, d.show, d.missed]).toEqual(['drill', undefined, false]);
+  await hinted(page);
+  while (!(await course(page)).done) await hinted(page);
+  await expect(note(page)).toContainText('Remember');
+});
+
+test('Hint’s move and the words beside it agree: a move called a check is one', async ({ browser }) => { // main said "Ra6. A check from the side" of a move that isn't a check
+  const fens = ['8/8/8/3k4/8/3K4/R7/8 w - - 0 1', line('rook').fens[0], '8/5k2/R7/5K2/8/8/8/8 w - - 0 1', '3k4/R7/4K3/8/8/8/8/8 w - - 0 1'];
+  for (const fen of fens) {
+    const page = await (await browser.newContext({ viewport: { width: 393, height: 852 } })).newPage();
+    await load(page, 'rook', { fen });
+    await mine(page);
+    while (!(await course(page)).play) { await page.click('#btn-hint'); await page.waitForTimeout(60); await expect(page.locator('#btn-hint')).not.toHaveClass(/busy/); }
+    const p = new Position(fen), { play: uci } = await course(page), m = p.moveFromUci(uci), san = p.san(m), words = await note(page).textContent();
+    await page.context().close();
+    p.make(m);
+    expect(words).toContain(`Play ${san}`);
+    expect(/\bcheck\b/i.test(words), `${fen} ${san}: ${words}`).toBe(p.inCheck());
+  }
+});
+
+test('the example at your own pace: back, replay, a move made by hand, leave, and come back from a turn or after a relaunch', async ({ page }) => {
+  await load(page, 'rook', { show: 0 });
+  await step(page, 'rook', 0);
+  await expect(page.locator('#btn-back')).toBeDisabled();
+  await expect(page.locator('#btn-hint')).toBeHidden();
+  const all = steps('rook'), first = all.findIndex((s) => s.demo);
+  for (let i = 0; i < first; i++) await page.click('#btn-next');
+  await step(page, 'rook', first);
+  await play(page, 'a1b1'); // not the example's move: nothing happens
+  await step(page, 'rook', first);
+  await play(page, all[first].uci); // its move by hand does what Next does
+  await step(page, 'rook', first + 1);
+  await page.click('#btn-back');
+  await step(page, 'rook', first);
+  await page.click('#btn-next');
+  await step(page, 'rook', first + 1);
+  await page.click('#btn-next'); await page.click('#btn-next'); // the second tap skips the wait
+  await step(page, 'rook', first + 2);
+  await page.reload();
+  await step(page, 'rook', first + 2);
+  await expect(note(page)).toContainText(all[first + 2].text);
+  await page.click('#btn-retry'); // Replay: the example from its start
+  await step(page, 'rook', first);
+  await page.click('#btn-retry'); // and from there, the plan
+  await step(page, 'rook', 0);
+  await turn(page);
+  expect(await shown(page)).toBeUndefined();
+  await play(page, 'a1a4');
+  await mine(page);
+  const { moves, missed } = await course(page);
+  expect([moves.length, missed]).toEqual([2, false]);
+  await page.click('#btn-show'); // from your own turn and back: the game is where it was
+  await step(page, 'rook', 0);
+  await page.click('#btn-next');
+  await turn(page);
+  await mine(page);
+  expect([(await course(page)).moves, (await course(page)).missed]).toEqual([moves, false]);
+  await page.click('#read-note');
+  await expect(page.locator('#sheet-lesson')).toContainText('The plan');
+  await expect(page.locator('#sheet-lesson')).toContainText(all.at(-1).text);
+});
+
+test('a drill with the other colour shows the example in its own colours: free before the first move, then only after help', async ({ page }) => {
+  await load(page, 'rook', { kind: 'drill', fen: line('rook').fens[1] });
+  await mine(page);
+  await expect(page.locator('#me-name')).toHaveText('You · Black');
+  await page.click('#btn-show');
+  await expect(page.locator('#me-name')).toHaveText('You · White');
+  await turn(page);
+  await expect(page.locator('#me-name')).toHaveText('You · Black');
+  await mine(page);
+  expect((await course(page)).missed).toBe(false);
+  await play(page, 'a8a5');
+  await mine(page);
+  await expect(page.locator('#btn-show')).toBeHidden(); // from memory now
+  await page.click('#btn-hint');
+  await expect(page.locator('#btn-show')).toBeVisible();
+  expect((await course(page)).missed).toBe(true); // the hint's miss
+});
+
+test('a move that keeps the win and gets no closer is told so', async ({ page }) => {
+  await load(page, 'rook', { fen: '8/4k3/R7/8/8/8/8/4K3 w - - 0 1' });
+  await mine(page);
+  await play(page, 'e1d1');
+  await expect(page.locator('#feedback')).toContainText('No closer', { timeout: 15000 });
+  await expect(note(page)).toContainText('Kd1 keeps the win, but the plan is no closer to its end.');
+  await hinted(page);
+  await expect(page.locator('#feedback')).toContainText('Still winning');
+});
+
+test('the marks are named square by square, and Reduced Motion plays the example without sliding', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const all = steps('rook'), i = all.findIndex((s) => s.marks.some((m) => m.t === 'line'));
+  await load(page, 'rook', { show: i });
+  await expect(page.locator('[data-sq][aria-label*="on the marked line"], [aria-label*="on the marked line"]').first()).toBeAttached();
+  const at = all.findIndex((s) => s.demo);
+  for (let n = i; n <= at; n++) await page.click('#btn-next');
+  await step(page, 'rook', at + 1);
+  expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0);
+});
+
+test('an ending saved by the release before this one resumes at the same move, and endings learnt stay learnt', async ({ page }) => {
+  const done = { learnt: 1, box: 2, due: 9e12, done: 2, drills: 1, misses: 0, at: 2 };
+  await load(page, 'rook', { moves: ['a1a4', 'e5d5'], fb: { san: 'Ra4', ok: true }, back: 0, play: null }, { [`${K}courses`]: env({ lines: { 'endings/queen': done } }) });
+  await mine(page);
+  const c = await course(page);
+  expect([c.moves, c.show]).toEqual([['a1a4', 'e5d5'], undefined]); // no plan in the way
+  await expect(page.locator('#feedback')).toContainText('Ra4');
+  await expect(page.locator('#btn-show')).toBeVisible();
+  expect((await read(page, 'courses')).data.lines['endings/queen']).toEqual(done);
+  await page.click('#btn-options'); await page.click('#opt-home'); await page.click('#tab-courses'); await page.locator('#ending-list button').click();
+  await expect(page.locator('#courses-body')).toContainText(/learnt/i);
+  await page.locator('[data-line="queen"]').click(); // learnt already, and the new teaching opens all the same
+  expect((await course(page)).kind).toBe('drill');
+  await page.click('#btn-show');
+  await step(page, 'queen', 0);
+  expect((await read(page, 'courses')).data.lines['endings/queen']).toEqual(done);
 });
 
 // Its own server, killed: Playwright's offline emulation stops WebKit reloading and starting the engine; a dead server doesn't.

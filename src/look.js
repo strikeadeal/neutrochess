@@ -10,6 +10,11 @@ export const LOOK = {
     headLength: 0.46, // arrowhead length; the tip is at the target square's centre
     eraseReach: 0.45, // Erase: a tap or swipe this near (in squares) to an arrow's centre line removes it
   },
+  idea: {
+    // RUNTIME. What an ending's words name, drawn on the board (DECISIONS.md#endings). Each has its own shape. In squares.
+    colour: '#0ce0c0', edge: '#06302b', // and an edge round it, so it shows on light and dark squares
+    width: 0.075, fill: 0.16,
+  },
   puzzle: {
     // RUNTIME. Puzzles (DECISIONS §22): the pace of the flow, in ms.
     firstMove: 500, // a new puzzle shows the position, then the opponent's move that set it up
