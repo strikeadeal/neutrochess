@@ -84,8 +84,14 @@ test('every course line is legal, has no game-ending position on the way, and it
   assert.ok(lines >= 12 && notes >= 80, `${lines} lines, ${notes} notes`);
 });
 
+// Courses whose first release had both colours: every line counts towards finishing, and each has its own digest.
+const WHOLE = {
+  sicilian: { key: 'e4 c5', side: 'w', lines: { english: 'w', yugoslav: 'w', keres: 'w', najdorf: 'b', dragon: 'b', sveshnikov: 'b' }, digest: 'fb2911b3f6a6a2c8' },
+  scandi: { key: 'e4 d5', side: 'b', lines: { qa5: 'b', 'nf6-d4': 'b', 'nf6-c4': 'b', 'vs-qa5': 'w', 'vs-qd6': 'w', 'vs-nf6': 'w' }, digest: 'c1d3aadea1d65e29' },
+  gambit: { key: 'd4 d5 c4', side: 'w', lines: { exchange: 'w', 'slav-w': 'w', 'accepted-w': 'w', 'accepted-b5': 'w', bg5: 'b', cxd5: 'b', nf3: 'b', 'slav-b': 'b', 'accepted-b': 'b' }, digest: '7b7694bf8a730dd5' },
+};
 test('the six existing lines stay intact and two named lines teach the opposite colour', () => {
-  const openings = COURSES.filter(c => c.kind === 'opening' && c.id !== 'sicilian');
+  const openings = COURSES.filter(c => c.kind === 'opening' && !WHOLE[c.id]);
   const old = openings.map(c => [c.id, c.side, c.lines.slice(0, 6)]);
   assert.equal(createHash('sha256').update(JSON.stringify(old)).digest('hex'), '284399ee18551e1109c58ec5833c54fe369792934956836a12b6961cc1409262');
   for (const c of openings) {
@@ -100,15 +106,14 @@ test('the six existing lines stay intact and two named lines teach the opposite 
   }
 });
 
-test('the Sicilian starts with three White attacks and three Black defences, all required for completion', () => {
-  const c = courseById('sicilian'), d = {};
-  assert.equal(c.key, 'e4 c5');
-  assert.equal(c.side, 'w');
-  assert.deepEqual(c.lines.map(l => l.id), ['english', 'yugoslav', 'keres', 'najdorf', 'dragon', 'sveshnikov']);
-  assert.deepEqual(c.lines.map(l => l.side), ['w', 'w', 'w', 'b', 'b', 'b']);
+for (const [id, want] of Object.entries(WHOLE)) test(`${id}: its first release has both colours, and every line counts towards finishing it`, () => {
+  const c = courseById(id), d = {};
+  assert.equal(c.key, want.key);
+  assert.equal(c.side, want.side);
+  assert.deepEqual(c.lines.map(l => [l.id, l.side]), Object.entries(want.lines));
   const moves = c.lines.map(l => {
     const r = readLine(c, l);
-    assert.deepEqual(r.sans.slice(0, 2), ['e4', 'c5']);
+    assert.deepEqual(r.sans.slice(0, 2), want.key.split(' ').slice(0, 2), l.id);
     assert.ok(r.notes.every((n, i) => 'wb'[i % 2] !== l.side || n), l.id);
     assert.ok(!l.added);
     assert.equal(courseProgress(d, c, T0).earlier, false);
@@ -119,14 +124,15 @@ test('the Sicilian starts with three White attacks and three Black defences, all
     return `${key}:${r.uci.join(' ')}`;
   }).join('\n');
   assert.ok(courseProgress(d, c, T0).complete);
-  assert.equal(createHash('sha256').update(moves).digest('hex').slice(0, 16), 'fb2911b3f6a6a2c8');
+  assert.equal(createHash('sha256').update(moves).digest('hex').slice(0, 16), want.digest);
 });
 
 test('learner replies agree except at the named choices, and no line repeats another', () => {
   for (const c of lineCourses) {
     const mine = new Map(), seen = new Set(), forks = [];
-    // Zero-based plies. Black chooses the Sicilian move order at 2 and the Najdorf or Dragon at 5.
-    const choices = { italian: [5], london: [3], scotch: [7], caro: [4], nimzo: [6], kid: [8], sicilian: [9, 3] }[c.id] || [];
+    // Zero-based plies. Black chooses the Sicilian move order at 2 and the Najdorf or Dragon at 5, and how to take back on d5 in the Scandinavian
+    // and which of three defences to the Queen's Gambit.
+    const choices = { italian: [5], london: [3], scotch: [7], caro: [4], nimzo: [6], kid: [8], sicilian: [9, 3], scandi: [3], gambit: [3, 3] }[c.id] || [];
     for (const l of c.lines) {
       const r = readLine(c, l), p = new Position(r.fen), key = r.uci.join(' ');
       for (const other of seen) assert.ok(!other.startsWith(key) && !key.startsWith(other), `${c.id}/${l.id} is part of another line`);
@@ -151,7 +157,10 @@ test('every move of every line passes the review: nothing worse than an Inaccura
   const report = [];
   for (const c of lineCourses) for (const l of c.lines) {
     const r = readLine(c, l), bad = await faults(r.uci, lineSide(c, l), r.fen);
-    report.push(`${c.id}/${l.id}: ${(await categories(r.uci, r.fen)).join(' ')}`);
+    const p = new Position(r.fen);
+    for (const u of r.uci) p.make(p.moveFromUci(u));
+    const end = (await score(p)).score * ('wb'[p.side] === lineSide(c, l) ? 1 : -1); // centipawns, for the side the line teaches
+    report.push(`${c.id}/${l.id}: ends ${end}: ${(await categories(r.uci, r.fen)).join(' ')}`);
     assert.deepEqual(bad, [], `${c.id}/${l.id}`);
   }
   if (process.env.COURSE_REPORT) console.log(report.join('\n'));
@@ -239,8 +248,8 @@ test('what to drill: due lines, most overdue first; with nothing due, every lear
 // every one's moves, so an edit to any of them fails here. Notes and summaries may change; they aren't in the digest.
 const FIRST = 'italian/giuoco italian/d6 italian/two-knights london/e6 london/c5 london/bf5 london/kid scotch/c3 scotch/dxc3 scotch/nf6 caro/classical caro/advance caro/exchange caro/two-knights nimzo/e3 nimzo/qc2 nimzo/a3 nimzo/qgd kid/classical kid/samisch kid/four-pawns kid/fianchetto plans/rook plans/wing plans/tempo';
 test('the lines a course first had keep their ids, order and moves; added lines come after them', () => {
-  // The Sicilian's six initial lines have their own digest above.
-  const first = lineCourses.filter(c => c.id !== 'sicilian').flatMap((c) => c.lines.filter((l) => !l.added).map((l) => ({ c, l })));
+  // The courses in WHOLE have their own digests above.
+  const first = lineCourses.filter(c => !WHOLE[c.id]).flatMap((c) => c.lines.filter((l) => !l.added).map((l) => ({ c, l })));
   assert.equal(first.map(({ c, l }) => lineKey(c.id, l.id)).join(' '), FIRST);
   const moves = first.map(({ c, l }) => `${lineKey(c.id, l.id)}:${readLine(c, l).uci.join(' ')}`).join('\n');
   assert.equal(createHash('sha256').update(moves).digest('hex').slice(0, 16), '98a9cbd0eadd0e94');
@@ -281,6 +290,27 @@ test('a game is linked to the deepest course position it reached, transpositions
   const sicilian = ucis('1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 g6');
   assert.deepEqual(findCourse(sicilian, 30, 'w'), { course: 'sicilian', line: 'yugoslav', ply: 10 });
   assert.deepEqual(findCourse(sicilian, 30, 'b'), { course: 'sicilian', line: 'dragon', ply: 10 });
+  const scandi = ucis('1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.d4 Nf6 5.Nf3 c6 6.Bc4 Bf5 7.Bd2 e6 8.Qe2');
+  assert.deepEqual(findCourse(scandi, 30, 'b'), { course: 'scandi', line: 'qa5', ply: 14 });
+  assert.deepEqual(findCourse(scandi, 30, 'w'), { course: 'scandi', line: 'vs-qa5', ply: 14 });
+  assert.equal(findCourse(ucis('1.e4 d5 2.exd5 c6 3.d4 cxd5 4.Bd3'), 30, 'b').course, 'caro', 'the Scandinavian turned into a Caro-Kann Exchange');
+  // One Queen's Gambit Declined, by three move orders. …Nf6 first, with 3.Nf3 to avoid …Bb4, is the Nimzo-Indian course's own line.
+  const d5 = ucis('1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.Bg5 Be7 5.e3 O-O 6.Nf3 h6 7.Bh4 b6'), nf6 = ucis('1.d4 Nf6 2.c4 e6 3.Nf3 d5 4.Nc3 Be7 5.Bg5 O-O 6.e3 h6 7.Bh4 b6');
+  assert.deepEqual(findCourse(d5, 30, 'b'), { course: 'gambit', line: 'bg5', ply: 11 });
+  assert.deepEqual(findCourse(nf6, 30, 'b'), { course: 'nimzo', line: 'qgd', ply: 14 });
+  const nc3 = ucis('1.d4 Nf6 2.c4 e6 3.Nc3 d5 4.Nf3 Be7 5.Bg5 O-O 6.e3 h6 7.Bh4 b6');
+  assert.deepEqual(findCourse(nc3, 30, 'b'), { course: 'gambit', line: 'bg5', ply: 11 }, '…Bb4 was there, and Black chose …d5');
+  assert.deepEqual(findCourse(nc3, 30, 'w'), { course: 'gambit', line: 'exchange', ply: 6 });
+  assert.deepEqual(findCourse(d5, 30, 'w'), { course: 'gambit', line: 'exchange', ply: 6 });
+  assert.equal(findCourse(nf6, 30, 'w').course, 'gambit', 'White played a Queen\'s Gambit by either order');
+  assert.equal(findCourse(d5).course, 'gambit', 'two players: the move order decides');
+  assert.equal(findCourse(nf6).course, 'nimzo');
+  assert.equal(findCourse(ucis('1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.e3 Bb4 5.Bd3 O-O 6.Nf3 c5'), 30, 'b').course, 'nimzo', '…Bb4 makes it a Nimzo-Indian, even after 1…d5');
+  for (const side of ['w', 'b']) assert.equal(findCourse(ucis('1.d4 Nf6 2.Nf3 e6 3.c4 b6'), 30, side).course, 'nimzo', 'no …d5: as it was');
+  assert.deepEqual(findCourse(ucis('1.d4 d5 2.Nf3 Nf6 3.c4 e6 4.Nc3 Be7'), 30, 'b'), { course: 'gambit', line: 'nf3', ply: 8 });
+  assert.equal(findCourse(ucis('1.d4 d5 2.Nf3 Nf6 3.e3 e6'), 30, 'b'), null, 'no c4, no Queen\'s Gambit');
+  assert.equal(findCourse(ucis('1.d4 d5 2.c4 dxc4 3.Nf3 Nf6 4.e3 e6 5.Bxc4 c5'), 30, 'w').line, 'accepted-w');
+  assert.equal(findCourse(ucis('1.d4 d5 2.c4 dxc4 3.Nf3 Nf6 4.e3 e6 5.Bxc4 c5'), 30, 'b').line, 'accepted-b');
   assert.equal(findCourse(ucis('1.e4 e6 2.d4 d5')), null, 'no course has the French');
   assert.equal(findCourse(ucis('1.e4 e5 2.Nf3 Nc6 3.Bb5 a6'), 30), null, 'the Ruy Lopez shares 1.e4 e5 2.Nf3 Nc6, not the course');
   assert.equal(findCourse(ucis('1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5'), 4), null, 'only the first plies count');

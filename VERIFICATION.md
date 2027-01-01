@@ -2,6 +2,60 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Queen’s Gambit, and which course a shared position opens, 1 January 2027 ([#123](https://github.com/strikeadeal/neutrochess/pull/123))
+
+**Browser checks.** Courses has a ninth opening, last in the list, with four lines as White and five as Black. [Before](review/queens-gambit/before/) is the Scandinavian branch this builds on, [after](review/queens-gambit/after/) is this one, at default and 28 px text, in Playwright Chromium at 393×852, scale 2, with safe areas 59 and 34. Playwright's WebKit isn't installed here. The captures include the report link for one Queen's Gambit Declined played by 1…d5 and by 1…Nf6. Before, both said "3.Nf3: a Queen’s Gambit Declined" and opened the Nimzo-Indian. Now the first says "Declined, 4.Bg5" and opens the Queen's Gambit.
+
+`both-colours.spec.js` learns and drills each of the nine lines as its own colour, then finishes the whole course from its own button, White's lines first. Every note fits its box at 393 and 375 px wide. `course-report.spec.js` opens the shared position as White by both move orders and as Black by both. On the Scandinavian branch the three that now open the Queen's Gambit fail, and so does Finding 4. With this course added but the rule for shared positions taken out, the 1…d5 game as Black still opens the Nimzo-Indian and the unit test fails, so the rule is what fixes it. Over 14,544 move orders grown from the course lines, for either colour and two players, the only links that differ from the branch before now open the Queen's Gambit.
+
+**The lines.** Every move of all nine passes the line check as it stands. Each line's final score is in [DECISIONS → Courses](DECISIONS.md#queens-gambit): the lowest for the learner is 0.51 of a pawn behind. Walking the opponents' opening book, every reply is answered except 2.Bf4 against Black, 8% of it, which the London System course teaches. Of 260 games the computer opponents played through the engine, 140 reached the course (102 as White, 38 as Black). It had prepared 6.2 of White's moves and 5.9 of Black's on average. White's lines are left most often at 7…h6 in the Exchange (12 games).
+
+**Changed on purpose.** Counts are now 11 courses, 9 openings and 83 lines. Finding 4 in `courses.spec.js` expected a game that began 1.d4 d5 2.Nf3 Nf6 3.c4 to open the Nimzo-Indian. It now expects the Queen's Gambit, because that is what its player would call it ([DECISIONS](DECISIONS.md#report-link)). The fingerprints of the older courses are unchanged, so the Nimzo-Indian's lines and everyone's progress stay as they were.
+
+**Speed.** In Chromium on two CPUs, over two runs each, opening Courses takes 34.7 and 35.4 ms to the next frame at the median against 34.4 and 34.9 on the Scandinavian branch (32 taps each). Taps in the course series of `polish-perf.mjs` take 20.1 and 19.8 ms against 19.8 and 19.6. A proxy, not A16 or ProMotion, and not WebKit.
+
+**Automated checks.** All 246 unit tests pass. The full Chromium suite, three tests at a time, passed 449 of 452. `her panel fits 852x393` fails on main c998dc4 too. `post-game analysis never blocks taps` passed twice when run alone. The throttled two-player handover is a known flake: run in turn four times each, it missed its frame limit once on main, once on the Scandinavian branch and once here. No threshold or retry was changed. WebKit runs in CI only.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Courses: Queen's Gambit is last, says "9 lines · not started", and scrolls clear of the gold button.
+- [ ] Nimzo-Indian Defence still has eight lines, with your progress on each.
+- [ ] Learn Exchange, 4.cxd5: the board faces White. Learn Declined, 4.Bg5: it faces Black.
+- [ ] Learn and drill a line in flight mode, after a relaunch.
+- [ ] As Black, answer 1.d4 with d5 and 2.c4 with e6, play to move 6, resign and open Game report. It opens the Queen's Gambit at a Declined line.
+- [ ] As Black, play 1…Nf6, 2…e6 and, if White plays 3.Nf3, 3…d5. The report opens the Nimzo-Indian's "3.Nf3: a Queen’s Gambit Declined".
+- [ ] VoiceOver reads the "i" button as "About the Queen’s Gambit", and its three principles as a numbered list.
+- [ ] At your largest text size, Read shows every note in full.
+
+**Not tested.** Whether the notes help: no person has learnt from them. How often club players choose each reply, because the Lichess players' database needs a login.
+
+## Scandinavian Defence, 1 January 2027 ([#122](https://github.com/strikeadeal/neutrochess/pull/122))
+
+**Browser checks.** Courses has an eighth opening, last in the list, with three lines as Black and three as White. [Before](review/scandinavian/before/), [after](review/scandinavian/after/), at default and 28 px text, in Playwright Chromium at 393×852, scale 2, with safe areas 59 and 34. Playwright's WebKit isn't installed here. The first captures showed the longest names cut off above the board, so the names were shortened and the captures taken again.
+
+`both-colours.spec.js` learns and drills each of the six lines as its own colour, then finishes the whole course from its own button, Black's lines first, to "Complete: all 6 lines learnt" and the tick in the list. `courses.spec.js` seeds a finished course and a drill in progress: both resume as before, and the new course shows "6 lines · not started". Every note fits its box at 393 and 375 px wide. `course-report.spec.js` opens one Scandinavian position from the game report as each colour. Run against main c998dc4, both report tests, the progress test and two tests in `test/courses.test.mjs` fail.
+
+**The lines.** Every move of all six passes the line check as it stands. Each line's final score is in [DECISIONS → Courses](DECISIONS.md#scandinavian): the lowest for the learner is 0.67 of a pawn behind, where 1.e4 d5 itself costs 0.66. Walking the opponents' opening book, every reply to either colour is answered. Of 260 games the computer opponents played through the engine, 96 reached the course (14 as White, 82 as Black). It had prepared 5.1 of White's moves and 4.5 of Black's on average, and no game reached a line's end.
+
+**Changed on purpose.** Tests that counted courses, openings and lines now expect 10, 8 and 74 (9, 7 and 68 on main). `sicilian.spec.js` is now `course-report.spec.js` and covers both courses. The fingerprints of the older courses are unchanged, so no line that was there has changed.
+
+**Speed.** In Chromium on two CPUs, over two runs each, opening Courses takes 35.0 ms to the next frame at the median against 34.7 and 34.8 on main (32 taps each). Taps in the course series of `polish-perf.mjs` take 19.7 and 19.4 ms against 19.0 and 19.0. A proxy, not A16 or ProMotion, and not WebKit.
+
+**Automated checks.** All 245 unit tests pass. The full Chromium suite, three tests at a time, passed 433 of 437. `her panel fits 852x393` failed, and it fails on main c998dc4 too. Two update tests in `offline.spec.js` and the throttled two-player handover in `responsive.spec.js` failed while other test runs shared the machine and the served build; each passed twice when run again without them. The test that finishes the course was added after that run and passes. No threshold or retry was changed. WebKit runs in CI only.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Courses: Scandinavian Defence is last, says "6 lines · not started", and scrolls clear of the gold button.
+- [ ] Courses you'd started or finished read as they did before the update.
+- [ ] Learn 2…Qxd5, 3…Qa5: the board faces Black and the whole name shows above it.
+- [ ] Learn Against 3…Qa5: the board faces White.
+- [ ] Learn and drill a line in flight mode, after a relaunch.
+- [ ] Play 1.e4 d5 as Black against the computer, resign after move 7, and open Game report. It links to the Scandinavian line you played.
+- [ ] VoiceOver reads the "i" button as "About the Scandinavian Defence".
+- [ ] At your largest text size, Read shows every note in full.
+
+**Not tested.** Whether the notes help: no person has learnt from them. How often club players choose each reply, because the Lichess players' database needs a login.
+
 ## Endings, and Bea when a win stands still, 31 December 2026 (29 December review rank 4, [#121](https://github.com/strikeadeal/neutrochess/pull/121))
 
 **Browser checks.** Main reproduced [the review's capture](review/2026-12-29-competitors/captures/393-22-bea-bare-king.jpg): against a bare king, Bea says "Keep in mind: start each turn by looking for anything of mine you can take", and nothing when ten moves have changed nothing. Here she says how to finish, and "You’re winning, but that’s 10 moves with nothing taken and no pawn moved." Courses has seven endings where main has none. [Before](review/2026-12-29-competitors/fixes/4/before/), [after](review/2026-12-29-competitors/fixes/4/after/), at default and 28 px text, in Playwright Chromium at 393×852, scale 2, with safe areas 59 and 34. Playwright's WebKit isn't installed here.
@@ -1382,6 +1436,7 @@ Medians and the midpoint of the paired 95th percentiles were unchanged. The slow
 | WebKit, Courses screen-change taps | GitHub Actions recorded a 2.3 s main-thread stall despite 2–10 ms responses once taps landed. It passed on retry. CI runs WebKit at normal speed with the existing 1 s limit. Squeezed Linux WebKit also has occasional unrelated stalls. |
 | WebKit, Play here | A retry passed after Undo was still disabled following the computer reply on the first GitHub Actions run. There was also an isolated SE hit-test console error while the Stockfish worker loaded. |
 | Review performance probe | An older stall seen before and after §39: after three failed searches the review could give up, and the tool would time out. Cause unconfirmed. |
+| WebKit, Bea's Take back | On the first CI run of #122 (1 January 2027) “Take back gives you another go” failed twice on a console error, `sw.js due to access control checks`. It then passed on the re-run of the same commit and on #123. None of the 27 earlier green runs checked shows that error. Cause unconfirmed: the test's reload may cut off the service worker's own fetch. |
 | WebKit offline reloads | Three cases are intentionally skipped in Playwright WebKit. Chromium gates these and the installed iPhone check remains open. |
 
 Use the existing Node, Chromium (4× input test throttle) and WebKit suites in CI. The old verification file also records issues tied to the removed 3D renderer and replaced Home layouts.

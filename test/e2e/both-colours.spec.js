@@ -45,6 +45,29 @@ for (const c of COURSES.filter(c => c.kind === 'opening')) for (const l of c.lin
   });
 }
 
+for (const id of ['scandi', 'gambit']) test(`${id} is finished from its own button: each line learnt then drilled, one colour after the other`, async ({ page }) => {
+  const c = courseById(id);
+  await page.clock.install();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await seed(page, null, settings);
+  await page.goto('./?debugsafe=59,34');
+  await page.click('#tab-courses');
+  await page.click(`[data-course="${id}"]`);
+  for (const l of c.lines) {
+    await expect(page.locator('#courses-play-label')).toHaveText('Learn · ' + l.name);
+    await page.click('#courses-play');
+    await play(page, c, l, 'learn', true);
+    await page.click('#btn-next');
+    await play(page, c, l, 'drill', true);
+    await page.click('#btn-next');
+  }
+  await expect(page.locator('#courses-body .ladder-status')).toContainText(/^Complete: all/);
+  await page.click('#courses [data-back]');
+  await page.click('#btn-options'); await page.click('#opt-home');
+  await page.click('#tab-courses');
+  await expect(page.locator(`[data-course="${id}"]`)).toHaveClass(/climbed/);
+});
+
 test('White game against the King’s Indian opens the matching White line', async ({ page }) => {
   const moves = readLine(kid, kid.lines[6]).uci.slice(0, 16);
   await seed(page, savedGame({ moves, color: 'w', result: { result: '0-1', reason: 'resign' }, endedAt: 1 }));
@@ -69,7 +92,7 @@ test('a completed six-line course keeps its tick and offers two new White lines'
   await seed(page, null, { ...settings, 'neutrochess:v1:courses': saved });
   await page.goto('./?debugsafe=59,34');
   await expect(page.locator('#next-course')).toHaveAccessibleName('Course. Learn King’s Indian Defence. White · Bayonet Attack.');
-  await expect(page.locator('#stats')).toContainText('7/68');
+  await expect(page.locator('#stats')).toContainText('7/83');
   await page.click('#tab-courses');
   const row = page.locator('[data-course="kid"]');
   await expect(row).toHaveClass(/climbed/);
