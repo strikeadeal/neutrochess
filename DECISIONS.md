@@ -517,6 +517,30 @@ A clean solve adds a streak and a win; the nudge alone counts as half and holds 
 
 ## Courses and the line check
 
+<a id="queens-gambit"></a>
+
+**Queen’s Gambit ([#123](https://github.com/strikeadeal/neutrochess/pull/123)).** One course, last in the list, with four lines as White followed by five as Black. White comes first and the thumbnail faces White, because 2.c4 is White’s choice. White needs all four, one for each reply Black can choose. Black needs one defence, and the introduction and the “i” say so: three lines of the Declined (4.Bg5, 4.cxd5 and 2.Nf3 first), one Slav and one Accepted. The course says it isn’t a true gambit, and a line of its own shows why Black can’t keep the pawn: 3…b5 falls to 4.a4 and 7.b3. Rejected: a course for each defence (White would learn one opening in three places) and a Declined line with …h6 and …b6 (the Nimzo-Indian course has it, as “3.Nf3: a Queen’s Gambit Declined”, and it stays there). All nine lines belong to the first release of the course. No saved data changes.
+
+**Why these nine Queen’s Gambit lines.** The opponents’ book answers 2.c4 with 2…e6, 2…c6 and 2…dxc4, and every reply it plays is answered for White. For Black the one reply not answered is 2.Bf4, 8% of its games after 1.d4 d5, which the London System course teaches Black to meet. Game counts are from the Lichess Masters database on 1 January 2027. How often club players choose each move is not recorded, for the reason given under the Scandinavian. End is measured as it is there. After 1.d4 d5 2.c4 the review has White 24 ahead.
+
+| Line | Why | End |
+|---|---|---|
+| White, Exchange, 4.cxd5 | The [most played fourth move](https://explorer.lichess.ovh/masters?play=d2d4,d7d5,c2c4,e7e6,b1c3,g8f6) (19,526 games, against 8,382 for 4.Bg5), and it gives White a plan to keep for the whole game: b4 and b5. | +38, +26 |
+| White, Slav, 4…dxc4 | The opponents’ line to 8.O-O, then their usual 8…O-O and the [most played plan](https://explorer.lichess.ovh/masters?play=d2d4,d7d5,c2c4,c7c6,g1f3,g8f6,b1c3,d5c4,a2a4,c8f5,e2e3,e7e6,f1c4,f8b4,e1g1,e8g8), Qe2 and e4. | +17, +39 |
+| White, Accepted, 3…Nf6 | The opponents’ line to 6…a6. 7.Bb3 (2,299 games) was chosen over [7.dxc5](https://explorer.lichess.ovh/masters?play=d2d4,d7d5,c2c4,d5c4,g1f3,g8f6,e2e3,e7e6,f1c4,c7c5,e1g1,a7a6) (2,550), which often trades queens, and it prepares for …b5. | +31, +21 |
+| White, Accepted, 3…b5 | Rare among masters (14 games), but it answers the question the opening’s name raises. | +29, +24 |
+| Black, Declined, 4.Bg5 | The opponents’ line to 9…Nd5, then the exchanges and …e5 that free Black. | −37, −29 |
+| Black, Declined, 4.cxd5 | The opponents’ line to 6…O-O, with 10…Nf8 and 11…Ne4. It is the lowest end in the course. | −51, −51 |
+| Black, Declined, 2.Nf3 | The opponents also begin 2.Nf3. The same set-up holds, and 7.Qc2 is met by 7…c5. | −29, −30 |
+| Black, Slav, 5…Bf5 | The same line from Black’s side, going on with White’s [main try](https://explorer.lichess.ovh/masters?play=d2d4,d7d5,c2c4,c7c6,g1f3,g8f6,b1c3,d5c4,a2a4,c8f5,e2e3,e7e6,f1c4,f8b4,e1g1,e8g8,d1e2,f5g6), 10.Ne5. | −40, −23 |
+| Black, Accepted, 5…c5 | 7.Qe2 lets Black show the whole plan: …b5, …Bb7 and …Nbd7. | −16, +11 |
+
+Left out: for White, answers to 2…Nc6, 2…e5 and 2…Nf6, and the Declined with 3…c5 (none is in the opponents’ book). For Black, the Slav Exchange (3.cxd5), the Catalan (g3), and 3.e4 or 3.e3 against the Accepted. Against people 3.e4 is the gap to fill first (6,694 master games). Against the app it is 3.cxd5: Rosa played it in 12 of 24 tries after 2…c6, and no other opponent did in 24 each. Nearly all of about 50 candidates passed the check, so the choice was made as for the Scandinavian.
+
+<a id="report-link"></a>
+
+**Which course a shared Queen’s Gambit position opens ([#123](https://github.com/strikeadeal/neutrochess/pull/123)).** Two of the Nimzo-Indian course’s lines, “3.Nf3: a Queen’s Gambit Declined” and “2.Nf3, then 4.e3”, reach positions this course teaches too. On a tie the report took the first course in the list, so someone who had just played 1.d4 d5 2.c4 was sent to the Nimzo-Indian. Once …d5 is on the board, those two lines now match only for Black, with …Nf6 before …d5 and …d5 before White’s Nc3: a player who was ready for …Bb4 until White avoided it. Everyone else, White included, gets the Queen’s Gambit. Two players are judged by the same move order. A game with …Bb4 is still a Nimzo-Indian, however it began. This changes what the Margit game in “Report link decision” below opens: Black began 1…d5, so it is now “Declined, 4.Bg5”. 2.Nf3 isn’t called a Queen’s Gambit until White plays c4 (`from` on that line). Rejected: listing the Queen’s Gambit before the Nimzo-Indian (it would move a course people are part-way through, and send the Nimzo-Indian’s own line here) and moving or copying the Nimzo-Indian’s lines (their progress is saved under their names).
+
 <a id="scandinavian"></a>
 
 **Scandinavian Defence ([#122](https://github.com/strikeadeal/neutrochess/pull/122)).** One course after the Sicilian, with three defences as Black followed by three answers as White. Black comes first and the thumbnail faces Black, because 1…d5 is Black’s choice, as in the Caro-Kann. New courses go at the end of the list so that Home’s next step doesn’t change for anyone part-way through the others. All six lines belong to the first release of the course. Black has two plans after 2.exd5, and the names say which: “2…Qxd5, 3…Qa5” against “2…Nf6, 3.d4” and “2…Nf6, 3.c4”. Rejected: “Main line: 2…Qxd5, 3…Qa5”, which was cut off above the board, and “Modern” alone, which doesn’t say which piece takes. White’s lines are named for the reply they meet. The course says plainly that White keeps a small edge and that the queen costs Black time, and what Black gets back: a bishop out before …e6, a firm d5 and, against 3.c4, quick development for a pawn. No saved data changes.

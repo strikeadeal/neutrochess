@@ -35,8 +35,8 @@ test('open a course, learn a line, drill it, get corrected, finish, and see the 
   await expect(page.locator('#home')).toHaveClass(/open/);
   await expect(page.locator('#tab-home')).toHaveAttribute('aria-selected', 'true'); // launch opens Home (§37)
   await page.click('#tab-courses'); // Courses is its own module (§34, §37)
-  await expect(page.locator('#course-status')).toHaveText('10 courses. Learn openings, plans and endings.');
-  await expect(page.locator('#course-list .rung-name')).toHaveText(['Italian Game', 'London System', 'Scotch Gambit', 'Caro-Kann Defence', 'Nimzo-Indian Defence', 'King’s Indian Defence', 'Sicilian Defence', 'Scandinavian Defence']);
+  await expect(page.locator('#course-status')).toHaveText('11 courses. Learn openings, plans and endings.');
+  await expect(page.locator('#course-list .rung-name')).toHaveText(['Italian Game', 'London System', 'Scotch Gambit', 'Caro-Kann Defence', 'Nimzo-Indian Defence', 'King’s Indian Defence', 'Sicilian Defence', 'Scandinavian Defence', 'Queen’s Gambit']);
   await page.click('[data-course="italian"]');
   await expect(page.locator('#courses')).toHaveClass(/open/);
   await expect(page.locator('#courses-title')).toHaveText('Italian Game');
@@ -287,7 +287,7 @@ for (const [name, w, h] of [['SE', 375, 667], ['393x852', 393, 852]]) for (const
       const sc = page.locator(`#${id} .screen-scroll`);
       for (const where of [0, 1e5]) { await sc.evaluate((e, y) => { e.scrollTop = y; }, where); await noClipping(page, `#${id}`); await reachable(page, `#${id}`); }
     };
-    await expect(page.locator('#course-list .course-row')).toHaveCount(8);
+    await expect(page.locator('#course-list .course-row')).toHaveCount(9);
     await expect(page.locator('#play-label')).toHaveText('Drill 1 Italian Game line'); // the most overdue course's, named
     await expect(page.locator('#play-sub')).toHaveText('White · most overdue first');
     await check('home');
@@ -322,7 +322,7 @@ test('Play here from the end of a line: a game against Home\'s opponent, not rec
 
 test('Finding 4: the game report names the line you played, not the course as your opening', async ({ page }) => {
   // Seeded (the moves of a game played against Margit in this review, then resigned): a Queen's Gambit Declined that
-  // never had …Bb4. The review's course link matches the Nimzo-Indian course's "3.Nf3: a Queen's Gambit Declined" line.
+  // never had …Bb4. Black began …d5, so the link is to the Queen's Gambit course, not the Nimzo-Indian's "3.Nf3" line (#123).
   const moves = 'd2d4 d7d5 g1f3 g8f6 c2c4 e7e6 b1c3 f8e7 c1g5 e8g8 e2e3 h7h6 g5h4 b8d7'.split(' ');
   await seed(page, savedGame({ opp: 'margit', color: 'b', chose: 'b', moves, result: { result: '1-0', reason: 'resign' }, endedAt: Date.now() }));
   await page.goto('./');
@@ -330,26 +330,26 @@ test('Finding 4: the game report names the line you played, not the course as yo
   await page.click('#show-result');
   await page.click('#over-review');
   await expect(page.locator('#report-course')).toBeVisible({ timeout: 30000 });
-  await expect(page.locator('#report-course-name')).toHaveText('3.Nf3: a Queen’s Gambit Declined');
-  await expect(page.locator('#report-course-sub')).toHaveText('Open the Nimzo-Indian Defence course');
-  await expect(page.locator('#report-course')).toHaveAccessibleName('Course line: 3.Nf3: a Queen’s Gambit Declined. Open the Nimzo-Indian Defence course.');
+  await expect(page.locator('#report-course-name')).toHaveText('Declined, 4.Bg5');
+  await expect(page.locator('#report-course-sub')).toHaveText('Open the Queen’s Gambit course (for Black)');
+  await expect(page.locator('#report-course')).toHaveAccessibleName('Course line: Declined, 4.Bg5. Open the Queen’s Gambit course (for Black).');
   await page.evaluate(() => { document.documentElement.style.fontSize = '28px'; });
   await page.locator('#report-course').scrollIntoViewIfNeeded();
   await noClipping(page, '#sheet-report');
   await page.tap('#report-course');
-  await expect(page.locator('#courses-title')).toHaveText('Nimzo-Indian Defence');
+  await expect(page.locator('#courses-title')).toHaveText('Queen’s Gambit');
   // Rank 9 (W102): the matched line is marked for this visit; the button and the order stay the course's own.
-  const qgd = page.locator('#courses-body [data-line]', { hasText: '3.Nf3: a Queen’s Gambit Declined' });
+  const qgd = page.locator('#courses-body [data-line]', { hasText: 'Declined, 4.Bg5' });
   await expect(page.locator('#courses-body .cr-mark')).toHaveCount(1);
   await expect(qgd.locator('.cr-mark')).toHaveText('From your game');
-  await expect(qgd).toHaveAccessibleName(/^From your game\. 3\.Nf3: a Queen’s Gambit Declined\. /);
-  await expect(page.locator('#courses-body .rung-name').first()).toHaveText('Rubinstein: 4.e3');
-  await expect(page.locator('#courses-play-label')).toHaveText('Learn · Rubinstein: 4.e3');
+  await expect(qgd).toHaveAccessibleName(/^From your game\. Declined, 4\.Bg5\. /);
+  await expect(page.locator('#courses-body .rung-name').first()).toHaveText('Exchange, 4.cxd5');
+  await expect(page.locator('#courses-play-label')).toHaveText('Learn · Exchange, 4.cxd5');
   await page.click('#courses [data-back]');
   await page.click('#btn-options'); await page.click('#opt-home');
   await page.click('#tab-courses');
-  await page.click('[data-course="nimzo"]');
-  await expect(page.locator('#courses-title')).toHaveText('Nimzo-Indian Defence');
+  await page.click('[data-course="gambit"]');
+  await expect(page.locator('#courses-title')).toHaveText('Queen’s Gambit');
   await expect(page.locator('#courses-body .cr-mark')).toHaveCount(0); // that visit only
 });
 
