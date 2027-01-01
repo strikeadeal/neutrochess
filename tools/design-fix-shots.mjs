@@ -61,6 +61,7 @@ const tapThen = (sel, ms, id = 'puzzle') => async (p) => { if (id) { await p.cli
 const OFORI = solo({ opp: 'ofori', moves: ['d2d3', 'e7e5', 'g1f3', 'd8g5', 'a2a3', 'g5g6'], result: { result: '0-1', reason: 'resign' }, endedAt: now });
 // W101–102: a Queen's Gambit Declined played as Black against Margit, matched to the Nimzo-Indian course's 3.Nf3 line.
 const QGD = solo({ opp: 'margit', color: 'b', chose: 'b', moves: 'd2d4 d7d5 g1f3 g8f6 c2c4 e7e6 b1c3 f8e7 c1g5 e8g8 e2e3 h7h6 g5h4 b8d7'.split(' '), result: { result: '1-0', reason: 'resign' }, endedAt: now });
+const qgd = (start) => solo({ opp: 'margit', color: 'b', chose: 'b', moves: (start + ' f8e7 c1g5 e8g8 e2e3 h7h6 g5h4 b7b6').split(' '), result: { result: '1-0', reason: 'resign' }, endedAt: now });
 // W96–98: seven games lost to Priya, a day apart at 10:54 PM local time; W60 with the resigned Ofori game newest.
 const HIST = (top) => {
   const games = {};
@@ -220,6 +221,12 @@ const RANKS = {
     ['03-next', FEMI_E5, nf3(async (p) => { await p.tap('.sq[aria-label^="f1"]'); await p.tap('.sq[aria-label^="c4"]'); await wait(p, 400); }), slowReview(6000)],
   ],
   scandi: newCourse('scandi', 'qa5', 'vs-qa5'),
+  // One Queen's Gambit Declined as Black (#123), by 1…d5 and by 1…Nf6. --only=list and --only=report on the build before it.
+  gambit: [
+    ...newCourse('gambit', 'bg5', 'exchange'),
+    ['09-report-d5', { game: qgd('d2d4 d7d5 c2c4 e7e6 b1c3 g8f6 g1f3'), settings: settings() }, report('Accuracy is', true)],
+    ['10-report-nf6', { game: qgd('d2d4 g8f6 c2c4 e7e6 g1f3 d7d5 b1c3'), settings: settings() }, report('Accuracy is', true)],
+  ],
   // Use --only=list on the build before the Sicilian.
   sicilian: [
     ['01-list', { settings: settings() }, tab('courses', true)],

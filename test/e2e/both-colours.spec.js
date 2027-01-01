@@ -45,7 +45,7 @@ for (const c of COURSES.filter(c => c.kind === 'opening')) for (const l of c.lin
   });
 }
 
-for (const id of ['scandi']) test(`${id} is finished from its own button: each line learnt then drilled, one colour after the other`, async ({ page }) => {
+for (const id of ['scandi', 'gambit']) test(`${id} is finished from its own button: each line learnt then drilled, one colour after the other`, async ({ page }) => {
   const c = courseById(id);
   await page.clock.install();
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -92,7 +92,7 @@ test('a completed six-line course keeps its tick and offers two new White lines'
   await seed(page, null, { ...settings, 'neutrochess:v1:courses': saved });
   await page.goto('./?debugsafe=59,34');
   await expect(page.locator('#next-course')).toHaveAccessibleName('Course. Learn King’s Indian Defence. White · Bayonet Attack.');
-  await expect(page.locator('#stats')).toContainText('7/74');
+  await expect(page.locator('#stats')).toContainText('7/83');
   await page.click('#tab-courses');
   const row = page.locator('[data-course="kid"]');
   await expect(row).toHaveClass(/climbed/);

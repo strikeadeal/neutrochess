@@ -2,6 +2,33 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Queen’s Gambit, and which course a shared position opens, 1 January 2027 ([#123](https://github.com/strikeadeal/neutrochess/pull/123))
+
+**Browser checks.** Courses has a ninth opening, last in the list, with four lines as White and five as Black. [Before](review/queens-gambit/before/) is the Scandinavian branch this builds on, [after](review/queens-gambit/after/) is this one, at default and 28 px text, in Playwright Chromium at 393×852, scale 2, with safe areas 59 and 34. Playwright's WebKit isn't installed here. The captures include the report link for one Queen's Gambit Declined played by 1…d5 and by 1…Nf6. Before, both said "3.Nf3: a Queen’s Gambit Declined" and opened the Nimzo-Indian. Now the first says "Declined, 4.Bg5" and opens the Queen's Gambit.
+
+`both-colours.spec.js` learns and drills each of the nine lines as its own colour, then finishes the whole course from its own button, White's lines first. Every note fits its box at 393 and 375 px wide. `course-report.spec.js` opens the shared position as White by both move orders and as Black by both. On the Scandinavian branch the three that now open the Queen's Gambit fail, and so does Finding 4. With this course added but the rule for shared positions taken out, the 1…d5 game as Black still opens the Nimzo-Indian and the unit test fails, so the rule is what fixes it. Over 14,544 move orders grown from the course lines, for either colour and two players, the only links that differ from the branch before now open the Queen's Gambit.
+
+**The lines.** Every move of all nine passes the line check as it stands. Each line's final score is in [DECISIONS → Courses](DECISIONS.md#queens-gambit): the lowest for the learner is 0.51 of a pawn behind. Walking the opponents' opening book, every reply is answered except 2.Bf4 against Black, 8% of it, which the London System course teaches. Of 260 games the computer opponents played through the engine, 140 reached the course (102 as White, 38 as Black). It had prepared 6.2 of White's moves and 5.9 of Black's on average. White's lines are left most often at 7…h6 in the Exchange (12 games).
+
+**Changed on purpose.** Counts are now 11 courses, 9 openings and 83 lines. Finding 4 in `courses.spec.js` expected a game that began 1.d4 d5 2.Nf3 Nf6 3.c4 to open the Nimzo-Indian. It now expects the Queen's Gambit, because that is what its player would call it ([DECISIONS](DECISIONS.md#report-link)). The fingerprints of the older courses are unchanged, so the Nimzo-Indian's lines and everyone's progress stay as they were.
+
+**Speed.** In Chromium on two CPUs, over two runs each, opening Courses takes 34.7 and 35.4 ms to the next frame at the median against 34.4 and 34.9 on the Scandinavian branch (32 taps each). Taps in the course series of `polish-perf.mjs` take 20.1 and 19.8 ms against 19.8 and 19.6. A proxy, not A16 or ProMotion, and not WebKit.
+
+**Automated checks.** All 246 unit tests pass. The full Chromium suite, three tests at a time, passed 449 of 452. `her panel fits 852x393` fails on main c998dc4 too. `post-game analysis never blocks taps` passed twice when run alone. The throttled two-player handover is a known flake: run in turn four times each, it missed its frame limit once on main, once on the Scandinavian branch and once here. No threshold or retry was changed. WebKit runs in CI only.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Courses: Queen's Gambit is last, says "9 lines · not started", and scrolls clear of the gold button.
+- [ ] Nimzo-Indian Defence still has eight lines, with your progress on each.
+- [ ] Learn Exchange, 4.cxd5: the board faces White. Learn Declined, 4.Bg5: it faces Black.
+- [ ] Learn and drill a line in flight mode, after a relaunch.
+- [ ] As Black, answer 1.d4 with d5 and 2.c4 with e6, play to move 6, resign and open Game report. It opens the Queen's Gambit at a Declined line.
+- [ ] As Black, play 1…Nf6, 2…e6 and, if White plays 3.Nf3, 3…d5. The report opens the Nimzo-Indian's "3.Nf3: a Queen’s Gambit Declined".
+- [ ] VoiceOver reads the "i" button as "About the Queen’s Gambit", and its three principles as a numbered list.
+- [ ] At your largest text size, Read shows every note in full.
+
+**Not tested.** Whether the notes help: no person has learnt from them. How often club players choose each reply, because the Lichess players' database needs a login.
+
 ## Scandinavian Defence, 1 January 2027 ([#122](https://github.com/strikeadeal/neutrochess/pull/122))
 
 **Browser checks.** Courses has an eighth opening, last in the list, with three lines as Black and three as White. [Before](review/scandinavian/before/), [after](review/scandinavian/after/), at default and 28 px text, in Playwright Chromium at 393×852, scale 2, with safe areas 59 and 34. Playwright's WebKit isn't installed here. The first captures showed the longest names cut off above the board, so the names were shortened and the captures taken again.

@@ -622,6 +622,95 @@ c6 {Don’t chase the pawn. Offer it for quick development.} 4.dxc6 Nxc6 {You’
       },
     ],
   },
+  {
+    id: 'gambit', kind: 'opening', side: 'w', name: 'Queen’s Gambit', key: 'd4 d5 c4',
+    about: 'Offer your c-pawn to pull Black’s pawn off d5. It isn’t a true gambit: in the main lines you win the pawn back. You get more space and easy development. As Black, pick one defence: hold d5 with …e6 (the Declined) or …c6 (the Slav), or take on c4 (the Accepted) and hit back with …c5.',
+    info: {
+      overview: 'The Queen’s Gambit starts 1.d4 d5 2.c4. White offers the c-pawn to pull Black’s pawn away from d5. It isn’t a true gambit. If Black takes and holds the pawn with 3…b5, White breaks the chain with 4.a4 and 7.b3 and wins it back. White keeps a little more space. Black holds d5 with 2…e6 (the Declined) or 2…c6 (the Slav), or takes with 2…dxc4 (the Accepted) and hits back with …c5. As Black, pick one defence and learn it first.',
+      principles: [
+        ['Win the pawn back calmly.', 'After 2…dxc4, play e3 and take with the bishop. In the Slav, 5.a4 stops …b5 first.'],
+        ['As Black, plan for your c8-bishop.', 'In the Declined …e6 shuts it in, so you free it later with …e5. In the Slav it goes to f5 before …e6. In the Accepted it goes to b7.'],
+        ['As Black, challenge d4.', 'White has more space. Hit back with …c5 or …e5, and trade pieces when you’re short of room.'],
+      ],
+      purpose: 'White puts pressure on d5 from move two and builds from a little more space. Black gets a firm centre in the Declined, an active bishop in the Slav or quick queenside play in the Accepted. You can reach the same positions when Black plays …Nf6 before …d5, or White plays Nf3 before c4.',
+      themes: [
+        ['The minority attack.', 'After 4.cxd5 exd5, 11.Rab1 prepares b4 and b5. White’s two queenside pawns attack Black’s three, to leave a weak pawn on c6.'],
+        ['White’s e4.', 'In the Slav, 9.Qe2 and 10.e4 take the centre. As Black, a bishop on f5 or g6 and …Bb4 make that harder.'],
+        ['A knight on e4.', 'After 4.cxd5 exd5 Black’s d-pawn supports a knight there. 11…Ne4 uses it, and offers a trade of bishops.'],
+      ],
+    },
+    lines: [
+      {
+        id: 'exchange', name: 'Exchange, 4.cxd5', side: 'w',
+        pgn: `1.d4 {Take the centre.} d5 2.c4 {Attack d5 from the side. If Black takes, you can win the pawn back.} e6 {Black declines and guards d5.}
+3.Nc3 {Attack d5 again.} Nf6 4.cxd5 {Trade, so you have a clear target later: Black’s queenside pawns.} exd5 5.Bg5 {Pin the knight that guards d5.} Be7 {The pin is broken.}
+6.e3 {Guard d4 and open the way for your other bishop.} O-O 7.Bd3 {Develop and aim at h7.} Nbd7 8.Nf3 {Develop and watch e5.} Re8
+9.O-O {Castle before you start anything.} c6 {Black guards d5 again. This pawn is your target.} 10.Qc2 {Join the bishop against h7.} Nf8 {Black guards h7.}
+11.Rab1 {Back up b4 and b5. Those pawns will attack c6.}`,
+        end: 'Trade on d5 and develop behind d4 and e3. Then rook to b1, and push b4 and b5 to attack c6.',
+      },
+      {
+        id: 'slav-w', name: 'Slav, 4…dxc4', side: 'w',
+        pgn: `1.d4 {Start with the queen’s pawn.} d5 2.c4 {Put pressure on d5.} c6 {The Slav. Black guards d5 and leaves the bishop on c8 free.}
+3.Nf3 {Develop and watch e5.} Nf6 4.Nc3 {Attack d5 again.} dxc4 {Black takes now. Next …b5 would hold the pawn.} 5.a4 {Stop …b5, so the pawn on c4 can’t be held for long.}
+Bf5 {The bishop comes out and watches e4.} 6.e3 {Open your bishop’s way to c4.} e6 7.Bxc4 {Your pawn is back.} Bb4 {Black pins your knight.}
+8.O-O {Castle. Your king leaves the pin.} O-O 9.Qe2 {Get ready for e4.} Nbd7 10.e4 {Now you have pawns on d4 and e4, side by side.}`,
+        end: 'After …dxc4, play a4 to stop …b5. Win the pawn back with the bishop, castle, then play Qe2 and e4.',
+      },
+      {
+        id: 'accepted-w', name: 'Accepted, 3…Nf6', side: 'w',
+        pgn: `1.d4 {Take space in the centre.} d5 2.c4 {Offer the c-pawn.} dxc4 {Black accepts. Don’t rush: you’ll win the pawn back.}
+3.Nf3 {Develop and stop …e5.} Nf6 4.e3 {Attack c4 with your bishop.} e6 5.Bxc4 {The pawn is back, and your bishop is out.} c5 {Black hits d4.}
+6.O-O {Castle before the centre opens.} a6 {Black wants …b5.} 7.Bb3 {Step back first, so …b5 won’t attack your bishop.} Nc6 8.Nc3 {Develop and watch d5.} b5
+9.Qe2 {Clear d1 for your rook.} Bb7 10.Rd1 {Face Black’s queen, and get ready to push d5.}`,
+        end: 'Play e3 and take back on c4. Castle, keep the bishop on b3, then Qe2 and Rd1 get you ready to push d5.',
+      },
+      {
+        id: 'accepted-b5', name: 'Accepted, 3…b5', side: 'w',
+        pgn: `1.d4 {Claim the centre.} d5 2.c4 {Offer the c-pawn to get Black off d5.} dxc4 3.Nf3 {Develop first. The pawn on c4 won’t run away.} b5 {Black tries to keep the pawn.}
+4.a4 {Hit the b5-pawn at once.} c6 {Black holds the chain together.} 5.e3 {Now your bishop backs up the attack on c4.} e6 6.axb5 {Trade here first.} cxb5
+7.b3 {Hit the front of the chain. If Black takes, Bxb5+ wins a pawn back.} Nf6 8.bxc4 {Take, and the chain falls apart.} bxc4 9.Bxc4 {The pawn is back. Black’s a-pawn is left on its own.}`,
+        end: 'If Black holds c4 with …b5, hit the chain with a4, then b3. You win the pawn back and Black’s a-pawn is left alone.',
+      },
+      {
+        id: 'bg5', name: 'Declined, 4.Bg5', side: 'b',
+        pgn: `1.d4 d5 {Take your share of the centre.} 2.c4 {White offers a pawn.} e6 {Decline it. Guard d5 and open the way for your king’s bishop.} 3.Nc3 Nf6 {Develop and guard d5 again.}
+4.Bg5 {White pins your knight.} Be7 {Break the pin.} 5.e3 O-O {Castle.} 6.Nf3 Nbd7 {Develop, ready to back …c5 or …e5.}
+7.Rc1 c6 {Guard d5 again, and wait for the bishop on f1 to move.} 8.Bd3 dxc4 {Now take. The bishop has to move a second time.} 9.Bxc4 Nd5 {Offer to trade bishops. You have less space, so trades help you.}
+10.Bxe7 Qxe7 {Take back with the queen, behind …e5.} 11.O-O Nxc3 {Trade again before you open the centre.} 12.Rxc3 e5 {Hit d4. With e6 clear, your last bishop can come out once the knight moves.}`,
+        end: 'Hold d5 with …e6 and …c6. Once the f1-bishop moves, take on c4. Trade with …Nd5, then free yourself with …e5.',
+      },
+      {
+        id: 'cxd5', name: 'Declined, 4.cxd5', side: 'b',
+        pgn: `1.d4 d5 {Meet the pawn head-on.} 2.c4 e6 {Keep a pawn on d5.} 3.Nc3 Nf6 {Develop and back up d5.} 4.cxd5 {White trades early.} exd5 {Take with the pawn. The way out for your c8-bishop is open again.}
+5.Bg5 Be7 {Break the pin.} 6.e3 O-O {Castle.} 7.Bd3 Nbd7 {Develop, and back up the knight on f6.} 8.Qc2 {White aims at h7.} Re8 {Take the e-file, and leave f8 for a knight.}
+9.Nf3 c6 {Guard d5, so your other pieces are free to move.} 10.O-O Nf8 {Guard h7. Now your other knight can move.} 11.h3 Ne4 {Jump to e4, where your d-pawn backs you up, and offer to trade bishops.}`,
+        end: 'Take back with the e-pawn. Rook to e8, knight to f8 to guard h7, then the other knight jumps to e4.',
+      },
+      {
+        id: 'nf3', name: 'Declined, 2.Nf3', side: 'b', from: 4,
+        pgn: `1.d4 d5 {Start with the same pawn.} 2.Nf3 {White can still play c4 next.} Nf6 {Develop. This works against c4 and quieter moves.} 3.c4 {Now it’s a Queen’s Gambit.} e6 {Decline it, as in the other lines.}
+4.Nc3 Be7 {Develop early, so Bg5 won’t pin your knight.} 5.Bg5 O-O {Castle.} 6.e3 Nbd7 {Develop, ready to back …c5.} 7.Qc2 {White’s queen leaves d4 with less support.} c5 {Hit d4 while White’s king is still in the centre.}
+8.cxd5 Nxd5 {Take with the knight, so the bishops face each other.} 9.Bxe7 Qxe7 {Take back. Trades suit you, and White still hasn’t castled.}`,
+        end: 'When White starts with Nf3, set up the same way. If the queen goes to c2, hit back with …c5 at once.',
+      },
+      {
+        id: 'slav-b', name: 'Slav, 5…Bf5', side: 'b',
+        pgn: `1.d4 d5 {Stop White’s e4.} 2.c4 c6 {The Slav. Guard d5 and keep your c8-bishop free.} 3.Nf3 Nf6 {Develop and guard d5 again.}
+4.Nc3 dxc4 {Take now. Next …b5 would hold the pawn.} 5.a4 {White stops …b5.} Bf5 {The bishop is out before …e6, and it watches e4.}
+6.e3 e6 {Now open the way for your other bishop.} 7.Bxc4 {White has the pawn back.} Bb4 {Pin the knight, so White’s e4 is harder.} 8.O-O O-O {Castle.}
+9.Qe2 {White wants e4.} Bg6 {Step back, so e4 won’t attack the bishop.} 10.Ne5 Nbd7 {Develop and challenge the knight.}`,
+        end: 'Take on c4, then bishop to f5 before …e6. Pin the knight with …Bb4, castle and keep an eye on e4.',
+      },
+      {
+        id: 'accepted-b', name: 'Accepted, 5…c5', side: 'b',
+        pgn: `1.d4 d5 {Claim the centre too.} 2.c4 dxc4 {Take it, but don’t try to keep it. You’ll use the time to hit the centre.} 3.Nf3 Nf6 {Develop and stop e4.}
+4.e3 {White attacks c4.} e6 {Let the pawn go, and open the way for your f8-bishop.} 5.Bxc4 c5 {Hit d4 at once.} 6.O-O a6 {Get ready for …b5.}
+7.Qe2 b5 {Gain space and attack the bishop.} 8.Bb3 Bb7 {Put your bishop on the long diagonal.} 9.Rd1 Nbd7 {Develop, guard c5 and keep the b7-bishop’s view clear.}`,
+        end: 'Let the pawn go and hit d4 with …c5. Then …a6 and …b5 gain time on the bishop, and yours goes to b7.',
+      },
+    ],
+  },
   plans,
   endings,
 ];
@@ -767,6 +856,9 @@ export function dueText(due, now = Date.now()) {
 // { course, line, ply } (ply: how far into the game), or null. key(pos) identifies a position. Given the player's
 // `side`, a line for that side wins where lines for both sides share a position (the London's lines and the
 // Nimzo-Indian's and King's Indian's answers to 2.Bf4, §36).
+// Two of the Nimzo-Indian's lines are Queen's Gambits Declined, for when White avoids …Bb4. Once …d5 is played they fit
+// only Black, with …Nf6 before …d5 and …d5 before Nc3. Anyone else there played a Queen's Gambit, and gets that course (#123).
+const NIMZO_QGD = ['qgd', 'nf3'];
 let index = null;
 export function findCourse(ucis, plies = 30, side = null) {
   const key = (p) => p.fen().split(' ').slice(0, 3).join(' ');
@@ -777,26 +869,30 @@ export function findCourse(ucis, plies = 30, side = null) {
       // A game is in the course once it reaches the course's key moves (1.e4 e5 2.Nf3 Nc6 3.Bc4, not just 1.e4), or for
       // a line that leaves them early (the Nimzo course's 3.Nf3), one move after it leaves.
       const r = readLine(c, l), p = new Position(r.fen), k = c.key.split(' '), d = k.findIndex((s, i) => r.sans[i] !== s);
-      const from = d < 0 ? k.length - 1 : d + 1;
+      // `from` starts a line later, where White can still choose another opening (2.Nf3 isn't a Queen's Gambit until c4).
+      const from = l.from ?? (d < 0 ? k.length - 1 : d + 1);
       r.uci.forEach((u, i) => {
         p.make(p.moveFromUci(u));
         if (i < from) return;
-        const q = key(p), e = index.get(q) || {}, hit = { course: c.id, line: l.id, depth: i };
-        if (!e.any || e.any.depth < i) e.any = hit; // deepest line overall; on a tie, the first course
-        const colour = lineSide(c, l);
-        if (!e[colour] || e[colour].depth < i) e[colour] = hit; // and for each side
-        index.set(q, e);
+        const q = key(p);
+        if (!index.has(q)) index.set(q, []);
+        index.get(q).push({ course: c.id, line: l.id, depth: i, side: lineSide(c, l), qgd: c.id === 'nimzo' && NIMZO_QGD.includes(l.id) });
       });
     }
   }
+  const deepest = (hits) => hits.reduce((a, b) => (a && a.depth >= b.depth ? a : b), null); // on a tie, the first course
+  const when = (u) => ucis.indexOf(u) + 1 || Infinity, d5 = when('d7d5');
+  const gambit = side === 'w' || d5 < when('g8f6') || when('b1c3') < d5;
   const p = new Position();
   let found = null, mine = null;
   for (let i = 0; i < Math.min(plies, ucis.length); i++) {
     const m = p.moveFromUci(ucis[i]);
     if (!m) break;
     p.make(m);
-    const e = index.get(key(p)), at = (h) => ({ course: h.course, line: h.line, ply: i + 1 });
-    if (e) { found = at(e.any); if (e[side]) mine = at(e[side]); }
+    const hits = (index.get(key(p)) || []).filter((h) => !(h.qgd && gambit && i + 1 >= d5)), at = (h) => ({ course: h.course, line: h.line, ply: i + 1 });
+    const any = deepest(hits), own = deepest(hits.filter((h) => h.side === side));
+    if (any) found = at(any);
+    if (own) mine = at(own);
   }
   return mine || found;
 }
