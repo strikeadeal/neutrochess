@@ -2,6 +2,38 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Endings shown before they are played, 1 January 2027 ([#124](https://github.com/strikeadeal/neutrochess/pull/124))
+
+**Browser checks.** Main (21fa7b7) reproduced each lead in the report. Learn opens with no arrow or mark, Read repeats the note, an aimless move says "Still winning", and from `8/8/8/3k4/8/3K4/R7/8 w` Hint says "A check from the side now drives the king back" beside a move that isn't a check ([before](review/endings-shown/before/393-13-rook-hint.jpg), [after](review/endings-shown/after/393-13-rook-hint.jpg)). [Before](review/endings-shown/before/) is main and [after](review/endings-shown/after/) is this branch, both at default and 28 px text in WebKitGTK at 393×852, scale 2, with safe areas 59 and 34. Playwright's WebKit isn't installed here. The app runs in a frame of the phone's size there, because that browser's window can't be so narrow.
+
+`endings.spec.js` opens each of the three mates cold from Courses, steps through the plan and the example to checkmate, finishes Learn with Hint and then the drill. It also covers Back, Replay, a second tap during a reply, the example's move made by hand, a relaunch in the middle, Show me from your own turn and back, the drill's other colour, no miss for looking, the spoken steps, the marks' names and Reduced Motion. At 16 px every board's words fit with the widest font; at 28 px they scroll or open in Read. The board is one size from the first board to your own turn. "Hint’s move and the words beside it agree" and "a move that keeps the win and gets no closer is told so" both fail on main.
+
+**The chess.** `test/endings.test.mjs` plays all seven examples: each move legal, each of yours the method's own and judged to keep the result by the engine (and by brute force in king and pawn), no reply walking into mate when another avoids it, and the last position at the goal. From all 14 starting positions it follows Hint to the goal and checks what the words beside every move claim (a check, a mate, face to face, a knight's move, a fence, a king on the edge…) with the rules alone. It does the same from 560 other positions of the three mates, where the count also has to fall with every move against the longest defence. The draws, stalemates and "what if" remarks in the plans and examples are checked too. Against the engine, Hint now takes, Learn then drill (before in brackets): Two rooks 6, 6 (6, 6); King and queen 8, 10 (7, 7); King and rook 19, 17 (27, 17); King before pawn 12, 12 (25, 20); Save a pawn move 9, 9 (21, 13); Hold the draw 5, 5 (6, 6); Rook and pawn 6, 10 (9, 11).
+
+**Saves.** `endings-shown-old.spec.js` builds 21fa7b7 and gives it an ending closed during the plan and one with "No closer" on it. It plays on from both, and what it saves opens here at the same move. An ending and a learnt record as that release writes them resume unchanged.
+
+**Changed on purpose.** The endings tests now leave the plan with **Your turn** before playing, and expect the new tips. The one that counted on Hint being the engine's move now follows the method's.
+
+**Speed.** In Chromium on two CPUs (`taskset -c 0,1`), over two runs each: opening King and rook from Courses takes 16.9 and 17.0 ms to the next frame at the median against 16.6 and 16.5 on main (12 taps each), and Next in the example 14.6 and 14.7 ms (120 taps each), with 2 of 13,452 frames over 20 ms and the longest 25. Hint's move in King and rook shows after 18 ms at the median against 287 on main, because it no longer waits for the engine (15 each). In Two rooks the look-ahead runs once after each reply: 0.1 ms at the median, about 20 ms at the 99th percentile and 79 at the longest, over 1,427 positions from games with random moves mixed in. A proxy, not A16 or ProMotion, and not WebKit.
+
+**Automated checks.** All 257 unit tests pass. The full Chromium suite, three tests at a time, passed 461 of 462. `her panel fits 852x393` failed, and it fails on main too. No threshold or retry was changed. WebKit's tests run in CI only.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Someone who can't mate with king and rook takes the King and rook lesson from the plan, then mates in the drill without Hint. This can't be automated, and it is what the change is for.
+- [ ] Courses, Endings, King and rook: it opens on "The goal", 1/19. Step to the checkmate at 19/19. Every move slides, and the sound follows it.
+- [ ] Swipe the app away in the middle of the example and open it again: the same step.
+- [ ] Your turn, play one move, Show me, then Your turn: the same position, and no miss.
+- [ ] An ending in progress from before the update resumes at its move, and the endings already learnt still say so.
+- [ ] Open a learnt ending: Show me is there before the first move, gone after it, and back after Hint.
+- [ ] VoiceOver: each Next reads the stage, the step, both moves, the reason and what the board marks. Swipe over a marked square: its name says "on the marked line", "crossed" or "ringed".
+- [ ] At the largest Dynamic Type, the board is whole, the five buttons don't touch and the words scroll.
+- [ ] Reduce Motion: pieces change squares without sliding.
+- [ ] Flight mode, after a relaunch: the plan, the example and Hint all work.
+- [ ] With Color Filters set to greyscale, the fence, crosses, rings and arrow can still be told apart.
+
+**Not tested.** Whether a beginner learns from it. Timings on the phone. The engine fallback in Rook and pawn from positions a player could reach but the tests didn't; the words say it is an exception when it happens.
+
 ## Queen’s Gambit, and which course a shared position opens, 1 January 2027 ([#123](https://github.com/strikeadeal/neutrochess/pull/123))
 
 **Browser checks.** Courses has a ninth opening, last in the list, with four lines as White and five as Black. [Before](review/queens-gambit/before/) is the Scandinavian branch this builds on, [after](review/queens-gambit/after/) is this one, at default and 28 px text, in Playwright Chromium at 393×852, scale 2, with safe areas 59 and 34. Playwright's WebKit isn't installed here. The captures include the report link for one Queen's Gambit Declined played by 1…d5 and by 1…Nf6. Before, both said "3.Nf3: a Queen’s Gambit Declined" and opened the Nimzo-Indian. Now the first says "Declined, 4.Bg5" and opens the Queen's Gambit.
