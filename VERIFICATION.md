@@ -2,6 +2,30 @@
 
 Target: **iPhone 14 Pro installed from Safari** at the Pages subpath (393×852 pt, with the Dynamic Island and home indicator). Linux WebKit and Chromium at phone dimensions check the app and provide comparisons. Installed iOS timing, speech, Dynamic Type, audio and lifecycle still need the phone. [VERIFICATION-HISTORY.md](VERIFICATION-HISTORY.md) has the original run logs, measurements and release-specific recipes.
 
+## Backup and restore, 2 January 2027 (29 December review rank 5, [#125](https://github.com/strikeadeal/neutrochess/pull/125))
+
+**Browser checks.** On main 76abb19, Settings has no way to save or bring back the app's data ([before](review/2026-12-29-competitors/fixes/5/before/393-01-settings.jpg)). Now it has [both](review/2026-12-29-competitors/fixes/5/after/393-01-settings.jpg), and a chosen file asks first, on a [new phone](review/2026-12-29-competitors/fixes/5/after/393-03-new-phone.jpg) and on [one in use](review/2026-12-29-competitors/fixes/5/after/393-05-phone-in-use.jpg). A [newer file](review/2026-12-29-competitors/fixes/5/after/393-06-newer-file.jpg) says why it's refused. [All captures](review/2026-12-29-competitors/fixes/5/) are Chromium at 393×852, scale 2, default and 28 px text, safe areas 59 and 34, from `tools/opponent-fix-shots.mjs backup`.
+
+`backup.spec.js` shares a file from one browser profile and restores it in an empty one, then compares every save. It covers a phone in use, a board not yet started, the same file twice, four refused files and Cancel with storage unchanged, no room, a closed share sheet and the download. The share sheet in it is a stand-in. `test/backup.test.mjs` covers what wins when both sides have the same game, puzzle, lesson or rung. A new test in `offline.spec.js` holds a waiting update while a file is chosen. An earlier build held updates for all of Settings, and `Finding 6` failed five times in five; the hold was narrowed and that test wasn't changed.
+
+In WebKitGTK 2.52.6 with the server killed, a file given to the picker was read, restored and back on Home with the game to continue. That browser can't share files. Saves restored by this build opened in the release before (76abb19), with the game and board colour right, no errors, and `backedUp` kept after a setting was changed there.
+
+Chromium on two CPUs (`taskset -c 0,1`), median of seven, a proxy and not A16 or ProMotion, for a 1.2 MB backup (1,000 results, 100 whole games of 120 plies, 3,000 puzzles): 11 ms from the tap to the share sheet, 45 ms from the file to the question, and 0.36 s from Restore to Home. Main has nothing to compare.
+
+**Automated checks.** All 270 unit tests pass. The full Chromium suite, three tests at a time, passed 471 of 472. `her panel fits 852x393` failed, and it fails on main 76abb19 too. No threshold, retry or existing expectation was changed. WebKit's suite runs in CI only. Its first run passed 468 and failed one: the downloaded file's name came out with underscores for its spaces. The name now has hyphens, the same in both browsers.
+
+**On the installed iPhone 14 Pro.**
+
+- [ ] Home → Settings → Save a backup → Save to Files → iCloud Drive: one file named "NeutroChess-backup-" and the date, and nothing beside it. The row says when it was saved. This is the first file the app has shared on iOS.
+- [ ] Open the share sheet and close it: the date doesn't change.
+- [ ] In Safari, open the Pages address, go to Settings → Restore a backup and choose that file. It isn't greyed out. The question lists what it adds; Restore brings back the games, courses, puzzle rating, Story and board colour. Safari's storage is separate, so the installed app isn't touched.
+- [ ] In the installed app, restore the same file: "Everything in this backup is already here."
+- [ ] Do both with Aeroplane Mode on and the file in On My iPhone.
+- [ ] VoiceOver: the rows read their second line, and the question is read when it opens.
+- [ ] Largest text: both rows, the question and its buttons can be reached.
+
+Not tested: iOS's share sheet and file picker, and a full iPhone. No room is tested by making one write fail.
+
 ## Endings shown before they are played, 1 January 2027 ([#124](https://github.com/strikeadeal/neutrochess/pull/124))
 
 **Browser checks.** Main (21fa7b7) reproduced each lead in the report. Learn opens with no arrow or mark, Read repeats the note, an aimless move says "Still winning", and from `8/8/8/3k4/8/3K4/R7/8 w` Hint says "A check from the side now drives the king back" beside a move that isn't a check ([before](review/endings-shown/before/393-13-rook-hint.jpg), [after](review/endings-shown/after/393-13-rook-hint.jpg)). [Before](review/endings-shown/before/) is main and [after](review/endings-shown/after/) is this branch, both at default and 28 px text in WebKitGTK at 393×852, scale 2, with safe areas 59 and 34. Playwright's WebKit isn't installed here. The app runs in a frame of the phone's size there, because that browser's window can't be so narrow.

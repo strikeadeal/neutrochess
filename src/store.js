@@ -47,8 +47,23 @@ export const ADDED_SCHEMA = 4, ADDED_STORY_SCHEMA = 5;
 // A game save above schema 1 must be this kind of game (a game against the computer has no mode).
 const MODE_OF = { [DUO_SCHEMA]: 'duo', [STORY_SCHEMA]: 'story', [ADDED_SCHEMA]: undefined, [ADDED_STORY_SCHEMA]: 'story', [PRINCIPLE_SCHEMA]: 'course', [NO_TAKEBACKS_SCHEMA]: undefined, [COACH_SCHEMA]: 'coach', [ENDING_SCHEMA]: 'course' };
 const BASE = 1; // what every other save is written as
-const PREFIX = 'neutrochess:v1:';
-const MAX_RECORDS = 500;
+export const PREFIX = 'neutrochess:v1:';
+export const MAX_RECORDS = 500;
+export const HISTORY = 50; // ponytail: 50 games of a few KB each; raise it if players want more and storage allows
+
+const newer = (env) => env && env.schema > SCHEMA;
+// A game save at schema 2 must be a two-player game, at 3 or 5 a Story game, at 4 a game against the computer;
+// at 6 or 9 a course, at 7 a computer game with takebacks off and at 8 a coached game. Anything else is from a version this code does not know.
+export const newerGame = (env) => newer(env) || (!!env && env.schema > BASE && !(env.data && env.data.mode === MODE_OF[env.schema]));
+// Keeps the newest max games of a map of them.
+export function trim(games, max) {
+  const ids = Object.keys(games);
+  if (ids.length > max) {
+    ids.sort((a, b) => (games[a].at || 0) - (games[b].at || 0));
+    for (const id of ids.slice(0, ids.length - max)) delete games[id];
+  }
+  return games;
+}
 
 export function createStore(ls = globalThis.localStorage, tab = Math.random().toString(36).slice(2, 10)) {
   const adopted = {}; // per game slot, including the writer in case two tabs used the same revision number
@@ -58,11 +73,6 @@ export function createStore(ls = globalThis.localStorage, tab = Math.random().to
   const write = (key, env) => {
     try { ls.setItem(PREFIX + key, JSON.stringify(env)); return true; } catch { return false; }
   };
-  const newer = (env) => env && env.schema > SCHEMA;
-  // A game save at schema 2 must be a two-player game, at 3 or 5 a Story game, at 4 a game against the computer;
-  // at 6 or 9 a course, at 7 a computer game with takebacks off and at 8 a coached game. Anything else is from a version this code does not know.
-  const newerGame = (env) => newer(env) || (!!env && env.schema > BASE && !(env.data && env.data.mode === MODE_OF[env.schema]));
-
   const matches = (key, env) => adopted[key]?.rev === (env.rev || 0) && adopted[key].tab === env.tab;
   function readGame(key, adopt) {
     const env = read(key);
@@ -123,11 +133,7 @@ export function createStore(ls = globalThis.localStorage, tab = Math.random().to
       if (newer(env)) return false;
       const games = (env && env.data && env.data.games) || {};
       fn(games);
-      const ids = Object.keys(games);
-      if (ids.length > max) {
-        ids.sort((a, b) => (games[a].at || 0) - (games[b].at || 0));
-        for (const id of ids.slice(0, ids.length - max)) delete games[id];
-      }
+      trim(games, max);
       return write(key, { schema: BASE, rev: ((env && env.rev) || 0) + 1, tab, at: Date.now(), data: { games } });
     },
 

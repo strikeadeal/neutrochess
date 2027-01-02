@@ -349,7 +349,7 @@ svg { display: block; }
 .row-why:empty { display: none; }
 .list > .row:last-child { border-bottom: 0; } /* a line between rows, not under the last one */
 .toggle > span { min-width: 0; }
-.toggle small { display: block; margin-top: 1px; font-size: var(--caption); color: var(--text-dim); }
+:is(.toggle, .two) small { display: block; margin-top: 1px; font-size: var(--caption); color: var(--text-dim); }
 .toggle input { appearance: none; -webkit-appearance: none; width: 51px; height: 31px; border-radius: 16px; background: var(--off); position: relative; margin: 0; flex: none; transition: background var(--fade-time); }
 .toggle input::before { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; transition: transform var(--fade-time); }
 .toggle input:checked { background: var(--accent); }
@@ -562,6 +562,7 @@ section:first-child > .rec-head { margin-top: 6px; }
 .mod-title { margin: 0; font-size: var(--title); line-height: 1.1; font-weight: 750; letter-spacing: -.02em; }
 .ladder-status { margin: 0; line-height: 1.3; color: var(--text-dim); text-wrap: balance; }
 .note { margin: 10px 0 0; font-size: var(--caption); line-height: 1.4; color: var(--text-dim); }
+#settings-body .note { margin: 0 0 6px; }
 details.note summary { min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 650; color: var(--text); cursor: pointer; list-style: none; }
 details.note summary::-webkit-details-marker { display: none; }
 details.note summary::before { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform var(--press-time); }
