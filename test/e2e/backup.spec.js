@@ -37,7 +37,7 @@ test('Save a backup shares one file, and a new phone gets everything back from i
   await expect(page.locator('#toast')).toHaveText('Backup saved');
   await expect(page.locator('#backup-when')).toHaveText(/^Last saved .*\d{4}$/);
   const [{ name, type, text, rest }] = await page.evaluate(() => window.shared);
-  expect(name).toMatch(/^NeutroChess backup \d{4}-\d\d-\d\d\.txt$/);
+  expect(name).toMatch(/^NeutroChess-backup-\d{4}-\d\d-\d\d\.txt$/);
   expect([type, rest]).toEqual(['text/plain', {}]); // a title or text would be saved as a second file
   const was = await all(page);
 
@@ -79,7 +79,7 @@ test('closing the share sheet saves nothing and says nothing; where files can’
   await expect(page.locator('#toast')).not.toHaveClass(/show/);
   await page.evaluate(() => { navigator.canShare = () => false; });
   const [d] = await Promise.all([page.waitForEvent('download'), page.click('#backup-save')]);
-  expect(d.suggestedFilename()).toMatch(/^NeutroChess backup .*\.txt$/);
+  expect(d.suggestedFilename()).toMatch(/^NeutroChess-backup-\d{4}-\d\d-\d\d\.txt$/);
   await expect(page.locator('#backup-when')).toHaveText(/^Last saved/);
 });
 

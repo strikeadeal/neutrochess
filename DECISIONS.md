@@ -814,7 +814,7 @@ Records and progress still merge maps at write time. The existing optimistic che
 
 **A backup, decision (29 December review, rank 5, [#125](https://github.com/strikeadeal/neutrochess/pull/125)).** Settings gains **Backup**: *Save a backup*, with the date of the last one, and *Restore a backup*. `src/backup.js` has the rules and no DOM. The file is `{ app, format: 1, at, saves }`, each save in the envelope `store.js` wrote. A test checks that every key the app uses is in it.
 
-The file is plain text, `NeutroChess backup 2027-01-02.txt`. Chromium's list of files a page may share has `.txt`, and `.json` wasn't found in it. It's shared with no title or text, which iOS may save as a second file (inferred, not tested). Where files can't be shared it downloads. The picker has no filter, because iOS greys out what a filter doesn't recognise and there would be no way round that.
+The file is plain text, `NeutroChess-backup-2027-01-02.txt`, with hyphens because WebKit's download turns spaces into underscores. Chromium's list of files a page may share has `.txt`, and `.json` wasn't found in it. It's shared with no title or text, which iOS may save as a second file (inferred, not tested). Where files can't be shared it downloads. The picker has no filter, because iOS greys out what a filter doesn't recognise and there would be no way round that.
 
 Choosing a file changes nothing. A question says when it was saved and what it would add, then **Restore** writes it all at once and starts the app again on Home. With no room, every save goes back as it was. What wins:
 

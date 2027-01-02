@@ -4069,7 +4069,7 @@ const fillBackup = () => { $('backup-when').textContent = settings.backedUp ? `L
 let inHand = false; // the share sheet or the file picker is up: coming back from it mustn't install an update
 // A text file, because every share sheet takes one, and alone: iOS would save a title or text beside it as a second file.
 async function saveBackup() {
-  const at = Date.now(), name = `NeutroChess backup ${dateKey()}.txt`, file = new File([makeBackup(localStorage, at)], name, { type: 'text/plain' });
+  const at = Date.now(), name = `NeutroChess-backup-${dateKey()}.txt`, file = new File([makeBackup(localStorage, at)], name, { type: 'text/plain' });
   let sent = false;
   inHand = true;
   try {

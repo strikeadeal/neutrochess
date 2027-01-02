@@ -12,11 +12,11 @@ In WebKitGTK 2.52.6 with the server killed, a file given to the picker was read,
 
 Chromium on two CPUs (`taskset -c 0,1`), median of seven, a proxy and not A16 or ProMotion, for a 1.2 MB backup (1,000 results, 100 whole games of 120 plies, 3,000 puzzles): 11 ms from the tap to the share sheet, 45 ms from the file to the question, and 0.36 s from Restore to Home. Main has nothing to compare.
 
-**Automated checks.** All 270 unit tests pass. The full Chromium suite, three tests at a time, passed 471 of 472. `her panel fits 852x393` failed, and it fails on main 76abb19 too. No threshold, retry or existing expectation was changed. WebKit's suite runs in CI only.
+**Automated checks.** All 270 unit tests pass. The full Chromium suite, three tests at a time, passed 471 of 472. `her panel fits 852x393` failed, and it fails on main 76abb19 too. No threshold, retry or existing expectation was changed. WebKit's suite runs in CI only. Its first run passed 468 and failed one: the downloaded file's name came out with underscores for its spaces. The name now has hyphens, the same in both browsers.
 
 **On the installed iPhone 14 Pro.**
 
-- [ ] Home → Settings → Save a backup → Save to Files → iCloud Drive: one file named "NeutroChess backup" and the date, and nothing beside it. The row says when it was saved. This is the first file the app has shared on iOS.
+- [ ] Home → Settings → Save a backup → Save to Files → iCloud Drive: one file named "NeutroChess-backup-" and the date, and nothing beside it. The row says when it was saved. This is the first file the app has shared on iOS.
 - [ ] Open the share sheet and close it: the date doesn't change.
 - [ ] In Safari, open the Pages address, go to Settings → Restore a backup and choose that file. It isn't greyed out. The question lists what it adds; Restore brings back the games, courses, puzzle rating, Story and board colour. Safari's storage is separate, so the installed app isn't touched.
 - [ ] In the installed app, restore the same file: "Everything in this backup is already here."
