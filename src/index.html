@@ -270,7 +270,15 @@
   </section>
   <section id="settings" class="screen sub" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <header class="sub-head"><button class="back" data-back><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Home</span></button><h2 id="settings-title">Settings</h2></header>
-    <div class="screen-scroll" id="settings-body"></div>
+    <div class="screen-scroll" id="settings-body">
+      <h3 class="list-head">Backup</h3>
+      <p class="note">One file with your results, progress and settings. Keep it somewhere other than this phone, such as iCloud Drive.</p>
+      <div class="list">
+        <button class="row two" id="backup-save"><span>Save a backup<small id="backup-when"></small></span></button>
+        <button class="row two" id="backup-restore"><span>Restore a backup<small>Adds it to what’s here</small></span></button>
+      </div>
+      <input type="file" id="restore-file" hidden>
+    </div>
   </section>
 
   <!-- A course (DECISIONS §32): its lines; the start button names what it starts; an opening's "i" opens #sheet-info. The list of courses is Home's Courses tab (§34). -->
@@ -371,6 +379,14 @@
     <textarea id="import-text" rows="5" aria-labelledby="import-title" aria-describedby="import-note" placeholder="Paste a FEN or a PGN game" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
     <div class="import-check"><span class="thumb" id="import-thumb" aria-hidden="true" hidden></span><p class="sheet-text" id="import-note" role="status"></p></div>
     <div class="btn-pair"><button class="secondary" data-close>Cancel</button><button class="primary wrap" id="import-play" disabled>Play</button></div>
+  </section>
+
+  <!-- A backup file, read and checked (DECISIONS.md#backup): what restoring it would add, or why it can't be used -->
+  <section class="sheet" id="sheet-restore" role="dialog" aria-modal="true" aria-labelledby="restore-title" aria-describedby="restore-when restore-adds">
+    <h2 id="restore-title"></h2>
+    <p class="sheet-text" id="restore-when"></p>
+    <p class="sheet-text" id="restore-adds" role="status"></p>
+    <div class="btn-pair"><button class="secondary" data-close>Cancel</button><button class="primary" id="restore-go">Restore</button></div>
   </section>
 
   <section class="sheet" id="sheet-over" role="dialog" aria-modal="true" aria-labelledby="over-title">

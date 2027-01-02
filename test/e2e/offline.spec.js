@@ -109,6 +109,22 @@ test('an update never interrupts a game; it installs between games and the game 
   await expect(page.locator('.opp-card', { hasText: 'Pip' })).toHaveAttribute('aria-label', /Your record: 0 wins, 0 draws, 1 loss\./);
 });
 
+test('an update waits while Settings is open, where a backup is saved or chosen, and installs as it closes', async ({ page, stageRelease }) => {
+  await seed(page, null);
+  await page.goto('./');
+  await controlled(page);
+  const old = await version(page);
+  await page.click('#go-settings');
+  await stageRelease(old, 'next000007');
+  await expect(page.locator('#opt-update')).toBeVisible({ timeout: 15000 });
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); // back from the share sheet or the file picker
+  await page.waitForTimeout(1000);
+  expect(await version(page)).toBe(old);
+  await expect(page.locator('#settings')).toHaveClass(/open/);
+  await page.click('#settings [data-back]');
+  await expect(page.locator('#about-version')).toHaveText('next000007', { timeout: 15000 });
+});
+
 test('Update ready installs immediately and resumes the same unfinished game', async ({ page, stageRelease }) => {
   const game = savedGame({ moves: ['e2e4', 'e7e5'] });
   await seed(page, game);

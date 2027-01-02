@@ -4,7 +4,8 @@ import { spoken, sayNote } from './speech.js';
 import { Position, START_FEN, WHITE, BLACK, FLAG_CASTLE, moveFrom, moveTo, movePromo, sqName } from './chess.js';
 import { OPPONENTS, STORY_CAST, ADDED, COACH, coachAs, opponentById, avatarSvg, ratingText, thinkMs, givesUp } from './opponents.js';
 import { RUNGS, BOSS, CHAPTERS, RULES, rungIndex, nextRung, isBeaten, isPassed, complete, canPlay, colourFor, settle, introScene, onwardScene, pendingScene, markSeen } from './story.js';
-import { createStore } from './store.js';
+import { createStore, HISTORY } from './store.js';
+import { makeBackup, readBackup, planRestore, applyRestore } from './backup.js';
 import { readGame } from './pgn.js';
 import { gameRating } from './rating.js';
 import { evaluation, classify, moveInfo, accuracy, winChance, CATEGORIES, KEY, MATE, MATE_IN } from './review.js';
@@ -415,7 +416,6 @@ function verify(a) {
 const retryAt = (ply) => (!trying && ply && reviewOf()?.checked[ply]) || null;
 // The finished check is kept with the game in 'history' (DECISIONS.md#history), so reopening it, here or after a
 // relaunch, needs no second check. better and info aren't kept: scored() works them out again from the moves.
-const HISTORY = 50; // ponytail: 50 games of a few KB each; raise it if players want more and storage allows
 const sameMoves = (x, y) => x.length === y.length && x.every((u, i) => u === y[i]);
 function keepScores(a) {
   if (a.kept) return;
@@ -3734,7 +3734,7 @@ function openSub(id) {
   if (subOpen) closeSub(false);
   subFocus = homeOpen ? document.activeElement : $('btn-options');
   subOpen = id;
-  if (id === 'settings') { $('settings-body').append($('settings-list')); fillOptions(); }
+  if (id === 'settings') { $('settings-body').prepend($('settings-list')); fillOptions(); fillBackup(); }
   if (id === 'records') requestAnimationFrame(renderRecords); // the screen opens at once; its tables (thirteen portraits) follow in the next frame, while it slides in
   if (id === 'story') requestAnimationFrame(renderLadder); // the same, for the ten plates
   if (id === 'courses') requestAnimationFrame(() => {
@@ -3752,9 +3752,11 @@ function openSub(id) {
 }
 function closeSub(restore = true) {
   if (!subOpen) return;
-  $(subOpen).classList.remove('open');
+  const was = subOpen;
+  $(was).classList.remove('open');
   subOpen = null;
   updateInert();
+  if (was === 'settings') applyUpdateIfWaiting(); // one that waited for this screen
   if (restore && subFocus && document.contains(subFocus)) subFocus.focus({ preventScroll: true });
 }
 
@@ -4060,6 +4062,62 @@ async function shareGame() {
   try { await navigator.clipboard.writeText(text); toast('Game copied as PGN'); } catch { toast('Sharing isn’t available here'); }
 }
 
+// ---------------------------------------------------------------- backup (DECISIONS.md#backup)
+const longDate = (at) => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+const fillBackup = () => { $('backup-when').textContent = settings.backedUp ? `Last saved ${longDate(settings.backedUp)}` : 'Not saved yet'; };
+
+// A text file, because every share sheet takes one, and alone: iOS would save a title or text beside it as a second file.
+async function saveBackup() {
+  const at = Date.now(), name = `NeutroChess backup ${dateKey()}.txt`, file = new File([makeBackup(localStorage, at)], name, { type: 'text/plain' });
+  let sent = false;
+  try {
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); sent = true; }
+  } catch (e) { if (e?.name === 'AbortError') return; }
+  if (!sent) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  settings.backedUp = at; persistSettings(); fillBackup();
+  toast('Backup saved'); announce('Backup saved');
+}
+
+let backup = null; // the file chosen, while the question is up
+async function chooseBackup(file) {
+  const text = file.size > 2e7 ? '' : await file.text().catch(() => ''); // bigger than the browser's own storage: some other file
+  if (subOpen !== 'settings') return;
+  backup = readBackup(text);
+  const plan = backup.why ? backup : planRestore(localStorage, backup), some = !plan.why && Object.keys(plan.writes).length > 0;
+  restoreSays(plan.why ? 'This can’t be restored' : some ? 'Restore this backup?' : 'Nothing to restore', plan.why || (some ? addsText(plan.added) : 'Everything in this backup is already here.'), some);
+  $('restore-when').textContent = plan.why || !backup.at ? '' : `Saved ${longDate(backup.at)}.`;
+  $('backup-restore').focus({ preventScroll: true }); // where closing comes back to
+  openSheet('sheet-restore');
+}
+function restoreSays(title, text, can) {
+  $('restore-title').textContent = title;
+  $('restore-adds').textContent = text;
+  $('restore-go').hidden = !can;
+  $('sheet-restore').querySelector('[data-close]').textContent = can ? 'Cancel' : 'Close';
+}
+function addsText({ games, puzzles, lessons, rungs, open, settings: prefs }) {
+  const parts = [[games, 'game'], [puzzles, 'puzzle'], [lessons, 'course lesson'], [rungs, 'Story win']].filter(([n]) => n).map(([n, what]) => plural(n, what));
+  const back = [open && 'what you hadn’t finished', prefs && 'your settings'].filter(Boolean).join(' and ');
+  const adds = parts.length ? `Adds ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]}.` : back ? '' : 'Brings what’s here up to date with it.';
+  return [adds, back && `${back[0].toUpperCase()}${back.slice(1)} ${prefs ? 'come' : 'comes'} back${parts.length ? ' too' : ''}.`, !prefs && 'What’s already here stays.'].filter(Boolean).join(' ');
+}
+// Worked out again at the tap, written in one go, then the app starts again from what's stored, on Home.
+function restoreBackup() {
+  const plan = planRestore(localStorage, backup);
+  if (plan.why || !applyRestore(localStorage, plan.writes)) {
+    restoreSays('This can’t be restored', plan.why || 'There isn’t enough room on this device, so nothing was changed.', false);
+    $('sheet-restore').querySelector('[data-close]').focus();
+    return;
+  }
+  try { sessionStorage.setItem('restored', '1'); } catch { /* only the words after it are lost */ }
+  reloading = true;
+  location.reload();
+}
+
 // ---------------------------------------------------------------- speech
 let announceTimer = 0, unsaid = '';
 // join: say it after a message still waiting to be said, instead of replacing it.
@@ -4100,7 +4158,7 @@ async function registerSW() {
     if (!swReg.waiting || !navigator.serviceWorker.controller) return;
     updateWaiting = true;
     $('update-dot').hidden = false; $('settings-dot').hidden = false; $('home-dot').hidden = false;
-    if (sheetOpen === 'sheet-options') fillOptions();
+    if (sheetOpen === 'sheet-options' || subOpen === 'settings') fillOptions();
     applyUpdateIfWaiting();
   };
   onWaiting();
@@ -4125,7 +4183,7 @@ function applyUpdateIfWaiting(force = false) {
   if (!updateWaiting || !swReg || !swReg.waiting) return;
   if (!force && !canAutoUpdate({
     hasGame: !!game, finished: !!game?.result, plies: game?.moves.length ?? 0,
-    homeOpen, storyCardOpen: !!scene,
+    homeOpen, storyCardOpen: !!scene || subOpen === 'settings', // nor while a backup is being saved, chosen or asked about
   })) return;
   swReg.waiting.postMessage({ type: 'SKIP_WAITING', manual: force });
 }
@@ -4261,6 +4319,10 @@ function wire() {
   $('continue-puzzle').addEventListener('click', resumePuzzle);
   $('opt-flip').addEventListener('click', () => { closeSheet(); flipBoard(); });
   $('opt-share').addEventListener('click', shareGame);
+  $('backup-save').addEventListener('click', saveBackup);
+  $('backup-restore').addEventListener('click', () => $('restore-file').click());
+  $('restore-file').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) chooseBackup(f); });
+  $('restore-go').addEventListener('click', restoreBackup);
   $('opt-sound').addEventListener('change', (e) => { settings.sound = e.target.checked; setSoundEnabled(settings.sound); unlockAudio(); persistSettings(); });
   $('opt-legal').addEventListener('change', (e) => { settings.legal = e.target.checked; persistSettings(); renderBoard(); });
   for (const b of document.querySelectorAll('.themes button')) {
@@ -4548,6 +4610,9 @@ function boot() {
     if (!saved || saved.result || ['puzzle', 'course', 'story', 'coach'].includes(settings.mode)) openHome(false);
     else if (!saved.moves.length && !duo()) say(opp().lines.hi);
   }
+  let restored = false;
+  try { restored = !!sessionStorage.getItem('restored'); sessionStorage.removeItem('restored'); } catch { /* private storage */ }
+  if (restored) { if (!homeOpen) openHome(false); toast('Backup restored'); announce('Backup restored'); }
   // Everything heavy-ish (engine worker, a pending computer move, service worker) starts only after
   // the first frame is on screen and has settled, so the first taps after launch are never starved.
   requestAnimationFrame(() => requestAnimationFrame(() => {

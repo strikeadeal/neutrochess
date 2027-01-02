@@ -796,7 +796,7 @@ Rejected: the reason in the opponent's bubble (170 px wide, and it already holds
 | `coach-game` | A game with the coach (schema 8, mode `coach`): `plays` is the opponent whose setting she uses, `said` what she made of each of your moves, words and all, `focus` and `eased` the habit she's working on with you and one that has eased ([why](#habits)), `slips` the moves you took back, `still` (on a move in `said`) that a win was [standing still](#endings), `stop` the move she is waiting at, and `s` the scores so far with the engine's lines for the last two positions ([why](#coach)). |
 | `coach-history`, `coach` | Her finished games, kept like `history` and capped at 50, and her strength: `{ at, last }`, the setting and the last game counted. |
 | `history` | Recent finished games, whole, with their review scores once checked: a map of game id to `{ at, g, s? }`, merged like records, capped at the newest 50 ([Recent games](#history)). |
-| `settings`, `view` | Set-up, preferences including optional `takebacks` (default true), and what to resume. The old independent view key is kept for rollback. |
+| `settings`, `view` | Set-up, preferences including optional `takebacks` (default true), what to resume, and optional `backedUp`, when [a backup](#backup) was last saved. The old independent view key is kept for rollback. |
 
 **Games against the three added opponents ([why](#added)).** The release before them falls back to Pip for an id it doesn't know, so it would have played a saved game against Femi as Pip. Their games are saved one schema up for their kind, which that release already refuses to load and goes read-only rather than overwrite: 4 for a solo game (above its 3; schema 4 must be solo and 5 must be Story here, or the save is newer still), 5 for a Story game. Games against everyone else keep their schemas, so existing saves load unchanged both ways. The last opponent picked is kept in `settings.opp` only when the previous release knows them; a new one goes in `settings.oppAdded`, so the release before keeps offering its own last pick. (Accepted: a pick made in the release before after that doesn't clear `oppAdded`, so this release opens on the new opponent again.) Records and progress stay schema 1: that release lists its own opponents and merges the maps, keeping entries it doesn't know. The release before is built from its commit in `added-old.spec.js` and in a unit test (`test/fixtures/store-v3.js`).
 
@@ -808,13 +808,44 @@ On storage events and return to the foreground, compare the full game only when 
 
 Records and progress still merge maps at write time. The existing optimistic check catches intervening saves visible at read time. It cannot make simultaneous localStorage reads and writes atomic. We kept synchronous offline moves without adding locks or a messaging service. Safari and the installed app have separate storage on iOS. PGN crosses that boundary.
 
+<a id="backup"></a>
+
+**A backup, plan (29 December review, rank 5).** Home → Settings on main ([393-01-settings.jpg](review/2026-12-29-competitors/fixes/5/before/393-01-settings.jpg)) has nothing for a lost, replaced or reset phone, or a deleted icon. The only way out is one game's PGN. Put every save in one file through the share sheet, and add a restore that merges by id as two tabs already do. Refuse a file from a newer version. Keep the store's keys, schemas and guards as they are, and use no server.
+
+**A backup, decision (29 December review, rank 5, [#125](https://github.com/strikeadeal/neutrochess/pull/125)).** Settings gains **Backup**: *Save a backup*, with the date of the last one, and *Restore a backup*. `src/backup.js` has the rules and no DOM. The file is `{ app, format: 1, at, saves }`, each save in the envelope `store.js` wrote. A test checks that every key the app uses is in it.
+
+The file is plain text, `NeutroChess backup 2027-01-02.txt`. Chromium's list of files a page may share has `.txt`, and `.json` wasn't found in it. It's shared with no title or text, which iOS may save as a second file (inferred, not tested). Where files can't be shared it downloads. The picker has no filter, because iOS greys out what a filter doesn't recognise and there would be no way round that.
+
+Choosing a file changes nothing. A question says when it was saved and what it would add, then **Restore** writes it all at once and starts the app again on Home. With no room, every save goes back as it was. What wins:
+
+| Save | Rule |
+|---|---|
+| Results, whole games | Joined by game id. Of the same game, the later one. The usual limits apply, newest kept |
+| Game, puzzle, lesson or Story game in progress | One in progress here stays. Otherwise the backup's comes back, unless this phone has finished it since |
+| Result of a game that's in progress again here | Left out: Undo took it back |
+| Puzzles | Each puzzle's first attempt. For a daily done on both, this phone's |
+| Course lessons | The later schedule, with the earliest date learnt |
+| Story | Every rung won and every card seen |
+| Bea's strength | The side with more of her games. If equal, the later |
+| Settings | The backup's, only on a phone with no results or progress |
+
+A game abandoned after the backup comes back if nothing is in its place: nothing records that it was abandoned.
+
+The file is checked before anything is written, because a save the app can't open would stop every launch. A newer schema, format or unknown key is "from a newer version". A game without a valid position, a wrong shape, or a `<` anywhere but a typed name is "damaged". A save key added later must be added to `KEYS`; releases before it then refuse the file.
+
+An update no longer installs by itself while Settings is open, since coming back from the share sheet or the picker could reload the app in the middle. It installs as Settings closes, and Update ready still works there.
+
+No stored format changes. Settings gains an optional `backedUp`, which older releases keep and ignore.
+
+Rejected: replacing what's here (an old file would wipe newer results); a server or account (the app is offline and has neither); copying to the clipboard (a 1 MB paste, easily lost); encrypting it (a forgotten password loses everything, and the only personal content is the names typed for two players); a row in Options (its list is for the game on the board); a reminder on Home (not asked for, and whether an iPhone backup already carries this data isn't known).
+
 <a id="updates"></a>
 
 ## Offline and updates
 
 **One release in the cache (§13, §33).** Precache the offline files, including both books, puzzles, sounds and wasm, at relative Pages paths. A hash gives each release its own cache. `cache: 'reload'` bypasses the Pages HTTP cache so an install cannot stitch together stale and new assets. Manifest-only icons stay out of precache. Carrying forward a wasm from the old cache would save a download but introduce another way to keep stale code.
 
-**Update handoff.** Registration bypasses the HTTP update cache and checks again on foregrounding, rate-limited to once a minute. The first service worker claim leaves the page in place so launch taps land. On subsequent controller changes the page reloads once. A waiting worker is shown in Options and Home settings. The page sends `SKIP_WAITING` if there is no game or no moves, or a finished game with Home open, and no Story card is open. It also checks at game, puzzle and course start boundaries (save first so reload resumes the new activity) and when a Story card closes. Update ready is the user's explicit override. The rollback and reload paths rely on the same saved envelopes above. Turning every controller change into a reload ate the player's first taps.
+**Update handoff.** Registration bypasses the HTTP update cache and checks again on foregrounding, rate-limited to once a minute. The first service worker claim leaves the page in place so launch taps land. On subsequent controller changes the page reloads once. A waiting worker is shown in Options and Home settings. The page sends `SKIP_WAITING` if there is no game or no moves, or a finished game with Home open, and neither a Story card nor Settings is open ([why](#backup)). It also checks at game, puzzle and course start boundaries (save first so reload resumes the new activity) and when a Story card closes. Update ready is the user's explicit override. The rollback and reload paths rely on the same saved envelopes above. Turning every controller change into a reload ate the player's first taps.
 
 **Multiple windows (rank 6, [#59](https://github.com/strikeadeal/neutrochess/pull/59)).** Home in one tab could authorize activation for all tabs. Claiming every client reloaded a sibling’s Story board, preserving moves but losing Plan. The waiting worker now honors `SKIP_WAITING` only when the sender is the sole window under the registration’s scope. Include uncontrolled clients because the old worker still owns those pages. Include hidden and suspended windows that the browser lists. A closed window needs no cleanup. A missing sender or ambiguous list grants no permission. The check is a snapshot at request time, with no tab registry, heartbeat or timeout.
 

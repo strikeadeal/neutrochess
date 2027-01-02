@@ -19,6 +19,9 @@
 //   BASE_URL=... node tools/opponent-fix-shots.mjs endings <out dir>
 //     29 December review, rank 4: Bea against a bare king (the plan, then a win that stands still), the Courses tab and an
 //     ending: its first screen, a move that lets the win go, and the end. A build without endings gets the first three.
+//   BASE_URL=... node tools/opponent-fix-shots.mjs backup <out dir>
+//     29 December review, rank 5: Settings with Backup, the question on a new phone and on one in use, a newer file, and
+//     Home after restoring. A build without it gets Settings alone.
 // Chromium by default; BROWSER=webkit.
 import { webkit, chromium } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -71,6 +74,35 @@ if (mode === 'shots') for (const [rank, name, opp, color, fen, last] of SHOTS.fi
     if (hit) break;
   }
   console.log(`${opp}, 12 replies: ${Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')}`);
+}
+else if (mode === 'backup') for (const large of [false, true]) {
+  mkdirSync(args[0], { recursive: true });
+  const env = (data, schema = 1) => ({ schema, rev: 1, tab: 'seed', at: 0, data }), many = (n, f) => Object.fromEntries(Array.from({ length: n }, (_, i) => f(i)));
+  const game = { id: 'live', opp: 'tomasz', color: 'w', chose: 'w', fen: START_FEN, moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6'], result: null, hints: 0, undos: 0, startedAt: 1, endedAt: null };
+  const saves = { game: env(game), settings: env({ theme: 'walnut', sound: false }), records: env({ games: many(42, (i) => [`r${i}`, { opp: OPPONENTS[i % 6].id, res: ['win', 'loss', 'win'][i % 3], color: 'w', plies: 40, at: 1767e9 + i }]) }),
+    puzzles: env({ att: many(180, (i) => [`p${i}`, [1767e9 + i, i % 4 ? 1 : 0, 1100 + i]]), daily: {} }), courses: env({ lines: many(5, (i) => [`endings/${['rook', 'queen', 'two', 'lead', 'hold'][i]}`, { learnt: 1, box: 2, due: 9e12, done: 2, drills: 2, misses: 0, at: 2 }]) }),
+    story: env({ beaten: many(4, (i) => [OPPONENTS[i].id, { at: 3 + i, gid: `s${i}`, ladder: 13 }]), seen: { prologue: 1 }, last: 'w' }) };
+  const file = (extra = {}) => JSON.stringify({ app: 'NeutroChess', format: 1, at: Date.UTC(2026, 11, 30), saves: { ...saves, ...extra } });
+  const shot = async (page, name) => { await page.waitForTimeout(700); await page.screenshot({ path: `${args[0]}/393-${large ? 'large-' : ''}${name}.jpg`, type: 'jpeg', quality: 80 }); };
+  const start = async (used) => {
+    const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'en-AU' }), page = await ctx.newPage();
+    if (used) await page.addInitScript(([r]) => { if (!sessionStorage.s) { sessionStorage.s = 1; localStorage.setItem('neutrochess:v1:records', r); } }, [JSON.stringify(env({ games: { m: { opp: 'pip', res: 'win', color: 'w', plies: 30, at: 1 } } }))]);
+    if (large) await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html{font-size:28px!important}'; document.head.append(s); }));
+    await page.goto(`${base}?debugsafe=59,34`); await page.click('#go-settings');
+    return page;
+  };
+  const give = (page, text) => page.locator('#restore-file').setInputFiles({ name: 'b.txt', mimeType: 'text/plain', buffer: Buffer.from(text) });
+  let page = await start(false);
+  await shot(page, '01-settings');
+  if (await page.locator('#backup-save').count()) {
+    await page.locator('#backup-restore').scrollIntoViewIfNeeded(); if (large) await shot(page, '02-backup'); // all of it is in view at the default size
+    await give(page, file()); await shot(page, '03-new-phone');
+    await page.click('#restore-go'); await page.waitForSelector('#home.open'); await shot(page, '04-restored');
+    await page.context().close(); page = await start(true);
+    await give(page, file()); await shot(page, '05-phone-in-use');
+    await page.click('#sheet-restore [data-close]'); await give(page, file({ next: env({}) })); await shot(page, '06-newer-file');
+  }
+  await page.context().close();
 }
 else if (mode === 'endings') for (const large of [false, true]) {
   mkdirSync(args[0], { recursive: true });
