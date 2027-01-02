@@ -3756,7 +3756,7 @@ function closeSub(restore = true) {
   $(was).classList.remove('open');
   subOpen = null;
   updateInert();
-  if (was === 'settings') applyUpdateIfWaiting(); // one that waited for this screen
+  if (was === 'settings') { inHand = false; applyUpdateIfWaiting(); } // one that waited for a backup
   if (restore && subFocus && document.contains(subFocus)) subFocus.focus({ preventScroll: true });
 }
 
@@ -4066,13 +4066,15 @@ async function shareGame() {
 const longDate = (at) => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 const fillBackup = () => { $('backup-when').textContent = settings.backedUp ? `Last saved ${longDate(settings.backedUp)}` : 'Not saved yet'; };
 
+let inHand = false; // the share sheet or the file picker is up: coming back from it mustn't install an update
 // A text file, because every share sheet takes one, and alone: iOS would save a title or text beside it as a second file.
 async function saveBackup() {
   const at = Date.now(), name = `NeutroChess backup ${dateKey()}.txt`, file = new File([makeBackup(localStorage, at)], name, { type: 'text/plain' });
   let sent = false;
+  inHand = true;
   try {
     if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); sent = true; }
-  } catch (e) { if (e?.name === 'AbortError') return; }
+  } catch (e) { if (e?.name === 'AbortError') return; } finally { inHand = false; }
   if (!sent) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(file); a.download = name; a.click();
@@ -4085,6 +4087,7 @@ async function saveBackup() {
 let backup = null; // the file chosen, while the question is up
 async function chooseBackup(file) {
   const text = file.size > 2e7 ? '' : await file.text().catch(() => ''); // bigger than the browser's own storage: some other file
+  inHand = false;
   if (subOpen !== 'settings') return;
   backup = readBackup(text);
   const plan = backup.why ? backup : planRestore(localStorage, backup), some = !plan.why && Object.keys(plan.writes).length > 0;
@@ -4183,7 +4186,7 @@ function applyUpdateIfWaiting(force = false) {
   if (!updateWaiting || !swReg || !swReg.waiting) return;
   if (!force && !canAutoUpdate({
     hasGame: !!game, finished: !!game?.result, plies: game?.moves.length ?? 0,
-    homeOpen, storyCardOpen: !!scene || subOpen === 'settings', // nor while a backup is being saved, chosen or asked about
+    homeOpen, storyCardOpen: !!scene || inHand || sheetOpen === 'sheet-restore', // nor in the middle of saving or restoring a backup
   })) return;
   swReg.waiting.postMessage({ type: 'SKIP_WAITING', manual: force });
 }
@@ -4320,8 +4323,9 @@ function wire() {
   $('opt-flip').addEventListener('click', () => { closeSheet(); flipBoard(); });
   $('opt-share').addEventListener('click', shareGame);
   $('backup-save').addEventListener('click', saveBackup);
-  $('backup-restore').addEventListener('click', () => $('restore-file').click());
-  $('restore-file').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) chooseBackup(f); });
+  $('backup-restore').addEventListener('click', () => { inHand = true; $('restore-file').click(); });
+  $('restore-file').addEventListener('cancel', () => { inHand = false; });
+  $('restore-file').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) chooseBackup(f); else inHand = false; });
   $('restore-go').addEventListener('click', restoreBackup);
   $('opt-sound').addEventListener('change', (e) => { settings.sound = e.target.checked; setSoundEnabled(settings.sound); unlockAudio(); persistSettings(); });
   $('opt-legal').addEventListener('change', (e) => { settings.legal = e.target.checked; persistSettings(); renderBoard(); });
